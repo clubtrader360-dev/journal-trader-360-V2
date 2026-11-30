@@ -36,7 +36,14 @@ body.dark-mode #mainApp #checklistSeance {
 #mainApp .cs-grille { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 24px; align-items: start; }
 #mainApp .cs-grille > .cs-colonne-droite { min-width: 0; }
 #mainApp .cs-grille > .cs-colonne-droite > .trader-card { height: 100%; }
-@media (max-width: 1180px) { #mainApp .cs-grille { grid-template-columns: 1fr; } }
+/* Les deux cadres commencent à la même hauteur : la colonne de droite descend jusqu au
+   haut du cadre de gauche. Le décalage est MESURÉ par checklist-seance.js (--cs-decalage),
+   parce que la hauteur du titre change avec la largeur (il passe sur deux lignes). */
+#mainApp .cs-grille > .cs-colonne-droite { margin-top: var(--cs-decalage, 0px); }
+@media (max-width: 1180px) {
+  #mainApp .cs-grille { grid-template-columns: 1fr; }
+  #mainApp .cs-grille > .cs-colonne-droite { margin-top: 0; }
+}
 
 /* En-tête : « Ta checklist avant séance. » */
 #mainApp #checklistSeance .cs-haut { margin-bottom: 22px; }
