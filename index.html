@@ -2062,7 +2062,13 @@
         @media (max-width: 1023.98px) {
             .sidebar-toggle { display: inline-flex; }
 
-            #mainApp.flex, #coachApp.flex { display: block !important; }
+            /* ⛔ 30/11/2026 : cette règle valait `#mainApp.flex, #coachApp.flex { display: block !important }`
+               SANS condition. Elle écrasait tout `style.display = 'none'` : sur téléphone, l'interface
+               coach (3 040 px) restait sous l'écran de connexion, et un espace « masqué » restait sous
+               l'autre. Mesuré dans un cadre de 390 px sur journaltrader360.fr. Elle ne mord plus que
+               sur un espace AFFICHÉ (pas de `display: none` en ligne, avec ou sans !important). */
+            #mainApp.flex:not([style*="display: none"]),
+            #coachApp.flex:not([style*="display: none"]) { display: block !important; }
 
             .sidebar {
                 position: fixed;
@@ -8748,7 +8754,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     .some((id) => visible(document.getElementById(id)));
                 if (!unVisible && !visible(authScreen)) {
                     console.warn('[INIT] 🛟 Aucune interface visible, fallback authScreen');
-                    if (authScreen) authScreen.style.display = 'flex';
+                    if (authScreen) authScreen.style.setProperty('display', 'flex', 'important');
                 }
             }, 5000);
 

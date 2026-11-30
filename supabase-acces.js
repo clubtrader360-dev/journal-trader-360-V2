@@ -499,8 +499,9 @@
       const blocErreur = document.getElementById('choixErreur');
       if (bloc) bloc.hidden = true;
       if (blocErreur) blocErreur.hidden = false;
-      montrer('authScreen', false);
-      montrer('mainApp', false);
+      // ⚠️ masquerTout() et pas seulement authScreen + mainApp : l'interface coach et
+      // la formation restaient sinon sous l'écran de choix (téléphone, 30/11/2026).
+      masquerTout();
       montrer('choixEspace', true);
       // ⛔ Et aucune porte n est montree : on ne sait pas lesquelles existent.
       document.querySelectorAll('[data-droit], [data-journal-bouton]').forEach((e) => { e.hidden = true; });
@@ -527,8 +528,7 @@
     if (blocErreur) blocErreur.hidden = !erreur;
 
     if (aucun || erreur) {
-      montrer('authScreen', false);
-      montrer('mainApp', false);
+      masquerTout();
       montrer('choixEspace', true);
       appliquer();
       return;
@@ -541,8 +541,7 @@
       // ⛔ Sauf si l eleve a demande PRECISEMENT l autre : on lui montre
       // pourquoi elle est fermee (et, pour le journal, comment la demander).
       if (voulu && !d[voulu]) {
-        montrer('authScreen', false);
-        montrer('mainApp', false);
+        masquerTout();
         montrer('choixEspace', true);
         appliquer();
         return;
@@ -557,8 +556,8 @@
     const direct = espaceVoulu() || dernierEspace();
     if (direct) { entrer(direct); return; }
 
-    montrer('authScreen', false);
-    montrer('mainApp', false);
+    masquerTout();
+
     montrer('choixEspace', true);
     appliquer();
   }

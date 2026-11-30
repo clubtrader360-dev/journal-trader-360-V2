@@ -16,6 +16,31 @@
     console.log('[OK] Client Supabase récupéré depuis window.supabaseClient');
 
     // ========================================
+    // UN SEUL ESPACE À L'ÉCRAN (30/11/2026)
+    // ========================================
+    // ⛔ Jamais `el.style.display = ...` sur les cinq conteneurs de premier niveau.
+    // Une écriture simple PERD contre une règle `!important` (téléphone : l'interface
+    // coach restait sous l'écran de connexion), et une écriture simple « flex » EFFACE
+    // le masquage `important` posé par supabase-acces.js (un espace réapparaissait sous
+    // l'autre). Même écriture que `montrer()` de supabase-acces.js.
+    const ESPACES_ECRAN = ['authScreen', 'choixEspace', 'coachApp', 'mainApp', 'formationApp'];
+    const poser = (el, valeur) => { if (el) el.style.setProperty('display', valeur, 'important'); };
+    /** Affiche `id` et masque les quatre autres. `mode` : flex (défaut) ou block. */
+    function afficherSeul(id, mode) {
+        ESPACES_ECRAN.forEach((autre) => {
+            if (autre !== id) poser(document.getElementById(autre), 'none');
+        });
+        poser(document.getElementById(id), mode || 'flex');
+    }
+    /** Vrai si supabase-acces.js a déjà orienté vers la formation ou l'écran de choix. */
+    function dejaOriente() {
+        return ['formationApp', 'choixEspace'].some((id) => {
+            const el = document.getElementById(id);
+            return el && getComputedStyle(el).display !== 'none';
+        });
+    }
+
+    // ========================================
     // FONCTION : LOGIN ÉLÈVE
     // ========================================
     async function login() {
@@ -87,26 +112,18 @@
             const coachApp = document.getElementById('coachApp');
             const userInfo = document.getElementById('userInfo');
             
-            // Masquer l'écran d'authentification
-            if (authScreen) authScreen.style.display = 'none';
-            
-            // ✅ NETTOYAGE COMPLET de l'interface Coach
+            // ✅ Un seul espace : le journal, sauf si supabase-acces.js a déjà
+            // orienté vers la formation ou l'écran de choix (on ne l'écrase pas).
             if (coachApp) {
-                coachApp.style.display = 'none';
                 coachApp.style.visibility = 'hidden';
                 coachApp.style.opacity = '0';
             }
-            
-            // ✅ RÉINITIALISATION FORCÉE de l'interface Élève
+            if (!dejaOriente()) afficherSeul('mainApp');
+            else { poser(authScreen, 'none'); poser(coachApp, 'none'); }
+
             if (mainApp) {
-                mainApp.style.display = 'flex';
                 mainApp.style.visibility = 'visible';
                 mainApp.style.opacity = '1';
-                console.log('[DEBUG] mainApp réinitialisé:', {
-                    display: mainApp.style.display,
-                    visibility: mainApp.style.visibility,
-                    opacity: mainApp.style.opacity
-                });
 
                 // Appliquer la route depuis l'URL si présente (refresh / lien direct),
                 // sinon laisser la section par défaut (dashboard).
@@ -240,7 +257,6 @@
             // ✅ NETTOYAGE COMPLET : Réinitialiser l'état de coachApp
             if (coachApp) {
                 // Forcer la visibilité et réinitialiser le style
-                coachApp.style.display = 'none';  // D'abord cacher
                 coachApp.style.visibility = 'visible';
                 coachApp.style.opacity = '1';
                 
@@ -253,12 +269,8 @@
                 console.log('[COACH] ✅ Nettoyage de coachApp effectué');
             }
             
-            if (authScreen) authScreen.style.display = 'none';
-            if (mainApp) {
-                mainApp.style.display = 'none';  // Masquer l'interface élève
-                mainApp.style.visibility = 'hidden';  // Forcer masquage complet
-            }
-            if (coachApp) coachApp.style.display = 'flex';  // Afficher l'interface COACH
+            if (mainApp) mainApp.style.visibility = 'hidden';
+            afficherSeul('coachApp');  // L'interface COACH, et rien d'autre
 
             console.log('[DEBUG] showCoachSection existe?', typeof showCoachSection);
             console.log('[DEBUG] loadCoachDashboard existe?', typeof window.loadCoachDashboard);
@@ -365,9 +377,7 @@
 
         // 🛟 Garantie absolue : si on plante n'importe où, on remet la home en place.
         const ensureHomeVisibleOnFailure = () => {
-            if (authScreen) authScreen.style.display = 'flex';
-            if (mainApp) mainApp.style.display = 'none';
-            if (coachApp) coachApp.style.display = 'none';
+            afficherSeul('authScreen');
         };
 
         try {
@@ -442,13 +452,11 @@
             // Étape critique : on bascule l'UI. On encapsule pour pouvoir rollback.
             try {
                 if (renderRole === 'coach') {
-                    if (mainApp) mainApp.style.display = 'none';
+                    afficherSeul('coachApp');
                     if (coachApp) {
-                        coachApp.style.display = 'flex';
                         coachApp.style.visibility = 'visible';
                         coachApp.style.opacity = '1';
                     }
-                    if (authScreen) authScreen.style.display = 'none';
                     // Best-effort : si le routing échoue, ce n'est pas bloquant.
                     try {
                         const routedFromUrl = typeof window.routeFromHash === 'function' && window.routeFromHash();
@@ -462,13 +470,13 @@
                         }
                     } catch (e) { console.warn('[AUTH] loadCoachRegistrations a échoué:', e); }
                 } else {
-                    if (coachApp) coachApp.style.display = 'none';
+                    // ⚠️ Le journal, sauf si l'orientation a déjà eu lieu (formation, choix).
+                    if (!dejaOriente()) afficherSeul('mainApp');
+                    else { poser(authScreen, 'none'); poser(coachApp, 'none'); }
                     if (mainApp) {
-                        mainApp.style.display = 'flex';
                         mainApp.style.visibility = 'visible';
                         mainApp.style.opacity = '1';
                     }
-                    if (authScreen) authScreen.style.display = 'none';
                     if (userInfo) userInfo.textContent = String(effectiveUser.name || '').trim().split(/\s+/)[0] || effectiveUser.email;
                     // Coach-view : bandeau lecture seule + grisage des écritures.
                     if (coachViewing && window.CoachView) {
