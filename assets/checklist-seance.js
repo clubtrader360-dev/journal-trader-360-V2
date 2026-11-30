@@ -153,7 +153,12 @@
     const carte = racine && racine.querySelector('.cs-carte');
     if (!grille || !carte) return;
     const deuxColonnes = getComputedStyle(grille).gridTemplateColumns.trim().split(/\s+/).length > 1;
-    const d = deuxColonnes ? Math.max(0, Math.round(carte.getBoundingClientRect().top - racine.getBoundingClientRect().top)) : 0;
+    // ⚠️ Le zoom du journal (#61, CSS `zoom` sur .main-content) : la mesure est faite À L ÉCRAN
+    // (zoomée) mais la marge s applique AVANT le zoom. À 70 %, 120 px mesurés devenaient 84 px
+    // posés : 36 px d écart (mesuré sur l aperçu). On ramène la mesure à l échelle de la mise en page.
+    const echelle = racine.offsetWidth ? racine.getBoundingClientRect().width / racine.offsetWidth : 1;
+    const ecran = carte.getBoundingClientRect().top - racine.getBoundingClientRect().top;
+    const d = deuxColonnes ? Math.max(0, Math.round(ecran / (echelle || 1))) : 0;
     grille.style.setProperty('--cs-decalage', d + 'px');
   }
 
