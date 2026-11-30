@@ -993,6 +993,29 @@ dialog.f-bienvenue::backdrop { background: rgba(5, 5, 6, .78); }
   #formationApp .btn.formation-retour{padding:9px 11px}
 }
 
+/* ── Téléphone : la barre du haut sur DEUX lignes (30/11/2026) ──────────────
+   Retour de Nadir, capture iPhone : la barre « sur une ligne » ci-dessus
+   mesure environ 560 px pour un écran de 390. Tout est `flex-shrink:0`, donc
+   rien ne rétrécit : la page déborde à droite, on peut dézoomer, et le retour
+   et la déconnexion sont hors de l écran à l ouverture.
+   Ligne 1 : le logo à gauche, retour et déconnexion à droite (toujours visibles).
+   Ligne 2 : thème, Live, niveau. `display:contents` sur `.top-right` fait de ses
+   boutons des éléments de `.top-in`, que `order` peut ranger ; `::after` sert
+   de saut de ligne. ⚠️ Aucun bouton n est retiré, ils changent seulement de place. */
+@media (max-width:640px){
+  #formationApp .top-in{flex-wrap:wrap;gap:10px 8px;padding:10px 14px;max-width:100%}
+  #formationApp .top-right{display:contents}
+  #formationApp .logo{order:0;margin-right:auto}
+  #formationApp .formation-retour-journal,
+  #formationApp .formation-retour-coach,
+  #formationApp .formation-deconnexion{order:1}
+  #formationApp .top-in::after{content:"";order:2;flex-basis:100%;height:0}
+  #formationApp [data-theme-btn]{order:3}
+  #formationApp .formation-live-mobile{order:4}
+  #formationApp .xp-chip{order:5;margin-left:auto}
+  #formationApp .btn.formation-retour{padding:10px 12px}
+}
+
 /* ── L anneau de progression ───────────────────────────────────────────────
    « en mode clair, du parcours est coupé ». Le texte « DU PARCOURS » en
    12,5 px espace de .14em fait ~105 px, l interieur de l anneau en fait 102 :
