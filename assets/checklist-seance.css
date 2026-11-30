@@ -1,0 +1,111 @@
+/* LA CHECKLIST AVANT SÉANCE (30/11/2026), rubrique « Avant la séance » du PDF de la
+   formation, même forme : pastille numérotée, titre espacé, filet, compteur à droite ;
+   une carte crème au liseré or, une ligne par point (case, titre en gras, aide en gris).
+   Thème clair = le PDF. Thème sombre = la même carte sur fond nuit, or en accent.
+   Easing unique de la charte : cubic-bezier(0.16, 1, 0.3, 1). */
+
+#checklistSeance {
+  --cs-or: #b98a2e;
+  --cs-or-vif: #d4af37;
+  --cs-encre: #14120d;
+  --cs-doux: #5f5a50;
+  --cs-carte: #fffcf4;
+  --cs-bord: rgba(185, 138, 46, 0.45);
+  --cs-filet: rgba(185, 138, 46, 0.22);
+  --cs-survol: rgba(212, 175, 55, 0.08);
+  --cs-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 1040px;
+  margin: 0 auto 28px;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  color: var(--cs-encre);
+}
+body.dark-mode #checklistSeance {
+  --cs-or: #e8b84b;
+  --cs-or-vif: #f3d585;
+  --cs-encre: #f4f1ea;
+  --cs-doux: #a8a397;
+  --cs-carte: rgba(255, 255, 255, 0.03);
+  --cs-bord: rgba(232, 184, 75, 0.35);
+  --cs-filet: rgba(255, 255, 255, 0.07);
+  --cs-survol: rgba(232, 184, 75, 0.07);
+}
+
+/* En-tête : « Ta checklist avant séance. » */
+#checklistSeance .cs-haut { margin-bottom: 22px; }
+#checklistSeance .cs-eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: .26em; text-transform: uppercase; color: var(--cs-or); margin-bottom: 8px; }
+#checklistSeance .cs-titre { margin: 0; font-size: clamp(28px, 4.2vw, 42px); line-height: 1.05; font-weight: 800; letter-spacing: -.025em; color: var(--cs-encre); }
+#checklistSeance .cs-titre span { color: var(--cs-or); }
+#checklistSeance .cs-sous { margin: 10px 0 0; font-size: 15px; color: var(--cs-doux); }
+#checklistSeance .cs-signal { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; background: rgba(239, 68, 68, .08); border: 1px solid rgba(239, 68, 68, .35); color: #b91c1c; }
+body.dark-mode #checklistSeance .cs-signal { color: #fca5a5; }
+
+/* Tête de rubrique : pastille 1, « AVANT LA SÉANCE », filet, « 9 points à cocher » */
+#checklistSeance .cs-tete { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+#checklistSeance .cs-num { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #0b0b0d; color: #fff; font-weight: 700; font-size: 14px; }
+body.dark-mode #checklistSeance .cs-num { background: var(--cs-or); color: #120e07; }
+#checklistSeance .cs-tete h3 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--cs-encre); white-space: nowrap; }
+#checklistSeance .cs-trait { flex: 1; height: 1px; background: var(--cs-filet); min-width: 20px; }
+#checklistSeance .cs-compte { font-size: 12.5px; font-weight: 600; color: var(--cs-doux); white-space: nowrap; font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; }
+
+/* La carte et ses lignes */
+#checklistSeance .cs-carte { background: var(--cs-carte); border: 1px solid var(--cs-bord); border-radius: 16px; padding: 6px 22px; }
+#checklistSeance .cs-ligne {
+  display: grid; grid-template-columns: 26px minmax(180px, 250px) 1fr; align-items: center; gap: 16px;
+  padding: 13px 4px; border-bottom: 1px solid var(--cs-filet); cursor: pointer; border-radius: 8px;
+  transition: background-color .35s var(--cs-ease);
+}
+#checklistSeance .cs-ligne:last-child { border-bottom: 0; }
+#checklistSeance .cs-ligne:hover { background: var(--cs-survol); }
+#checklistSeance .cs-ligne input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+#checklistSeance .cs-case {
+  width: 24px; height: 24px; border-radius: 7px; border: 1.6px solid var(--cs-or); display: grid; place-items: center;
+  background: transparent; transition: background-color .35s var(--cs-ease), border-color .35s var(--cs-ease), transform .35s var(--cs-ease);
+}
+#checklistSeance .cs-case svg { width: 15px; height: 15px; fill: none; stroke: #120e07; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: scale(.6); transition: opacity .3s var(--cs-ease), transform .35s var(--cs-ease); }
+#checklistSeance .cs-ligne.est-coche .cs-case { background: linear-gradient(180deg, var(--cs-or-vif), var(--cs-or)); border-color: var(--cs-or); }
+#checklistSeance .cs-ligne.est-coche .cs-case svg { opacity: 1; transform: scale(1); }
+#checklistSeance .cs-ligne input:focus-visible + .cs-case { outline: 2px solid var(--cs-or); outline-offset: 3px; }
+#checklistSeance .cs-titre-point { font-weight: 700; font-size: 16px; color: var(--cs-encre); }
+#checklistSeance .cs-aide { font-size: 13.5px; line-height: 1.45; color: var(--cs-doux); }
+#checklistSeance .cs-ligne.est-coche .cs-titre-point { color: var(--cs-encre); }
+#checklistSeance input:disabled ~ * { cursor: default; }
+
+/* Pied : date, état, boutons */
+#checklistSeance .cs-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+#checklistSeance .cs-date { font-size: 13px; color: var(--cs-doux); text-transform: capitalize; }
+#checklistSeance .cs-etat { font-size: 13.5px; color: var(--cs-doux); margin-right: auto; }
+#checklistSeance .cs-etat.est-ok { color: var(--cs-or); font-weight: 600; }
+#checklistSeance .cs-btn {
+  appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: 14.5px; padding: 12px 22px; border-radius: 999px;
+  background: linear-gradient(180deg, #f3d585, #e8b84b); color: #120e07; box-shadow: 0 10px 30px -12px rgba(232, 184, 75, .6);
+  transition: transform .35s var(--cs-ease), opacity .35s var(--cs-ease), box-shadow .35s var(--cs-ease);
+}
+#checklistSeance .cs-btn:hover:not(:disabled) { transform: translateY(-1px); }
+#checklistSeance .cs-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+#checklistSeance .cs-btn.est-valide { opacity: 1; background: transparent; color: var(--cs-or); border: 1px solid var(--cs-bord); box-shadow: none; cursor: default; }
+#checklistSeance .cs-reset { appearance: none; background: none; border: 1px solid var(--cs-filet); color: var(--cs-doux); font: inherit; font-size: 13px; padding: 10px 16px; border-radius: 999px; cursor: pointer; transition: border-color .35s var(--cs-ease), color .35s var(--cs-ease); }
+#checklistSeance .cs-reset:hover { border-color: var(--cs-bord); color: var(--cs-encre); }
+
+/* Téléphone : l aide passe sous le titre, les boutons pleine largeur */
+@media (max-width: 680px) {
+  #checklistSeance .cs-carte { padding: 4px 14px; }
+  #checklistSeance .cs-ligne { grid-template-columns: 26px 1fr; gap: 4px 14px; align-items: start; padding: 13px 2px; }
+  #checklistSeance .cs-case { grid-row: 1 / 3; margin-top: 1px; }
+  #checklistSeance .cs-titre-point { font-size: 15.5px; }
+  #checklistSeance .cs-aide { grid-column: 2; font-size: 13px; }
+  #checklistSeance .cs-tete h3 { font-size: 13px; letter-spacing: .14em; }
+  #checklistSeance .cs-etat { flex-basis: 100%; order: -1; }
+  #checklistSeance .cs-btn, #checklistSeance .cs-reset { flex: 1; text-align: center; }
+  #checklistSeance .cs-date { display: none; }
+}
+
+/* Le rappel dans le bloc Live du tableau de bord (non bloquant) */
+.t360-live-checklist {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 7px 12px; border-radius: 999px;
+  font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  background: rgba(232, 184, 75, .1); border: 1px solid rgba(232, 184, 75, .4); color: #b98a2e;
+  transition: background-color .35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+body.dark-mode .t360-live-checklist { color: #e8b84b; }
+.t360-live-checklist:hover { background: rgba(232, 184, 75, .18); }
+.t360-live-checklist.est-ok { background: transparent; border-color: rgba(232, 184, 75, .25); opacity: .85; }
