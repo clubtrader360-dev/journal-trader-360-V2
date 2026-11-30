@@ -3280,7 +3280,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <button type="submit" id="loginBtnFormation" class="trader-btn cx-btn-formation w-full" data-espace="formation"
                             onclick="window.Acces && Acces.vouloir('formation')">Entrer dans la formation</button>
                 </form>
-                <button type="button" id="showRegisterBtn" data-action="showRegisterForm" class="trader-btn-secondary w-full mb-4">Créer un compte</button>
+                <!-- 30/11/2026 : inscription libre fermée (Supabase « Allow new users to sign up » = OFF). Les comptes se créent depuis le back-office après paiement. -->
+                <button type="button" id="showRegisterBtn" data-action="showRegisterForm" class="trader-btn-secondary w-full mb-4" hidden style="display:none" aria-hidden="true">Créer un compte</button>
                 <div id="loginError" class="text-red-500 text-sm mt-4 hidden" role="alert" aria-live="assertive"></div>
             </div>
 
