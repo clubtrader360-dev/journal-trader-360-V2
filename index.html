@@ -4245,10 +4245,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                  « formation seule » ne doit voir AUCUNE mention du journal, et
                  c est le cas normal d un nouvel eleve. `data-droit` le tient,
                  `majRetour()` tranche ensuite entre les deux destinations. -->
+            <!-- ⚠️ 30/11/2026 : une icone de JOURNAL et plus une fleche. Retour de Nadir :
+                 dans un chapitre, la fleche passait pour « chapitre precedent ». -->
             <button type="button" class="btn btn-ghost formation-retour formation-retour-journal"
                     data-droit="journal" hidden onclick="Acces.retourJournal()" title="Revenir au journal">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M9 8h7M9 12h5"/></svg>
               <span>Revenir au journal</span>
             </button>
             <!-- ⚠️ Un coach ne revient pas au journal d un eleve, il revient a SON
@@ -4256,7 +4258,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             <button type="button" class="btn btn-ghost formation-retour formation-retour-coach"
                     hidden onclick="Acces.retourCoach()" title="Revenir à l'espace coach">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
               <span>Revenir a l espace coach</span>
             </button>
             <!-- ⚠️ LA DECONNEXION, depuis l espace membre. Retour de Nadir du 14/10 :

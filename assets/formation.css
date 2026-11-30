@@ -1251,3 +1251,10 @@ body:not(.dark-mode) #formationApp .ex__bougie--b line,body:not(.dark-mode) #for
 #formationApp .parrainage__mention{display:block;margin-top:6px;font-size:13px;color:var(--ink-mute)}
 #formationApp .parrainage__suivi,#formationApp .parrainage__attente{margin:0;color:var(--ink-soft);font-size:14.5px}
 @media (max-width:560px){#formationApp .parrainage__ligne .btn{width:100%;justify-content:center}}
+
+/* ── Chapitre : navigation en haut, vignette sans texte (30/11/2026) ────────
+   Retour de Nadir sur téléphone : « Précédent / Suivant » n existait qu en bas
+   de page ; le titre du chapitre se superposait à la vignette, qui le porte déjà. */
+#formationApp .pager--haut{margin:0 0 4px}
+#formationApp .pager--haut .btn{padding:9px 14px;font-size:13.5px}
+#formationApp .screen__reprise{display:block;margin-top:12px;color:var(--ink-soft);font-size:13px}

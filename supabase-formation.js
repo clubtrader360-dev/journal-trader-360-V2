@@ -2482,16 +2482,18 @@
         <div class="screen"><canvas id="chart"></canvas>
           <div class="over"><div>
             ${videoDe(c.id)
-              ? `<button type="button" class="play" data-lire aria-label="Lire la vidéo">${I.play}</button>
-                 <strong style="font-size:17px">${txt(c.titre)}</strong>
-                 <small>${(() => {
+              /* ⚠️ 30/11/2026, retour de Nadir : le titre et « M01 · titre » se
+                 superposaient sur la vignette, qui porte déjà le titre. Seul le
+                 bouton de lecture reste ; le titre est dans son aria-label, et
+                 « Reprendre à » seulement quand il y a une reprise. */
+              ? `<button type="button" class="play" data-lire aria-label="Lire la vidéo : ${txt(c.titre)}">${I.play}</button>
+                 ${(() => {
                    const p = _progression[c.id];
                    const s = p && !fini ? Number(p.progress_seconds) || 0 : 0;
-                   return s > 5 ? `Reprendre à ${duree(s)}` : (c.minutes ? `${c.minutes} min` : 'Lire');
-                 })()}</small>`
+                   return s > 5 ? `<small class="screen__reprise">Reprendre à ${duree(s)}</small>` : '';
+                 })()}`
               : `<strong style="font-size:17px">${txt(c.titre)}</strong><small>${txt(messageSansVideo())}</small>`}
           </div></div>
-          <span class="tag">M${txt(m.numero)} · ${txt(c.titre)}</span>
         </div>
         <div class="card notes">
           <h4>Mes notes</h4>
@@ -2527,6 +2529,15 @@
       <nav class="chap-list" aria-label="Chapitres du module">${liste}</nav>
       <div class="player">
         ${bCert}
+        <!-- ⚠️ 30/11/2026, retour de Nadir : sur téléphone, « Précédent » et
+             « Suivant » n'existaient qu'en bas, après la vidéo et les notes, et la
+             flèche « Revenir au journal » de l'en-tête passait pour un retour au
+             chapitre précédent. La même navigation, en haut aussi. -->
+        <div class="pager pager--haut" aria-label="Chapitres voisins">
+          ${prec ? `<button type="button" class="btn btn-ghost" data-open="${prec[0]},${prec[1]}">${I.back} ${prec[0] !== mi ? `Module ${txt(M[prec[0]].numero)}` : 'Précédent'}</button>` : '<span></span>'}
+          ${suiv ? `<button type="button" class="btn btn-ghost" data-open="${suiv[0]},${suiv[1]}">${suiv[0] !== mi ? `Module ${txt(M[suiv[0]].numero)}` : 'Suivant'} ${I.arrow}</button>`
+            : `<button type="button" class="btn btn-ghost" data-go="modules">Tous les modules ${I.arrow}</button>`}
+        </div>
         ${colonne}
         <div class="pager">
           ${prec ? `<button type="button" class="btn btn-ghost" data-open="${prec[0]},${prec[1]}">${I.back} ${prec[0] !== mi ? `Module ${txt(M[prec[0]].numero)}` : 'Précédent'}</button>` : '<span></span>'}
