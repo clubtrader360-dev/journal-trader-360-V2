@@ -112,12 +112,16 @@
     if (!racine) return;
     const vue = coachVue();
     const date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    // Le titre reste dans la colonne de gauche (choix de Nadir, 30/11). Un emplacement
+    // #checklistSeanceTete, s il existait, le recevrait à la place : il n existe pas aujourd hui.
+    const tete = document.getElementById('checklistSeanceTete');
+    const htmlTete = `
+      <div class="cs-eyebrow">La méthode Trader 360</div>
+      <h2 class="cs-titre">Ta checklist <span>avant séance.</span></h2>
+      <p class="cs-sous">${vue ? 'Vue coach : la checklist du jour de l’élève, en lecture seule.' : 'Coche chaque point avant d’ouvrir ta plateforme. Elle repart à zéro chaque jour.'}</p>`;
+    if (tete) tete.innerHTML = htmlTete;
     racine.innerHTML = `
-      <header class="cs-haut">
-        <div class="cs-eyebrow">La méthode Trader 360</div>
-        <h2 class="cs-titre">Ta checklist <span>avant séance.</span></h2>
-        <p class="cs-sous">${vue ? 'Vue coach : la checklist du jour de l’élève, en lecture seule.' : 'Coche chaque point avant d’ouvrir ta plateforme. Elle repart à zéro chaque jour.'}</p>
-      </header>
+      ${tete ? '' : `<header class="cs-haut">${htmlTete}</header>`}
       <p class="cs-signal" data-signal hidden></p>
       <div class="cs-tete">
         <span class="cs-num">1</span><h3>Avant la séance</h3><span class="cs-trait"></span>
@@ -139,6 +143,23 @@
         <button type="button" class="cs-btn" data-valider>Valider ma checklist</button>`}
       </div>`;
     maj();
+    requestAnimationFrame(alignerDroite);
+  }
+
+  /** Aligne le cadre de droite (Qualités / Défauts) sur le haut du cadre de la checklist. */
+  function alignerDroite() {
+    const racine = document.getElementById('checklistSeance');
+    const grille = racine && racine.closest('.cs-grille');
+    const carte = racine && racine.querySelector('.cs-carte');
+    if (!grille || !carte) return;
+    const deuxColonnes = getComputedStyle(grille).gridTemplateColumns.trim().split(/\s+/).length > 1;
+    // ⚠️ Le zoom du journal (#61, CSS `zoom` sur .main-content) : la mesure est faite À L ÉCRAN
+    // (zoomée) mais la marge s applique AVANT le zoom. À 70 %, 120 px mesurés devenaient 84 px
+    // posés : 36 px d écart (mesuré sur l aperçu). On ramène la mesure à l échelle de la mise en page.
+    const echelle = racine.offsetWidth ? racine.getBoundingClientRect().width / racine.offsetWidth : 1;
+    const ecran = carte.getBoundingClientRect().top - racine.getBoundingClientRect().top;
+    const d = deuxColonnes ? Math.max(0, Math.round(ecran / (echelle || 1))) : 0;
+    grille.style.setProperty('--cs-decalage', d + 'px');
   }
 
   function maj() {
@@ -323,6 +344,12 @@
   window.ChecklistSeance = { charger, points: POINTS, estValidee: () => !!etat.valide_a };
 
   function demarrer() {
+    // Le décalage suit la largeur : fenêtre redimensionnée, titre qui passe sur deux lignes.
+    window.addEventListener('resize', () => requestAnimationFrame(alignerDroite));
+    if (window.ResizeObserver) {
+      const r = document.getElementById('checklistSeance');
+      if (r) new ResizeObserver(() => alignerDroite()).observe(r);
+    }
     brancher();
     charger();
     majKPIs();
