@@ -541,6 +541,79 @@
             .main-content table td { padding: 8px 8px; }
         }
 
+        /* =========================================================
+           TÉLÉPHONE — TABLEAUX LISIBLES (30/11/2026)
+           Retour de Nadir sur « Mes élèves » : « Peu actif » s'écrivait une
+           lettre par ligne, « STATUT » en « ST / AT / UT ». Cause : la règle
+           ci-dessus (`word-break: break-word` + `width: 100%`) force le tableau
+           à tenir dans 390 px et casse les mots lettre par lettre.
+           ⚠️ Traité pour TOUS les tableaux du journal et de l'espace coach :
+           sur téléphone, un mot ne se coupe plus jamais ; un tableau trop large
+           défile horizontalement dans son cadre (tous sont dans un
+           `.overflow-x-auto`, `.cm-scroll` ou `.am-enveloppe`), la page non.
+           ========================================================= */
+        @media (max-width: 767.98px) {
+            .main-content table th,
+            .main-content table td {
+                white-space: nowrap;
+                word-break: normal;
+                overflow-wrap: normal;
+            }
+            .main-content .overflow-x-auto { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+
+            /* « Mes élèves » : une carte par élève au lieu d'une ligne de 7 colonnes.
+               Ligne 1 : identité + actions. Ligne 2 : P&L, win rate, score.
+               Ligne 3 : statut, dernière activité. Sélecteurs par #coachStudents
+               pour primer sur assets/aube.css (chargé après). */
+            #coachStudents .coach-students-table thead { display: none; }
+            #coachStudents .coach-students-table,
+            #coachStudents .coach-students-table tbody { display: block; width: 100%; }
+            #coachStudents .coach-students-table tr.coach-student-row {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 12px 10px;
+                padding: 14px 12px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            }
+            #coachStudents .coach-students-table tr.coach-student-row td.coach-td {
+                display: block;
+                padding: 0 !important;
+                border: 0;
+                text-align: left !important;
+                min-width: 0;
+            }
+            #coachStudents tr.coach-student-row td:nth-child(1) { grid-column: 1 / 3; grid-row: 1; }
+            #coachStudents tr.coach-student-row td:nth-child(7) { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; display: flex !important; gap: 8px; }
+            #coachStudents tr.coach-student-row td:nth-child(3) { grid-column: 1; grid-row: 2; }
+            #coachStudents tr.coach-student-row td:nth-child(4) { grid-column: 2; grid-row: 2; }
+            #coachStudents tr.coach-student-row td:nth-child(5) { grid-column: 3; grid-row: 2; }
+            #coachStudents tr.coach-student-row td:nth-child(2) { grid-column: 1; grid-row: 3; }
+            #coachStudents tr.coach-student-row td:nth-child(6) { grid-column: 2 / 4; grid-row: 3; }
+            #coachStudents tr.coach-student-row td:nth-child(n+2):nth-child(-n+6)::before {
+                display: block;
+                margin-bottom: 3px;
+                font-family: Inter, system-ui, sans-serif;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                opacity: 0.55;
+            }
+            #coachStudents tr.coach-student-row td:nth-child(2)::before { content: 'Statut'; }
+            #coachStudents tr.coach-student-row td:nth-child(3)::before { content: 'P&L du mois'; }
+            #coachStudents tr.coach-student-row td:nth-child(4)::before { content: 'Win rate'; }
+            #coachStudents tr.coach-student-row td:nth-child(5)::before { content: 'Score T360'; }
+            #coachStudents tr.coach-student-row td:nth-child(6)::before { content: 'Dernière activité'; }
+            #coachStudents tr.coach-student-row .coach-student-meta { min-width: 0; }
+            #coachStudents tr.coach-student-row .coach-student-name,
+            #coachStudents tr.coach-student-row .coach-student-email {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            #coachStudents tr.coach-student-row .coach-row-btn { width: 38px; height: 38px; }
+        }
+
         .sidebar-item {
             padding: 13px 22px;
             cursor: pointer;
