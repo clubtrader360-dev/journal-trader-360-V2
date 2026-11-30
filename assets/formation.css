@@ -1258,3 +1258,9 @@ body:not(.dark-mode) #formationApp .ex__bougie--b line,body:not(.dark-mode) #for
 #formationApp .pager--haut{margin:0 0 4px}
 #formationApp .pager--haut .btn{padding:9px 14px;font-size:13.5px}
 #formationApp .screen__reprise{display:block;margin-top:12px;color:var(--ink-soft);font-size:13px}
+/* Sur téléphone, la colonne unique mettait la LISTE des chapitres avant le
+   chapitre : la navigation « du haut » arrivait à 1 673 px (mesuré à 390 px).
+   Le chapitre ouvert passe en premier, la liste des chapitres le suit. */
+@media (max-width:900px){
+  #formationApp .mview > .player{order:-1}
+}
