@@ -2159,12 +2159,41 @@
             }
             body.sidebar-open .sidebar { transform: translateX(0); }
 
-            .main-content { padding-top: calc(var(--header-h) + 8px); }
+            /* ⚠️ La marge sous la barre est portée par le CONTENEUR, pas par
+               `.main-content` : le zoom du journal (#61) s'applique à `.main-content`,
+               et à 70 % ses 72 px devenaient 50 px, titre sous la barre. */
+            #mainApp, #coachApp { padding-top: calc(var(--header-h) + 8px); }
+            .main-content { padding-top: 8px; }
+
+            /* La barre du haut, sur téléphone et tablette (30/11/2026). Le bouton ☰
+               flottait seul (position fixed) : dès qu'on faisait défiler, le titre de
+               la page passait dessous (« Mes Élèves » à moitié caché, capture de
+               Nadir). Une bande fixe, avec un fond, porte le bouton : le contenu
+               défile SOUS la bande, plus sous le bouton.
+               z-index 45 : sous le fond du menu (49) et le menu (50), sous le bouton (60). */
+            #mainApp.flex:not([style*="display: none"])::before,
+            #coachApp.flex:not([style*="display: none"])::before {
+                content: "";
+                position: fixed;
+                top: 0; left: 0; right: 0;
+                height: calc(var(--header-h) + 8px);
+                z-index: 45;
+                pointer-events: none;
+                background: rgba(10, 10, 13, 0.86);
+                -webkit-backdrop-filter: blur(14px);
+                backdrop-filter: blur(14px);
+                border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            }
+            body:not(.dark-mode) #mainApp.flex:not([style*="display: none"])::before,
+            body:not(.dark-mode) #coachApp.flex:not([style*="display: none"])::before {
+                background: rgba(246, 242, 234, 0.88);
+                border-bottom-color: rgba(0, 0, 0, 0.07);
+            }
         }
 
         /* Phone */
         @media (max-width: 639.98px) {
-            .main-content { padding: calc(var(--header-h) + 8px) 14px 24px !important; }
+            .main-content { padding: 8px 14px 24px !important; }
             .modal-content,
             .view-modal-content { margin: 16px auto; max-height: calc(100dvh - 32px); }
 
