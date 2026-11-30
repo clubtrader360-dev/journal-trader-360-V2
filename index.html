@@ -5315,22 +5315,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                      du PDF de la formation, 9 points), rendue par assets/checklist-seance.js. Elle remplace
                      l ancienne checklist (État mental + Préparation de séance, 10 points). La citation qui
                      ouvrait la page laisse la place au titre du PDF. L historique checklist_validations est gardé. -->
-                <!-- Alerte Banner (caché par défaut) -->
-                <div id="checklistAlert" class="mb-6 p-4 rounded-lg" style="display: none; background: #fef2f2; border: 2px solid #dc2626;">
-                    <div class="flex items-center gap-3">
-                        <i class="fas fa-exclamation-triangle text-2xl" style="color: #dc2626;"></i>
-                        <div class="flex-1">
-                            <p class="font-bold text-red-800" id="checklistAlertTitle">Attention !</p>
-                            <p class="text-sm text-red-700" id="checklistAlertMessage"></p>
-                        </div>
-                        <button onclick="dismissChecklistAlert()" class="text-red-500 hover:text-red-700">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <div id="checklistSeance" class="checklist-seance" aria-live="polite"></div>
-
                 <!-- KPIs Checklist -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                     <!-- KPI 1: Checklist Remplie -->
@@ -5357,8 +5341,24 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </div>
                 </div>
 
-                <!-- Qualités, défauts, pires erreurs, alertes : inchangés, sous la checklist. -->
-                <div class="mt-2">
+                <!-- Alerte Banner (caché par défaut) -->
+                <div id="checklistAlert" class="mb-6 p-4 rounded-lg" style="display: none; background: #fef2f2; border: 2px solid #dc2626;">
+                    <div class="flex items-center gap-3">
+                        <i class="fas fa-exclamation-triangle text-2xl" style="color: #dc2626;"></i>
+                        <div class="flex-1">
+                            <p class="font-bold text-red-800" id="checklistAlertTitle">Attention !</p>
+                            <p class="text-sm text-red-700" id="checklistAlertMessage"></p>
+                        </div>
+                        <button onclick="dismissChecklistAlert()" class="text-red-500 hover:text-red-700">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- La checklist à gauche, Qualités / Défauts à droite (demande de Nadir, 30/11). -->
+                <div class="cs-grille">
+                    <div id="checklistSeance" class="checklist-seance" aria-live="polite"></div>
+                    <div class="cs-colonne-droite">
                     <!-- COLONNE DROITE: Qualités & Défauts -->
                     <div class="trader-card p-6" style="border: 3px solid #ac862b; border-radius: 12px; background: linear-gradient(135deg, rgba(172, 134, 43, 0.05) 0%, rgba(255, 255, 255, 0) 100%);">
                         
@@ -5408,6 +5408,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
                     </div>
                 </div>
+            </div>
             </div>
 
             <!-- Section Mon Pourquoi -->
