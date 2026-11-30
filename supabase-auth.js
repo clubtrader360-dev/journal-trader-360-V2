@@ -291,131 +291,6 @@
     }
 
     // ========================================
-    // FONCTION : REGISTER
-    // ========================================
-    async function register() {
-        const registerName = document.getElementById('registerName').value.trim();
-        const registerEmail = document.getElementById('registerEmail').value.trim();
-        const registerPassword = document.getElementById('registerPassword').value;
-        const confirmPassword = document.getElementById('confirmPassword').value;
-
-        if (!registerName || !registerEmail || !registerPassword || !confirmPassword) {
-            alert('Veuillez remplir tous les champs');
-            return;
-        }
-
-        if (registerPassword !== confirmPassword) {
-            alert('Les mots de passe ne correspondent pas');
-            return;
-        }
-
-        if (registerPassword.length < 6) {
-            alert('Le mot de passe doit contenir au moins 6 caractères');
-            return;
-        }
-
-        // #19 — Acceptation légale obligatoire.
-        const legalAccept = document.getElementById('registerLegalAccept');
-        if (!legalAccept || !legalAccept.checked) {
-            alert('Vous devez accepter les CGV, CGU et la politique de confidentialité pour créer un compte.');
-            return;
-        }
-
-        try {
-            console.log('[REGISTER] Tentative d\'inscription:', registerEmail);
-
-            const { data, error } = await supabase.auth.signUp({
-                email: registerEmail,
-                password: registerPassword
-            });
-
-            // Récupérer l'UUID même si il y a une erreur (l'utilisateur peut être créé quand même)
-            let userUuid = data?.user?.id;
-
-            if (error) {
-                // 12/11/2026 : mot de passe refusé par la protection anti-fuites de Supabase
-                // (code weak_password). Message en français au lieu de l'anglais brut (cas Quentin).
-                if (error.code === 'weak_password' || /weak|easy to guess|pwned|leaked/i.test(error.message || '')) {
-                    alert('Ce mot de passe est trop courant ou a déjà circulé dans une fuite de données. Choisis-en un autre, que tu n\'utilises nulle part ailleurs.');
-                    return;
-                }
-                // Ignorer l'erreur "Database error saving new user" car on crée l'utilisateur manuellement après
-                if (error.message.includes('Database error saving new user') || error.message.includes('User already registered')) {
-                    console.warn('[WARN] Erreur Supabase Auth ignorée (on crée l\'utilisateur manuellement):', error.message);
-                    
-                    // L'utilisateur est créé malgré l'erreur, récupérer la session
-                    const { data: sessionData } = await supabase.auth.getSession();
-                    if (sessionData?.session?.user?.id) {
-                        userUuid = sessionData.session.user.id;
-                        console.log('[INFO] UUID récupéré depuis la session:', userUuid);
-                    }
-                } else if (!error.message.includes('email') && !error.message.includes('password')) {
-                    // Ne pas afficher l'alerte si l'erreur est liée à l'email ou au mot de passe
-                    console.warn('[WARN] Erreur inscription (ignorée):', error.message);
-                } else {
-                    console.error('[ERROR] Erreur inscription:', error.message);
-                    alert('Erreur lors de l\'inscription: ' + error.message);
-                    return;
-                }
-            }
-
-            // Vérifier que l'UUID existe
-            if (!userUuid) {
-                console.error('[ERROR] UUID utilisateur manquant après inscription');
-                alert('Erreur lors de l\'inscription: impossible de récupérer l\'identifiant utilisateur');
-                return;
-            }
-
-            console.log('[OK] Inscription Supabase réussie');
-            console.log('[USER] UUID:', userUuid);
-
-            const { error: insertError } = await supabase
-                .from('users')
-                .insert({
-                    uuid: userUuid,
-                    name: registerName,
-                    email: registerEmail,
-                    role: 'student',
-                    status: 'pending',
-                    legal_accepted_at: new Date().toISOString()  // #19 consentement au signup
-                });
-
-            if (insertError) {
-                console.error('[ERROR] Erreur insertion user:', insertError);
-                console.error('[ERROR] Code:', insertError.code);
-                console.error('[ERROR] Message:', insertError.message);
-                console.error('[ERROR] Details:', insertError.details);
-                
-                // Si l'erreur est "duplicate key", c'est que l'utilisateur existe déjà
-                if (insertError.code === '23505' || insertError.message.includes('duplicate')) {
-                    console.log('[INFO] L\'utilisateur existe déjà dans users, connexion automatique...');
-                    alert('Inscription réussie ! Connexion en cours...');
-                    
-                    // Remplir les champs de connexion et appeler login()
-                    document.getElementById('loginEmail').value = registerEmail;
-                    document.getElementById('loginPassword').value = registerPassword;
-                    await login();
-                    return;
-                }
-                
-                alert('Erreur lors de la création du profil utilisateur: ' + insertError.message);
-                return;
-            }
-
-            console.log('[OK] Profil utilisateur créé dans la base');
-            alert('Inscription réussie ! Vous pouvez maintenant vous connecter.');
-
-            if (typeof showLoginForm === 'function') {
-                showLoginForm();
-            }
-
-        } catch (err) {
-            console.error('[ERROR] Erreur inattendue register:', err);
-            alert('Erreur lors de l\'inscription');
-        }
-    }
-
-    // ========================================
     // FONCTION : LOGOUT
     // ========================================
     async function logout() {
@@ -459,35 +334,19 @@
     // ========================================
     function showLoginForm() {
         const loginForm = document.getElementById('loginForm');
-        const registerForm = document.getElementById('registerForm');
         const coachLoginForm = document.getElementById('coachLoginForm');
         
         if (loginForm) loginForm.style.display = 'block';
-        if (registerForm) registerForm.style.display = 'none';
         if (coachLoginForm) coachLoginForm.style.display = 'none';
         
         console.log(' Formulaire login affiché');
     }
 
-    function showRegisterForm() {
-        const loginForm = document.getElementById('loginForm');
-        const registerForm = document.getElementById('registerForm');
-        const coachLoginForm = document.getElementById('coachLoginForm');
-        
-        if (loginForm) loginForm.style.display = 'none';
-        if (registerForm) registerForm.style.display = 'block';
-        if (coachLoginForm) coachLoginForm.style.display = 'none';
-        
-        console.log(' Formulaire register affiché');
-    }
-
     function showCoachLogin() {
         const loginForm = document.getElementById('loginForm');
-        const registerForm = document.getElementById('registerForm');
         const coachLoginForm = document.getElementById('coachLoginForm');
         
         if (loginForm) loginForm.style.display = 'none';
-        if (registerForm) registerForm.style.display = 'none';
         if (coachLoginForm) coachLoginForm.style.display = 'block';
         
         console.log(' Formulaire coach login affiché');
@@ -672,14 +531,12 @@
     // EXPORT DES FONCTIONS
     // ========================================
     window.login = login;
-    window.register = register;
     window.coachLogin = coachLogin;
     window.logout = logout;
     window.showLoginForm = showLoginForm;
-    window.showRegisterForm = showRegisterForm;
     window.showCoachLogin = showCoachLogin;
     window.restoreSession = restoreSession;
 
     console.log('[OK] supabase-auth.js chargé - Fonctions exportées:',
-        'login, register, coachLogin, logout, restoreSession, show*');
+        'login, coachLogin, logout, restoreSession, show*');
 })();
