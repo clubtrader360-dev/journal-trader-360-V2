@@ -1,13 +1,12 @@
 ---
 slug: divergence
 nom: Divergence
-publie_le: 2026-11-10
+publie_le: 2026-11-30
 source: brief quotidien, archive automatique
 schema: assets/culture/divergence.png
 ---
 
-La divergence désigne une situation où le prix et un oscillateur technique (RSI, MACD, stochastique) évoluent dans des directions qui ne se correspondent plus.
-Le prix peut par exemple inscrire un nouveau sommet, alors que l'oscillateur, lui, inscrit un sommet plus bas.
-C'est une configuration que certains traders observent pour repérer un essoufflement potentiel du mouvement en cours, jamais isolément mais en complément d'une lecture de prix plus large.
-On distingue en général la divergence dite classique, associée à l'idée d'un retournement, de la divergence cachée, associée à l'idée d'une poursuite de tendance.
-Elle revient souvent dans le vocabulaire de l'analyse technique, sur les forums comme dans les vidéos pédagogiques.
+La divergence apparaît quand le prix inscrit un nouveau sommet ou un nouveau plus bas, mais qu'un oscillateur comme le RSI ou le MACD ne confirme pas ce mouvement.
+Le prix raconte une histoire, l'indicateur en raconte une autre, et c'est ce décalage qui intrigue le trader.
+Un trader qui repère une divergence ne se précipite pas, il la note comme un signal d'affaiblissement possible de la tendance en cours, à confirmer ensuite par le prix lui-même.
+C'est un outil de lecture parmi d'autres, utile pour rester attentif aux retournements, jamais un signal suffisant à lui seul pour décider d'une position.
