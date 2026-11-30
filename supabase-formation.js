@@ -2555,6 +2555,19 @@
     mesurerEnTete();
     if (!c.quiz) brancherNotes(c.id);
     window.scrollTo({ top: 0 });
+    /* ⚠️ 30/11/2026, téléphone : l en-tete du module (titre, description,
+       progression, modules voisins) fait environ 900 px a 390 px de large.
+       Ouvrir un chapitre laissait l eleve tout en haut, la navigation et la
+       video 900 px plus bas. Sur telephone, on arrive sur le chapitre, sous la
+       barre fixe ; l en-tete du module reste au-dessus, en remontant. */
+    try {
+      const haut = document.querySelector('#formationApp .pager--haut');
+      const barre = document.querySelector('#formationApp .top');
+      if (haut && window.matchMedia('(max-width: 900px)').matches) {
+        const y = haut.getBoundingClientRect().top + window.scrollY - (barre ? barre.offsetHeight : 0) - 12;
+        if (y > 0) window.scrollTo({ top: y });
+      }
+    } catch (e) { /* le defilement est un confort : la page reste utilisable */ }
     // ⚠️ Depuis un resultat de quiz : la video s ouvre tout de suite, au
     // passage demande. C est l eleve qui vient de cliquer « Revoir ».
     if (opts && opts.seek != null && !c.quiz && videoDe(c.id)) poserLecteur(c, opts.seek);
