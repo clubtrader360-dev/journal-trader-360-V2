@@ -1749,8 +1749,6 @@
         /* Auth forms keep light surface even in dark mode (better readability) */
         body.dark-mode #loginForm h2,
         body.dark-mode #loginForm label,
-        body.dark-mode #registerForm h2,
-        body.dark-mode #registerForm label,
         body.dark-mode #coachLoginForm h2,
         body.dark-mode #coachLoginForm label { color: #0f172a !important; }
 
@@ -3099,7 +3097,6 @@ console.log('[OK] Fonctions modales exposées globalement');
 
             // Vérifier que les modules Supabase sont chargés
             if (typeof window.login === 'function' && 
-                typeof window.register === 'function' && 
                 typeof window.coachLogin === 'function') {
 
                 clearInterval(checkInterval);
@@ -3109,9 +3106,7 @@ console.log('[OK] Fonctions modales exposées globalement');
                 // ATTACHER LES ÉVÉNEMENTS AUTH
                 // ========================================
                 attach('loginBtn', window.login, 'Login');
-                attach('registerBtn', window.register, 'Register');
                 attach('coachLoginBtn', window.coachLogin, 'CoachLogin');
-                attach('showRegisterBtn', window.showRegisterForm, 'ShowRegister');
                 attach('showCoachLoginBtn', window.showCoachLogin, 'ShowCoachLogin');
                 attach('showLoginBtn', window.showLoginForm, 'ShowLogin');
                 attach('logoutBtn', window.logout, 'Logout');
@@ -3280,41 +3275,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <button type="submit" id="loginBtnFormation" class="trader-btn cx-btn-formation w-full" data-espace="formation"
                             onclick="window.Acces && Acces.vouloir('formation')">Entrer dans la formation</button>
                 </form>
-                <!-- 30/11/2026 : inscription libre fermée (Supabase « Allow new users to sign up » = OFF). Les comptes se créent depuis le back-office après paiement. -->
-                <button type="button" id="showRegisterBtn" data-action="showRegisterForm" class="trader-btn-secondary w-full mb-4" hidden style="display:none" aria-hidden="true">Créer un compte</button>
+                <!-- 30/11/2026 : inscription libre fermée (Supabase « Allow new users to sign up » = OFF). Les comptes se créent uniquement depuis le back-office après paiement : plus de bouton ni de formulaire d'inscription. -->
                 <div id="loginError" class="text-red-500 text-sm mt-4 hidden" role="alert" aria-live="assertive"></div>
-            </div>
-
-            <div id="registerForm" style="display: none;" role="region" aria-label="Inscription">
-                <h2 class="text-2xl font-bold text-center mb-6" style="color: #000B25;">Inscription</h2>
-                <form onsubmit="event.preventDefault(); window.register && window.register(); return false;" autocomplete="on" novalidate>
-                    <div class="form-group">
-                        <label for="registerName">Nom & Prénom</label>
-                        <input type="text" id="registerName" name="name" autocomplete="name" placeholder="Jean Dupont" required aria-required="true">
-                    </div>
-                    <div class="form-group">
-                        <label for="registerEmail">Email</label>
-                        <input type="email" id="registerEmail" name="email" autocomplete="email" inputmode="email" placeholder="votre@email.com" required aria-required="true">
-                    </div>
-                    <div class="form-group">
-                        <label for="registerPassword">Mot de passe</label>
-                        <input type="password" id="registerPassword" name="new-password" autocomplete="new-password" placeholder="Choisissez un mot de passe (≥6 caractères)" minlength="6" required aria-required="true">
-                        <small class="form-hint" style="display:block;margin-top:6px;font-size:12px;opacity:.75">Six caractères au minimum, et pas un mot de passe trop courant.</small>
-                    </div>
-                    <div class="form-group">
-                        <label for="confirmPassword">Confirmer le mot de passe</label>
-                        <input type="password" id="confirmPassword" name="confirm-password" autocomplete="new-password" placeholder="Confirmez votre mot de passe" minlength="6" required aria-required="true">
-                    </div>
-                    <div class="form-group form-legal-consent">
-                        <label class="legal-consent-label">
-                            <input type="checkbox" id="registerLegalAccept" required aria-required="true">
-                            <span>J'accepte les <a href="/cgv.html" target="_blank" rel="noopener">CGV</a>, les <a href="/cgu.html" target="_blank" rel="noopener">CGU</a> et la <a href="/confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</span>
-                        </label>
-                    </div>
-                    <button type="submit" id="registerBtn" class="trader-btn w-full mb-4">S'inscrire</button>
-                </form>
-                <button type="button" id="showLoginBtn" class="trader-btn-secondary w-full" data-action="showLoginForm">Retour à la connexion</button>
-                <div id="registerError" class="text-red-500 text-sm mt-4 hidden" role="alert" aria-live="assertive"></div>
             </div>
 
             <div id="coachLoginForm" style="display: none;" role="region" aria-label="Connexion Coach">
@@ -10027,21 +9989,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // Auth functions
         function showLoginForm() {
             document.getElementById('loginForm').style.display = 'block';
-            document.getElementById('registerForm').style.display = 'none';
-            document.getElementById('coachLoginForm').style.display = 'none';
-            clearErrors();
-        }
-
-        function showRegisterForm() {
-            document.getElementById('loginForm').style.display = 'none';
-            document.getElementById('registerForm').style.display = 'block';
             document.getElementById('coachLoginForm').style.display = 'none';
             clearErrors();
         }
 
         function showCoachLogin() {
             document.getElementById('loginForm').style.display = 'none';
-            document.getElementById('registerForm').style.display = 'none';
             document.getElementById('coachLoginForm').style.display = 'block';
             clearErrors();
         }
@@ -10063,7 +10016,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             errorEl.classList.remove('hidden');
         }
 
-        // register() déplacé vers supabase-auth.js
         // login() déplacé vers supabase-auth.js
         // coachLogin() déplacé vers supabase-auth.js
         // logout() déplacé vers supabase-auth.js
@@ -16278,7 +16230,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         
         // Vérifier si les fonctions existent sur window
         if (typeof window.login === 'function' && 
-            typeof window.register === 'function' && 
             typeof window.coachLogin === 'function') {
             
             clearInterval(checkInterval);
@@ -16297,23 +16248,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 console.error("[ERROR] Bouton loginBtn non trouve");
             }
             
-            const registerBtn = document.getElementById('registerBtn');
-            if (registerBtn) {
-                let isRegistering = false;
-                registerBtn.addEventListener('click', async function(e) {
-                    e.preventDefault();
-                    if (isRegistering) {
-                        console.log("[REGISTER] Inscription déjà en cours, ignoré");
-                        return;
-                    }
-                    isRegistering = true;
-                    console.log("[REGISTER] Tentative d inscription...");
-                    await window.register();
-                    isRegistering = false;
-                });
-                console.log("[OK] Bouton Register attache");
-            }
-            
             const coachLoginBtn = document.getElementById('coachLoginBtn');
             if (coachLoginBtn) {
                 coachLoginBtn.addEventListener('click', function(e) {
@@ -16325,15 +16259,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             }
             
             // Navigation buttons
-            const showRegisterBtn = document.getElementById('showRegisterBtn');
-            if (showRegisterBtn) {
-                showRegisterBtn.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    showRegisterForm();
-                });
-                console.log("[OK] Bouton Show Register attaché");
-            }
-            
             const showLoginBtn = document.getElementById('showLoginBtn');
             if (showLoginBtn) {
                 showLoginBtn.addEventListener('click', function(e) {
@@ -16365,7 +16290,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             console.log(" Tous les événements sont attachés !");
             
         } else {
-            console.log(`   login: ${typeof login}, register: ${typeof register}, coachLogin: ${typeof coachLogin}`);
+            console.log(`   login: ${typeof login}, coachLogin: ${typeof coachLogin}`);
         }
         
         if (attempts >= maxAttempts) {
