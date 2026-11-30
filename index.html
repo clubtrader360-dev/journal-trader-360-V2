@@ -3323,6 +3323,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Le journal au style de l espace membre (14/10) : une peau, chargee en DERNIER,
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css">
+    <link rel="stylesheet" href="/assets/checklist-seance.css">
 </head>
 <body>
     <!-- ⚠️ LE VOILE DE CHARGEMENT. Demande de Nadir du 14/10 : « il ne faut plus de
@@ -5310,13 +5311,25 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
             <!-- Section Checklist Pré-Session -->
             <div id="checklist" class="section hidden">
-                <!-- Citation en haut (non modifiable) -->
-                <div class="text-center mb-8">
-                    <p class="text-2xl font-bold italic" style="color: #ac862b;">
-                        « Une erreur est une erreur, 2 fois c'est un choix »
-                    </p>
-                    <div class="mt-2" style="height: 2px; width: 400px; margin: 0 auto; background: #ac862b;"></div>
+                <!-- 30/11/2026 : LA CHECKLIST AVANT SÉANCE de la méthode Trader 360 (rubrique « Avant la séance »
+                     du PDF de la formation, 9 points), rendue par assets/checklist-seance.js. Elle remplace
+                     l ancienne checklist (État mental + Préparation de séance, 10 points). La citation qui
+                     ouvrait la page laisse la place au titre du PDF. L historique checklist_validations est gardé. -->
+                <!-- Alerte Banner (caché par défaut) -->
+                <div id="checklistAlert" class="mb-6 p-4 rounded-lg" style="display: none; background: #fef2f2; border: 2px solid #dc2626;">
+                    <div class="flex items-center gap-3">
+                        <i class="fas fa-exclamation-triangle text-2xl" style="color: #dc2626;"></i>
+                        <div class="flex-1">
+                            <p class="font-bold text-red-800" id="checklistAlertTitle">Attention !</p>
+                            <p class="text-sm text-red-700" id="checklistAlertMessage"></p>
+                        </div>
+                        <button onclick="dismissChecklistAlert()" class="text-red-500 hover:text-red-700">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
                 </div>
+
+                <div id="checklistSeance" class="checklist-seance" aria-live="polite"></div>
 
                 <!-- KPIs Checklist -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -5344,102 +5357,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </div>
                 </div>
 
-                <!-- Alerte Banner (caché par défaut) -->
-                <div id="checklistAlert" class="mb-6 p-4 rounded-lg" style="display: none; background: #fef2f2; border: 2px solid #dc2626;">
-                    <div class="flex items-center gap-3">
-                        <i class="fas fa-exclamation-triangle text-2xl" style="color: #dc2626;"></i>
-                        <div class="flex-1">
-                            <p class="font-bold text-red-800" id="checklistAlertTitle">Attention !</p>
-                            <p class="text-sm text-red-700" id="checklistAlertMessage"></p>
-                        </div>
-                        <button onclick="dismissChecklistAlert()" class="text-red-500 hover:text-red-700">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Mise en page 2 colonnes -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    
-                    <!-- COLONNE GAUCHE: Checklist -->
-                    <div class="trader-card p-6" style="border: 3px solid #ac862b; border-radius: 12px; background: linear-gradient(135deg, rgba(172, 134, 43, 0.05) 0%, rgba(255, 255, 255, 0) 100%);">
-                        <h2 class="text-2xl font-bold mb-6 text-center" style="color: #ac862b; text-transform: uppercase;">Checklist</h2>
-
-                    <!-- Section 1: État Mental -->
-                    <div class="mb-8">
-                        <div class="flex items-center mb-4">
-                            <div class="w-12 h-12 rounded-full flex items-center justify-center mr-4" style="background: rgba(172, 134, 43, 0.1);">
-                                <i class="fas fa-brain" style="color: #ac862b; font-size: 20px;"></i>
-                            </div>
-                            <h3 class="text-xl font-bold" style="color: #ac862b; text-transform: uppercase;">ÉTAT MENTAL</h3>
-                        </div>
-                        <div class="ml-16 space-y-3">
-                            <label class="flex items-center cursor-pointer checklist-row p-2 rounded">
-                                <input type="checkbox" class="checklist-item mr-3" data-category="mental" data-item="coherence" style="accent-color: #ac862b; width: 18px; height: 18px;">
-                                <span class="text-gray-700">Cohérence cardiaque</span>
-                            </label>
-                            <label class="flex items-center cursor-pointer checklist-row p-2 rounded">
-                                <input type="checkbox" class="checklist-item mr-3" data-category="mental" data-item="article" style="accent-color: #ac862b; width: 18px; height: 18px;">
-                                <span class="text-gray-700">Lire l'article / citation du jour</span>
-                            </label>
-                            <label class="flex items-center cursor-pointer checklist-row p-2 rounded">
-                                <input type="checkbox" class="checklist-item mr-3" data-category="mental" data-item="regles" style="accent-color: #ac862b; width: 18px; height: 18px;">
-                                <span class="text-gray-700">Relire mes règles de trading</span>
-                            </label>
-                            <label class="flex items-center cursor-pointer checklist-row p-2 rounded">
-                                <input type="checkbox" class="checklist-item mr-3" data-category="mental" data-item="engagement-session" style="accent-color: #ac862b; width: 18px; height: 18px;">
-                                <span class="text-gray-700">Je m'engage à ne faire qu'une seule session</span>
-                            </label>
-                            <label class="flex items-center cursor-pointer checklist-row p-2 rounded">
-                                <input type="checkbox" class="checklist-item mr-3" data-category="mental" data-item="engagement-erreurs" style="accent-color: #ac862b; width: 18px; height: 18px;">
-                                <span class="text-gray-700">Je m'engage à ne pas reproduire les mêmes erreurs</span>
-                            </label>
-                            <label class="flex items-center cursor-pointer checklist-row p-2 rounded">
-                                <input type="checkbox" class="checklist-item mr-3" data-category="mental" data-item="pourquoi" style="accent-color: #ac862b; width: 18px; height: 18px;">
-                                <span class="text-gray-700">Je me souviens de mon pourquoi</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Section 2: Préparation de séance -->
-                    <div class="mb-8">
-                        <div class="flex items-center mb-4">
-                            <div class="w-12 h-12 rounded-full flex items-center justify-center mr-4" style="background: rgba(172, 134, 43, 0.1);">
-                                <i class="fas fa-laptop-code" style="color: #ac862b; font-size: 20px;"></i>
-                            </div>
-                            <h3 class="text-xl font-bold" style="color: #ac862b; text-transform: uppercase;">PRÉPARATION DE SÉANCE</h3>
-                        </div>
-                        <div class="ml-16 space-y-3">
-                            <label class="flex items-center cursor-pointer checklist-row p-2 rounded">
-                                <input type="checkbox" class="checklist-item mr-3" data-category="preparation" data-item="news" style="accent-color: #ac862b; width: 18px; height: 18px;">
-                                <span class="text-gray-700">Je regarde s'il y a des News</span>
-                            </label>
-                            <label class="flex items-center cursor-pointer checklist-row p-2 rounded">
-                                <input type="checkbox" class="checklist-item mr-3" data-category="preparation" data-item="tendance" style="accent-color: #ac862b; width: 18px; height: 18px;">
-                                <span class="text-gray-700">Analyse tendance</span>
-                            </label>
-                            <label class="flex items-center cursor-pointer checklist-row p-2 rounded">
-                                <input type="checkbox" class="checklist-item mr-3" data-category="preparation" data-item="objectif" style="accent-color: #ac862b; width: 18px; height: 18px;">
-                                <span class="text-gray-700">Objectif séance</span>
-                            </label>
-                            <label class="flex items-center cursor-pointer checklist-row p-2 rounded">
-                                <input type="checkbox" class="checklist-item mr-3" data-category="preparation" data-item="budget" style="accent-color: #ac862b; width: 18px; height: 18px;">
-                                <span class="text-gray-700">Déterminer mon budget max de la journée</span>
-                            </label>
-                        </div>
-                    </div>
-
-                        <!-- Boutons Checklist -->
-                        <div class="flex gap-3 mt-6">
-                            <button onclick="validateChecklist()" class="flex-1 px-4 py-2 rounded-lg font-semibold transition-all text-sm" style="background: #10b981; color: white; border: none; cursor: pointer;">
-                                <i class="fas fa-check mr-2"></i>Valider la checklist
-                            </button>
-                            <button onclick="resetChecklist()" class="px-4 py-2 rounded-lg font-semibold transition-all text-sm" style="background: #ac862b; color: white; border: none; cursor: pointer;">
-                                <i class="fas fa-redo mr-2"></i>Réinitialiser
-                            </button>
-                        </div>
-                    </div>
-
+                <!-- Qualités, défauts, pires erreurs, alertes : inchangés, sous la checklist. -->
+                <div class="mt-2">
                     <!-- COLONNE DROITE: Qualités & Défauts -->
                     <div class="trader-card p-6" style="border: 3px solid #ac862b; border-radius: 12px; background: linear-gradient(135deg, rgba(172, 134, 43, 0.05) 0%, rgba(255, 255, 255, 0) 100%);">
                         
@@ -17088,5 +17007,8 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
       });
     })();
     </script>
+    <!-- 30/11/2026 : la checklist avant séance (9 points du PDF de la formation). Chargée en DERNIER :
+         elle remplace updateChecklistKPIs / checkTodayChecklistValidation / validateChecklist de l ancienne. -->
+    <script src="/assets/checklist-seance.js?v=20261130"></script>
 </body>
 </html>
