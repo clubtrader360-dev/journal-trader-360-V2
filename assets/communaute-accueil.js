@@ -486,6 +486,7 @@
           <section class="ac-hello">
             <div><p class="ac-eyebrow">Ton espace</p><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1><p class="ac-sub">${phrases.join(' ')}</p></div>
             <div class="ac-hello-r"><div class="ac-date">${esc(date)}</div>
+              <button type="button" class="ac-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
               ${accompagne ? `<button type="button" class="ac-ck ${ckOk ? 'est-ok' : ''}" data-cm-quitter-vers="checklist">${I.check}<span>Checklist d’avant séance</span><span class="ac-num ac-ck-n">${ckFaits}/${ckTotal}</span><span class="ac-ck-go">${ckOk ? 'Validée' : 'Remplir'}</span></button>` : ''}</div>
           </section>
           ${carteAnnonce}
@@ -618,6 +619,7 @@
     const d = await charger(ctx);
     if (gen !== _gen || !document.contains(centre)) return;
     centre.innerHTML = rendre(ctx, d);
+    if (window.T360Profil) window.T360Profil.majRonds();
     brancher(centre, ctx);
   }
 

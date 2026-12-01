@@ -184,7 +184,7 @@
     centre.innerHTML = `<div class="cm-salon-vue"><header class="cm-salon-tete"><div><h1>🔎 Recherche</h1><p>${error ? 'La recherche a échoué. Réessaie.' : `${(data || []).length} résultat${(data || []).length > 1 ? 's' : ''} pour « ${esc(q)} »`}</p></div></header>
       <div class="cm-resultats">${(data || []).map((m) => `
         <button type="button" class="cm-ligne" data-cm-aller="${esc(m.salon_id)}" data-cm-cible="${esc(m.id)}">
-          <span class="cm-av ${m.auteur_role === 'coach' ? 'cm-av--coach' : ''}">${esc(initiales(m.auteur_nom))}</span>
+          ${window.T360Profil ? window.T360Profil.avatar(m.user_id, m.auteur_nom, 'cm-av' + (m.auteur_role === 'coach' ? ' cm-av--coach' : '')) : `<span class="cm-av ${m.auteur_role === 'coach' ? 'cm-av--coach' : ''}">${esc(initiales(m.auteur_nom))}</span>`}
           <span class="cm-ligne__txt"><b>${esc(m.auteur_nom)}${m.parent_id ? ' <small>a répondu</small>' : ''}</b><span>${surligner(String(m.contenu).slice(0, 220))}</span><small>${esc(nom(m.salon_id))} · ${esc(quand(m.created_at))}</small></span>
         </button>`).join('') || '<p class="cm-vide">Rien trouvé. Essaie un autre mot.</p>'}</div></div>`;
   }
@@ -222,6 +222,7 @@
         (reac2 || []).forEach((r) => { (S.reactions[r.message_id] = S.reactions[r.message_id] || []).push(r); });
       }
     }
+    if (window.T360Profil) await window.T360Profil.chargerPhotos(S.messages.map((m) => m.user_id).concat(Object.values(S.reponses).flat().map((r) => r.user_id)));
     return true;
   }
 
@@ -243,7 +244,7 @@
     const visibles = estReponse ? [] : (ouvert ? reps : reps.slice(-2));
     return `
       <article class="cm-msg ${estReponse ? 'cm-msg--reponse' : ''} ${m.epingle ? 'est-epingle' : ''} ${m.auteur_role === 'coach' ? 'cm-msg--coach' : ''}" id="cm-m-${esc(m.id)}" data-id="${esc(m.id)}">
-        <span class="cm-av ${m.auteur_role === 'coach' ? 'cm-av--coach' : ''}">${esc(initiales(m.auteur_nom))}</span>
+        ${window.T360Profil ? window.T360Profil.avatar(m.user_id, m.auteur_nom, 'cm-av' + (m.auteur_role === 'coach' ? ' cm-av--coach' : '')) : `<span class="cm-av ${m.auteur_role === 'coach' ? 'cm-av--coach' : ''}">${esc(initiales(m.auteur_nom))}</span>`}
         <div class="cm-msg__corps">
           <div class="cm-msg__tete"><b>${esc(m.auteur_nom || 'Membre')}</b>${m.auteur_role === 'coach' ? '<em class="cm-coach">Coach</em>' : ''}
             <time datetime="${esc(m.created_at)}">${esc(quand(m.created_at))}</time>${m.edited_at ? '<small>(modifié)</small>' : ''}${m.epingle ? '<span class="cm-epingle">📌 Épinglé</span>' : ''}</div>
@@ -644,10 +645,12 @@
           <button type="button" data-nav="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
         <div class="t360-nav__droite">
           <button type="button" class="t360-nav__ib" data-nav-theme aria-label="Changer de thème"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
-          <span class="t360-nav__av" title="${esc(S.prenom || '')}">${esc(initiales(S.prenom || '?'))}</span>
+          <button type="button" class="t360-nav__av" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-expanded="false" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
         </div>`;
     }
     document.documentElement.classList.add('t360-nav');
+    if (window.T360Profil && !poserNav.photo) { poserNav.photo = true; window.T360Profil.preparerRonds(); }
+    else if (window.T360Profil) window.T360Profil.majRonds();
     majBadges();
     majNav();
   }

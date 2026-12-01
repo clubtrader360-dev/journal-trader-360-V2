@@ -606,3 +606,52 @@ body:not(.dark-mode) #communauteApp .ac-pl__cr--or { background: #f1e3c0; }
   #communauteApp .ac-code { flex-wrap: wrap; }
   #communauteApp .ac-code .ac-copy { margin-left: 0; }
 }
+
+/* ═══ LE PROFIL (02/12) : le rond du menu, le panneau, les photos ═══ */
+#t360Nav .t360-nav__av { cursor: pointer; padding: 0; overflow: hidden; border: 1px solid rgba(232,184,75,.45) !important; background: transparent; transition: box-shadow .3s cubic-bezier(0.16, 1, 0.3, 1); }
+#t360Nav .t360-nav__av:hover, #t360Nav .t360-nav__av[aria-expanded="true"] { box-shadow: 0 0 0 3px rgba(232,184,75,.18); }
+[data-profil-rond].a-photo img, #communauteApp .a-photo img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+#communauteApp .cm-av.a-photo, #communauteApp .ac-mav.a-photo { padding: 0; overflow: hidden; }
+#communauteApp .ac-moi { display: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--ac-or-bord); background: var(--cm-surface); color: var(--ac-or-texte); font-weight: 700; font-size: 13px; cursor: pointer; padding: 0; overflow: hidden; }
+@media (max-width: 1023.98px) {
+  #communauteApp .ac-hello-r { flex-direction: row-reverse; align-items: center; }
+  #communauteApp .ac-moi { display: inline-grid; place-items: center; }
+}
+
+#t360Profil[hidden] { display: none !important; }
+#t360Profil {
+  --pf-fond: #16171b; --pf-ligne: #2a2c31; --pf-encre: #f4f1ea; --pf-doux: #a8a397; --pf-sourd: #74716a; --pf-or: #e8b84b; --pf-or-bord: rgba(232,184,75,.4);
+  position: fixed; inset: 0; z-index: 950; font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+body:not(.dark-mode) #t360Profil { --pf-fond: #fffdf8; --pf-ligne: #e6dcc8; --pf-encre: #1b1710; --pf-doux: #5f5a50; --pf-sourd: #8a8478; --pf-or: #b98a2e; --pf-or-bord: rgba(185,138,46,.4); }
+#t360Profil .pf-voile { position: absolute; inset: 0; background: transparent; }
+#t360Profil .pf-carte { position: absolute; top: 64px; right: 16px; width: 340px; max-width: calc(100vw - 24px); background: var(--pf-fond); color: var(--pf-encre); border: 1px solid var(--pf-ligne); border-radius: 16px; box-shadow: 0 24px 60px -20px rgba(0,0,0,.7); padding: 18px; animation: pf-entre .35s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes pf-entre { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+#t360Profil .pf-haut { display: flex; align-items: center; gap: 14px; }
+#t360Profil .pf-photo { position: relative; width: 72px; height: 72px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--pf-or-bord); display: grid; place-items: center; overflow: hidden; cursor: pointer; font-size: 22px; font-weight: 700; color: var(--pf-or); }
+#t360Profil .pf-photo img { width: 100%; height: 100%; object-fit: cover; }
+#t360Profil .pf-photo em { position: absolute; inset: auto 0 0 0; padding: 3px 0 5px; text-align: center; font-style: normal; font-size: 10.5px; font-weight: 600; color: #fff; background: rgba(0,0,0,.55); opacity: 0; transition: opacity .3s cubic-bezier(0.16, 1, 0.3, 1); }
+#t360Profil .pf-photo:hover em, #t360Profil .pf-photo:focus-within em { opacity: 1; }
+@media (hover: none) { #t360Profil .pf-photo em { opacity: 1; } }
+#t360Profil .pf-id { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#t360Profil .pf-id b { font-size: 16px; }
+#t360Profil .pf-id small { font-size: 12.5px; color: var(--pf-sourd); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#t360Profil .pf-depuis { margin-top: 4px; font-size: 12px; color: var(--pf-or); }
+#t360Profil .pf-message { margin: 12px 0 0; font-size: 13px; color: var(--pf-doux); }
+#t360Profil .pf-reperes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+#t360Profil .pf-reperes div { border: 1px solid var(--pf-ligne); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; }
+#t360Profil .pf-reperes b { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 20px; font-weight: 600; }
+#t360Profil .pf-reperes span { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
+#t360Profil .pf-reperes small { font-size: 11px; color: var(--pf-sourd); }
+#t360Profil .pf-actions { display: flex; flex-direction: column; margin-top: 14px; border-top: 1px solid var(--pf-ligne); padding-top: 8px; }
+#t360Profil .pf-actions button { display: flex; align-items: center; gap: 10px; appearance: none; background: none; border: 0; padding: 10px 6px; border-radius: 9px; cursor: pointer; font: inherit; font-size: 14px; color: var(--pf-encre); text-align: left; transition: background-color .3s cubic-bezier(0.16, 1, 0.3, 1); }
+#t360Profil .pf-actions button:hover { background: rgba(232,184,75,.08); }
+#t360Profil .pf-actions svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--pf-doux); }
+#t360Profil .pf-sortir { border-top: 1px solid var(--pf-ligne) !important; border-radius: 0 0 9px 9px !important; margin-top: 4px; }
+#t360Profil .pf-note { margin: 10px 0 0; font-size: 11px; color: var(--pf-sourd); }
+/* Téléphone : le panneau monte du bas, au-dessus de la barre d onglets */
+@media (max-width: 1023.98px) {
+  #t360Profil .pf-voile { background: rgba(0,0,0,.45); }
+  #t360Profil .pf-carte { top: auto; right: 0; left: 0; bottom: 0; width: auto; max-width: none; border-radius: 18px 18px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); animation-name: pf-monte; }
+  @keyframes pf-monte { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
