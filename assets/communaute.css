@@ -544,7 +544,7 @@ body:not(.dark-mode) #communauteApp .ac-pl__cr--or { background: #f1e3c0; }
 #communauteApp .ac-promos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 #communauteApp .ac-promo { min-width: 0; }
 #communauteApp .ac-promo.est-principal { border-style: solid; }
-#communauteApp .ac-promos__pied { grid-column: 1 / -1; }
+#communauteApp .ac-promos__pied { grid-column: 1 / -1; margin: 6px 4px 0 !important; }
 
 /* ═══ 02/12, second retour de Nadir : du 50 / 50 ═══
    1re rangée : « À surveiller aujourd hui » (compact) | « Prochain live ».
@@ -583,4 +583,26 @@ body:not(.dark-mode) #communauteApp .ac-pl__cr--or { background: #f1e3c0; }
 @media (max-width: 1080px) {
   #communauteApp .ac-duo { grid-template-columns: minmax(0, 1fr); }
   #communauteApp .ac-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ═══ Codes promo (retour du 02/12) : nom en haut, code sur une ligne, « Copier » en dessous.
+   Le code ne passe plus jamais sous le bouton (« TS-7EMRN3KBRPXYC »). ═══ */
+#communauteApp .ac-promo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; }
+#communauteApp .ac-promo .ac-pf { font-size: 12px; }
+#communauteApp .ac-promo .ac-c { font-size: 14.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#communauteApp .ac-promo .ac-rem { flex: 1; }
+#communauteApp .ac-promo .ac-copy { margin: 8px 0 0; padding: 5px 12px; font-size: 12px; }
+#communauteApp .ac-promos { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+
+/* ═══ Téléphone : un Accueil qui ne s étire pas sans fin ═══
+   Les codes défilent à l horizontale (une rangée au lieu de cinq blocs) ; dans le planning,
+   les jours passés et les jours vides disparaissent. */
+@media (max-width: 560px) {
+  #communauteApp .ac-promos { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 10px; }
+  #communauteApp .ac-promos::-webkit-scrollbar { display: none; }
+  #communauteApp .ac-promo { flex: 0 0 62%; scroll-snap-align: start; }
+  #communauteApp .ac-pl-liste__jour.est-vide, #communauteApp .ac-pl-liste__jour.est-passe { display: none; }
+  #communauteApp .ac-annonce__texte { margin-left: 0; }
+  #communauteApp .ac-code { flex-wrap: wrap; }
+  #communauteApp .ac-code .ac-copy { margin-left: 0; }
 }

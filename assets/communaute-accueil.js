@@ -259,11 +259,11 @@
         </div>
         ${codes.length ? `<div class="ac-card ac-promos">
           ${principaux.concat(autres).map((p) => `
-            <div class="ac-promo ${p.principal ? 'est-principal' : ''}"><div class="ac-promo__txt"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c ac-num">${esc(p.code)}</div>
-              <div class="ac-rem">${esc((p.offres || []).map((o) => `${o.remise} ${o.portee}`).join(' · '))}</div></div>
+            <div class="ac-promo ${p.principal ? 'est-principal' : ''}"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c ac-num">${esc(p.code)}</div>
+              <div class="ac-rem">${esc((p.offres || []).map((o) => `${o.remise} ${o.portee}`).join(' · '))}</div>
               <button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}"><span>Copier</span></button></div>`).join('')}
-          <p class="ac-promos__pied">Tous les codes partenaires des prop firms. Réductions relevées le ${esc(t.codes.releves_le)}. Une évaluation n’est pas un compte financé.</p>
-        </div>` : ''}
+        </div>
+        <p class="ac-promos__pied">Tous les codes partenaires des prop firms. Réductions relevées le ${esc(t.codes.releves_le)}. Une évaluation n’est pas un compte financé.</p>` : ''}
       </section>`;
 
     const kpis = accompagne ? `
@@ -394,7 +394,7 @@
           const items = cr.filter((x) => jourParis(new Date(x.debut)) === j).map((x) => ({ m: minutes(x.debut), html: `<div class="ac-pl-liste__cr ac-pl__cr--${teinte(x)}"><b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b><span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span></div>` }))
             .concat(eco.filter((x) => x.jour === j).map((x) => ({ m: minutes(x.date), html: `<div class="ac-pl-liste__eco"><b class="ac-num">${esc(x.heure.replace('h', ':'))}</b> · ${esc(x.titre)}</div>` })))
             .sort((a, b) => a.m - b.m);
-          return `<div class="ac-pl-liste__jour ${j === sem.auj ? 'est-auj' : ''}"><h3>${esc(capital(new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })))}</h3>${items.length ? items.map((i) => i.html).join('') : '<p class="ac-quiet">Rien de prévu.</p>'}</div>`;
+          return `<div class="ac-pl-liste__jour ${j === sem.auj ? 'est-auj' : ''} ${items.length ? '' : 'est-vide'} ${j < sem.auj ? 'est-passe' : ''}"><h3>${esc(capital(new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })))}</h3>${items.length ? items.map((i) => i.html).join('') : '<p class="ac-quiet">Rien de prévu.</p>'}</div>`;
         }).join('')}</div>`;
       return `<section class="ac-card ac-planning-sem" aria-label="Planning de la semaine">
         <div class="ac-ch ac-pl-tete"><div><h2>Planning de la semaine</h2><div class="ac-quiet">${esc(titreSemaine)} · heure de Paris</div></div>
