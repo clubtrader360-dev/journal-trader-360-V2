@@ -128,7 +128,7 @@
       prendre('questions', sur(c.from('communaute_messages').select('id, contenu, created_at').eq('salon_id', 'questions').eq('user_id', moi).is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(3)));
       prendre('seance', sur(c.from('communaute_messages').select('id, auteur_nom, contenu, created_at, onglet').eq('salon_id', 'resultats').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(1)));
       const sem = semaineAffichee();
-      prendre('creneaux', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').gte('debut', new Date(Date.parse(sem.jours[0] + 'T00:00:00Z') - 86400000).toISOString()).lt('debut', sem.apres + 'T00:00:00Z').order('debut')));
+      prendre('creneaux', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').gte('debut', new Date(Date.parse(sem.jours[0] + 'T00:00:00Z') - 86400000).toISOString()).lt('debut', new Date(Date.parse(sem.apres + 'T00:00:00Z') + 7 * 86400000).toISOString()).order('debut')));
       prendre('annonces', sur(c.from('communaute_messages').select('id, user_id, auteur_nom, contenu, created_at, epingle').eq('salon_id', 'annonces').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(5)));
       prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(1)));
       prendre('recents', sur(c.from('communaute_messages').select('salon_id, auteur_nom, contenu, created_at').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(80)));
@@ -154,7 +154,17 @@
     const live = t.live && (t.live.live || null);
     const liveAuj = live && jourParis(new Date(live.debut)) === auj && live.etat !== 'termine';
     const enDirect = live && live.etat === 'direct';
-    const prochain = live || ((t.live && t.live.prochains) || [])[0] || null;
+    let enCours = enDirect;
+    // ⚠️ Le prochain live vient d abord de la programmation technique (table lives : flux,
+    // Rejoindre), sinon du PLANNING de la semaine (créneaux saisis par les coachs, 02/12).
+    const nomType0 = { live: 'Live', coaching: 'Coaching', webinaire: 'Webinaire', evenement: 'Événement' };
+    const creneauSuivant = (t.creneaux || []).filter((x) => new Date(x.fin).getTime() > Date.now()).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
+    const depuisPlanning = creneauSuivant ? {
+      titre: `${nomType0[creneauSuivant.type] || 'Live'}${creneauSuivant.animateur ? ' avec ' + creneauSuivant.animateur : ''}${creneauSuivant.titre ? ' · ' + creneauSuivant.titre : ''}`,
+      debut: creneauSuivant.debut, fin: creneauSuivant.fin,
+      etat: new Date(creneauSuivant.debut).getTime() <= Date.now() ? 'direct' : 'bientot', planning: true,
+    } : null;
+    const prochain = (live && live.etat !== 'termine' ? live : null) || ((t.live && t.live.prochains) || [])[0] || depuisPlanning;
 
     // Réponses des coachs à mes questions
     const reps = t.reponses || [];
@@ -302,13 +312,14 @@
         ${derniersTrades.length ? `<p class="ac-risque ac-risque--pied">${RISQUE}</p>` : ''}
       </div>`;
 
+    if (!enCours && prochain && prochain.planning && prochain.etat === 'direct') enCours = true;
     const carteLive = prochain ? `
       <div class="ac-card ac-live"><div class="ac-in">
-        <div class="ac-k"><span class="ac-pulse"></span>${enDirect ? 'En direct' : 'Prochain live'}</div>
+        <div class="ac-k"><span class="ac-pulse"></span>${enCours ? 'En ce moment' : 'Prochain live'}</div>
         <h3>${esc(prochain.titre || 'Séance commentée')}</h3>
-        <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}, heure de Paris.</p>
-        ${enDirect ? '' : `<div class="ac-count" data-ac-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>`}
-        ${enDirect ? `<button type="button" class="ac-btn-g" data-cm-quitter-vers="live">${I.play}Rejoindre le live</button>`
+        <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}${prochain.fin ? ` jusqu’à ${heure(prochain.fin)}` : ''}, heure de Paris.</p>
+        ${enCours ? '' : `<div class="ac-count" data-ac-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>`}
+        ${enCours ? `<button type="button" class="ac-btn-g" data-cm-quitter-vers="live">${I.play}Rejoindre le live</button>`
           : `<button type="button" class="ac-btn-g" data-ac-agenda="${esc(prochain.debut)}" data-titre="${esc(prochain.titre || 'Live Trader 360')}">${I.cloche}Me rappeler 10 min avant</button>
              <p class="ac-live__aide">Ajoute le live à ton agenda (téléphone ou ordinateur), avec une alerte 10 minutes avant.</p>`}
       </div></div>` : (accompagne ? `
@@ -368,7 +379,7 @@
           ${S.coach ? `<button type="button" class="ac-pl__suppr" data-ac-creneau-suppr="${esc(x.id)}" aria-label="Supprimer ce créneau">×</button>` : ''}</div>`;
       const etiquette = (g) => `<div class="ac-pl__eco ${g.items.some((i) => i.impact === 'fort') ? 'est-fort' : ''}" style="top:${pct(g.m)}%">
           ${g.items.map((i) => `<span><b class="ac-num">${esc(i.heure.replace('h', ':'))}</b> · ${esc(i.titre)}</span>`).join('')}</div>`;
-      const grille = `<div class="ac-pl" style="--ac-pl-h:${(hMax - hMin) * 30}px">
+      const grille = `<div class="ac-pl" style="--ac-pl-h:${(hMax - hMin) * 38}px">
           <div class="ac-pl__heures">${Array.from({ length: hMax - hMin + 1 }, (_, i) => `<span style="top:${(i / (hMax - hMin)) * 100}%">${String(hMin + i).padStart(2, '0')}:00</span>`).join('')}</div>
           ${sem.jours.map((j) => `<div class="ac-pl__col ${j === sem.auj ? 'est-auj' : ''}">
             <div class="ac-pl__jour">${esc(libelleJour(j)).toUpperCase()}</div>
@@ -466,7 +477,7 @@
         </div></div>` : '';
 
     const colG = accompagne ? [carteSeance, carteQuestions, carteTrades] : [carteFormation];
-    const colD = accompagne ? [cartePlanningSemaine, carteLive, cartePropFirm, carteSalons] : [];
+    const colD = accompagne ? [cartePlanningSemaine, carteSalons] : [];
 
     return `
       <div class="ac">
@@ -478,7 +489,7 @@
               ${accompagne ? `<button type="button" class="ac-ck ${ckOk ? 'est-ok' : ''}" data-cm-quitter-vers="checklist">${I.check}<span>Checklist d’avant séance</span><span class="ac-num ac-ck-n">${ckFaits}/${ckTotal}</span><span class="ac-ck-go">${ckOk ? 'Validée' : 'Remplir'}</span></button>` : ''}</div>
           </section>
           ${carteAnnonce}
-          ${carteEco}
+          ${accompagne ? `<section class="ac-duo">${carteEco}${carteLive}</section>` : carteEco}
           ${carteCodes}
           ${kpis}
           <section class="ac-grid ${colD.filter(Boolean).length ? '' : 'ac-grid--une'}">
