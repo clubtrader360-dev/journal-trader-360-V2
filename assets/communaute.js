@@ -1,0 +1,733 @@
+/**
+ * LA COMMUNAUTÉ TRADER 360, v1 (01/12/2026). Elle remplacera Discord.
+ *
+ * Dossier : maquettes/DOSSIER-APP-TRADER360.md et maquettes/app-communaute-ordinateur.html.
+ *
+ * ── CE QUI EST LÀ ───────────────────────────────────────────────────────────
+ *   · Un espace plein écran, au-dessus du journal, de la formation ou de l espace coach :
+ *     on l ouvre depuis la barre latérale (« Communauté ») ou l en-tête de la formation,
+ *     on le referme et on retrouve exactement l écran d où l on venait.
+ *   · L ACCUEIL : la vue d ensemble (annonces, questions sans réponse, derniers échanges,
+ *     raccourcis, salons et leurs messages non lus).
+ *   · Les SALONS du dossier, rangés par groupe, chacun avec son fil : messages, réponses
+ *     en fil, réactions, épingles (coachs), modification et suppression.
+ *   · Le TEMPS RÉEL : un message posté apparaît chez tout le monde sans recharger.
+ *
+ * ── LES DROITS SONT EN BASE, PAS ICI ────────────────────────────────────────
+ *   RLS (migration communaute_v1) : seuls les membres actifs lisent ; les salons « coachs »
+ *   n acceptent que des RÉPONSES des membres ; l auteur, son rôle et l épingle sont posés par
+ *   la base (déclencheur), jamais par ce fichier. Ce fichier ne fait qu afficher ce que la base
+ *   accepte, et masque les boutons qu elle refuserait.
+ *
+ * ⛔ Jamais `style.display` pour masquer : l attribut `hidden`, tenu par une règle `!important`
+ *    dans communaute.css (CLAUDE.md, quatre fois rencontré).
+ */
+(function () {
+  'use strict';
+
+  const EMOJIS = ['👍', '🔥', '🙏', '💡', '🎉', '❤️'];
+  const PAGE = 60;
+  const SALONS_RISQUE = ['resultats', 'succes', 'podiums', 'positions'];
+
+  const sb = () => window.supabaseClient || null;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /** Texte d un message : échappé, liens cliquables, retours à la ligne. */
+  const texte = (s) => esc(s)
+    .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\n/g, '<br>');
+  const initiales = (nom) => String(nom || '?').replace(/\./g, '').split(/\s+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  const quand = (iso) => {
+    const d = new Date(iso), maintenant = new Date();
+    const memeJour = d.toDateString() === maintenant.toDateString();
+    const hier = new Date(maintenant); hier.setDate(hier.getDate() - 1);
+    const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    if (memeJour) return 'aujourd’hui à ' + h;
+    if (d.toDateString() === hier.toDateString()) return 'hier à ' + h;
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' + h;
+  };
+
+  /* ── L état ─────────────────────────────────────────────────────────────── */
+  const S = {
+    pret: false, moi: null, coach: false, prenom: '',
+    salons: [], lectures: {}, nonLus: {},
+    vue: 'accueil',            // 'accueil' ou l id d un salon
+    messages: [], reponses: {}, reactions: {}, ouverts: new Set(),
+    repondreA: null, canal: null, chargement: null,
+    onglet: 'tous',            // l onglet ouvert dans le salon courant
+    enLigne: [],               // présence temps réel (prénoms), pour le panneau Questions / FAQ
+    faq: [],                   // les dernières réponses de la FAQ, pour le panneau de droite
+  };
+
+  /* ── Le squelette, créé une fois ───────────────────────────────────────── */
+  function squelette() {
+    if (document.getElementById('communauteApp')) return;
+    const el = document.createElement('div');
+    el.id = 'communauteApp';
+    el.setAttribute('role', 'region');
+    el.setAttribute('aria-label', 'Accueil et communauté Trader 360');
+    el.hidden = true;
+    el.innerHTML = `
+      <div class="cm-corps">
+        <aside class="cm-salons" data-cm-salons aria-label="Salons"></aside>
+        <div class="cm-voile" data-cm-voile></div>
+        <main class="cm-centre" data-cm-centre tabindex="-1"></main>
+      </div>
+      <button type="button" class="cm-burger" data-cm-menu aria-label="Liste des salons">☰ Salons</button>`;
+    document.body.appendChild(el);
+    el.addEventListener('click', clic);
+    el.addEventListener('keydown', clavier);
+    el.addEventListener('submit', (e) => { e.preventDefault(); envoyer(); });
+  }
+
+  /* ── Identité : la session réelle (jamais currentUser, qui est l élève en vue coach) ── */
+  async function identifier() {
+    const c = sb();
+    if (!c) return false;
+    const { data } = await c.auth.getUser();
+    const u = data && data.user;
+    if (!u) return false;
+    S.moi = u.id;
+    try { const r = await c.rpc('is_coach'); S.coach = r.data === true; } catch (e) { S.coach = false; }
+    try {
+      const { data: me } = await c.from('users').select('name').eq('uuid', u.id).maybeSingle();
+      S.prenom = String((me && me.name) || '').trim().split(/\s+/)[0] || '';
+    } catch (e) { /* rien */ }
+    return true;
+  }
+
+  async function chargerSalons() {
+    const c = sb();
+    const { data: salons, error } = await c.from('communaute_salons').select('*').eq('actif', true).order('ordre');
+    if (error) throw error;
+    S.salons = salons || [];
+    const { data: lect } = await c.from('communaute_lectures').select('salon_id, lu_a');
+    S.lectures = {};
+    (lect || []).forEach((l) => { S.lectures[l.salon_id] = l.lu_a; });
+    await compterNonLus();
+  }
+
+  async function compterNonLus() {
+    const c = sb();
+    const { data } = await c.from('communaute_messages').select('salon_id, created_at, user_id')
+      .is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(400);
+    const n = {};
+    (data || []).forEach((m) => {
+      if (m.user_id === S.moi) return;
+      const lu = S.lectures[m.salon_id];
+      if (!lu || new Date(m.created_at) > new Date(lu)) n[m.salon_id] = (n[m.salon_id] || 0) + 1;
+    });
+    S.nonLus = n;
+    majBadges();
+  }
+
+  async function marquerLu(salonId) {
+    const c = sb();
+    S.lectures[salonId] = new Date().toISOString();
+    S.nonLus[salonId] = 0;
+    majBadges();
+    try { await c.from('communaute_lectures').upsert({ user_id: S.moi, salon_id: salonId, lu_a: S.lectures[salonId] }, { onConflict: 'user_id,salon_id' }); } catch (e) { /* rien */ }
+  }
+
+  /* ── Les badges : dans la liste des salons ET sur les entrées « Communauté » de l application ── */
+  function majBadges() {
+    const total = Object.values(S.nonLus).reduce((a, b) => a + (b || 0), 0);
+    document.querySelectorAll('[data-communaute-badge]').forEach((b) => { b.textContent = total > 99 ? '99+' : String(total); b.hidden = !total; });
+    document.querySelectorAll('#communauteApp [data-cm-salon]').forEach((a) => {
+      const k = S.nonLus[a.dataset.cmSalon] || 0;
+      const b = a.querySelector('.cm-salon__nb');
+      if (b) { b.textContent = k; b.hidden = !k; }
+    });
+  }
+
+  /* ── La liste des salons ──────────────────────────────────────────────── */
+  function rendreSalons() {
+    const box = document.querySelector('#communauteApp [data-cm-salons]');
+    if (!box) return;
+    const groupes = [];
+    S.salons.forEach((s) => { let g = groupes.find((x) => x.nom === s.groupe); if (!g) groupes.push(g = { nom: s.groupe, salons: [] }); g.salons.push(s); });
+    const saisie = box.querySelector('[data-cm-recherche]');
+    const valeur = saisie ? saisie.value : '';
+    box.innerHTML = `
+      <label class="cm-recherche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" data-cm-recherche placeholder="Rechercher dans la communauté" aria-label="Rechercher dans la communauté" value="${esc(valeur)}"><kbd>⌘K</kbd></label>
+      ${groupes.map((g) => `
+        <div class="cm-groupe">${esc(g.nom)}</div>
+        ${g.salons.map((s) => s.lien ? `
+          <a class="cm-salon" href="${esc(s.lien)}" target="_blank" rel="noopener"><span class="cm-salon__ic">${esc(s.icone)}</span><span class="cm-salon__nom">${esc(s.nom)}</span><span class="cm-salon__ext" aria-hidden="true">↗</span></a>` : `
+          <button type="button" class="cm-salon ${S.vue === s.id ? 'est-actif' : ''}" data-cm-salon="${esc(s.id)}" data-cm-aller="${esc(s.id)}">
+            <span class="cm-salon__ic">${esc(s.icone)}</span><span class="cm-salon__nom">${esc(s.nom)}</span>
+            ${s.lecture === 'coachs' ? '<span class="cm-salon__cadenas" title="Coachs uniquement">🔒</span>' : ''}
+            <span class="cm-salon__nb" hidden>0</span>
+          </button>`).join('')}
+        ${g.nom === 'Coachs' && S.coach ? `<a class="cm-salon" href="/back-office.html#/academie/membres" target="_blank" rel="noopener"><span class="cm-salon__ic">⚙️</span><span class="cm-salon__nom">Gestion des accès</span><span class="cm-salon__ext" aria-hidden="true">↗</span></a>` : ''}`).join('')}`;
+    const champ = box.querySelector('[data-cm-recherche]');
+    let att = null;
+    champ.addEventListener('input', () => { clearTimeout(att); att = setTimeout(() => { if (champ.value.trim().length >= 2) rechercher(champ.value.trim()); else if (S.vue === 'recherche') aller('annonces'); }, 280); });
+    majBadges();
+  }
+
+  /** La recherche dans toute la communauté (messages et réponses), comme ⌘K dans Slack ou Linear. */
+  async function rechercher(q) {
+    const centre = document.querySelector('#communauteApp [data-cm-centre]');
+    const app = document.getElementById('communauteApp');
+    S.vue = 'recherche';
+    app.classList.remove('mode-accueil');
+    document.querySelectorAll('#communauteApp .cm-salon.est-actif').forEach((b) => b.classList.remove('est-actif'));
+    fermerTiroir();
+    const motif = '%' + q.replace(/[%_\\]/g, (c) => '\\' + c) + '%';
+    const { data, error } = await sb().from('communaute_messages').select('id, salon_id, parent_id, auteur_nom, auteur_role, contenu, created_at')
+      .ilike('contenu', motif).eq('supprime', false).order('created_at', { ascending: false }).limit(40);
+    if (S.vue !== 'recherche') return;
+    const nom = (id) => { const x = S.salons.find((y) => y.id === id); return x ? x.icone + ' ' + x.nom : id; };
+    const motCle = q.replace(/[&<>"']/g, '');
+    const surligner = (t) => (motCle.length < 2 ? esc(t) : esc(t).replace(new RegExp(motCle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), (m) => `<mark>${m}</mark>`));
+    centre.innerHTML = `<div class="cm-salon-vue"><header class="cm-salon-tete"><div><h1>🔎 Recherche</h1><p>${error ? 'La recherche a échoué. Réessaie.' : `${(data || []).length} résultat${(data || []).length > 1 ? 's' : ''} pour « ${esc(q)} »`}</p></div></header>
+      <div class="cm-resultats">${(data || []).map((m) => `
+        <button type="button" class="cm-ligne" data-cm-aller="${esc(m.salon_id)}" data-cm-cible="${esc(m.id)}">
+          <span class="cm-av ${m.auteur_role === 'coach' ? 'cm-av--coach' : ''}">${esc(initiales(m.auteur_nom))}</span>
+          <span class="cm-ligne__txt"><b>${esc(m.auteur_nom)}${m.parent_id ? ' <small>a répondu</small>' : ''}</b><span>${surligner(String(m.contenu).slice(0, 220))}</span><small>${esc(nom(m.salon_id))} · ${esc(quand(m.created_at))}</small></span>
+        </button>`).join('') || '<p class="cm-vide">Rien trouvé. Essaie un autre mot.</p>'}</div></div>`;
+  }
+
+  /* ── L ACCUEIL : la vue d ensemble ─────────────────────────────────────── */
+  async function rendreAccueil() {
+    const centre = document.querySelector('#communauteApp [data-cm-centre]');
+    if (!window.CommunauteAccueil) { centre.innerHTML = '<p class="cm-vide">L’accueil n’a pas pu se charger. Recharge la page.</p>'; return; }
+    await window.CommunauteAccueil.afficher(centre, { S, quand });
+  }
+
+  /* ── Un SALON ──────────────────────────────────────────────────────────── */
+  async function chargerSalon(id) {
+    const c = sb();
+    const jeton = Symbol('chargement');
+    S.chargement = jeton;
+    const { data: msgs, error } = await c.from('communaute_messages')
+      .select('id, salon_id, user_id, auteur_nom, auteur_role, contenu, epingle, supprime, created_at, edited_at, parent_id, onglet')
+      .eq('salon_id', id).is('parent_id', null).order('created_at', { ascending: false }).limit(PAGE);
+    if (S.chargement !== jeton) return false;
+    if (error) throw error;
+    S.messages = (msgs || []).reverse();
+    const ids = S.messages.map((m) => m.id);
+    S.reponses = {}; S.reactions = {};
+    if (ids.length) {
+      const [rep, reac] = await Promise.all([
+        c.from('communaute_messages').select('id, salon_id, user_id, auteur_nom, auteur_role, contenu, supprime, created_at, edited_at, parent_id')
+          .in('parent_id', ids).order('created_at', { ascending: true }),
+        c.from('communaute_reactions').select('message_id, user_id, emoji').in('message_id', ids),
+      ]);
+      (rep.data || []).forEach((r) => { (S.reponses[r.parent_id] = S.reponses[r.parent_id] || []).push(r); });
+      (reac.data || []).forEach((r) => { (S.reactions[r.message_id] = S.reactions[r.message_id] || []).push(r); });
+      if ((rep.data || []).length) {
+        const { data: reac2 } = await c.from('communaute_reactions').select('message_id, user_id, emoji').in('message_id', (rep.data || []).map((r) => r.id));
+        (reac2 || []).forEach((r) => { (S.reactions[r.message_id] = S.reactions[r.message_id] || []).push(r); });
+      }
+    }
+    return true;
+  }
+
+  function salonCourant() { return S.salons.find((s) => s.id === S.vue) || null; }
+
+  function htmlReactions(m) {
+    const liste = S.reactions[m.id] || [];
+    const par = {};
+    liste.forEach((r) => { (par[r.emoji] = par[r.emoji] || []).push(r.user_id); });
+    const posees = Object.keys(par).map((e) => `<button type="button" class="cm-reac ${par[e].includes(S.moi) ? 'est-mien' : ''}" data-cm-reac="${esc(m.id)}" data-emoji="${e}">${e} <b>${par[e].length}</b></button>`).join('');
+    return `<div class="cm-reacs">${posees}<span class="cm-reac-choix">${EMOJIS.map((e) => `<button type="button" class="cm-reac cm-reac--ajout" data-cm-reac="${esc(m.id)}" data-emoji="${e}" aria-label="Réagir ${e}">${e}</button>`).join('')}</span></div>`;
+  }
+
+  function htmlMessage(m, estReponse) {
+    if (m.supprime) return `<article class="cm-msg cm-msg--supprime ${estReponse ? 'cm-msg--reponse' : ''}" id="cm-m-${esc(m.id)}"><p>Message supprimé.</p></article>`;
+    const mien = m.user_id === S.moi;
+    const reps = S.reponses[m.id] || [];
+    const ouvert = S.ouverts.has(m.id);
+    const visibles = estReponse ? [] : (ouvert ? reps : reps.slice(-2));
+    return `
+      <article class="cm-msg ${estReponse ? 'cm-msg--reponse' : ''} ${m.epingle ? 'est-epingle' : ''} ${m.auteur_role === 'coach' ? 'cm-msg--coach' : ''}" id="cm-m-${esc(m.id)}" data-id="${esc(m.id)}">
+        <span class="cm-av ${m.auteur_role === 'coach' ? 'cm-av--coach' : ''}">${esc(initiales(m.auteur_nom))}</span>
+        <div class="cm-msg__corps">
+          <div class="cm-msg__tete"><b>${esc(m.auteur_nom || 'Membre')}</b>${m.auteur_role === 'coach' ? '<em class="cm-coach">Coach</em>' : ''}
+            <time datetime="${esc(m.created_at)}">${esc(quand(m.created_at))}</time>${m.edited_at ? '<small>(modifié)</small>' : ''}${m.epingle ? '<span class="cm-epingle">📌 Épinglé</span>' : ''}</div>
+          <div class="cm-msg__texte" data-cm-texte>${texte(m.contenu)}</div>
+          ${htmlReactions(m)}
+          <div class="cm-actions">
+            ${estReponse ? '' : `<button type="button" data-cm-repondre="${esc(m.id)}">Répondre${reps.length ? ' · ' + reps.length : ''}</button>`}
+            ${mien ? `<button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button>` : ''}
+            ${mien || S.coach ? `<button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}
+            ${S.coach && !estReponse ? `<button type="button" data-cm-epingler="${esc(m.id)}">${m.epingle ? 'Désépingler' : 'Épingler'}</button>` : ''}
+          </div>
+          ${estReponse ? '' : `<div class="cm-fil">
+            ${!ouvert && reps.length > 2 ? `<button type="button" class="cm-fil__plus" data-cm-deplier="${esc(m.id)}">Voir les ${reps.length} réponses</button>` : ''}
+            ${visibles.map((r) => htmlMessage(r, true)).join('')}
+          </div>`}
+        </div>
+      </article>`;
+  }
+
+  /** Les onglets d un salon : « Tous » + ceux de la base. Les onglets « statut » se calculent. */
+  function ongletsDe(s) { return Array.isArray(s.onglets) ? s.onglets : []; }
+  /** Un fil est « résolu » quand un coach y a répondu (questions, positions à corriger). */
+  const resolu = (m) => (S.reponses[m.id] || []).some((r) => r.auteur_role === 'coach' && !r.supprime);
+  function dansOnglet(m, o) {
+    if (!o || o === 'tous') return true;
+    if (o === 'sans' || o === 'attente') return !resolu(m);
+    if (o === 'resolues' || o === 'corrigees') return resolu(m);
+    if (o === 'miennes') return m.user_id === S.moi;
+    return m.onglet === o;
+  }
+  function htmlOnglets(s) {
+    const ong = ongletsDe(s);
+    if (!ong.length) return '';
+    const vivants = S.messages.filter((m) => !m.supprime);
+    const compte = (id) => vivants.filter((m) => dansOnglet(m, id)).length;
+    return `<nav class="cm-onglets" role="tablist" aria-label="Onglets du salon">
+      <button type="button" role="tab" class="cm-onglet ${S.onglet === 'tous' ? 'est-actif' : ''}" aria-selected="${S.onglet === 'tous'}" data-cm-onglet="tous">${s.id === 'pieges' ? 'Tous' : 'Toutes'}<b class="cm-onglet__n">${vivants.length}</b></button>
+      ${ong.map((o) => { const n = compte(o.id); return `<button type="button" role="tab" class="cm-onglet ${S.onglet === o.id ? 'est-actif' : ''}" aria-selected="${S.onglet === o.id}" data-cm-onglet="${esc(o.id)}"><span aria-hidden="true">${esc(o.icone || '')}</span> ${esc(o.nom)}${n ? `<b class="cm-onglet__n">${n}</b>` : ''}</button>`; }).join('')}
+    </nav>`;
+  }
+  /** Le panneau de droite, seulement dans Questions et FAQ (dossier du 27/11). */
+  function htmlPanneau(s) {
+    if (s.id !== 'questions' && s.id !== 'faq') return '';
+    const faq = S.faq.filter((m) => !m.supprime).slice(0, 6);
+    const enLigne = S.enLigne.slice(0, 12);
+    return `<aside class="cm-panneau" aria-label="FAQ et membres en ligne">
+      ${s.id === 'questions' ? `<section class="cm-panneau__bloc"><h2>💡 Déjà répondu dans la FAQ</h2>
+        ${faq.length ? faq.map((m) => `<button type="button" class="cm-panneau__faq" data-cm-aller="faq" data-cm-cible="${esc(m.id)}">${esc(String(m.contenu).split('\n')[0].slice(0, 90))}</button>`).join('') : '<p class="cm-panneau__vide">La FAQ se remplit avec les meilleures réponses des coachs.</p>'}
+      </section>` : ''}
+      <section class="cm-panneau__bloc"><h2><span class="cm-point"></span>En ligne · ${enLigne.length}</h2>
+        ${enLigne.length ? `<ul class="cm-enligne">${enLigne.map((p) => `<li><span class="cm-av cm-av--xs ${p.coach ? 'cm-av--coach' : ''}">${esc(initiales(p.nom))}</span>${esc(p.nom)}${p.coach ? ' <em class="cm-coach">Coach</em>' : ''}</li>`).join('')}</ul>` : '<p class="cm-panneau__vide">Personne d’autre pour le moment.</p>'}
+      </section>
+    </aside>`;
+  }
+
+  function rendreSalon() {
+    const centre = document.querySelector('#communauteApp [data-cm-centre]');
+    const s = salonCourant();
+    if (!s) { centre.innerHTML = '<p class="cm-vide">Ce salon n’existe pas, ou tu n’y as pas accès.</p>'; return; }
+    const reserve = s.ecriture === 'coachs' && !S.coach;
+    const reponse = S.repondreA ? (S.messages.find((m) => m.id === S.repondreA) || null) : null;
+    const epingles = S.messages.filter((m) => m.epingle && !m.supprime);
+    const visibles = S.messages.filter((m) => dansOnglet(m, S.onglet));
+    const rubriques = ongletsDe(s).filter((o) => o.type !== 'statut');
+    const ongletActuel = ongletsDe(s).find((o) => o.id === S.onglet);
+    const panneau = htmlPanneau(s);
+    centre.innerHTML = `
+      <div class="cm-salon-vue ${panneau ? 'avec-panneau' : ''}">
+       <div class="cm-salon-principal">
+        <header class="cm-salon-tete">
+          <div><h1>${esc(s.icone)} ${esc(s.nom)}</h1>${s.description ? `<p>${esc(s.description)}</p>` : ''}</div>
+          ${s.ecriture === 'coachs' ? '<span class="cm-officiel">Publié par les coachs</span>' : ''}
+        </header>
+        ${htmlOnglets(s)}
+        ${epingles.length && S.onglet === 'tous' ? `<div class="cm-epingles">${epingles.map((m) => `<button type="button" class="cm-epingles__item" data-cm-cible="${esc(m.id)}">📌 Épinglé · ${esc(String(m.contenu).slice(0, 90))}${String(m.contenu).length > 90 ? '…' : ''}</button>`).join('')}</div>` : ''}
+        <div class="cm-fil-principal" data-cm-fil>
+          ${visibles.length ? visibles.map((m) => htmlMessage(m, false)).join('')
+            : `<div class="cm-vide cm-vide--grand"><span>${esc(ongletActuel ? ongletActuel.icone || s.icone : s.icone)}</span><b>${S.onglet === 'tous' ? 'Aucun message pour l’instant.' : 'Rien dans cet onglet pour l’instant.'}</b><small>${reserve ? 'Les coachs publieront ici.' : S.onglet === 'miennes' ? 'Ce que tu publies ici apparaîtra dans cet onglet.' : 'Lance la conversation.'}</small></div>`}
+        </div>
+        ${SALONS_RISQUE.includes(s.id) ? '<p class="cm-risque">Résultats passés, non représentatifs des résultats futurs. Le trading comporte un risque de perte en capital.</p>' : ''}
+        <form class="cm-composer ${reserve && !reponse ? 'est-reserve' : ''}" data-cm-composer>
+          ${reponse ? `<div class="cm-composer__reponse">Réponse à <b>${esc(reponse.auteur_nom)}</b> : ${esc(String(reponse.contenu).slice(0, 80))}… <button type="button" data-cm-annuler-reponse aria-label="Annuler la réponse">✕</button></div>` : ''}
+          ${reserve && !reponse
+            ? '<p class="cm-composer__info">Seuls les coachs publient dans ce salon. Clique sur « Répondre » sous un message pour le commenter.</p>'
+            : `${!reponse && rubriques.length ? `<label class="cm-rubrique">Rubrique <select data-cm-rubrique><option value="">Aucune</option>${rubriques.map((o) => `<option value="${esc(o.id)}" ${S.onglet === o.id ? 'selected' : ''}>${esc(o.icone || '')} ${esc(o.nom)}</option>`).join('')}</select></label>` : ''}
+               <textarea data-cm-saisie rows="1" maxlength="4000" placeholder="${reponse ? 'Ta réponse…' : 'Écris dans ' + esc(s.nom) + '…'}" aria-label="Message"></textarea>
+               <button type="submit" class="cm-envoyer" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>`}
+          <p class="cm-composer__erreur" data-cm-erreur hidden></p>
+        </form>
+       </div>
+       ${panneau}
+      </div>`;
+    const fil = centre.querySelector('[data-cm-fil]');
+    if (fil) requestAnimationFrame(() => { centre.scrollTop = centre.scrollHeight; });
+    const t = centre.querySelector('[data-cm-saisie]');
+    if (t) { t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 220) + 'px'; }); if (reponse) t.focus(); }
+  }
+
+  /* ── La navigation ─────────────────────────────────────────────────────── */
+  async function aller(vue, cible) {
+    if (S.vue !== vue) S.onglet = 'tous';
+    S.vue = vue;
+    S.repondreA = null;
+    S.ouverts = new Set();
+    fermerTiroir();
+    rendreSalons();
+    const app = document.getElementById('communauteApp');
+    if (app) app.classList.toggle('mode-accueil', vue === 'accueil');
+    if (vue !== 'accueil') { try { localStorage.setItem('t360.communaute.vue', vue); } catch (e) { /* rien */ } }
+    majNav();
+    if (vue === 'accueil') { await rendreAccueil(); return; }
+    const centre = document.querySelector('#communauteApp [data-cm-centre]');
+    centre.innerHTML = '<p class="cm-attente">Chargement…</p>';
+    try {
+      if (!(await chargerSalon(vue))) return;
+      if (vue === 'questions' || vue === 'faq') {
+        const { data: faq } = await sb().from('communaute_messages').select('id, contenu, supprime').eq('salon_id', 'faq').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(8);
+        S.faq = faq || [];
+      }
+      rendreSalon();
+      marquerLu(vue);
+      if (cible) {
+        const parent = S.messages.find((m) => m.id === cible) ? cible : Object.keys(S.reponses).find((p) => (S.reponses[p] || []).some((r) => r.id === cible));
+        if (parent && parent !== cible) { S.ouverts.add(parent); rendreSalon(); }
+        const el = document.getElementById('cm-m-' + cible);
+        if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('est-cible'); setTimeout(() => el.classList.remove('est-cible'), 2200); }
+      }
+    } catch (e) {
+      console.error('[COMMUNAUTÉ] salon', vue, e);
+      centre.innerHTML = '<p class="cm-vide">Ce salon n’a pas pu être chargé. Vérifie ta connexion et réessaie.</p>';
+    }
+  }
+
+  async function envoyer() {
+    const app = document.getElementById('communauteApp');
+    const t = app.querySelector('[data-cm-saisie]');
+    const err = app.querySelector('[data-cm-erreur]');
+    if (!t) return;
+    const contenu = t.value.trim();
+    if (!contenu) return;
+    t.disabled = true;
+    const ligne = { salon_id: S.vue, contenu };
+    if (S.repondreA) ligne.parent_id = S.repondreA;
+    const rub = app.querySelector('[data-cm-rubrique]');
+    if (!S.repondreA && rub && rub.value) ligne.onglet = rub.value;
+    const { error } = await sb().from('communaute_messages').insert(ligne);
+    t.disabled = false;
+    if (error) {
+      console.warn('[COMMUNAUTÉ] envoi refusé :', error.message);
+      if (err) { err.textContent = 'Message non envoyé : ' + (/row-level|policy/i.test(error.message) ? 'tu ne peux pas écrire ici.' : 'vérifie ta connexion et réessaie.'); err.hidden = false; }
+      return;
+    }
+    const parent = S.repondreA;
+    S.repondreA = null;
+    if (parent) S.ouverts.add(parent);
+    await chargerSalon(S.vue);
+    rendreSalon();
+    marquerLu(S.vue);
+    const champ = document.querySelector('#communauteApp [data-cm-saisie]');
+    if (champ) champ.focus();
+  }
+
+  /* ── Les gestes ────────────────────────────────────────────────────────── */
+  async function clic(e) {
+    const b = e.target.closest('button, a');
+    if (!b) { if (e.target.closest('[data-cm-voile]')) fermerTiroir(); return; }
+    const d = b.dataset;
+    if (d.cmMenu !== undefined) return document.getElementById('communauteApp').classList.toggle('tiroir-ouvert');
+    if (d.cmQuitterVers) return quitterVers(d.cmQuitterVers);
+    if (d.cmAller) return aller(d.cmAller, d.cmCible);
+    if (d.cmCible) {
+      const el = document.getElementById('cm-m-' + d.cmCible);
+      if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('est-cible'); setTimeout(() => el.classList.remove('est-cible'), 2200); }
+      return;
+    }
+    if (d.cmOnglet) { S.onglet = d.cmOnglet; rendreSalon(); return; }
+    if (d.cmRepondre) { S.repondreA = d.cmRepondre; S.ouverts.add(d.cmRepondre); rendreSalon(); return; }
+    if (d.cmAnnulerReponse !== undefined) { S.repondreA = null; rendreSalon(); return; }
+    if (d.cmDeplier) { S.ouverts.add(d.cmDeplier); rendreSalon(); return; }
+    if (d.cmReac) return reagir(d.cmReac, d.emoji);
+    if (d.cmSupprimer) {
+      if (!confirm('Supprimer ce message ?')) return;
+      await sb().from('communaute_messages').update({ supprime: true }).eq('id', d.cmSupprimer);
+      await chargerSalon(S.vue); rendreSalon(); return;
+    }
+    if (d.cmEpingler) {
+      const m = S.messages.find((x) => x.id === d.cmEpingler);
+      await sb().from('communaute_messages').update({ epingle: !(m && m.epingle) }).eq('id', d.cmEpingler);
+      await chargerSalon(S.vue); rendreSalon(); return;
+    }
+    if (d.cmModifier) return modifier(d.cmModifier);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const app = document.getElementById('communauteApp');
+    if (!app || app.hidden || S.vue === 'accueil') return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); const r = app.querySelector('[data-cm-recherche]'); if (r) { app.classList.add('tiroir-ouvert'); r.focus(); r.select(); } }
+  });
+
+  function clavier(e) {
+    if (e.key === 'Escape') {
+      if (document.getElementById('communauteApp').classList.contains('tiroir-ouvert')) return fermerTiroir();
+      if (S.repondreA) { S.repondreA = null; return rendreSalon(); }
+      return;
+    }
+    // Entrée envoie, Maj + Entrée va à la ligne (comme Discord et Slack).
+    if (e.key === 'Enter' && !e.shiftKey && e.target.matches('[data-cm-saisie]')) { e.preventDefault(); envoyer(); }
+  }
+
+  async function reagir(id, emoji) {
+    const mien = (S.reactions[id] || []).some((r) => r.user_id === S.moi && r.emoji === emoji);
+    const c = sb();
+    if (mien) await c.from('communaute_reactions').delete().eq('message_id', id).eq('user_id', S.moi).eq('emoji', emoji);
+    else await c.from('communaute_reactions').insert({ message_id: id, emoji });
+    const { data } = await c.from('communaute_reactions').select('message_id, user_id, emoji').eq('message_id', id);
+    S.reactions[id] = data || [];
+    const el = document.querySelector(`#cm-m-${CSS.escape(id)} .cm-reacs`);
+    const m = S.messages.find((x) => x.id === id) || Object.values(S.reponses).flat().find((x) => x.id === id);
+    if (el && m) el.outerHTML = htmlReactions(m);
+  }
+
+  async function modifier(id) {
+    const m = S.messages.find((x) => x.id === id) || Object.values(S.reponses).flat().find((x) => x.id === id);
+    if (!m) return;
+    const nouveau = prompt('Modifier ton message :', m.contenu);
+    if (nouveau == null || !nouveau.trim() || nouveau.trim() === m.contenu) return;
+    await sb().from('communaute_messages').update({ contenu: nouveau.trim().slice(0, 4000) }).eq('id', id);
+    await chargerSalon(S.vue); rendreSalon();
+  }
+
+  function fermerTiroir() { const a = document.getElementById('communauteApp'); if (a) a.classList.remove('tiroir-ouvert'); }
+
+  /* ── Le temps réel ─────────────────────────────────────────────────────── */
+  function brancherTempsReel() {
+    const c = sb();
+    if (!c || S.canal || !c.channel) return;
+    let attente = null;
+    const rafraichir = (salon) => {
+      clearTimeout(attente);
+      attente = setTimeout(async () => {
+        const app = document.getElementById('communauteApp');
+        const ouvert = app && !app.hidden;
+        if (ouvert && salon && salon === S.vue) {
+          const centre = app.querySelector('[data-cm-centre]');
+          const enBas = centre.scrollHeight - centre.scrollTop - centre.clientHeight < 140;
+          const position = centre.scrollTop;
+          const saisie = app.querySelector('[data-cm-saisie]');
+          const brouillon = saisie ? saisie.value : '';
+          await chargerSalon(S.vue); rendreSalon();
+          const t = app.querySelector('[data-cm-saisie]');
+          if (t && brouillon) t.value = brouillon;   // ⚠️ un message entrant n efface pas ce qu on écrivait
+          if (!enBas) centre.scrollTop = position; // ⚠️ on garde la position de lecture
+          marquerLu(S.vue);
+        } else {
+          await compterNonLus();
+          if (ouvert && S.vue === 'accueil') rendreAccueil();
+        }
+      }, 250);
+    };
+    S.canal = c.channel('communaute')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'communaute_messages' }, (p) => rafraichir((p.new && p.new.salon_id) || (p.old && p.old.salon_id)))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'communaute_reactions' }, () => { if (S.vue !== 'accueil') rafraichir(S.vue); })
+      // Les membres en ligne (présence Supabase) : prénom et rôle seulement, jamais l email.
+      .on('presence', { event: 'sync' }, () => {
+        const etat = S.canal.presenceState();
+        const vus = new Map();
+        Object.values(etat).flat().forEach((p) => { if (p && p.id && p.id !== S.moi && !vus.has(p.id)) vus.set(p.id, { nom: p.nom, coach: !!p.coach }); });
+        S.enLigne = [...vus.values()].sort((a, b) => (b.coach - a.coach) || String(a.nom).localeCompare(String(b.nom)));
+        const app = document.getElementById('communauteApp');
+        if (app && !app.hidden && (S.vue === 'questions' || S.vue === 'faq')) {
+          const p = app.querySelector('.cm-panneau'); const s = salonCourant();
+          if (p && s) p.outerHTML = htmlPanneau(s);
+        }
+      })
+      .subscribe((statut) => {
+        if (statut === 'SUBSCRIBED') S.canal.track({ id: S.moi, nom: S.prenom || 'Membre', coach: S.coach }).catch(() => null);
+      });
+  }
+
+  /* ── Ouvrir, fermer, quitter vers un autre espace ──────────────────────── */
+  let dejaInitialise = null;
+  async function initialiser() {
+    if (dejaInitialise) return dejaInitialise;
+    dejaInitialise = (async () => {
+      squelette();
+      if (!(await identifier())) throw new Error('session absente');
+      await chargerSalons();
+      brancherTempsReel();
+      S.pret = true;
+    })();
+    try { await dejaInitialise; } catch (e) { dejaInitialise = null; throw e; }
+  }
+
+  /** Ouvre la page Accueil ou Communauté (au-dessus de l espace courant, sous le menu). */
+  async function ouvrir(vue) {
+    squelette();
+    const app = document.getElementById('communauteApp');
+    app.hidden = false;
+    document.documentElement.classList.add('cm-ouverte');
+    const centre = app.querySelector('[data-cm-centre]');
+    if (!S.pret) centre.innerHTML = '<p class="cm-attente">Chargement…</p>';
+    majNav(vue === 'accueil' ? 'accueil' : 'communaute');
+    try {
+      await initialiser();
+    } catch (e) {
+      console.error('[COMMUNAUTÉ] ouverture', e);
+      centre.innerHTML = '<p class="cm-vide">La page n’a pas pu s’ouvrir. Reconnecte-toi, ou réessaie dans un instant.</p>';
+      return;
+    }
+    let v = vue;
+    if (!v) { try { v = localStorage.getItem('t360.communaute.vue'); } catch (e) { v = null; } }
+    if (!v || (v !== 'accueil' && !S.salons.some((s) => s.id === v))) v = vue === 'accueil' ? 'accueil' : 'annonces';
+    await aller(v);
+    centre.focus({ preventScroll: true });
+  }
+
+  function fermer() {
+    const app = document.getElementById('communauteApp');
+    if (!app) return;
+    app.hidden = true;
+    app.classList.remove('tiroir-ouvert');
+    document.documentElement.classList.remove('cm-ouverte');
+    majNav();
+  }
+
+  const visible = (id) => { const el = document.getElementById(id); return !!el && getComputedStyle(el).display !== 'none'; };
+
+  /** Va vers un espace de l application (journal, formation, live, espace coach). */
+  function quitterVers(cible) {
+    fermer();
+    const A = window.Acces || {};
+    if (cible === 'coach') { if (A.retourCoach) A.retourCoach(); return majNav(); }
+    if (cible === 'formation' || cible === 'live') {
+      if (!visible('formationApp') && A.entrer) A.entrer('formation');
+      if (cible === 'live' && window.Formation && window.Formation.ouvrir) window.Formation.ouvrir('live');
+      return majNav();
+    }
+    // journal ou checklist
+    if (!visible('mainApp') && A.entrer) A.entrer('journal');
+    if (window.showSection) window.showSection(cible === 'checklist' ? 'checklist' : 'dashboard');
+    majNav();
+  }
+
+  /* ── LE MENU PRINCIPAL : Accueil · Journal · Formation · Communauté · Live ──
+     En haut sur ordinateur, en bas de l écran sur téléphone (comme une application).
+     Il n apparaît qu une fois la personne connectée (classe html.t360-nav). */
+  const ICONES = {
+    accueil: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>',
+    journal: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+    coach: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    formation: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+    communaute: '<path d="M4 5h12v9H8l-4 3z"/><path d="M16 9h4v9l-3-2h-7v-2"/>',
+    live: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+  };
+  /**
+   * Les entrées du menu selon les droits (Nadir, 01/12/2026) : l accompagnement (journal,
+   * communauté, live) et la formation sont deux droits séparés. Quand l accompagnement se
+   * termine, le membre garde la formation seule : Accueil · Formation.
+   * ⚠️ La communauté refuse aussi côté base (est_membre_actif exige a_acces_journal) :
+   * le menu n est qu un confort, la sécurité est dans la RLS.
+   */
+  function entreesNav() {
+    const A = window.Acces || {};
+    const droitsConnus = !!(A.droits && A.droits());
+    const accompagne = S.coach || !droitsConnus || !!(A.aJournal && A.aJournal());
+    const formation = S.coach || !droitsConnus || !!(A.aFormation && A.aFormation());
+    const e = [['accueil', 'Accueil']];
+    if (S.coach) e.push(['coach', 'Espace coach']);
+    else if (accompagne) e.push(['journal', 'Journal']);
+    if (formation) e.push(['formation', 'Formation']);
+    if (accompagne) { e.push(['communaute', 'Communauté']); e.push(['live', 'Live']); }
+    return e;
+  }
+  function poserNav() {
+    if (!S.moi) return;
+    let nav = document.getElementById('t360Nav');
+    const entrees = entreesNav();
+    const cle = entrees.map((x) => x[0]).join(',');
+    if (!nav) {
+      nav = document.createElement('nav');
+      nav.id = 't360Nav';
+      nav.setAttribute('aria-label', 'Menu principal');
+      nav.addEventListener('click', (e) => {
+        if (e.target.closest('[data-nav-theme]')) { if (typeof window.toggleTheme === 'function') window.toggleTheme(); return; }
+        const b = e.target.closest('[data-nav]');
+        if (!b) return;
+        const v = b.dataset.nav;
+        if (v === 'accueil') return ouvrir('accueil');
+        if (v === 'communaute') return ouvrir();
+        quitterVers(v);
+      });
+      document.body.appendChild(nav);
+    }
+    if (nav.dataset.cle !== cle) {
+      nav.dataset.cle = cle;
+      nav.innerHTML = `<span class="t360-nav__marque marque marque--verrou" role="img" aria-label="Trader 360"></span>
+        <div class="t360-nav__liens">${entrees.map(([k, l]) => `
+          <button type="button" data-nav="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
+        <div class="t360-nav__droite">
+          <button type="button" class="t360-nav__ib" data-nav-theme aria-label="Changer de thème"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+          <span class="t360-nav__av" title="${esc(S.prenom || '')}">${esc(initiales(S.prenom || '?'))}</span>
+        </div>`;
+    }
+    document.documentElement.classList.add('t360-nav');
+    majBadges();
+    majNav();
+  }
+  /** Le bouton actif du menu, d après ce qui est réellement à l écran. */
+  function majNav(force) {
+    const nav = document.getElementById('t360Nav');
+    if (!nav) return;
+    const app = document.getElementById('communauteApp');
+    let actif = force;
+    if (!actif) {
+      if (app && !app.hidden) actif = S.vue === 'accueil' ? 'accueil' : 'communaute';
+      else if (visible('formationApp')) actif = 'formation';
+      else if (visible('coachApp')) actif = 'coach';
+      else if (visible('mainApp')) actif = 'journal';
+    }
+    nav.querySelectorAll('[data-nav]').forEach((b) => { b.classList.toggle('est-actif', b.dataset.nav === actif); b.setAttribute('aria-current', b.dataset.nav === actif ? 'page' : 'false'); });
+    // Le menu se cache sur les écrans de connexion et de choix.
+    const surAuth = visible('authScreen') || visible('choixEspace');
+    document.documentElement.classList.toggle('t360-nav', !!S.moi && !surAuth);
+  }
+
+  /* ── L ARRIVÉE : après la connexion, on atterrit sur l Accueil (une fois par onglet) ── */
+  async function atterrir() {
+    let deja = null;
+    try { deja = sessionStorage.getItem('t360.accueil.vu'); } catch (e) { /* rien */ }
+    if (deja || (window.CoachView && window.CoachView.isActive && window.CoachView.isActive())) return;
+    // On attend que l orientation ait posé un espace (ou l écran de choix, qu on ne recouvre pas).
+    for (let i = 0; i < 40; i++) {
+      if (visible('choixEspace')) return;
+      if (visible('mainApp') || visible('formationApp') || visible('coachApp')) break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    try { sessionStorage.setItem('t360.accueil.vu', '1'); } catch (e) { /* rien */ }
+    ouvrir('accueil');
+  }
+
+  /** Après la session : menu, badges, et l arrivée sur l Accueil. */
+  async function apresSession() {
+    try {
+      const c = sb();
+      if (!c) return;
+      const { data } = await c.auth.getSession();
+      if (!data || !data.session) return;
+      await initialiser();
+      poserNav();
+      atterrir();
+    } catch (e) { /* silencieux : le reste de l application fonctionne sans */ }
+  }
+
+  window.Communaute = { ouvrir, fermer, aller, quitterVers };
+
+  function demarrer() {
+    setTimeout(apresSession, 1200);
+    if (sb() && sb().auth && sb().auth.onAuthStateChange) {
+      sb().auth.onAuthStateChange((ev) => {
+        if (ev === 'SIGNED_IN') setTimeout(apresSession, 800);
+        if (ev === 'SIGNED_OUT') {
+          fermer();
+          document.documentElement.classList.remove('t360-nav');
+          // Une autre personne peut se connecter sur ce navigateur : on repart de zéro.
+          try { sessionStorage.removeItem('t360.accueil.vu'); } catch (e) { /* rien */ }
+          if (S.canal && sb()) { try { sb().removeChannel(S.canal); } catch (e) { /* rien */ } }
+          Object.assign(S, { pret: false, moi: null, coach: false, prenom: '', salons: [], lectures: {}, nonLus: {}, canal: null });
+          dejaInitialise = null;
+        }
+      });
+    }
+    // Le menu suit les changements d espace faits ailleurs (boutons du journal, de la formation…).
+    if (window.MutationObserver) {
+      let t = null;
+      const suivre = () => { clearTimeout(t); t = setTimeout(() => { poserNav(); }, 120); };
+      ['mainApp', 'formationApp', 'coachApp', 'authScreen', 'choixEspace'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) new MutationObserver(suivre).observe(el, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+      });
+    }
+    // Liens directs : journaltrader360.fr/#communaute et /#accueil
+    if (location.hash === '#communaute') setTimeout(() => ouvrir(), 3000);
+    if (location.hash === '#accueil') setTimeout(() => ouvrir('accueil'), 3000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
+  else demarrer();
+})();

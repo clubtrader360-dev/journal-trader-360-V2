@@ -1,0 +1,417 @@
+/* L ACCUEIL DE L APPLICATION TRADER 360 (01/12/2026).
+ *
+ * Reprise de la maquette `maquettes/app-accueil-ordinateur.html` (27/11), carte par carte,
+ * branchée sur les VRAIES données. Une carte sans source réelle n est pas affichée avec des
+ * chiffres inventés : elle est retirée (et listée dans le compte rendu à Nadir).
+ *
+ *   Maquette                         Source réelle
+ *   ─────────────────────────────    ───────────────────────────────────────────────
+ *   Bandeau « Live aujourd hui »     rpc live_courant (la même que la page Live)
+ *   Bonjour + phrase du jour         réponses des coachs à mes questions, live du jour
+ *   Checklist d avant séance         checklist_validations du jour (9 points)
+ *   Code d affiliation               /api/coach/membres  action mon_affiliation
+ *   Codes promo prop firms           /api/coach/membres  action codes_partenaires (liste du brief)
+ *   4 chiffres                       trades (semaine), is_methode, formation_progression, journal_entries
+ *   Résumé de la dernière séance     dernier fil du salon Résultats + dernier replay
+ *   Tes questions                    communaute_messages (salon questions, les miennes)
+ *   Tes derniers trades              trades + jours « no trade » du journal
+ *   Prochain live + compte à rebours rpc live_courant ; rappel = fichier agenda (.ics)
+ *   Mon compte prop firm             accounts actifs + somme des trades
+ *   Salons                           communaute_messages (dernier message par salon) + non-lus
+ *   À surveiller aujourd hui         ⛔ AUCUNE SOURCE (le brief n a pas de calendrier éco) : retiré
+ *
+ * ⚠️ PROFILS : l accompagnement (journal, communauté, live) et la formation sont deux
+ * droits distincts (acces_membre). Un membre « formation seule » (accompagnement terminé)
+ * voit un Accueil réduit à la formation et à son lien. Inspirations : Linear (densité
+ * calme), Stripe Dashboard (chiffres en mono, un seul accent), Apple Fitness (anneaux de
+ * progression lisibles d un coup d œil).
+ */
+(function () {
+  'use strict';
+
+  const PARIS = 'Europe/Paris';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const jourParis = (d) => (d || new Date()).toLocaleDateString('sv-SE', { timeZone: PARIS }); // AAAA-MM-JJ
+  const heure = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }).replace(':', 'h');
+  const dateLongue = (d) => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS });
+  const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const nombre = (n, dec = 0) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/ /g, ' ');
+  const signe = (n, dec = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + nombre(Math.abs(n), dec);
+  const initiales = (n) => String(n || '?').split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
+  const RISQUE = 'Résultats passés, non représentatifs des résultats futurs. Le trading comporte un risque de perte en capital.';
+
+  const I = {
+    check: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
+    copie: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+    play: '<svg class="ac-i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+    cloche: '<svg class="ac-i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+    partage: '<svg class="ac-i" viewBox="0 0 24 24"><path d="M4 12v7h16v-7"/><path d="M12 15V3M7 8l5-5 5 5"/></svg>',
+    fleche: '<svg class="ac-i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  };
+
+  /** Un appel qui ne casse jamais la page : une carte vide vaut mieux qu un Accueil blanc. */
+  const sur = async (p) => { try { const r = await p; return r && r.error ? null : (r && 'data' in r ? r.data : r); } catch (e) { return null; } };
+
+  async function api(action) {
+    const c = window.supabaseClient;
+    const { data } = await c.auth.getSession();
+    const jeton = data && data.session && data.session.access_token;
+    const r = await fetch('/api/coach/membres', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}) }, body: JSON.stringify({ action }) });
+    const corps = await r.json().catch(() => ({}));
+    // ⛔ `r.ok` ET `corps.ok` : un refus du serveur arrive en 4xx sans lever.
+    if (!r.ok || !corps.ok) throw new Error(corps.motif || `réponse ${r.status}`);
+    return corps.resultat;
+  }
+
+  /* ── Les calculs ─────────────────────────────────────────────────────────── */
+  function lundi(d) { const x = new Date(d + 'T12:00:00'); const j = (x.getDay() + 6) % 7; x.setDate(x.getDate() - j); return x.toISOString().slice(0, 10); }
+  /** Jours ouvrés d affilée avec le journal rempli, en partant d aujourd hui (ou du dernier jour ouvré). */
+  function serie(jours) {
+    const set = new Set(jours);
+    const ouvre = (d) => { const j = d.getDay(); return j !== 0 && j !== 6; };
+    const iso = (d) => d.toISOString().slice(0, 10);
+    const precedent = (j) => { const d = new Date(j + 'T12:00:00'); do { d.setDate(d.getDate() - 1); } while (!ouvre(d)); return iso(d); };
+    // Départ : aujourd hui s il est rempli, sinon le dernier jour ouvré (la journée n est pas finie).
+    const d = new Date(jourParis() + 'T12:00:00');
+    while (!ouvre(d)) d.setDate(d.getDate() - 1);
+    let j = iso(d);
+    if (!set.has(j)) j = precedent(j);
+    let n = 0;
+    while (set.has(j)) { n++; j = precedent(j); }
+    // Record : la plus longue suite de jours ouvrés consécutifs dans l historique chargé.
+    let rec = 0, cour = 0, prec = null;
+    [...set].filter((x) => ouvre(new Date(x + 'T12:00:00'))).sort().forEach((x) => {
+      cour = prec && precedent(x) === prec ? cour + 1 : 1;
+      prec = x; rec = Math.max(rec, cour);
+    });
+    return { n, record: Math.max(rec, n) };
+  }
+
+  /* ── Le chargement ───────────────────────────────────────────────────────── */
+  async function charger(ctx) {
+    const c = window.supabaseClient;
+    const moi = ctx.S.moi;
+    const A = window.Acces || {};
+    const droitsConnus = !!(A.droits && A.droits());
+    const accompagne = ctx.S.coach || !droitsConnus || !!(A.aJournal && A.aJournal());
+    const formation = ctx.S.coach || !droitsConnus || !!(A.aFormation && A.aFormation());
+    const auj = jourParis();
+    const il = (n) => { const d = new Date(auj + 'T12:00:00'); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+
+    const t = {};
+    const taches = [];
+    const prendre = (cle, p) => taches.push(p.then((v) => { t[cle] = v; }, () => { t[cle] = null; }));
+
+    prendre('affiliation', api('mon_affiliation'));
+    prendre('codes', api('codes_partenaires'));
+    if (formation) {
+      prendre('progression', sur(c.from('formation_progression').select('lecon_id, vue, last_watched_at').eq('user_id', moi).order('last_watched_at', { ascending: false, nullsFirst: false }).limit(2000)));
+    }
+    if (accompagne) {
+      prendre('live', sur(c.rpc('live_courant')));
+      prendre('checklist', sur(c.from('checklist_validations').select('items_checked, total_items, validated_at').eq('user_id', moi).eq('validation_date', auj).maybeSingle()));
+      prendre('trades', sur(c.from('trades').select('id, account_id, trade_date, entry_time, direction, trade_type, type, symbol, instrument, setup, notes, pnl, is_methode, is_hors_methode').eq('user_id', moi).gte('trade_date', il(45)).order('trade_date', { ascending: false }).order('entry_time', { ascending: false }).limit(300)));
+      prendre('journal', sur(c.from('journal_entries').select('entry_date, no_trade, content').eq('user_id', moi).gte('entry_date', il(370)).order('entry_date', { ascending: false }).limit(400)));
+      prendre('comptes', sur(c.from('accounts').select('id, name, type, initial_balance, max_total_loss, risk_per_trade, active').eq('user_id', moi).eq('active', true)));
+      prendre('questions', sur(c.from('communaute_messages').select('id, contenu, created_at').eq('salon_id', 'questions').eq('user_id', moi).is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(3)));
+      prendre('seance', sur(c.from('communaute_messages').select('id, auteur_nom, contenu, created_at, onglet').eq('salon_id', 'resultats').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(1)));
+      prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(1)));
+      prendre('recents', sur(c.from('communaute_messages').select('salon_id, auteur_nom, contenu, created_at').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(80)));
+    }
+    await Promise.all(taches);
+
+    // Deuxième vague : ce qui dépend de la première.
+    const suite = [];
+    const qs = t.questions || [];
+    const seance = (t.seance || [])[0] || null;
+    const parents = qs.map((q) => q.id).concat(seance ? [seance.id] : []);
+    if (parents.length) suite.push(sur(c.from('communaute_messages').select('parent_id, auteur_nom, auteur_role, created_at').in('parent_id', parents).eq('supprime', false).order('created_at', { ascending: true })).then((v) => { t.reponses = v || []; }));
+    const comptes = t.comptes || [];
+    if (comptes.length) suite.push(sur(c.from('trades').select('account_id, pnl').eq('user_id', moi).in('account_id', comptes.map((x) => x.id)).limit(10000)).then((v) => { t.tradesComptes = v || []; }));
+    await Promise.all(suite);
+    return { t, accompagne, formation, auj };
+  }
+
+  /* ── Le rendu ────────────────────────────────────────────────────────────── */
+  function rendre(ctx, d) {
+    const { t, accompagne, formation, auj } = d;
+    const S = ctx.S;
+    const live = t.live && (t.live.live || null);
+    const liveAuj = live && jourParis(new Date(live.debut)) === auj && live.etat !== 'termine';
+    const enDirect = live && live.etat === 'direct';
+    const prochain = live || ((t.live && t.live.prochains) || [])[0] || null;
+
+    // Réponses des coachs à mes questions
+    const reps = t.reponses || [];
+    const repsDe = (id) => reps.filter((r) => r.parent_id === id);
+    const reponseCoach = (t.questions || []).map((q) => repsDe(q.id).filter((r) => r.auteur_role === 'coach').pop()).find(Boolean);
+
+    // Phrase du jour
+    const phrases = [];
+    if (reponseCoach) phrases.push(`${esc(reponseCoach.auteur_nom.split(' ')[0])} a répondu à ta question.`);
+    if (enDirect) phrases.push('Le live est en cours.');
+    else if (liveAuj) phrases.push(`Le live commence à ${heure(live.debut)}.`);
+    const nonLus = Object.values(S.nonLus || {}).reduce((a, b) => a + (b || 0), 0);
+    if (!phrases.length && accompagne) phrases.push(nonLus ? `${nonLus} nouveau${nonLus > 1 ? 'x' : ''} message${nonLus > 1 ? 's' : ''} dans la communauté.` : 'Tu es à jour. Bonne séance.');
+    if (!accompagne) phrases.push('Ta formation t’attend, à ton rythme.');
+
+    // Checklist
+    const ck = t.checklist;
+    const ckFaits = ck ? ck.items_checked || 0 : 0, ckTotal = ck ? ck.total_items || 9 : 9, ckOk = !!(ck && ck.validated_at);
+
+    // Trades et KPI
+    const trades = t.trades || [];
+    const debutSemaine = lundi(auj);
+    const semaine = trades.filter((x) => x.trade_date >= debutSemaine);
+    const journal = t.journal || [];
+    const noTradesSemaine = journal.filter((j) => j.no_trade && j.entry_date >= debutSemaine).length;
+    const classes = semaine.filter((x) => x.is_methode || x.is_hors_methode);
+    const pctMethode = classes.length ? Math.round(100 * classes.filter((x) => x.is_methode).length / classes.length) : null;
+    const joursRemplis = new Set(journal.filter((j) => j.no_trade || (j.content && String(j.content).trim())).map((j) => j.entry_date));
+    trades.forEach((x) => joursRemplis.add(x.trade_date));
+    const st = serie([...joursRemplis]);
+
+    // Formation
+    const FD = window.FormationDonnees;
+    const total = FD && FD.total ? FD.total() : 0;
+    const prog = t.progression || [];
+    const vues = new Set(prog.filter((p) => p.vue).map((p) => p.lecon_id));
+    const pctFormation = total ? Math.min(100, Math.round(100 * vues.size / total)) : null;
+    const derniere = prog.find((p) => p.last_watched_at) || null;
+    const leconReprise = derniere && FD && FD.lecon ? (vues.has(derniere.lecon_id) && FD.suivante ? (FD.suivante(derniere.lecon_id) || FD.lecon(derniere.lecon_id)) : FD.lecon(derniere.lecon_id)) : null;
+
+    // R d un trade
+    const comptes = t.comptes || [];
+    const risqueDe = (id) => { const a = comptes.find((x) => String(x.id) === String(id)); const r = a ? parseFloat(a.risk_per_trade) : NaN; return isFinite(r) && r > 0 ? r : null; };
+    const resultat = (x) => {
+      const p = parseFloat(x.pnl) || 0; const r = risqueDe(x.account_id);
+      const v = r ? p / r : p;
+      const cls = v > 0 ? 'ac-pos' : v < 0 ? 'ac-neg' : 'ac-sourd';
+      return `<span class="ac-r ac-num ${cls}">${r ? signe(v, 1) + ' R' : signe(v, 0) + ' $'}</span>`;
+    };
+    const sens = (x) => { const s = String(x.direction || x.trade_type || x.type || '').toUpperCase(); return s.includes('LONG') ? 'Long' : s.includes('SHORT') ? 'Short' : ''; };
+    const derniersTrades = trades.slice(0, 3).map((x) => ({ quand: x.trade_date + (x.entry_time ? String(x.entry_time).slice(11, 16) : ''), html: `
+      <div class="ac-row"><div class="ac-x"><div class="ac-t">${esc([x.symbol || x.instrument, sens(x), x.entry_time ? String(x.entry_time).slice(11, 16).replace(':', 'h') : capital(new Date(x.trade_date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }))].filter(Boolean).join(' · '))}</div>
+        <div class="ac-s">${esc(x.setup || (x.notes ? String(x.notes).slice(0, 70) : '') || 'Sans setup noté')}</div></div>
+        ${x.is_methode ? '<span class="ac-tag ac-tag--meth">Méthode</span>' : x.is_hors_methode ? '<span class="ac-tag">Hors méthode</span>' : ''}${resultat(x)}</div>` }));
+    journal.filter((j) => j.no_trade).slice(0, 3).forEach((j) => derniersTrades.push({ quand: j.entry_date + '99', html: `
+      <div class="ac-row"><div class="ac-x"><div class="ac-t">${esc(capital(new Date(j.entry_date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })))}</div>
+        <div class="ac-s">${esc(j.content ? String(j.content).replace(/<[^>]+>/g, ' ').trim().slice(0, 70) : 'Journée sans trade')}</div></div>
+        <span class="ac-tag">No trade</span><span class="ac-r ac-num ac-sourd">0 R</span></div>` }));
+    derniersTrades.sort((a, b) => (a.quand < b.quand ? 1 : -1));
+
+    // Compte prop firm : le compte actif qui a le plus de trades
+    const tc = t.tradesComptes || [];
+    const compte = comptes.slice().sort((a, b) => tc.filter((x) => x.account_id === b.id).length - tc.filter((x) => x.account_id === a.id).length)[0] || null;
+
+    // Salons : dernier message par salon, non-lus d abord
+    const parSalon = {};
+    (t.recents || []).forEach((m) => { if (!parSalon[m.salon_id]) parSalon[m.salon_id] = m; });
+    const salons = (S.salons || []).filter((s) => !s.lien && (parSalon[s.id] || S.nonLus[s.id]))
+      .sort((a, b) => (S.nonLus[b.id] || 0) - (S.nonLus[a.id] || 0) || String((parSalon[b.id] || {}).created_at || '').localeCompare(String((parSalon[a.id] || {}).created_at || ''))).slice(0, 4);
+
+    // Affiliation et codes
+    const af = t.affiliation;
+    const codes = (t.codes && t.codes.partenaires) || [];
+    const principaux = codes.filter((p) => p.principal);
+    const autres = codes.filter((p) => !p.principal);
+
+    const date = capital(dateLongue(new Date()));
+    const bandeau = accompagne && (enDirect || liveAuj) ? `
+      <div class="ac-live-jour"><span class="ac-pulse"></span><span><b>${enDirect ? 'Live en cours' : `Live aujourd’hui à ${heure(live.debut)}`}</b> · ${esc(live.titre || 'Séance commentée')}</span>
+        <button type="button" class="ac-live-jour__btn" data-cm-quitter-vers="live">Rejoindre</button></div>` : '';
+
+    const carteCodes = `
+      <section class="ac-codes ${codes.length ? '' : 'ac-codes--seul'}">
+        <div class="ac-card ac-code">
+          ${af && af.actif && af.lien ? `
+            <div class="ac-code__txt"><div class="ac-lab">Ton lien d’affiliation</div><div class="ac-val ac-num" title="${esc(af.lien)}">${esc(String(af.lien).replace(/^https?:\/\//, ''))}</div>
+              <div class="ac-meta">${af.clics || af.candidatures ? `${nombre(af.clics || 0)} ouverture${(af.clics || 0) > 1 ? 's' : ''} · ${nombre(af.candidatures || 0)} candidature${(af.candidatures || 0) > 1 ? 's' : ''} grâce à toi` : 'Personne n’a encore ouvert ton lien.'}</div></div>
+            <button type="button" class="ac-copy" data-ac-copier="${esc(af.lien)}">${I.copie}<span>Copier le lien</span></button>`
+          : `<div class="ac-code__txt"><div class="ac-lab">Ton lien d’affiliation</div><div class="ac-meta">${af && af.actif === false ? 'Ton lien est en pause. Écris-nous si tu veux le réactiver.' : 'Ton lien n’a pas pu être chargé pour le moment.'}</div></div>`}
+        </div>
+        ${codes.length ? `<div class="ac-card ac-promos">
+          ${principaux.concat(autres).slice(0, 3).map((p) => `
+            <div class="ac-promo"><div class="ac-promo__txt"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c ac-num">${esc(p.code)}</div>
+              <div class="ac-rem">${esc((p.offres || []).map((o) => `${o.remise} ${o.portee}`).join(' · '))}</div></div>
+              <button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}"><span>Copier</span></button></div>`).join('')}
+          <p class="ac-promos__pied">${codes.length > 3 ? `${codes.length - 3} autre${codes.length - 3 > 1 ? 's' : ''} code${codes.length - 3 > 1 ? 's' : ''} dans ton brief. ` : ''}Réductions relevées le ${esc(t.codes.releves_le)}. Une évaluation n’est pas un compte financé.</p>
+        </div>` : ''}
+      </section>`;
+
+    const kpis = accompagne ? `
+      <section class="ac-kpis">
+        <div class="ac-card ac-kpi"><div class="ac-l">Trades cette semaine</div><div class="ac-v ac-num">${semaine.length}</div><div class="ac-h">${noTradesSemaine ? `dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : 'depuis lundi'}</div></div>
+        <div class="ac-card ac-kpi"><div class="ac-l">Respect de la méthode</div>${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">aucun trade classé cette semaine</div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}</div>
+        ${formation ? `<button type="button" class="ac-card ac-kpi ac-kpi--lien" data-cm-quitter-vers="formation"><div class="ac-l">Formation</div>${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div>' : `<div class="ac-v ac-num">${pctFormation}<small>%</small></div><div class="ac-bar"><i style="width:${pctFormation}%"></i></div>`}</button>` : ''}
+        <div class="ac-card ac-kpi"><div class="ac-l">Journal rempli</div><div class="ac-v ac-num">${st.n}<small>jour${st.n > 1 ? 's' : ''} d’affilée</small></div><div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div></div>
+      </section>` : '';
+
+    const carteSeance = (() => {
+      const s = (t.seance || [])[0];
+      const rp = t.replay;
+      const replay = rp && rp[0];
+      if (!s && !replay) return '';
+      const nbCom = s ? repsDe(s.id).length : 0;
+      const lignes = s ? String(s.contenu).split(/\n+/).map((x) => x.trim()).filter(Boolean) : [];
+      return `<div class="ac-card ac-resume">
+        <div class="ac-ch"><h2>Résumé de la dernière séance</h2>${s ? `<button type="button" class="ac-lien" data-cm-aller="resultats" data-cm-cible="${esc(s.id)}">Lire en entier</button>` : ''}</div>
+        <div class="ac-in">
+          ${s ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(capital(new Date(s.created_at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))}</span><span class="ac-quiet">publié par ${esc(s.auteur_nom)} à ${heure(s.created_at)}</span></div>
+            <ul class="ac-pts">${lignes.slice(0, 3).map((l) => `<li>${esc(l.length > 180 ? l.slice(0, 180) + '…' : l)}</li>`).join('')}</ul>`
+          : '<p class="ac-quiet ac-pts-vide">Les coachs publieront ici le résumé de chaque séance.</p>'}
+          <div class="ac-rm-foot">${replay ? `<button type="button" class="ac-btn-l" data-ac-replays>${I.play}Revoir le replay</button>` : '<span></span>'}
+            ${s ? `<button type="button" class="ac-quiet ac-lien-sourd" data-cm-aller="resultats" data-cm-cible="${esc(s.id)}">${nbCom} commentaire${nbCom > 1 ? 's' : ''} dans Résultats des séances</button>` : ''}</div>
+          ${s ? `<p class="ac-risque">${RISQUE}</p>` : ''}
+        </div></div>`;
+    })();
+
+    const carteQuestions = `
+      <div class="ac-card">
+        <div class="ac-ch"><h2>Tes questions</h2><button type="button" class="ac-lien" data-cm-aller="questions">Tout voir</button></div>
+        ${(t.questions || []).length ? (t.questions || []).map((q) => {
+          const r = repsDe(q.id); const c = r.filter((x) => x.auteur_role === 'coach').pop();
+          return `<button type="button" class="ac-row" data-cm-aller="questions" data-cm-cible="${esc(q.id)}"><div class="ac-mav">${esc(initiales(c ? c.auteur_nom : S.prenom))}</div>
+            <div class="ac-x"><div class="ac-t">${esc(String(q.contenu).slice(0, 90))}</div><div class="ac-s"><span class="ac-hash">#</span>questions · ${c ? `${esc(c.auteur_nom.split(' ')[0])} a répondu ${esc(ctx.quand(c.created_at))}` : `posée ${esc(ctx.quand(q.created_at))}`}</div></div>
+            ${c ? '<span class="ac-pill ac-pill--ok">Répondu</span>' : r.length ? `<span class="ac-pill ac-pill--or">${r.length} réponse${r.length > 1 ? 's' : ''}</span>` : '<span class="ac-pill">En attente</span>'}</button>`;
+        }).join('') : `<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Tu n’as pas encore posé de question.</div><div class="ac-s">Un coach ou un membre te répond dans le salon Questions.</div></div><button type="button" class="ac-btn-l" data-cm-aller="questions">Poser une question</button></div>`}
+      </div>`;
+
+    const carteTrades = `
+      <div class="ac-card">
+        <div class="ac-ch"><h2>Tes derniers trades</h2><button type="button" class="ac-lien" data-cm-quitter-vers="journal">Ouvrir le journal</button></div>
+        ${derniersTrades.length ? derniersTrades.slice(0, 3).map((x) => x.html).join('') : '<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Aucun trade ces dernières semaines.</div><div class="ac-s">Ajoute tes trades ou coche « No trade » dans ton journal.</div></div></div>'}
+        <div class="ac-foot"><span class="ac-quiet">Montre un trade au groupe, avec la capture et les stats</span><button type="button" class="ac-btn-l" data-cm-aller="positions">${I.partage}Partager dans un salon</button></div>
+        ${derniersTrades.length ? `<p class="ac-risque ac-risque--pied">${RISQUE}</p>` : ''}
+      </div>`;
+
+    const carteLive = prochain ? `
+      <div class="ac-card ac-live"><div class="ac-in">
+        <div class="ac-k"><span class="ac-pulse"></span>${enDirect ? 'En direct' : 'Prochain live'}</div>
+        <h3>${esc(prochain.titre || 'Séance commentée')}</h3>
+        <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}, heure de Paris.</p>
+        ${enDirect ? '' : `<div class="ac-count" data-ac-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>`}
+        ${enDirect ? `<button type="button" class="ac-btn-g" data-cm-quitter-vers="live">${I.play}Rejoindre le live</button>`
+          : `<button type="button" class="ac-btn-g" data-ac-agenda="${esc(prochain.debut)}" data-titre="${esc(prochain.titre || 'Live Trader 360')}">${I.cloche}Me rappeler 10 min avant</button>
+             <p class="ac-live__aide">Ajoute le live à ton agenda (téléphone ou ordinateur), avec une alerte 10 minutes avant.</p>`}
+      </div></div>` : (accompagne ? `
+      <div class="ac-card ac-live"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Les prochains lives s’afficheront ici, avec leur date et leur heure.</p></div></div>` : '');
+
+    const cartePropFirm = compte ? (() => {
+      const pnl = tc.filter((x) => x.account_id === compte.id).reduce((a, x) => a + (parseFloat(x.pnl) || 0), 0);
+      const ini = parseFloat(compte.initial_balance) || 0;
+      const perteMax = parseFloat(compte.max_total_loss);
+      const marge = isFinite(perteMax) && perteMax > 0 ? Math.max(0, perteMax + Math.min(0, pnl)) : null;
+      return `<div class="ac-card ac-pf">
+        <div class="ac-ch"><h2>Mon compte prop firm</h2><button type="button" class="ac-lien" data-cm-quitter-vers="journal">Détail</button></div>
+        <div class="ac-in"><div class="ac-s ac-quiet">${esc([compte.name, compte.type].filter(Boolean).join(' · '))}</div>
+          <div class="ac-jauge"><div class="ac-hd"><span>Solde estimé</span><span class="ac-num">${nombre(ini + pnl, 0)} $</span></div>
+            <div class="ac-hd ac-hd--sous"><span>Résultat depuis l’ouverture</span><span class="ac-num ${pnl > 0 ? 'ac-pos' : pnl < 0 ? 'ac-neg' : ''}">${signe(pnl, 0)} $</span></div></div>
+          ${marge != null ? `<div class="ac-jauge"><div class="ac-hd"><span>Marge avant la perte max</span><span class="ac-num">${nombre(marge, 0)} / ${nombre(perteMax, 0)}</span></div><div class="ac-bar ac-bar--dd"><i style="width:${Math.round(100 * marge / perteMax)}%"></i></div></div>` : ''}
+          <p class="ac-risque">Calcul à partir des trades saisis dans ton journal. ${RISQUE}</p>
+        </div></div>`;
+    })() : '';
+
+    const carteSalons = accompagne ? `
+      <div class="ac-card">
+        <div class="ac-ch"><h2>Salons</h2><button type="button" class="ac-lien" data-cm-aller="annonces">Communauté</button></div>
+        ${salons.length ? salons.map((s) => {
+          const m = parSalon[s.id]; const n = S.nonLus[s.id] || 0;
+          return `<button type="button" class="ac-row" data-cm-aller="${esc(s.id)}"><div class="ac-x"><div class="ac-t ${n ? 'ac-gras' : ''}"><span class="ac-hash">${esc(s.icone)}</span> ${esc(s.nom)}</div>
+            <div class="ac-s">${m ? `${esc(m.auteur_nom)} : ${esc(String(m.contenu).slice(0, 60))}` : ''}</div></div>${n ? `<span class="ac-cnt ac-num">${n}</span>` : '<span class="ac-quiet">à jour</span>'}</button>`;
+        }).join('') : `<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">La communauté démarre.</div><div class="ac-s">Présente-toi pour lancer les échanges.</div></div><button type="button" class="ac-btn-l" data-cm-aller="presentations">Me présenter</button></div>`}
+      </div>` : '';
+
+    const carteFormation = formation ? `
+      <div class="ac-card ac-reprise">
+        <div class="ac-ch"><h2>Ta formation</h2><button type="button" class="ac-lien" data-cm-quitter-vers="formation">Ouvrir</button></div>
+        <div class="ac-in">
+          <div class="ac-reprise__haut"><div class="ac-v ac-num">${pctFormation == null ? '—' : pctFormation}<small>%</small></div><div class="ac-s ac-quiet">${vues.size} leçon${vues.size > 1 ? 's' : ''} vue${vues.size > 1 ? 's' : ''} sur ${total || '—'}</div></div>
+          ${pctFormation != null ? `<div class="ac-bar"><i style="width:${pctFormation}%"></i></div>` : ''}
+          ${leconReprise ? `<button type="button" class="ac-btn-g" data-ac-lecon="${esc(leconReprise.id)}">${I.play}Reprendre : ${esc(leconReprise.titre || 'la leçon suivante')}</button>`
+            : `<button type="button" class="ac-btn-g" data-cm-quitter-vers="formation">${I.play}Commencer la formation</button>`}
+        </div></div>` : '';
+
+    const colG = accompagne ? [carteSeance, carteQuestions, carteTrades] : [carteFormation];
+    const colD = accompagne ? [carteLive, cartePropFirm, carteFormation && !kpis ? carteFormation : '', carteSalons] : [];
+
+    return `
+      <div class="ac">
+        ${bandeau}
+        <div class="ac-wrap">
+          <section class="ac-hello">
+            <div><p class="ac-eyebrow">Ton espace</p><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1><p class="ac-sub">${phrases.join(' ')}</p></div>
+            <div class="ac-hello-r"><div class="ac-date">${esc(date)}</div>
+              ${accompagne ? `<button type="button" class="ac-ck ${ckOk ? 'est-ok' : ''}" data-cm-quitter-vers="checklist">${I.check}<span>Checklist d’avant séance</span><span class="ac-num ac-ck-n">${ckFaits}/${ckTotal}</span><span class="ac-ck-go">${ckOk ? 'Validée' : 'Remplir'}</span></button>` : ''}</div>
+          </section>
+          ${carteCodes}
+          ${kpis}
+          <section class="ac-grid ${colD.filter(Boolean).length ? '' : 'ac-grid--une'}">
+            <div class="ac-col">${colG.filter(Boolean).join('')}</div>
+            ${colD.filter(Boolean).length ? `<div class="ac-col">${colD.filter(Boolean).join('')}</div>` : ''}
+          </section>
+        </div>
+      </div>`;
+  }
+
+  /* ── Les gestes propres à l Accueil ──────────────────────────────────────── */
+  function brancher(centre) {
+    centre.querySelectorAll('[data-ac-copier]').forEach((b) => b.addEventListener('click', async () => {
+      const v = b.dataset.acCopier;
+      try { await navigator.clipboard.writeText(v); } catch (e) { const ta = document.createElement('textarea'); ta.value = v; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) { /* rien */ } ta.remove(); }
+      const s = b.querySelector('span'); const avant = s.textContent; s.textContent = 'Copié'; b.classList.add('est-copie');
+      setTimeout(() => { s.textContent = avant; b.classList.remove('est-copie'); }, 2000);
+    }));
+    centre.querySelectorAll('[data-ac-agenda]').forEach((b) => b.addEventListener('click', () => {
+      // Un fichier agenda (.ics) avec une alerte 10 min avant : fiable sur téléphone et ordinateur,
+      // même navigateur fermé (une notification du navigateur, elle, meurt avec l onglet).
+      const debut = new Date(b.dataset.acAgenda);
+      const fmt = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+      const fin = new Date(debut.getTime() + 90 * 60000);
+      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Trader 360//Live//FR', 'BEGIN:VEVENT',
+        `UID:live-${fmt(debut)}@journaltrader360.fr`, `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(debut)}`, `DTEND:${fmt(fin)}`,
+        `SUMMARY:${String(b.dataset.titre).replace(/[,;]/g, ' ')}`, `URL:${location.origin}/#accueil`,
+        'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', 'DESCRIPTION:Le live Trader 360 commence dans 10 minutes', 'END:VALARM',
+        'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+      a.download = 'live-trader-360.ics';
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }));
+    centre.querySelectorAll('[data-ac-lecon]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.acLecon;
+      if (window.Communaute) window.Communaute.quitterVers('formation');
+      setTimeout(() => { if (window.Formation && window.Formation.ouvrirLecon) window.Formation.ouvrirLecon(id); }, 60);
+    }));
+    centre.querySelectorAll('[data-ac-replays]').forEach((b) => b.addEventListener('click', () => {
+      if (window.Communaute) window.Communaute.quitterVers('journal');
+      setTimeout(() => { if (window.showSection) window.showSection('replays'); }, 60);
+    }));
+    // Le compte à rebours
+    const box = centre.querySelector('[data-ac-compte]');
+    if (box) {
+      const cible = new Date(box.dataset.acCompte).getTime();
+      const b = box.querySelectorAll('b');
+      const tic = () => {
+        if (!document.contains(box)) return clearInterval(id);
+        let s = Math.max(0, Math.floor((cible - Date.now()) / 1000));
+        const j = Math.floor(s / 86400); s -= j * 86400; const h = Math.floor(s / 3600); s -= h * 3600; const m = Math.floor(s / 60); s -= m * 60;
+        [j, h, m, s].forEach((v, i) => { b[i].textContent = String(v).padStart(2, '0'); });
+        box.classList.toggle('sans-jours', j === 0);
+      };
+      const id = setInterval(tic, 1000); tic();
+    }
+  }
+
+  let _gen = 0;
+  async function afficher(centre, ctx) {
+    const gen = ++_gen;
+    if (!centre.querySelector('.ac')) centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement de ton accueil…</p></div></div>';
+    const d = await charger(ctx);
+    if (gen !== _gen || !document.contains(centre)) return;
+    centre.innerHTML = rendre(ctx, d);
+    brancher(centre);
+  }
+
+  window.CommunauteAccueil = { afficher, _serie: serie, _rendre: rendre };
+})();

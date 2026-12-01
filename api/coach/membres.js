@@ -47,6 +47,7 @@ import { statutsResend, questionnaireTableur } from '../_lib/fiche-complements.j
 import { tableurParEmail } from '../_lib/tableur-par-email.js';
 import { retirerMembresDesProspects } from '../_lib/prospects-membres.js';
 import crypto from 'node:crypto';
+import { PARTENAIRES, REMISES_RELEVEES_LE } from '../_lib/partenaires.js';
 import { xpTotal, xpDetail, xpMaximum, parcoursParUtilisateur } from '../_lib/formation-xp.js';
 import { mailResultatQuiz, donneesQuiz } from '../_lib/mail-quiz.js';
 import { MODELES as MODELES_CAMPAGNE, CHAMPS as CHAMPS_CAMPAGNE, manquants as manquantsCampagne, rendreCampagne, EXPEDITEUR_ID, PREFIXE_NOM } from '../_lib/campagnes.js';
@@ -1585,6 +1586,16 @@ export default async function handler(req, res) {
         console.error('[AFFILIATION] mon_affiliation :', e.message);
         return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
       }
+    }
+    // Les codes partenaires des prop firms, pour l Accueil de l application (01/12/2026).
+    // ⚠️ Lus dans api/_lib/partenaires.js, la liste du brief : aucune troisième copie côté client.
+    // Information publique (elle part dans le brief des prospects), d où l absence de contrôle.
+    if (c0.action === 'codes_partenaires') {
+      res.setHeader('Cache-Control', 'public, max-age=600');
+      return res.status(200).json({ ok: true, action: 'codes_partenaires', resultat: {
+        releves_le: REMISES_RELEVEES_LE,
+        partenaires: PARTENAIRES.map((p) => ({ nom: p.nom, code: p.code, url: p.url, principal: !!p.principal, offres: p.offres })),
+      } });
     }
     if (c0.action === 'mail_quiz') {
       try {
