@@ -12,14 +12,23 @@ html.cm-ouverte, html.cm-ouverte body { overflow: hidden; }
   --cm-or: #e8b84b; --cm-or-2: #f3d585; --cm-or-fond: rgba(232,184,75,.1); --cm-or-bord: rgba(232,184,75,.32);
   --cm-ease: cubic-bezier(0.16, 1, 0.3, 1);
   position: fixed; inset: var(--t360-nav-haut, 0px) 0 var(--t360-nav-bas, 0px) 0; z-index: 80; display: flex; flex-direction: column;
-  background: radial-gradient(1000px 520px at 85% -12%, rgba(232,184,75,.08), transparent 62%), linear-gradient(160deg, #17181b, #0e0f10);
+  /* Le fond EXACT de l espace membre (assets/formation.css, « lot 18 bis » du 14/10), demande de Nadir du 02/12. */
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(232,184,75,.14), transparent 62%),
+    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(232,184,75,.10), transparent 60%),
+    radial-gradient(ellipse 120% 90% at 50% 50%, #101014, #0a0a0d 70%);
+  background-attachment: fixed;
   color: var(--cm-encre); font-family: Inter, system-ui, -apple-system, sans-serif;
 }
 body:not(.dark-mode) #communauteApp {
   --cm-fond: #fbf6ec; --cm-surface: #fffdf8; --cm-surface-2: #f4ecdd; --cm-ligne: #e6dcc8;
   --cm-encre: #1b1710; --cm-doux: #5f5a50; --cm-sourd: #8a8478;
   --cm-or: #b98a2e; --cm-or-2: #d4af37; --cm-or-fond: rgba(185,138,46,.1); --cm-or-bord: rgba(185,138,46,.35);
-  background: radial-gradient(1000px 520px at 85% -12%, rgba(212,175,55,.14), transparent 62%), #fbf6ec;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(232,184,75,.22), transparent 62%),
+    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(232,184,75,.14), transparent 60%),
+    radial-gradient(ellipse 120% 90% at 50% 50%, #faf7f1, #f3eee4 70%);
+  background-attachment: fixed;
 }
 #communauteApp button { font: inherit; color: inherit; }
 #communauteApp a { color: var(--cm-or); }
@@ -409,3 +418,130 @@ body:not(.dark-mode) #communauteApp {
 #t360Nav .t360-nav__ib svg { width: 17px; height: 17px; }
 #t360Nav .t360-nav__av { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(232,184,75,.45); display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--n-or); }
 @media (max-width: 1023.98px) { #t360Nav .t360-nav__droite { display: none; } }
+
+/* Le halo doré du haut, comme #formationApp::before */
+#communauteApp::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(900px 500px at 50% -120px, rgba(232,184,75,.10), transparent 70%); }
+#communauteApp > * { position: relative; z-index: 1; }
+#communauteApp > .cm-burger { position: absolute; z-index: 4; }
+
+/* Planning et calendrier économique */
+#communauteApp .ac-jour { flex-shrink: 0; min-width: 54px; font-size: 12px; font-weight: 600; color: var(--ac-or-texte); }
+#communauteApp .ac-heure { flex-shrink: 0; min-width: 44px; font-size: 12.5px; }
+#communauteApp .ac-imp { font-size: 10px; font-weight: 700; letter-spacing: .06em; padding: 2px 7px; border-radius: 5px; background: var(--ac-or-fond); color: var(--ac-or-texte); border: 1px solid var(--ac-or-bord); flex-shrink: 0; text-transform: uppercase; }
+
+/* ═══ ANNONCE IMPORTANTE (02/12) : visible tant qu elle n est pas lue ═══ */
+#communauteApp .ac-annonce { border-color: var(--ac-or-bord); background: linear-gradient(135deg, rgba(232,184,75,.10), var(--ac-carte) 55%); margin-bottom: 20px; padding: 16px 18px; }
+#communauteApp .ac-annonce__tete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+#communauteApp .ac-annonce__item + .ac-annonce__item { border-top: 1px solid var(--ac-ligne-douce); margin-top: 12px; padding-top: 12px; }
+#communauteApp .ac-annonce__auteur { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+#communauteApp .ac-annonce__texte { margin: 8px 0 0 38px; font-size: 15px; line-height: 1.6; color: var(--cm-encre); }
+#communauteApp .ac-annonce__pied { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+#communauteApp .ac-annonce__lu { border: 0; cursor: pointer; padding: 8px 16px; }
+#communauteApp .ac-pill--doux { opacity: .75; }
+
+/* ═══ LE PLANNING DE LA SEMAINE : la grille partagée chaque dimanche (image du 30/11) ═══ */
+#communauteApp .ac-planning-sem { padding-bottom: 14px; }
+#communauteApp .ac-pl-tete { align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+#communauteApp .ac-pl-tete h2 { font-size: 18px; }
+#communauteApp .ac-pl-legende { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--cm-doux); }
+#communauteApp .ac-pl-legende span { display: inline-flex; align-items: center; gap: 6px; }
+#communauteApp .ac-pl-pastille { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border-left: 3px solid var(--cm-or); }
+#communauteApp .ac-pl-pastille--eco { background: var(--cm-or); border: 0; }
+
+#communauteApp .ac-pl { display: grid; grid-template-columns: 52px repeat(5, minmax(0, 1fr)); margin: 4px 18px 0; border: 1px solid var(--cm-ligne); border-radius: 12px; overflow: hidden; position: relative; }
+#communauteApp .ac-pl__heures { position: relative; margin-top: 40px; height: var(--ac-pl-h); border-right: 1px solid var(--cm-ligne); }
+#communauteApp .ac-pl__heures span { position: absolute; left: 0; right: 6px; transform: translateY(-50%); text-align: right; font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 11px; color: var(--cm-sourd); }
+#communauteApp .ac-pl__heures span:first-child { transform: none; }
+#communauteApp .ac-pl__col { border-right: 1px solid var(--cm-ligne); min-width: 0; }
+#communauteApp .ac-pl__col:last-child { border-right: 0; }
+#communauteApp .ac-pl__col.est-auj { background: rgba(232,184,75,.04); }
+#communauteApp .ac-pl__jour { height: 40px; display: grid; place-items: center; font-size: 12.5px; letter-spacing: .18em; color: var(--cm-doux); border-bottom: 1px solid var(--cm-ligne); }
+#communauteApp .ac-pl__col.est-auj .ac-pl__jour { color: var(--ac-or-texte); font-weight: 700; }
+#communauteApp .ac-pl__corps { position: relative; height: var(--ac-pl-h); }
+#communauteApp .ac-pl__ligne { position: absolute; left: 0; right: 0; border-top: 1px solid var(--cm-ligne); opacity: .6; }
+#communauteApp .ac-pl__ligne.est-demi { border-top-style: dashed; opacity: .35; }
+#communauteApp .ac-pl__cr { position: absolute; left: 3px; right: 3px; border-radius: 6px; border-left: 4px solid var(--cm-or); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; font-size: 13px; color: var(--cm-encre); }
+#communauteApp .ac-pl__cr b { font-size: 14px; font-weight: 600; letter-spacing: .01em; }
+#communauteApp .ac-pl__cr .ac-num { font-size: 12.5px; color: var(--cm-doux); }
+#communauteApp .ac-pl__titre { font-size: 12px; color: var(--cm-doux); }
+/* Couleurs de l image du 30/11 : Nadir en brun doré, Manu en gris anthracite (par animateur). */
+#communauteApp .ac-pl__cr--gris { background: #2a2b30; }
+#communauteApp .ac-pl__cr--or { background: #4a3f2b; }
+body:not(.dark-mode) #communauteApp .ac-pl__cr--gris { background: #ece6da; }
+body:not(.dark-mode) #communauteApp .ac-pl__cr--or { background: #f1e3c0; }
+#communauteApp .ac-pl__suppr { position: absolute; top: 4px; right: 6px; appearance: none; border: 0; background: transparent; color: var(--cm-doux); font-size: 16px; cursor: pointer; line-height: 1; }
+#communauteApp .ac-pl__eco { position: absolute; left: 8px; right: 8px; transform: translateY(-50%); z-index: 2; background: #e9c36f; color: #1b1406; border-radius: 5px; padding: 3px 8px; display: flex; flex-direction: column; font-size: 11.5px; font-weight: 600; line-height: 1.35; box-shadow: 0 4px 12px -6px rgba(0,0,0,.6); }
+#communauteApp .ac-pl__eco span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#communauteApp .ac-pl__eco b { font-weight: 700; }
+#communauteApp .ac-pl__maintenant { position: absolute; left: 0; right: 0; height: 2px; background: var(--cm-or); z-index: 3; box-shadow: 0 0 8px rgba(232,184,75,.7); }
+#communauteApp .ac-pl__maintenant::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--cm-or); }
+
+#communauteApp .ac-pl-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 0 18px 14px; padding: 12px; border: 1px dashed var(--ac-or-bord); border-radius: 12px; }
+#communauteApp .ac-pl-form[hidden] { display: none !important; }
+#communauteApp .ac-pl-form label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--cm-sourd); }
+#communauteApp .ac-pl-form input, #communauteApp .ac-pl-form select { font: inherit; font-size: 13.5px; color: var(--cm-encre); background: var(--cm-surface); border: 1px solid var(--cm-ligne); border-radius: 8px; padding: 6px 8px; }
+#communauteApp .ac-pl-form button[type=submit] { border: 0; cursor: pointer; padding: 8px 16px; }
+#communauteApp .ac-pl-form__erreur { flex-basis: 100%; margin: 0; font-size: 12.5px; color: var(--ac-rouge); }
+#communauteApp .ac-pl-form__erreur[hidden] { display: none !important; }
+
+/* La même semaine en liste (téléphone) */
+#communauteApp .ac-pl-liste { display: none; margin: 0 14px; }
+#communauteApp .ac-pl-liste__jour { padding: 12px 0; border-top: 1px solid var(--ac-ligne-douce); }
+#communauteApp .ac-pl-liste__jour h3 { margin: 0 0 8px; font-size: 14px; color: var(--cm-encre); }
+#communauteApp .ac-pl-liste__jour.est-auj h3 { color: var(--ac-or-texte); }
+#communauteApp .ac-pl-liste__cr { position: static; display: flex; justify-content: space-between; gap: 10px; border-left: 4px solid var(--cm-or); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 13.5px; color: var(--cm-encre); }
+#communauteApp .ac-pl-liste__eco { background: #e9c36f; color: #1b1406; border-radius: 5px; padding: 4px 8px; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; }
+@media (max-width: 860px) {
+  #communauteApp .ac-pl { display: none; }
+  #communauteApp .ac-pl-liste { display: block; }
+}
+
+/* ═══ 02/12 (retour de Nadir) : le planning tient dans la colonne de droite, moitié d écran au plus ═══ */
+#communauteApp .ac-planning-sem .ac-pl-tete { padding-bottom: 8px; }
+#communauteApp .ac-planning-sem .ac-pl-tete h2 { font-size: 16px; }
+#communauteApp .ac-pl-legende { font-size: 11px; gap: 10px; }
+#communauteApp .ac-pl { grid-template-columns: 38px repeat(5, minmax(0, 1fr)); margin: 0 12px; border-radius: 10px; }
+#communauteApp .ac-pl__heures { margin-top: 30px; }
+#communauteApp .ac-pl__heures span { font-size: 9.5px; right: 4px; }
+#communauteApp .ac-pl__jour { height: 30px; font-size: 10.5px; letter-spacing: .12em; }
+#communauteApp .ac-pl__cr { left: 2px; right: 2px; padding: 4px 6px; border-left-width: 3px; border-radius: 5px; gap: 0; font-size: 11px; }
+#communauteApp .ac-pl__cr b { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#communauteApp .ac-pl__cr .ac-num { font-size: 10.5px; white-space: nowrap; }
+#communauteApp .ac-pl__titre { display: none; }
+#communauteApp .ac-pl__eco { left: 3px; right: 3px; padding: 2px 5px; font-size: 9.5px; border-radius: 4px; line-height: 1.3; }
+#communauteApp .ac-pl__suppr { top: 2px; right: 3px; font-size: 13px; }
+#communauteApp .ac-pl-form { margin: 0 12px 12px; }
+
+/* Affiliation : la commission */
+#communauteApp .ac-commission { margin: 4px 0 2px; font-size: 12.8px; color: var(--cm-doux); }
+#communauteApp .ac-commission b { color: var(--ac-or-texte); font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; }
+
+/* ═══ À SURVEILLER AUJOURD HUI : bandeau en haut de l Accueil (02/12) ═══ */
+#communauteApp .ac-eco2 { margin-bottom: 20px; padding: 14px 16px 10px; border-color: var(--ac-or-bord); }
+#communauteApp .ac-eco2.a-du-fort { background: linear-gradient(135deg, rgba(232,184,75,.09), var(--ac-carte) 60%); }
+#communauteApp .ac-eco2__tete { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+#communauteApp .ac-eco2__prochaine { font-size: 13px; color: var(--cm-doux); }
+#communauteApp .ac-eco2__prochaine b { color: var(--ac-or-texte); margin-left: 4px; }
+#communauteApp .ac-eco2__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+#communauteApp .ac-eco2__item { border: 1px solid var(--cm-ligne); border-left: 3px solid var(--cm-ligne); border-radius: 10px; padding: 10px 12px; background: var(--cm-surface); transition: opacity .4s var(--cm-ease); min-width: 0; }
+#communauteApp .ac-eco2__item.est-fort { border-left-color: var(--cm-or); }
+#communauteApp .ac-eco2__item.est-prochaine { border-color: var(--ac-or-bord); border-left-color: var(--cm-or); box-shadow: 0 0 0 1px var(--ac-or-bord), 0 10px 26px -16px rgba(232,184,75,.6); }
+#communauteApp .ac-eco2__item.est-passee { opacity: .45; }
+#communauteApp .ac-eco2__h { font-size: 20px; font-weight: 600; color: var(--cm-encre); line-height: 1.1; }
+#communauteApp .ac-eco2__item.est-fort .ac-eco2__h, #communauteApp .ac-eco2__item.est-prochaine .ac-eco2__h { color: var(--ac-or-texte); }
+#communauteApp .ac-eco2__t { margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--cm-encre); line-height: 1.3; }
+#communauteApp .ac-eco2__bas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; font-size: 11.5px; }
+#communauteApp .ac-eco2__vide { margin: 0 0 6px; font-size: 14px; color: var(--cm-doux); }
+#communauteApp .ac-eco2__pied { margin: 10px 0 0; font-size: 11px; color: var(--cm-sourd); }
+@media (max-width: 560px) {
+  #communauteApp .ac-eco2__liste { grid-template-columns: 1fr 1fr; }
+  #communauteApp .ac-eco2__h { font-size: 17px; }
+  #communauteApp .ac-eco2__t { font-size: 13px; }
+}
+
+/* Tous les codes promo (02/12) : le lien d affiliation sur une ligne, les cinq codes en grille dessous. */
+#communauteApp .ac-codes { grid-template-columns: minmax(0, 1fr) !important; }
+#communauteApp .ac-promos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+#communauteApp .ac-promo { min-width: 0; }
+#communauteApp .ac-promo.est-principal { border-style: solid; }
+#communauteApp .ac-promos__pied { grid-column: 1 / -1; }

@@ -732,6 +732,75 @@ async function monAffiliation(sb, req) {
   return appelSite('membre', { user_id: u.id, email: u.email, ...decouperNom(pub && pub.name, u.email) }, { email: 'membre' }, '/api/affiliation');
 }
 
+
+/* ══ CALENDRIER ÉCONOMIQUE DU JOUR (Accueil de l application, 01/12/2026) ══ */
+const FF_URL = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
+let _ffCache = { le: 0, donnees: null };
+// Les intitulés les plus fréquents en français ; un intitulé inconnu reste en anglais plutôt
+// que d être mal traduit.
+const FF_FR = [
+  [/^Non-Farm Employment Change$/i, 'Emplois non agricoles (NFP)'], [/^ADP Non-Farm Employment Change$/i, 'Emplois privés ADP'],
+  [/^Unemployment Rate$/i, 'Taux de chômage'], [/^Unemployment Claims$/i, 'Inscriptions hebdomadaires au chômage'],
+  [/^Average Hourly Earnings m\/m$/i, 'Salaire horaire moyen (mensuel)'], [/^Core CPI m\/m$/i, 'Inflation sous-jacente (CPI, mensuel)'],
+  [/^CPI m\/m$/i, 'Inflation (CPI, mensuel)'], [/^CPI y\/y$/i, 'Inflation (CPI, annuel)'], [/^Core PCE Price Index m\/m$/i, 'Inflation PCE sous-jacente (mensuel)'],
+  [/^Core PPI m\/m$/i, 'Prix à la production sous-jacents (mensuel)'], [/^PPI m\/m$/i, 'Prix à la production (mensuel)'],
+  [/^Retail Sales m\/m$/i, 'Ventes au détail (mensuel)'], [/^Core Retail Sales m\/m$/i, 'Ventes au détail hors auto (mensuel)'],
+  [/^ISM Manufacturing PMI$/i, 'ISM manufacturier'], [/^ISM Services PMI$/i, 'ISM des services'], [/^ISM Manufacturing Prices$/i, 'ISM manufacturier, prix'],
+  [/^JOLTS Job Openings$/i, 'Offres d’emploi JOLTS'], [/^Crude Oil Inventories$/i, 'Stocks de pétrole brut'], [/^Natural Gas Storage$/i, 'Stocks de gaz naturel'],
+  [/^Federal Funds Rate$/i, 'Taux directeur de la Fed'], [/^FOMC Statement$/i, 'Communiqué de la Fed (FOMC)'], [/^FOMC Press Conference$/i, 'Conférence de presse de la Fed'],
+  [/^FOMC Meeting Minutes$/i, 'Compte rendu de la Fed (FOMC)'], [/^Fed Chair (\w+) Speaks$/i, 'Discours du président de la Fed ($1)'],
+  [/^FOMC Member (\w+) Speaks$/i, 'Discours de $1 (Fed)'], [/^Advance GDP q\/q$/i, 'PIB, première estimation (trimestriel)'],
+  [/^Prelim GDP q\/q$/i, 'PIB, deuxième estimation (trimestriel)'], [/^Final GDP q\/q$/i, 'PIB, estimation finale (trimestriel)'],
+  [/^Prelim UoM Consumer Sentiment$/i, 'Confiance des consommateurs (Michigan)'], [/^Prelim UoM Inflation Expectations$/i, 'Anticipations d’inflation (Michigan)'],
+  [/^CB Consumer Confidence$/i, 'Confiance des consommateurs (Conference Board)'], [/^Durable Goods Orders m\/m$/i, 'Commandes de biens durables (mensuel)'],
+  [/^Core Durable Goods Orders m\/m$/i, 'Biens durables hors transport (mensuel)'], [/^Empire State Manufacturing Index$/i, 'Indice manufacturier Empire State'],
+  [/^Philly Fed Manufacturing Index$/i, 'Indice manufacturier de Philadelphie'], [/^Building Permits$/i, 'Permis de construire'], [/^Housing Starts$/i, 'Mises en chantier'],
+  [/^New Home Sales$/i, 'Ventes de logements neufs'], [/^Existing Home Sales$/i, 'Ventes de logements anciens'], [/^Pending Home Sales m\/m$/i, 'Promesses de ventes de logements'],
+  [/^Factory Orders m\/m$/i, 'Commandes à l’industrie (mensuel)'], [/^Trade Balance$/i, 'Balance commerciale'], [/^Final Services PMI$/i, 'PMI des services, final'],
+  [/^Final Manufacturing PMI$/i, 'PMI manufacturier, final'], [/^Flash Manufacturing PMI$/i, 'PMI manufacturier, flash'], [/^Flash Services PMI$/i, 'PMI des services, flash'],
+  [/^Industrial Production m\/m$/i, 'Production industrielle (mensuel)'], [/^Challenger Job Cuts y\/y$/i, 'Suppressions d’emplois Challenger'],
+  [/^Chicago PMI$/i, 'PMI de Chicago'], [/^Bank Holiday$/i, 'Jour férié (marché fermé ou réduit)'],
+];
+const ffFr = (t) => { for (const [re, fr] of FF_FR) if (re.test(t)) return t.replace(re, fr); return t; };
+// Annonces à impact « faible » chez Forex Factory que l équipe met quand même au planning du
+// dimanche (image du 30/11 : ADP, PMI, inscriptions au chômage, stocks de pétrole).
+const FF_SUIVIS = /^(ADP Non-Farm Employment Change|Unemployment Claims|Crude Oil Inventories|(Final |Flash )?(Services|Manufacturing) PMI|ISM (Manufacturing|Services) PMI)$/i;
+async function calendrierEco(periode = 'jour') {
+  if (!_ffCache.donnees || Date.now() - _ffCache.le > 30 * 60 * 1000) {
+    const ctrl = new AbortController();
+    const minuteur = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const r = await fetch(FF_URL, { signal: ctrl.signal, headers: { 'User-Agent': 'Trader360-Journal/1.0' } });
+      if (!r.ok) throw new Error(`flux ${r.status}`);
+      const d = await r.json();
+      if (!Array.isArray(d)) throw new Error('flux illisible');
+      _ffCache = { le: Date.now(), donnees: d };
+    } catch (e) {
+      if (!_ffCache.donnees) throw e; // on garde l ancienne copie si le flux tombe
+    } finally { clearTimeout(minuteur); }
+  }
+  const jourParis = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const auj = jourParis(Date.now());
+  // La semaine : du lundi au dimanche de la semaine en cours (heure de Paris).
+  // ⚠️ Le samedi et le dimanche, c est la semaine QUI VIENT (le planning se partage le dimanche).
+  const d0 = new Date(auj + 'T12:00:00Z'); const lundi = new Date(d0); const jd = d0.getUTCDay();
+  lundi.setUTCDate(d0.getUTCDate() + (jd === 0 ? 1 : jd === 6 ? 2 : 1 - jd));
+  const dimanche = new Date(lundi); dimanche.setUTCDate(lundi.getUTCDate() + 6);
+  const [deb, fin] = [lundi.toISOString().slice(0, 10), dimanche.toISOString().slice(0, 10)];
+  const dansPeriode = (e) => { const j = jourParis(e.date); return periode === 'semaine' ? j >= deb && j <= fin : j === auj; };
+  const retenu = (e) => e.impact === 'High' || e.impact === 'Medium' || /Holiday/i.test(e.impact || '') || FF_SUIVIS.test(String(e.title || ''));
+  const evenements = _ffCache.donnees
+    .filter((e) => e && e.country === 'USD' && retenu(e) && dansPeriode(e))
+    .map((e) => ({
+      heure: new Date(e.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', 'h'),
+      date: e.date, jour: jourParis(e.date), titre: ffFr(String(e.title || '')), titre_origine: e.title,
+      impact: e.impact === 'High' ? 'fort' : e.impact === 'Medium' ? 'moyen' : /Holiday/i.test(e.impact || '') ? 'ferie' : 'faible',
+      prevision: e.forecast || '', precedent: e.previous || '',
+    }))
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
+  return { jour: auj, periode, du: deb, au: fin, source: 'Forex Factory', evenements };
+}
+
 /* ══ CRM DES LEADS (27/10) ══════════════════════════════════════════════════
  * Les leads (candidatures) et leur historique vivent dans la base du SITE (/api/crm).
  * Le journal fait le pont et ajoute à la fiche l'activité e-mail lue dans Brevo.
@@ -1590,6 +1659,21 @@ export default async function handler(req, res) {
     // Les codes partenaires des prop firms, pour l Accueil de l application (01/12/2026).
     // ⚠️ Lus dans api/_lib/partenaires.js, la liste du brief : aucune troisième copie côté client.
     // Information publique (elle part dans le brief des prospects), d où l absence de contrôle.
+    // Le calendrier économique du jour (01/12/2026, demande de Nadir), pour l Accueil.
+    // Source : le flux public de Forex Factory (nfs.faireconomy.media), la semaine en cours.
+    // ⚠️ Gardé 30 min en mémoire : le flux limite les appels répétés, et cent membres qui ouvrent
+    // l Accueil à 15 h ne doivent pas faire cent requêtes. USD seul (les élèves tradent le NQ),
+    // impact fort et moyen. Une panne du flux rend une liste vide marquée `indisponible`.
+    if (c0.action === 'calendrier_eco') {
+      try {
+        const r = await calendrierEco(c0.periode === 'semaine' ? 'semaine' : 'jour');
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, action: 'calendrier_eco', resultat: r });
+      } catch (e) {
+        console.error('[CALENDRIER ÉCO] :', e.message);
+        return res.status(200).json({ ok: true, action: 'calendrier_eco', resultat: { indisponible: true, evenements: [] } });
+      }
+    }
     if (c0.action === 'codes_partenaires') {
       res.setHeader('Cache-Control', 'public, max-age=600');
       return res.status(200).json({ ok: true, action: 'codes_partenaires', resultat: {

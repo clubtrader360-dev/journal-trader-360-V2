@@ -193,7 +193,7 @@
   async function rendreAccueil() {
     const centre = document.querySelector('#communauteApp [data-cm-centre]');
     if (!window.CommunauteAccueil) { centre.innerHTML = '<p class="cm-vide">L’accueil n’a pas pu se charger. Recharge la page.</p>'; return; }
-    await window.CommunauteAccueil.afficher(centre, { S, quand });
+    await window.CommunauteAccueil.afficher(centre, { S, quand, marquerLu });
   }
 
   /* ── Un SALON ──────────────────────────────────────────────────────────── */
