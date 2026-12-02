@@ -1164,3 +1164,5 @@ html.t360-nav .sidebar .formation-acces { display: none !important; }
 #communauteApp .cs-fiche__h { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 12.5px; font-weight: 600; color: var(--cm-encre); padding-top: 2px; max-width: 180px; }
 #communauteApp .cs-fiche__h--vide::before { content: '•'; color: var(--cm-or); }
 #communauteApp .cs-fiche__puce b { font-size: 13.5px; color: var(--cm-encre); }
+#communauteApp .cs-cal__g--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#communauteApp .cs-res__m > .cm-post { width: 100%; box-sizing: border-box; }

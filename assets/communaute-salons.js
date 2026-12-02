@@ -472,11 +472,14 @@
     const { esc, S } = o;
     const cle = S.resMois; const an = +cle.slice(0, 4); const mo = +cle.slice(5, 7) - 1;
     const auj = jourParis(new Date().toISOString());
-    const decal = (new Date(Date.UTC(an, mo, 1)).getUTCDay() + 6) % 7;
+    // Du lundi au vendredi seulement : on ne trade pas le week-end.
+    const jsem = (d) => new Date(Date.UTC(an, mo, d)).getUTCDay();
     const nb = new Date(Date.UTC(an, mo + 1, 0)).getUTCDate();
+    let premier = 1; while ([0, 6].includes(jsem(premier))) premier++;
     const cases = [];
-    for (let i = 0; i < decal; i++) cases.push('<span class="cs-cal__c est-hors"></span>');
-    for (let d = 1; d <= nb; d++) {
+    for (let i = 0; i < jsem(premier) - 1; i++) cases.push('<span class="cs-cal__c est-hors"></span>');
+    for (let d = premier; d <= nb; d++) {
+      if ([0, 6].includes(jsem(d))) continue;
       const j = `${cle}-${String(d).padStart(2, '0')}`;
       const xs = du.filter((x) => x.jour === j).sort((a) => (a.type === 'matin' ? -1 : 1));
       const we = [0, 6].includes(new Date(j + 'T12:00:00Z').getUTCDay());
@@ -488,7 +491,7 @@
     return `<section class="cs-cal" aria-label="Calendrier des séances">
       <div class="cs-cal__h"><button type="button" class="cs-cal__nav" data-cs-res-mois="${esc(mois[i + 1] || '')}" aria-label="Mois précédent" ${mois[i + 1] ? '' : 'disabled'}>‹</button><b>${esc(nomMois(cle))}</b><button type="button" class="cs-cal__nav" data-cs-res-mois="${esc(mois[i - 1] || '')}" aria-label="Mois suivant" ${i > 0 ? '' : 'disabled'}>›</button>
         <span class="cs-sourd cs-cal__bilan">🌅 matin · 🇺🇸 après-midi · NT : no trade</span></div>
-      <div class="cs-cal__g">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((x) => `<span class="cs-cal__j">${x}</span>`).join('')}${cases.join('')}</div>
+      <div class="cs-cal__g cs-cal__g--5">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven'].map((x) => `<span class="cs-cal__j">${x}</span>`).join('')}${cases.join('')}</div>
     </section>`;
   }
 
