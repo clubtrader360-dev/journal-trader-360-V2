@@ -178,6 +178,7 @@
     if (!u) return false;
     S.moi = u.id;
     try { const r = await c.rpc('is_coach'); S.coach = r.data === true; } catch (e) { S.coach = false; }
+    try { const r = await c.rpc('est_admin_communaute'); S.admin = r.data === true; } catch (e) { S.admin = false; }
     try {
       const { data: me } = await c.from('users').select('name').eq('uuid', u.id).maybeSingle();
       S.prenom = String((me && me.name) || '').trim().split(/\s+/)[0] || '';
@@ -251,7 +252,8 @@
           </button>`).join('')}
       `).join('')}
       ${S.coach ? `<div class="cm-groupe">Coachs</div>
-        <a class="cm-salon" href="/back-office.html#/academie/membres" target="_blank" rel="noopener"><span class="cm-salon__ic">⚙️</span><span class="cm-salon__nom">Gestion des accès</span><span class="cm-salon__ext" aria-hidden="true">↗</span></a>` : ''}`;
+        ${S.admin ? `<button type="button" class="cm-salon ${S.vue === 'admin' ? 'est-actif' : ''}" data-cm-aller="admin"><span class="cm-salon__ic">⚙️</span><span class="cm-salon__nom">Administration</span></button>` : ''}
+        <a class="cm-salon" href="/back-office.html#/academie/membres" target="_blank" rel="noopener"><span class="cm-salon__ic">👥</span><span class="cm-salon__nom">Accès des membres</span><span class="cm-salon__ext" aria-hidden="true">↗</span></a>` : ''}`;
     const champ = box.querySelector('[data-cm-recherche]');
     let att = null;
     champ.addEventListener('input', () => { clearTimeout(att); att = setTimeout(() => { if (champ.value.trim().length >= 2) rechercher(champ.value.trim()); else if (S.vue === 'recherche') aller('annonces'); }, 280); });
@@ -529,6 +531,11 @@
     if (vue === 'live') { await rendreLive(); return; }
     if (vue === 'brief') { await rendreBrief(); return; }
     const centre = document.querySelector('#communauteApp [data-cm-centre]');
+    if (vue === 'admin') {
+      if (!S.admin || !window.CommunauteAdmin) { centre.innerHTML = '<p class="cm-vide">Cette page est réservée aux administrateurs de la communauté.</p>'; return; }
+      await window.CommunauteAdmin.rendre(centre, { sb, apresEnregistrement: async () => { await chargerSalons(); rendreSalons(); } });
+      return;
+    }
     centre.innerHTML = '<p class="cm-attente">Chargement…</p>';
     try {
       if (!(await chargerSalon(vue))) return;
@@ -747,7 +754,7 @@
     }
     let v = vue;
     if (!v) { try { v = localStorage.getItem('t360.communaute.vue'); } catch (e) { v = null; } }
-    if (!v || (!['accueil', 'live', 'brief'].includes(v) && !S.salons.some((s) => s.id === v))) v = ['accueil', 'live', 'brief'].includes(vue) ? vue : 'annonces';
+    if (!v || (!['accueil', 'live', 'brief'].includes(v) && !(v === 'admin' && S.admin) && !S.salons.some((s) => s.id === v))) v = ['accueil', 'live', 'brief'].includes(vue) ? vue : 'annonces';
     await aller(v);
     centre.focus({ preventScroll: true });
   }
