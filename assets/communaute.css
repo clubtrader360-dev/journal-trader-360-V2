@@ -1166,3 +1166,7 @@ html.t360-nav .sidebar .formation-acces { display: none !important; }
 #communauteApp .cs-fiche__puce b { font-size: 13.5px; color: var(--cm-encre); }
 #communauteApp .cs-cal__g--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 #communauteApp .cs-res__m > .cm-post { width: 100%; box-sizing: border-box; }
+#communauteApp .cs-res__an { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--cm-or-bord); background: var(--cm-surface); margin-bottom: 4px; }
+#communauteApp .cs-res__an > div { display: flex; flex-direction: column; gap: 2px; }
+#communauteApp .cs-res__an small { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cm-or); }
+#communauteApp .cs-res__an .cs-r { font-size: 17px; padding: 3px 10px; }

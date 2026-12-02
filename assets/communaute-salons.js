@@ -324,6 +324,8 @@
     // Avant octobre 2025… 2026, les résultats des plans étaient notés en % du compte, pas en R.
     let pct = null;
     if (r == null && !sans) { const p = t.replace(/(\d)\s*O,/g, '$1 0,').replace(/-O,/g, '-0,').match(/([+\-−]?\s?\d+(?:[.,]\d+)?)\s?%/); if (p) pct = parseFloat(p[1].replace('−', '-').replace(/\s/g, '').replace(',', '.')); }
+    // Règle de Nadir (02/12) : chaque trade risquait 0,5 % du compte, donc 0,5 % = 1 R.
+    if (r == null && pct != null) r = Math.round((pct / 0.5) * 100) / 100;
     return { puces, r, pct, sans: sans ? (/no\s*signal/i.test(t) ? 'No signal' : 'No trade') : '' };
   }
 
@@ -368,7 +370,8 @@
     const { esc, S } = o;
     const toutes = construireSeances(S);
     const filtre = ['matin', 'openus', 'maj'].includes(S.onglet) ? S.onglet : null;
-    const liste = toutes.filter((x) => (filtre ? x.type === filtre : x.type !== 'maj'));
+    // À partir de 2026 seulement (Nadir, 02/12) : 2025 ne s affiche plus.
+    const liste = toutes.filter((x) => x.jour >= '2026-01-01' && (filtre ? x.type === filtre : x.type !== 'maj'));
     const mois = [...new Set(liste.map((x) => x.jour.slice(0, 7)))];
     if (!S.resMois || !mois.includes(S.resMois)) S.resMois = mois[0] || jourParis(new Date().toISOString()).slice(0, 7);
     const choisie = S.resSeance ? toutes.find((x) => x.id === S.resSeance) : null;
@@ -377,11 +380,9 @@
 
     const somme = (xs) => Math.round(xs.reduce((a, x) => a + (x.lu.r || 0), 0) * 100) / 100;
     // Les mois anciens sont notés en % du compte : on n additionne jamais des R et des %.
-    const bilanMois = (xs) => {
-      const enR = xs.filter((x) => x.lu.r != null); const enPct = xs.filter((x) => x.lu.pct != null);
-      return `${enR.length ? pastilleR(somme(enR)) : ''}${enPct.length ? pastillePct(Math.round(enPct.reduce((a, x) => a + x.lu.pct, 0) * 100) / 100) : ''}`;
-    };
-    const gauche = `<nav class="cs-res__mois" aria-label="Séances par mois">${mois.length ? mois.map((cle) => {
+    const bilanMois = (xs) => (xs.some((x) => x.lu.r != null) ? pastilleR(somme(xs)) : '');
+    const annees = [...new Set(mois.map((m) => m.slice(0, 4)))];
+    const gauche = `<nav class="cs-res__mois" aria-label="Séances par mois">${annees.map((a) => { const da = liste.filter((x) => x.jour.startsWith(a)); return `<div class="cs-res__an"><div><small>Résultat ${a}</small><span class="cs-sourd">${da.length} séance${da.length > 1 ? 's' : ''}</span></div>${bilanMois(da) || '<b>0 R</b>'}</div>`; }).join('')}${mois.length ? mois.map((cle) => {
       const du = liste.filter((x) => x.jour.startsWith(cle));
       const ouvert = cle === S.resMois;
       return `<div class="cs-res__m ${ouvert ? 'est-ouvert' : ''}">
