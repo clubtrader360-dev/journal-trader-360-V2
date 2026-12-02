@@ -855,3 +855,17 @@ body:not(.dark-mode) #communauteApp .cs-ev.est-gris { background: #ece6da; }
    donc SOUS le menu (top: 0) et réserve la place du menu par un rembourrage : derrière la barre,
    on voit son propre fond noir, comme sur la Formation. Même chose en bas sur téléphone. */
 #communauteApp { inset: 0 !important; padding-top: var(--t360-nav-haut, 0px); padding-bottom: var(--t360-nav-bas, 0px); box-sizing: border-box; }
+
+/* Live : pastille « en direct » sur l onglet quand la salle de Manu est ouverte (02/12) */
+#t360Nav [data-nav="live"].est-direct svg { stroke: #ef4444; }
+#t360Nav [data-nav="live"].est-direct::before { content: ""; position: absolute; top: 12px; left: 10px; width: 7px; height: 7px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 0 rgba(239,68,68,.6); animation: ac-pouls 1.6s infinite; }
+@media (max-width: 1023.98px) { #t360Nav [data-nav="live"].est-direct::before { top: 8px; left: calc(50% + 6px); } }
+
+/* La page Live (02/12) */
+#communauteApp .lv { max-width: 760px; }
+#communauteApp .lv-carte { margin-bottom: 20px; }
+#communauteApp .lv-carte h3 { font-size: 24px; }
+#communauteApp .lv-carte--direct { border-color: rgba(239,68,68,.55); background: linear-gradient(135deg, rgba(239,68,68,.08), var(--ac-carte) 55%); }
+#communauteApp .lv-point { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; animation: ac-pouls 1.6s infinite; }
+#communauteApp .lv-carte--direct .ac-k { color: #ef4444; }
+#communauteApp .lv-rejoindre { margin-top: 18px; font-size: 16px; padding: 14px; }

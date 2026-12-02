@@ -153,12 +153,16 @@
     const S = ctx.S;
     const live = t.live && (t.live.live || null);
     const liveAuj = live && jourParis(new Date(live.debut)) === auj && live.etat !== 'termine';
-    const enDirect = live && live.etat === 'direct';
+    const salle = window.T360Salle || {};
+    const enDirect = (live && live.etat === 'direct') || !!salle.enDirect;
     let enCours = enDirect;
     // ⚠️ Le prochain live vient d abord de la programmation technique (table lives : flux,
     // Rejoindre), sinon du PLANNING de la semaine (créneaux saisis par les coachs, 02/12).
     const nomType0 = { live: 'Live', coaching: 'Coaching', webinaire: 'Webinaire', evenement: 'Événement' };
-    const creneauSuivant = (t.creneaux || []).filter((x) => new Date(x.fin).getTime() > Date.now()).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
+    // ⚠️ Quand l état de la salle est connu, c est LUI qui dit s il y a un live : un créneau du
+    // planning en cours alors que la salle est fermée n affiche pas « Rejoindre », mais le suivant.
+    const salleConnue = !!(window.T360Salle && window.T360Salle.url);
+    const creneauSuivant = (t.creneaux || []).filter((x) => (salleConnue && !window.T360Salle.enDirect ? new Date(x.debut).getTime() > Date.now() : new Date(x.fin).getTime() > Date.now())).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
     const depuisPlanning = creneauSuivant ? {
       titre: `${nomType0[creneauSuivant.type] || 'Live'}${creneauSuivant.animateur ? ' avec ' + creneauSuivant.animateur : ''}${creneauSuivant.titre ? ' · ' + creneauSuivant.titre : ''}`,
       debut: creneauSuivant.debut, fin: creneauSuivant.fin,
@@ -244,7 +248,7 @@
     const date = capital(dateLongue(new Date()));
     const bandeau = accompagne && (enDirect || liveAuj) ? `
       <div class="ac-live-jour"><span class="ac-pulse"></span><span><b>${enDirect ? 'Live en cours' : `Live aujourd’hui à ${heure(live.debut)}`}</b> · ${esc(live.titre || 'Séance commentée')}</span>
-        <button type="button" class="ac-live-jour__btn" data-cm-quitter-vers="live">Rejoindre</button></div>` : '';
+        <button type="button" class="ac-live-jour__btn" data-ac-rejoindre>Rejoindre</button></div>` : '';
 
     const carteCodes = `
       <section class="ac-codes ${codes.length ? '' : 'ac-codes--seul'}">
@@ -319,7 +323,7 @@
         <h3>${esc(prochain.titre || 'Séance commentée')}</h3>
         <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}${prochain.fin ? ` jusqu’à ${heure(prochain.fin)}` : ''}, heure de Paris.</p>
         ${enCours ? '' : `<div class="ac-count" data-ac-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>`}
-        ${enCours ? `<button type="button" class="ac-btn-g" data-cm-quitter-vers="live">${I.play}Rejoindre le live</button>`
+        ${enCours ? `<button type="button" class="ac-btn-g" data-ac-rejoindre>${I.play}Rejoindre le live</button>`
           : `<button type="button" class="ac-btn-g" data-ac-agenda="${esc(prochain.debut)}" data-titre="${esc(prochain.titre || 'Live Trader 360')}">${I.cloche}Me rappeler 10 min avant</button>
              <p class="ac-live__aide">Ajoute le live à ton agenda (téléphone ou ordinateur), avec une alerte 10 minutes avant.</p>`}
       </div></div>` : (accompagne ? `
@@ -596,6 +600,10 @@
       };
       const id2 = setInterval(tic2, 15000); tic2();
     }
+    // « Rejoindre » : la salle de Manu directement (nouvel onglet) ; sinon la page Live de l app.
+    centre.querySelectorAll('[data-ac-rejoindre]').forEach((b) => b.addEventListener('click', () => {
+      if (!(window.T360Salle && window.T360Salle.ouvrir()) && window.Communaute) window.Communaute.ouvrir('live');
+    }));
     // Le compte à rebours
     const box = centre.querySelector('[data-ac-compte]');
     if (box) {
