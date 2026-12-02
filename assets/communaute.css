@@ -1170,3 +1170,8 @@ html.t360-nav .sidebar .formation-acces { display: none !important; }
 #communauteApp .cs-res__an > div { display: flex; flex-direction: column; gap: 2px; }
 #communauteApp .cs-res__an small { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cm-or); }
 #communauteApp .cs-res__an .cs-r { font-size: 17px; padding: 3px 10px; }
+/* Le résultat de chaque séance a sa couleur (0 R reste neutre, même dans un jour positif) */
+#communauteApp .cs-res .cs-cal__c em { color: var(--cm-encre); }
+#communauteApp .cs-res .cs-cal__s.est-pos em { color: #10b981; }
+#communauteApp .cs-res .cs-cal__s.est-neg em { color: #ef4444; }
+#communauteApp .cs-cal__f { font-size: 11px; color: var(--cm-sourd); text-align: center; padding: 6px 2px; }

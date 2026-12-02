@@ -492,6 +492,15 @@
         : cases[cle].map((l) => `<p>${esc(l.replace(/^\s*[*•\-🔹🔸▪️]+\s*/u, '')).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*\*?/g, '')}</p>`).join('')}</section>`).join('');
   }
 
+  /* Jours de fermeture et de séance courte du NYSE (calendrier officiel 2026, nyse.com) :
+     un jour sans séance tombe souvent là. À compléter chaque année. */
+  const FERIES_US = {
+    '2026-01-01': 'Nouvel An', '2026-01-19': 'Martin Luther King Day', '2026-02-16': 'Presidents’ Day', '2026-04-03': 'Vendredi saint',
+    '2026-05-25': 'Memorial Day', '2026-06-19': 'Juneteenth', '2026-07-03': 'Independence Day', '2026-09-07': 'Labor Day',
+    '2026-11-26': 'Thanksgiving', '2026-12-25': 'Noël',
+  };
+  const COURTES_US = { '2026-07-02': 'veille de l’Independence Day', '2026-11-27': 'lendemain de Thanksgiving', '2026-12-24': 'veille de Noël' };
+
   /* Le calendrier du mois : pour chaque jour, la séance du matin et celle de l après-midi.
      Le vert et le rouge sont ici à leur place : ce sont des résultats. */
   function calendrierResultats(o, du, mois) {
@@ -510,8 +519,12 @@
       const xs = du.filter((x) => x.jour === j).sort((a) => (a.type === 'matin' ? -1 : 1));
       const we = [0, 6].includes(new Date(j + 'T12:00:00Z').getUTCDay());
       const sm = xs.reduce((a, x) => a + (x.lu.r || 0), 0);
+      const passe = j < auj;
+      const vide = !xs.length && passe ? (FERIES_US[j] ? `<span class="cs-cal__f" title="Marché américain fermé : ${esc(FERIES_US[j])}">Férié US</span>`
+        : COURTES_US[j] ? `<span class="cs-cal__f" title="Séance courte aux États-Unis : ${esc(COURTES_US[j])}">Séance courte US</span>`
+        : '<span class="cs-cal__f">Pas de trading</span>') : '';
       cases.push(`<div class="cs-cal__c ${xs.length ? 'a-seance' : ''} ${xs.length && sm > 0 ? 'est-pos' : xs.length && sm < 0 ? 'est-neg' : ''} ${we ? 'est-we' : ''} ${j === auj ? 'est-auj' : ''}"><span>${d}</span>
-        ${xs.map((x) => `<button type="button" class="cs-cal__s" data-cs-res-seance="${esc(x.id)}" title="${esc(TYPES[x.type].nom)}">${TYPES[x.type].ic}<em>${x.lu.r != null ? `${x.lu.r > 0 ? '+' : x.lu.r < 0 ? '−' : ''}${Math.abs(x.lu.r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R` : x.lu.pct != null ? `${x.lu.pct > 0 ? '+' : x.lu.pct < 0 ? '−' : ''}${Math.abs(x.lu.pct).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %` : x.lu.sans ? 'NT' : x.plan ? 'plan' : '·'}</em></button>`).join('')}</div>`);
+        ${vide}${xs.map((x) => `<button type="button" class="cs-cal__s ${x.lu.r > 0 ? 'est-pos' : x.lu.r < 0 ? 'est-neg' : ''}" data-cs-res-seance="${esc(x.id)}" title="${esc(TYPES[x.type].nom)}">${TYPES[x.type].ic}<em>${x.lu.r != null ? `${x.lu.r > 0 ? '+' : x.lu.r < 0 ? '−' : ''}${Math.abs(x.lu.r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R` : x.lu.pct != null ? `${x.lu.pct > 0 ? '+' : x.lu.pct < 0 ? '−' : ''}${Math.abs(x.lu.pct).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %` : x.lu.sans ? 'NT' : x.plan ? 'plan' : '·'}</em></button>`).join('')}</div>`);
     }
     const i = mois.indexOf(cle);
     return `<section class="cs-cal" aria-label="Calendrier des séances">
