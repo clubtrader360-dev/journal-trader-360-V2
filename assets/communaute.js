@@ -27,11 +27,12 @@
 
   const EMOJIS = ['👍', '🔥', '🙏', '💡', '🎉', '❤️'];
   const PAGE = 60;
+  const STOCKAGE_PHOTOS = 'https://zgihbpgoorymomtsbxpz.supabase.co/storage/v1/object/public/communaute-fichiers/';
   /* Les salons en FORUM (réunion du 02/12) : la liste des publications à gauche, la publication
      ouverte à droite avec ses réponses, comme les salons forum de Discord. Ils chargent plus de
      publications (le calendrier des résultats remonte sur plusieurs mois). */
-  const FORUMS = ['annonces', 'resultats', 'positions', 'questions'];
-  const PAGE_FORUM = { resultats: 400, annonces: 200, positions: 200, questions: 200 };
+  const FORUMS = ['annonces', 'resultats', 'positions', 'questions', 'succes', 'faq'];
+  const PAGE_FORUM = { resultats: 400, annonces: 200, positions: 200, questions: 200, succes: 300, faq: 300 };
   const SALONS_RISQUE = ['resultats', 'succes', 'podiums', 'positions'];
 
   const sb = () => window.supabaseClient || null;
@@ -60,6 +61,7 @@
     repondreA: null, canal: null, chargement: null,
     onglet: 'tous',            // l onglet ouvert dans le salon courant
     selection: null,           // forum : la publication ouverte
+    photos: [],                // les photos jointes au message en cours d écriture (URL publiques)
     nouvelle: false,           // forum : le formulaire de nouvelle publication est ouvert
     enLigne: [],               // présence temps réel (prénoms), pour le panneau Questions / FAQ
     faq: [],                   // les dernières réponses de la FAQ, pour le panneau de droite
@@ -86,6 +88,57 @@
     el.addEventListener('keydown', clavier);
     el.addEventListener('submit', (e) => { e.preventDefault(); envoyer(); });
     brancherPoignee(el);
+    el.addEventListener('change', (e) => { if (e.target.matches('[data-cm-photos]')) { joindrePhotos(e.target.files || []); e.target.value = ''; } });
+    // Coller une capture d écran directement dans le champ
+    el.addEventListener('paste', (e) => {
+      if (!e.target.matches('[data-cm-saisie]')) return;
+      const imgs = [...((e.clipboardData && e.clipboardData.files) || [])].filter((f) => /^image\//.test(f.type));
+      if (imgs.length) { e.preventDefault(); joindrePhotos(imgs); }
+    });
+  }
+
+  /* ── Les photos jointes à un message (réunion du 02/12) ──
+     Réduites dans le navigateur à 1600 px au plus, en WebP, puis déposées dans
+     communaute-fichiers/membres/<id>/ : la politique de stockage n accepte que ce dossier. */
+  function htmlApercus() {
+    return S.photos.map((u, i) => `<span class="cm-apercu"><img src="${esc(u)}" alt=""><button type="button" data-cm-photo-retirer="${i}" aria-label="Retirer la photo">✕</button></span>`).join('')
+      + (S.photosEnCours ? '<span class="cm-apercu cm-apercu--charge" aria-label="Envoi en cours">…</span>' : '');
+  }
+  function majApercus() { const a = document.querySelector('#communauteApp [data-cm-apercus]'); if (a) a.innerHTML = htmlApercus(); }
+  function reduire(fichier) {
+    return new Promise((ok, ko) => {
+      const img = new Image(); const url = URL.createObjectURL(fichier);
+      img.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+        cv.toBlob((b) => (b && b.type === 'image/webp' ? ok({ b, ext: 'webp', type: 'image/webp' })
+          : cv.toBlob((j) => (j ? ok({ b: j, ext: 'jpg', type: 'image/jpeg' }) : ko(new Error('image illisible'))), 'image/jpeg', 0.85)), 'image/webp', 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('ce fichier n’est pas une image lisible')); };
+      img.src = url;
+    });
+  }
+  async function joindrePhotos(fichiers) {
+    const err = document.querySelector('#communauteApp [data-cm-erreur]');
+    const liste = [...fichiers].filter((f) => /^image\//.test(f.type)).slice(0, 4 - S.photos.length);
+    if (!liste.length) return;
+    S.photosEnCours = true; majApercus();
+    try {
+      for (const f of liste) {
+        if (f.size > 20 * 1024 * 1024) throw new Error('photo trop lourde (20 Mo au plus)');
+        const { b, ext, type } = await reduire(f);
+        const chemin = `membres/${S.moi}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const { error } = await sb().storage.from('communaute-fichiers').upload(chemin, b, { contentType: type, upsert: false, cacheControl: '31536000' });
+        if (error) throw error;
+        S.photos.push(sb().storage.from('communaute-fichiers').getPublicUrl(chemin).data.publicUrl);
+      }
+      if (err) err.hidden = true;
+    } catch (e) {
+      console.warn('[COMMUNAUTÉ] photo :', e && e.message);
+      if (err) { err.textContent = 'Photo non envoyée : ' + ((e && e.message) || 'réessaie'); err.hidden = false; }
+    }
+    S.photosEnCours = false; majApercus();
   }
 
   /* La colonne des salons se redimensionne à la souris, comme sur Discord et Slack.
@@ -196,7 +249,9 @@
             ${s.lecture === 'coachs' ? '<span class="cm-salon__cadenas" title="Coachs uniquement">🔒</span>' : ''}
             <span class="cm-salon__nb" hidden>0</span>
           </button>`).join('')}
-        ${g.nom === 'Coachs' && S.coach ? `<a class="cm-salon" href="/back-office.html#/academie/membres" target="_blank" rel="noopener"><span class="cm-salon__ic">⚙️</span><span class="cm-salon__nom">Gestion des accès</span><span class="cm-salon__ext" aria-hidden="true">↗</span></a>` : ''}`).join('')}`;
+      `).join('')}
+      ${S.coach ? `<div class="cm-groupe">Coachs</div>
+        <a class="cm-salon" href="/back-office.html#/academie/membres" target="_blank" rel="noopener"><span class="cm-salon__ic">⚙️</span><span class="cm-salon__nom">Gestion des accès</span><span class="cm-salon__ext" aria-hidden="true">↗</span></a>` : ''}`;
     const champ = box.querySelector('[data-cm-recherche]');
     let att = null;
     champ.addEventListener('input', () => { clearTimeout(att); att = setTimeout(() => { if (champ.value.trim().length >= 2) rechercher(champ.value.trim()); else if (S.vue === 'recherche') aller('annonces'); }, 280); });
@@ -276,8 +331,9 @@
   /** Les pièces jointes reprises de Discord : images (galerie), fichiers, liens. */
   function htmlPieces(m) {
     const p = m.piece;
-    if (!p || !p.discord) return '';
-    const imgs = (p.images || []).filter((u) => /^https:\/\//.test(u));
+    if (!p || !(p.discord || p.app)) return '';
+    // Une photo envoyée depuis l application ne peut venir que de notre stockage.
+    const imgs = (p.images || []).filter((u) => (p.app ? String(u).startsWith(STOCKAGE_PHOTOS) : /^https:\/\//.test(u)));
     const fic = (p.fichiers || []).filter((f) => f && f.nom);
     const liens = (p.liens || []).filter((l) => l && /^https?:\/\//.test(l.url));
     return `${imgs.length ? `<div class="cm-images cm-images--${Math.min(imgs.length, 3)}">${imgs.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></a>`).join('')}</div>` : ''}
@@ -391,7 +447,7 @@
           <div class="cm-forum__liste" role="list">${visibles.length ? visibles.slice().reverse().map((m) => {
             const o = V.options ? (V.options(m) || {}) : {};
             const n = (S.reponses[m.id] || []).filter((r) => !r.supprime).length;
-            return `<button type="button" role="listitem" class="cm-post ${sel && sel.id === m.id && !S.nouvelle ? 'est-actif' : ''}" data-cm-sel="${esc(m.id)}">
+            return `<button type="button" role="listitem" class="cm-post ${sel && sel.id === m.id && !S.nouvelle ? 'est-actif' : ''}" data-cm-sel="${esc(m.id)}" data-cm-texte="${esc(String(m.contenu || '').toLowerCase().slice(0, 600))}">
               <span class="cm-post__t">${m.epingle ? '📌 ' : ''}${esc(titreDe(m))}</span>
               <span class="cm-post__m">${esc(m.auteur_nom || 'Membre')} · ${esc(quand(m.created_at))}${n ? ` · 💬 ${n}` : ''}</span>
               ${o.badge || o.liste ? `<span class="cm-post__b">${o.liste || ''}${o.badge || ''}</span>` : ''}</button>`;
@@ -410,6 +466,8 @@
             ? '<p class="cm-composer__info">Seuls les coachs publient dans ce salon. Clique sur « Répondre » sous un message pour le commenter.</p>'
             : `${!reponse && !reponseForum && rubriques.length ? `<label class="cm-rubrique">Rubrique <select data-cm-rubrique><option value="">Aucune</option>${rubriques.map((o) => `<option value="${esc(o.id)}" ${S.onglet === o.id ? 'selected' : ''}>${esc(o.icone || '')} ${esc(o.nom)}</option>`).join('')}</select></label>` : ''}
                ${!reponse && !reponseForum && V.aide ? `<p class="cm-composer__aide">${V.aide}</p>` : ''}
+               <div class="cm-apercus" data-cm-apercus>${htmlApercus()}</div>
+               <label class="cm-photo-btn" title="Joindre des photos (4 au plus)" aria-label="Joindre des photos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><input type="file" accept="image/*" multiple data-cm-photos hidden></label>
                <textarea data-cm-saisie rows="1" maxlength="4000" placeholder="${esc(reponse || reponseForum ? 'Ta réponse…' : (V.placeholder || 'Écris dans ' + s.nom + '…'))}" aria-label="Message"></textarea>
                <button type="submit" class="cm-envoyer" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>`}
           <p class="cm-composer__erreur" data-cm-erreur hidden></p>
@@ -490,9 +548,11 @@
     const err = app.querySelector('[data-cm-erreur]');
     if (!t) return;
     const contenu = t.value.trim();
-    if (!contenu) return;
+    if (!contenu && !S.photos.length) return;
+    if (S.photosEnCours) { if (err) { err.textContent = 'Attends la fin de l’envoi des photos.'; err.hidden = false; } return; }
     t.disabled = true;
     const ligne = { salon_id: S.vue, contenu };
+    if (S.photos.length) ligne.piece = { app: true, images: S.photos.slice(0, 4) };
     const enForum = FORUMS.includes(S.vue);
     if (enForum && !S.nouvelle && S.selection) ligne.parent_id = S.selection;
     else if (S.repondreA) ligne.parent_id = S.repondreA;
@@ -507,6 +567,7 @@
     }
     const parent = S.repondreA;
     S.repondreA = null;
+    S.photos = [];
     if (enForum && S.nouvelle) { S.nouvelle = false; if (cree) S.selection = cree.id; }
     if (parent) S.ouverts.add(parent);
     await chargerSalon(S.vue);
@@ -530,6 +591,7 @@
       return;
     }
     if (d.cmComposerOuvrir !== undefined) { const f = b.closest('[data-cm-composer]'); f.classList.remove('est-replie'); const t = f.querySelector('[data-cm-saisie]'); if (t) t.focus(); return; }
+    if (d.cmPhotoRetirer !== undefined) { S.photos.splice(Number(d.cmPhotoRetirer), 1); majApercus(); return; }
     if (d.cmSel) { S.selection = d.cmSel; S.nouvelle = false; S.repondreA = null; rendreSalon(); const det = document.querySelector('#communauteApp .cm-forum__detail'); if (det) det.scrollIntoView({ block: 'start' }); return; }
     if (d.cmNouvelle !== undefined) { S.nouvelle = true; S.repondreA = null; rendreSalon(); return; }
     if (d.cmNouvelleAnnuler !== undefined) { S.nouvelle = false; rendreSalon(); return; }

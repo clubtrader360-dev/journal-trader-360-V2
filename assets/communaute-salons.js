@@ -68,18 +68,18 @@
 
     /* ── 💡 FAQ : recherche + accordéon (1re ligne = la question, le reste = la réponse) ── */
     faq(s, o, visibles) {
-      const { esc, texte, S } = o;
+      const { esc } = o;
       return {
-        sansEpingles: true, hautDePage: true,
-        corps: `<label class="cs-cherche"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" data-cs-faq-cherche placeholder="Cherche une réponse…" aria-label="Chercher dans la FAQ"></label>
-          ${visibles.length ? `<div class="cs-faq">${visibles.map((m) => `
-            <details class="cs-fq" id="cm-m-${esc(m.id)}" data-cs-faq-texte="${esc(String(m.contenu).toLowerCase())}">
-              <summary>${esc(premiere(m.contenu))}</summary>
-              <div class="cs-fq__r">${texte(reste(m.contenu))}</div>
-              <div class="cs-fq__s">${esc(m.auteur_nom)} · ${esc(o.quand(m.created_at))}${S.coach || m.user_id === S.moi ? ` · <button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button> · <button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}</div>
-            </details>`).join('')}</div><p class="cs-faq__rien" data-cs-faq-rien hidden>Pas de réponse à ce mot pour l’instant. Pose ta question dans ❓ Questions.</p>`
-            : '<div class="cm-vide cm-vide--grand"><span>💡</span><b>La FAQ se remplit avec les meilleures réponses des coachs.</b><small>Une question qui revient ? Pose-la dans ❓ Questions.</small></div>'}`,
-        composer: 'replie', publier: 'Ajouter une réponse à la FAQ',
+        sansEpingles: true,
+        avant: `<label class="cs-cherche"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" data-cs-faq-cherche placeholder="Cherche une réponse…" aria-label="Chercher dans la FAQ"></label>
+          <p class="cs-faq__rien" data-cs-faq-rien hidden>Pas de réponse à ces mots pour l’instant. Pose ta question dans ❓ Questions.</p>`,
+        options: (m) => {
+          const ong = (o.ongletsDe(s).find((x) => x.id === m.onglet) || {});
+          return { liste: ong.nom ? `<span class="cs-pill">${esc(ong.icone || '')} ${esc(ong.nom)}</span>` : '' };
+        },
+        videAide: 'La FAQ se remplit avec les meilleures réponses des coachs. Une question qui revient ? Pose-la dans ❓ Questions.',
+        publier: 'Ajouter une réponse à la FAQ',
+        placeholder: '1re ligne : la question. Ensuite : la réponse.',
         aide: '<b>1re ligne</b> : la question. <b>Ensuite</b> : la réponse. Choisis la rubrique.',
       };
     },
@@ -161,11 +161,12 @@
       const { esc, texte, S } = o;
       return {
         hautDePage: true, sansEpingles: true,
-        corps: visibles.length ? `<div class="cs-pg">${visibles.slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).map((m, i) => {
-          const l = lignes(m.contenu); const reflexe = l.find((x) => /^le réflexe/i.test(x));
-          const corps = l.slice(1).filter((x) => x !== reflexe).join('\n');
-          return `<article class="cs-pgc" id="cm-m-${esc(m.id)}"><div class="cs-pgc__n">${String(i + 1).padStart(2, '0')}</div><div class="cs-pgc__t">${esc(l[0] || '')}</div>
-            ${corps ? `<p>${texte(corps)}</p>` : ''}${reflexe ? `<div class="cs-pgc__s">${esc(reflexe)}</div>` : ''}
+        // Le numéro vient du titre (« 10. Ne pas respecter… ») : le Discord les publiait de 10 à 1.
+        corps: visibles.length ? `<div class="cs-pg">${visibles.map((m, i) => ({ m, n: parseInt((String(m.contenu).match(/^\s*(\d+)[.)]/) || [])[1], 10) })).sort((a, b) => (isNaN(a.n) ? 999 : a.n) - (isNaN(b.n) ? 999 : b.n) || new Date(a.m.created_at) - new Date(b.m.created_at)).map(({ m, n }, i) => {
+          const l = lignes(m.contenu); const reflexe = l.find((x) => /^(le réflexe|solution)\s*:/i.test(x));
+          const corps = l.slice(1).filter((x) => x !== reflexe).join('\n').replace(/^erreur\s*:\s*/i, '');
+          return `<article class="cs-pgc" id="cm-m-${esc(m.id)}"><div class="cs-pgc__n">${String(isNaN(n) ? i + 1 : n).padStart(2, '0')}</div><div class="cs-pgc__t">${esc((l[0] || '').replace(/^\s*\d+[.)]\s*/, ''))}</div>
+            ${corps ? `<p>${texte(corps)}</p>` : ''}${reflexe ? `<div class="cs-pgc__s">${esc(reflexe.replace(/^solution\s*:/i, 'Le réflexe :'))}</div>` : ''}
             ${S.coach ? `<div class="cs-pgc__a"><button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button><button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button></div>` : ''}</article>`;
         }).join('')}</div>` : null,
         composer: 'replie', publier: 'Ajouter un piège',
@@ -184,10 +185,11 @@
     /* ── 🎉 SUCCÈS ET TÉMOIGNAGES ── */
     succes(s, o) {
       const { esc } = o;
-      const ic = { evaluations: '✅', payouts: '💸', temoignages: '💬' };
+      const ic = { evaluations: '✅', payouts: '💸', partages: '📊', temoignages: '💬' };
       return {
-        action: '<button type="button" class="cs-btn-g" data-cs-partager-succes>Partager mon succès</button>',
+        action: '<button type="button" class="cs-btn-g" data-cm-nouvelle>Partager mon succès</button>', sansNouvelle: true,
         options: (m) => ({ classe: 'cs-succ', badge: m.onglet ? `<span class="cs-pill">${ic[m.onglet] || '🎉'} ${esc((o.ongletsDe(s).find((x) => x.id === m.onglet) || {}).nom || '')}</span>` : '' }),
+        publier: 'Partager mon succès',
         placeholder: 'Raconte l’étape franchie : évaluation validée, payout, ce qui a fait la différence… Le montant n’est pas obligatoire.',
         aide: 'Choisis la rubrique. Tu peux taire les montants : c’est l’étape qui compte.',
       };
@@ -218,9 +220,10 @@
       return {
         hautDePage: true,
         corps: visibles.length ? `<div class="cs-gal">${visibles.slice().reverse().map((m) => `
-          <article class="cs-pr" id="cm-m-${esc(m.id)}"><div class="cs-pr__cadre">${av(m)}</div>
+          <article class="cs-pr" id="cm-m-${esc(m.id)}">${av(m)}
             <div class="cs-pr__b"><b>${esc(m.auteur_nom)}</b>${m.auteur_role === 'coach' ? ' <em class="cm-coach">Coach</em>' : ''}<span class="cs-sourd">${esc(o.quand(m.created_at))}</span>
-              <p>${texte(String(m.contenu).slice(0, 360))}${String(m.contenu).length > 360 ? '…' : ''}</p>
+              <div class="cs-pr__t" data-cs-pr-texte>${texte(String(m.contenu))}</div>
+              ${String(m.contenu).length > 220 ? '<button type="button" class="cs-pr__plus" data-cs-pr-plus aria-expanded="false">Lire la suite</button>' : ''}
               <div class="cs-pr__a"><button type="button" data-cm-repondre="${esc(m.id)}">👋 Souhaiter la bienvenue${(S.reponses[m.id] || []).length ? ' · ' + S.reponses[m.id].length : ''}</button>${m.user_id === S.moi ? `<button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button>` : ''}</div>
             </div></article>`).join('')}</div>` : null,
         placeholder: 'Présente-toi : qui tu es, d’où tu pars en trading, ton objectif avec Trader 360.',
@@ -330,32 +333,40 @@
         <p class="cs-sourd cs-wk__pied">Heure de Paris · le planning complet est aussi sur ton Accueil.</p>`;
     }
 
-    // Les podiums
+    // Les podiums : toujours un podium visible. Si la semaine en cours n a encore personne
+    // de classé (un lundi matin), on montre celui de la semaine dernière.
     const pod = centre.querySelector('[data-cs-podiums]');
     if (pod) {
       const passees = S.onglet === 'passees';
       const typ = S.onglet === 'discipline' ? 'discipline' : 'implication';
+      const photos = async (ds) => { if (window.T360Profil) await window.T360Profil.chargerPhotos(ds.flatMap((d) => [...(d.discipline || []), ...(d.implication || [])]).map((x) => x.id).filter(Boolean)); };
+      const marches = (liste, petit) => `<div class="cs-pd ${petit ? 'cs-pd--petit' : ''}">${[liste[1], liste[0], liste[2]].map((x, i) => {
+        const rg = ['2', '1', '3'][i];
+        if (!x) return `<div class="cs-pd__col est-vide"><div class="cs-pd__marche cs-pd__marche--${rg}"><span class="cs-pl">${rg}</span></div></div>`;
+        const av = window.T360Profil && x.id ? window.T360Profil.avatar(x.id, x.nom, 'cs-pd__av') : `<span class="cs-pd__av">${esc(o.initiales(x.nom))}</span>`;
+        return `<div class="cs-pd__col ${rg === '1' ? 'est-premier' : ''}">${rg === '1' && !petit ? '<span class="cs-pd__couronne" aria-hidden="true">👑</span>' : ''}${av}<b>${esc(x.nom)}${x.moi ? ' (toi)' : ''}</b>${petit ? '' : `<small>${esc(x.detail)}</small>`}
+          <div class="cs-pd__marche cs-pd__marche--${rg}"><span class="cs-pl">${rg}</span></div></div>`;
+      }).join('')}</div>`;
       if (passees) {
-        const sem = await Promise.all([1, 2, 3, 4].map((k) => c.rpc('podium_semaine', { decalage: k })));
-        pod.innerHTML = `<section class="cs-card"><div class="cs-card__h">Semaines passées</div>${sem.map((r) => r.data).filter(Boolean).map((d) => `
-          <div class="cs-row"><span class="cs-sourd cs-row__d">${fmtSem(d)}</span><div class="cs-x">${['discipline', 'implication'].map((k) => `<div><span class="cs-sourd">${k === 'discipline' ? 'Discipline' : 'Implication'} :</span> ${(d[k] || []).map((x, i) => ['🥇', '🥈', '🥉'][i] + ' ' + esc(x.nom)).join(' · ') || '—'}</div>`).join('')}</div></div>`).join('')}</section>`;
+        const sem = (await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map((k) => c.rpc('podium_semaine', { decalage: k })))).map((r) => r.data).filter(Boolean);
+        await photos(sem);
+        pod.innerHTML = `<div class="cs-pd-hist">${sem.map((d) => `<section class="cs-pd-sem"><div class="cs-pd-sem__t">${fmtSem(d)}</div>
+          <div class="cs-pd-sem__g">${['implication', 'discipline'].map((k) => `<div><div class="cs-k">${k === 'discipline' ? '🎯 Discipline' : '🏆 Implication'}</div>${(d[k] || []).length ? marches(d[k], true) : '<p class="cs-sourd">Personne de classé.</p>'}</div>`).join('')}</div></section>`).join('')}</div>`;
       } else {
-        const { data: d, error } = await c.rpc('podium_semaine', { decalage: 0 });
+        let { data: d, error } = await c.rpc('podium_semaine', { decalage: 0 });
         if (error || !d) { pod.innerHTML = '<p class="cm-vide">Les podiums n’ont pas pu être calculés.</p>'; return; }
-        if (window.T360Profil) await window.T360Profil.chargerPhotos([...(d.discipline || []), ...(d.implication || [])].map((x) => x.id).filter(Boolean));
+        let precedente = false;
+        if (!(d[typ] || []).length) {
+          const r = await c.rpc('podium_semaine', { decalage: 1 });
+          if (r.data && (r.data[typ] || []).length) { precedente = true; d = Object.assign({}, r.data, { moi: d.moi }); }
+        }
+        await photos([d]);
         const liste = d[typ] || [];
-        const ordre = [liste[1], liste[0], liste[2]];
         const moi = d.moi;
         const rang = moi && moi['rang_' + typ];
-        pod.innerHTML = `<section class="cs-podium"><div class="cs-podium__t">${typ === 'discipline' ? '🎯 Podium discipline' : '🏆 Podium de la semaine'} · ${fmtSem(d)}</div>
-          ${liste.length ? `<div class="cs-pd">${ordre.map((x, i) => {
-            const rg = ['2', '1', '3'][i];
-            if (!x) return `<div class="cs-pd__col est-vide"><div class="cs-pd__marche cs-pd__marche--${rg}"><span class="cs-pl">${rg}</span></div></div>`;
-            const av = window.T360Profil && x.id ? window.T360Profil.avatar(x.id, x.nom, 'cs-pd__av') : `<span class="cs-pd__av">${esc(o.initiales(x.nom))}</span>`;
-            return `<div class="cs-pd__col ${rg === '1' ? 'est-premier' : ''}">${rg === '1' ? '<span class="cs-pd__couronne" aria-hidden="true">👑</span>' : ''}${av}<b>${esc(x.nom)}${x.moi ? ' (toi)' : ''}</b><small>${esc(x.detail)}</small>
-              <div class="cs-pd__marche cs-pd__marche--${rg}"><span class="cs-pl">${rg}</span></div></div>`;
-          }).join('')}</div>`
-            : '<p class="cs-sourd">Personne n’est encore classé cette semaine : le podium se remplit au fil des jours.</p>'}
+        pod.innerHTML = `<section class="cs-podium"><div class="cs-podium__t">${typ === 'discipline' ? '🎯 Podium discipline' : '🏆 Podium de la semaine'} · ${precedente ? 'semaine dernière, ' : ''}${fmtSem(d)}</div>
+          ${liste.length ? marches(liste, false) : '<p class="cs-sourd">Personne n’est encore classé : le podium se remplit au fil des jours.</p>'}
+          ${precedente ? '<p class="cs-sourd cs-podium__s">Personne n’est encore classé cette semaine : voici le podium de la semaine dernière.</p>' : ''}
           <p class="cs-sourd cs-podium__s">${typ === 'discipline' ? 'Jours de journal remplis et checklists validées, du lundi au vendredi.' : 'Lives suivis (au moins 5 min), réponses données dans la communauté, positions soumises.'} Jamais les gains.</p></section>
           ${moi ? `<section class="cs-card cs-moi"><div class="cs-x"><div class="cs-card__h">Ta place cette semaine</div>
             <div class="cs-sourd">${rang ? `${rang}${rang === 1 ? 'er' : 'e'} sur ${moi.participants}` : 'Pas encore classé'} · journal ${moi.journal}/5 · checklist ${moi.checklist}/5 · ${moi.lives} live${moi.lives > 1 ? 's' : ''} suivi${moi.lives > 1 ? 's' : ''}</div></div>
@@ -380,17 +391,16 @@
       } catch (e) { amb.innerHTML = ''; }
     }
 
-    // FAQ : la recherche
+    // FAQ : la recherche filtre les cartes de la liste (masquage en !important, cf. CLAUDE.md)
     const fq = centre.querySelector('[data-cs-faq-cherche]');
     if (fq) fq.addEventListener('input', () => {
       const mots = fq.value.toLowerCase().split(/\s+/).filter((x) => x.length > 1);
       let n = 0;
-      centre.querySelectorAll('[data-cs-faq-texte]').forEach((d) => {
-        const ok = !mots.length || mots.every((w) => d.dataset.csFaqTexte.includes(w));
-        d.hidden = !ok; if (ok) n++;
-        if (mots.length && ok) d.open = true;
+      centre.querySelectorAll('.cm-post[data-cm-texte]').forEach((d) => {
+        const ok = !mots.length || mots.every((w) => d.dataset.cmTexte.includes(w));
+        if (ok) { d.style.removeProperty('display'); n++; } else d.style.setProperty('display', 'none', 'important');
       });
-      const rien = centre.querySelector('[data-cs-faq-rien]'); if (rien) rien.hidden = n > 0;
+      const rien = centre.querySelector('[data-cs-faq-rien]'); if (rien) { if (n > 0) rien.style.setProperty('display', 'none', 'important'); else { rien.hidden = false; rien.style.removeProperty('display'); } }
     });
 
     // Questions : suggestions de la FAQ pendant la frappe, puis envoi
@@ -441,6 +451,12 @@
     // Succès : ouvrir le composer
     const ps = centre.querySelector('[data-cs-partager-succes]');
     if (ps) ps.addEventListener('click', () => { const t = centre.querySelector('[data-cm-saisie]'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } });
+
+    // Présentations : déplier le texte d une carte
+    centre.querySelectorAll('[data-cs-pr-plus]').forEach((b) => b.addEventListener('click', () => {
+      const t = b.parentElement.querySelector('[data-cs-pr-texte]'); const ouvert = t.classList.toggle('est-ouvert');
+      b.textContent = ouvert ? 'Réduire' : 'Lire la suite'; b.setAttribute('aria-expanded', String(ouvert));
+    }));
 
     // Résultats : changer de mois
     centre.querySelectorAll('[data-cs-mois]').forEach((b) => b.addEventListener('click', () => { S.moisResultats = Math.min(0, (S.moisResultats || 0) + Number(b.dataset.csMois)); o.rendreSalon(); }));

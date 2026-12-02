@@ -1057,3 +1057,44 @@ html.t360-nav .sidebar .formation-acces { display: none !important; }
 #communauteApp .cs-pr__cadre .cs-pr__ph { width: 96px; height: 96px; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; font-size: 28px; }
 #communauteApp .cs-pr__cadre .cs-pr__ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 #communauteApp .cs-pr__b p { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ══ LOT 3 bis (retours de Nadir, 02/12) ══ */
+/* Photos jointes à un message */
+#communauteApp .cm-photo-btn { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px; border: 1px solid var(--cm-ligne); color: var(--cm-doux); cursor: pointer; transition: border-color .3s var(--cm-ease), color .3s var(--cm-ease); }
+#communauteApp .cm-photo-btn:hover { border-color: var(--cm-or-bord); color: var(--cm-or); }
+#communauteApp .cm-photo-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#communauteApp .cm-apercus { display: flex; gap: 8px; flex-wrap: wrap; flex-basis: 100%; }
+#communauteApp .cm-apercus:empty { display: none !important; }
+#communauteApp .cm-apercu { position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; border: 1px solid var(--cm-ligne); display: grid; place-items: center; color: var(--cm-sourd); }
+#communauteApp .cm-apercu img { width: 100%; height: 100%; object-fit: cover; }
+#communauteApp .cm-apercu button { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(0,0,0,.7); color: #fff; font-size: 11px; cursor: pointer; line-height: 1; }
+
+/* Présentations : la photo occupe la carte, au même format pour tous, rien d écrit dessus */
+#communauteApp .cs-gal { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+#communauteApp .cs-pr > .cs-pr__ph { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 0; font-size: 44px; }
+#communauteApp .cs-pr > .cs-pr__ph.a-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#communauteApp .cs-pr__t { margin: 6px 0 2px; color: var(--cm-doux); line-height: 1.5; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+#communauteApp .cs-pr__t.est-ouvert { display: block; -webkit-line-clamp: unset; overflow: visible; }
+#communauteApp .cs-pr__plus { appearance: none; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--cm-or); cursor: pointer; align-self: flex-start; }
+
+/* Podiums : mini-podiums des semaines passées */
+#communauteApp .cs-pd-hist { display: flex; flex-direction: column; gap: 14px; margin: 14px 0; }
+#communauteApp .cs-pd-sem { background: var(--cm-surface); border: 1px solid var(--cm-ligne); border-radius: 14px; padding: 14px 16px; }
+#communauteApp .cs-pd-sem__t { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+#communauteApp .cs-pd-sem__g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+#communauteApp .cs-pd--petit { max-width: 300px; margin: 8px auto 0; }
+#communauteApp .cs-pd--petit .cs-pd__av { width: 36px; height: 36px; font-size: 12px; }
+#communauteApp .cs-pd--petit .cs-pd__col.est-premier .cs-pd__av { width: 44px; height: 44px; }
+#communauteApp .cs-pd--petit .cs-pd__col b { font-size: 12px; }
+#communauteApp .cs-pd--petit .cs-pd__marche--1 { height: 54px; }
+#communauteApp .cs-pd--petit .cs-pd__marche--2 { height: 38px; }
+#communauteApp .cs-pd--petit .cs-pd__marche--3 { height: 26px; }
+#communauteApp .cs-pd--petit .cs-pd__marche { padding-top: 4px; }
+#communauteApp .cs-pd--petit .cs-pl { font-size: 15px; }
+@media (max-width: 700px) { #communauteApp .cs-pd-sem__g { grid-template-columns: minmax(0, 1fr); } }
+
+/* FAQ en forum : la recherche au-dessus */
+#communauteApp .cm-vue--faq .cs-cherche { margin: 14px 0 10px; }
+#communauteApp .cm-composer { grid-template-columns: auto minmax(0, 1fr) auto; }
+#communauteApp .cm-composer .cm-apercus { grid-column: 1 / -1; }
+#communauteApp .cm-composer .cm-photo-btn { align-self: end; margin-bottom: 7px; }
