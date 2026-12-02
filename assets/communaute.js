@@ -702,18 +702,26 @@
         <div class="t360-nav__liens">${entrees.map(([k, l]) => `
           <button type="button" data-nav="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
         <div class="t360-nav__droite">
-          <button type="button" class="t360-nav__ib" data-nav-perso title="Personnaliser le dashboard" aria-label="Personnaliser le dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+          <span class="t360-nav__heure" data-nav-heure aria-hidden="true"></span>
+          <button type="button" class="t360-nav__ib" data-nav-perso title="Personnaliser le dashboard" aria-label="Personnaliser le dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
           <button type="button" class="t360-nav__theme" data-nav-theme role="switch" aria-label="Thème clair"><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}</span><span class="t360-nav__piste"><i></i></span><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'}</span></button>
           <button type="button" class="t360-nav__av" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-expanded="false" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
         </div>`;
     }
     document.documentElement.classList.add('t360-nav');
-    majTheme();
+    majTheme(); horloge();
     if (window.T360Profil && !poserNav.photo) { poserNav.photo = true; window.T360Profil.preparerRonds(); }
     else if (window.T360Profil) window.T360Profil.majRonds();
     majBadges();
     majNav();
   }
+  /** L heure de Paris dans le menu, au format de l horloge du journal (« 15:42:07 Paris »). */
+  function horloge() {
+    if (horloge.minuteur) return;
+    const tic = () => { const el = document.querySelector('#t360Nav [data-nav-heure]'); if (el) el.textContent = new Date().toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour12: false }) + ' Paris'; };
+    tic(); horloge.minuteur = setInterval(tic, 1000);
+  }
+
   /* ── UN SEUL THÈME pour toute l application (Nadir, 02/12) ──────────────────
      L interrupteur du menu pilote le journal (body.dark-mode, toggleTheme du dépôt) ET l espace
      membre (son attribut data-theme et sa clé formationTheme), qui avaient chacun le leur. */

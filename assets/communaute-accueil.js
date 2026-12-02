@@ -122,7 +122,7 @@
     const taches = [];
     const prendre = (cle, p) => taches.push(p.then((v) => { t[cle] = v; }, () => { t[cle] = null; }));
 
-    prendre('affiliation', api('mon_affiliation'));
+    prendre('affiliation', api('mon_affiliation').catch((e) => { t.affiliationErreur = e.message; return null; }));
     prendre('codes', api('codes_partenaires'));
     prendre('eco', api('calendrier_eco', { periode: 'semaine' }));
     if (formation) {
@@ -264,17 +264,8 @@
       <div class="ac-live-jour"><span class="ac-pulse"></span><span><b>${enDirect ? 'Live en cours' : `Live aujourd’hui à ${heure(live.debut)}`}</b> · ${esc(live.titre || 'Séance commentée')}</span>
         <button type="button" class="ac-live-jour__btn" data-ac-rejoindre>Rejoindre</button></div>` : '';
 
-    const carteCodes = `
-      <section class="ac-codes ${codes.length ? '' : 'ac-codes--seul'}">
-        <div class="ac-card ac-code">
-          ${af && af.actif && af.lien ? `
-            <div class="ac-code__txt"><div class="ac-lab">Ton lien d’affiliation</div>
-              <div class="ac-commission"><b>20 %</b> de commission sur le prix HT de la formation, à chaque personne qui s’inscrit grâce à ton lien.</div>
-              <div class="ac-val ac-num" title="${esc(af.lien)}">${esc(String(af.lien).replace(/^https?:\/\//, ''))}</div>
-              <div class="ac-meta">${af.clics || af.candidatures ? `${nombre(af.clics || 0)} ouverture${(af.clics || 0) > 1 ? 's' : ''} · ${nombre(af.candidatures || 0)} candidature${(af.candidatures || 0) > 1 ? 's' : ''} grâce à toi` : 'Personne n’a encore ouvert ton lien.'}</div></div>
-            <button type="button" class="ac-copy" data-ac-copier="${esc(af.lien)}">${I.copie}<span>Copier le lien</span></button>`
-          : `<div class="ac-code__txt"><div class="ac-lab">Ton lien d’affiliation</div><div class="ac-meta">${af && af.actif === false ? 'Ton lien est en pause. Écris-nous si tu veux le réactiver.' : 'Ton lien n’a pas pu être chargé pour le moment.'}</div></div>`}
-        </div>
+    const carteCodes = !codes.length ? '' : `
+      <section class="ac-codes">
         ${codes.length ? `<div class="ac-card ac-promos">
           ${principaux.concat(autres).map((p) => `
             <div class="ac-promo ${p.principal ? 'est-principal' : ''}"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c ac-num">${esc(p.code)}</div>
@@ -500,6 +491,14 @@
             : `<button type="button" class="ac-btn-g" data-cm-quitter-vers="formation">${I.play}Commencer la formation</button>`}
         </div></div>` : '';
 
+    /* Le lien d affiliation, en petite carte au-dessus de la date (Nadir, 02/12). Si le lien ne se
+       charge pas, la carte DIT pourquoi au coach (motif du serveur) : un « n a pas pu être chargé »
+       muet ne permet pas de savoir si c est la session, le site ou une clé absente. */
+    const carteAffiliation = af && af.actif && af.lien ? `<div class="ac-aff" title="20 % de commission sur le prix HT de la formation, à chaque personne qui s’inscrit grâce à ton lien.">
+        <div class="ac-aff__txt"><span class="ac-lab">Ton lien d’affiliation · <b>20 %</b> de commission</span><span class="ac-num ac-aff__lien">${esc(String(af.lien).replace(/^https?:\/\//, ''))}</span></div>
+        <button type="button" class="ac-copy" data-ac-copier="${esc(af.lien)}">${I.copie}<span>Copier</span></button></div>`
+      : `<div class="ac-aff ac-aff--vide"><span class="ac-lab">Ton lien d’affiliation</span><span class="ac-meta">${af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.'}${S.coach && t.affiliationErreur ? ` <em>(${esc(t.affiliationErreur)})</em>` : ''}</span></div>`;
+
     /* Le brief du jour : l archive publique du site (trader360.fr/brief/AAAA-MM-JJ), en semaine. */
     const jourSemaine = new Date(auj + 'T12:00:00Z').getUTCDay();
     const carteBrief = `<div class="ac-card ac-brief"><div class="ac-in">
@@ -517,7 +516,7 @@
       kpis: { titre: 'Mes chiffres', html: kpis },
       live: { titre: 'Prochain live', html: carteLive },
       eco: { titre: 'À surveiller aujourd’hui', html: carteEco },
-      codes: { titre: 'Affiliation et codes promo', html: carteCodes },
+      codes: { titre: 'Codes promo prop firms', html: carteCodes },
       brief: { titre: 'Le brief du jour', html: carteBrief },
       seance: { titre: 'Résumé de la dernière séance', html: carteSeance },
       questions: { titre: 'Tes questions', html: carteQuestions },
@@ -526,7 +525,7 @@
       salons: { titre: 'Salons', html: carteSalons },
     } : {
       eco: { titre: 'À surveiller aujourd’hui', html: carteEco },
-      codes: { titre: 'Affiliation et codes promo', html: carteCodes },
+      codes: { titre: 'Codes promo prop firms', html: carteCodes },
       formation: { titre: 'Ta formation', html: carteFormation },
       brief: { titre: 'Le brief du jour', html: carteBrief },
     };
@@ -571,7 +570,9 @@
         <div class="ac-wrap">
           <section class="ac-hello">
             <div><p class="ac-eyebrow">Ton espace</p><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1><p class="ac-sub">${phrases.join(' ')}</p></div>
-            <div class="ac-hello-r"><div class="ac-date">${esc(date)}</div>
+            <div class="ac-hello-r">
+              ${carteAffiliation}
+              <div class="ac-date">${esc(date)}</div>
               <button type="button" class="ac-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
               <div class="ac-pastilles">
               ${annonceNonLue ? `<button type="button" class="ac-ck ac-ck--annonce" data-cm-aller="annonces"><svg class="ac-i" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg><span>Annonce du jour</span><span class="ac-ck-go">Lire</span></button>` : ''}
