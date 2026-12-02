@@ -40,6 +40,8 @@
   /** Texte d un message : échappé, liens cliquables, retours à la ligne. */
   const texte = (s) => esc(s)
     .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
+    // Les mentions (« @Prénom N. », « @trader360 ») ressortent, en or quand c est moi qui suis cité
+    .replace(/(^|[\s(>])@(trader360|[A-Za-zÀ-ÖØ-öø-ÿ'-]{2,30}(?:\s[A-ZÀ-Ö]\.)?)/g, (t, av, nom) => `${av}<span class="cm-mention ${S.prenom && nom.toLowerCase().startsWith(S.prenom.toLowerCase()) || /^(trader360|tous)$/i.test(nom) ? 'est-moi' : ''}">@${nom}</span>`)
     .replace(/\n/g, '<br>');
   const initiales = (nom) => String(nom || '?').replace(/\./g, '').split(/\s+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
   const quand = (iso) => {
@@ -191,6 +193,8 @@
     const { data: salons, error } = await c.from('communaute_salons').select('*').eq('actif', true).order('ordre');
     if (error) throw error;
     S.salons = salons || [];
+    const { data: al } = await c.from('communaute_alertes').select('salon_id, niveau');
+    S.alertes = {}; (al || []).forEach((a) => { S.alertes[a.salon_id] = a.niveau; });
     const { data: lect } = await c.from('communaute_lectures').select('salon_id, lu_a');
     S.lectures = {};
     (lect || []).forEach((l) => { S.lectures[l.salon_id] = l.lu_a; });
@@ -400,6 +404,14 @@
     if (o === 'miennes') return m.user_id === S.moi;
     return m.onglet === o;
   }
+  /* La cloche d un salon : ce que ce salon m envoie comme notifications (lot 4). Par défaut :
+     les mentions et les réponses seulement, comme Discord pour un serveur actif. */
+  const NIVEAUX = [['tout', 'Toutes les publications', 'Chaque nouvelle publication du salon'], ['mentions', 'Mentions et réponses', 'Quand on te cite ou te répond (par défaut)'], ['rien', 'Rien', 'Plus de « @trader360 » ici, seulement si on te cite']];
+  function htmlAlerte(s) {
+    const n = (S.alertes || {})[s.id] || 'mentions';
+    return `<div class="cm-alerte"><button type="button" class="cm-alerte__b ${n === 'tout' ? 'est-tout' : n === 'rien' ? 'est-rien' : ''}" data-cm-alertes aria-haspopup="menu" aria-expanded="${S.menuAlerte ? 'true' : 'false'}" title="Notifications de ce salon">${n === 'rien' ? '🔕' : '🔔'}<span>${n === 'tout' ? 'Tout' : n === 'rien' ? 'Coupé' : 'Mentions'}</span></button>
+      ${S.menuAlerte ? `<div class="cm-alerte__menu" role="menu">${NIVEAUX.map(([k, l, d]) => `<button type="button" role="menuitemradio" aria-checked="${k === n}" data-cm-alerte-niveau="${k}"><b>${k === n ? '✓ ' : ''}${l}</b><small>${d}</small></button>`).join('')}</div>` : ''}</div>`;
+  }
   function htmlOnglets(s) {
     const ong = ongletsDe(s);
     if (!ong.length) return '';
@@ -494,7 +506,7 @@
         <div class="cm-entete">
         <header class="cm-salon-tete">
           <div><h1>${esc(s.icone)} ${esc(s.nom)}</h1>${s.description ? `<p>${esc(s.description)}</p>` : ''}</div>
-          <div class="cm-salon-tete__actions">${forum && !reserve && !V.sansNouvelle ? '<button type="button" class="cs-btn-l" data-cm-nouvelle>✎ Nouvelle publication</button>' : ''}${V.action || (s.ecriture === 'coachs' ? '<span class="cm-officiel">Publié par les coachs</span>' : '')}</div>
+          <div class="cm-salon-tete__actions">${htmlAlerte(s)}${forum && !reserve && !V.sansNouvelle ? '<button type="button" class="cs-btn-l" data-cm-nouvelle>✎ Nouvelle publication</button>' : ''}${V.action || (s.ecriture === 'coachs' ? '<span class="cm-officiel">Publié par les coachs</span>' : '')}</div>
         </header>
         ${htmlOnglets(s)}
         </div>
@@ -517,7 +529,7 @@
 
   /* ── La navigation ─────────────────────────────────────────────────────── */
   async function aller(vue, cible) {
-    if (S.vue !== vue) { S.onglet = 'tous'; S.selection = null; S.nouvelle = false; S.resSeance = null; S.resParent = null; }
+    if (S.vue !== vue) { S.onglet = 'tous'; S.selection = null; S.nouvelle = false; S.resSeance = null; S.resParent = null; S.menuAlerte = false; }
     S.vue = vue;
     S.repondreA = null;
     S.ouverts = new Set();
@@ -614,6 +626,13 @@
       return;
     }
     if (d.cmComposerOuvrir !== undefined) { const f = b.closest('[data-cm-composer]'); f.classList.remove('est-replie'); const t = f.querySelector('[data-cm-saisie]'); if (t) t.focus(); return; }
+    if (d.cmAlertes !== undefined) { S.menuAlerte = !S.menuAlerte; rendreSalon(); return; }
+    if (d.cmAlerteNiveau) {
+      const niveau = d.cmAlerteNiveau; S.alertes = S.alertes || {}; S.alertes[S.vue] = niveau; S.menuAlerte = false; rendreSalon();
+      const { error } = await sb().from('communaute_alertes').upsert({ user_id: S.moi, salon_id: S.vue, niveau }, { onConflict: 'user_id,salon_id' });
+      if (error) console.warn('[COMMUNAUTÉ] alertes :', error.message);
+      return;
+    }
     if (d.cmPhotoRetirer !== undefined) { S.photos.splice(Number(d.cmPhotoRetirer), 1); majApercus(); return; }
     if (d.cmSel) { S.selection = d.cmSel; S.nouvelle = false; S.repondreA = null; rendreSalon(); const det = document.querySelector('#communauteApp .cm-forum__detail'); if (det) det.scrollIntoView({ block: 'start' }); return; }
     if (d.cmNouvelle !== undefined) { S.nouvelle = true; S.repondreA = null; rendreSalon(); return; }
@@ -864,6 +883,7 @@
           <span class="t360-nav__heure" data-nav-heure aria-hidden="true"></span>
           <button type="button" class="t360-nav__ib" data-nav-perso title="Personnaliser le dashboard" aria-label="Personnaliser le dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
           <button type="button" class="t360-nav__theme" data-nav-theme role="switch" aria-label="Thème clair"><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}</span><span class="t360-nav__piste"><i></i></span><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'}</span></button>
+          ${entrees.some((x) => x[0] === 'communaute') ? '<button type="button" class="t360-nav__ib t360-nav__cloche" data-notif-ouvrir aria-haspopup="dialog" aria-expanded="false" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>' : ''}
           <button type="button" class="t360-nav__av" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-expanded="false" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
         </div>`;
     }
@@ -873,6 +893,7 @@
     else if (window.T360Profil) window.T360Profil.majRonds();
     majBadges();
     majNav();
+    if (window.T360Notifs && entrees.some((x) => x[0] === 'communaute')) window.T360Notifs.demarrer(S.moi, S.coach);
   }
   /** L heure de Paris dans le menu, au format de l horloge du journal (« 15:42:07 Paris »). */
   function horloge() {
