@@ -51,11 +51,12 @@
     P.moi = u.id; P.email = u.email || '';
     const [me, pr, rep] = await Promise.all([
       c.from('users').select('name').eq('uuid', u.id).maybeSingle(),
-      c.from('profils').select('photo_url').eq('user_id', u.id).maybeSingle(),
+      c.from('profils').select('photo_url, discord_id, discord_pseudo, discord_lie_le').eq('user_id', u.id).maybeSingle(),
       c.rpc('mon_profil'),
     ]);
     P.nom = String((me.data && me.data.name) || '').trim() || P.email.split('@')[0];
     P.photo = (pr.data && pr.data.photo_url) || null;
+    P.discord = pr.data ? { id: pr.data.discord_id, pseudo: pr.data.discord_pseudo, prouve: !!pr.data.discord_lie_le } : null;
     photos[u.id] = P.photo;
     P.reperes = rep.error ? null : rep.data;
     return true;
@@ -112,6 +113,11 @@
         </div>
         ${message ? `<p class="pf-message">${esc(message)}</p>` : ''}
         ${P.reperes ? `<div class="pf-reperes">${tuiles.map(([l, v, s]) => `<div><b>${nombre(v)}</b><span>${esc(l)}</span><small>${esc(s)}</small></div>`).join('')}</div>` : ''}
+        ${accompagne ? `<div class="pf-discord">
+          <span class="pf-discord__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19.6 5.6A16 16 0 0 0 15.7 4.4l-.5 1a14.7 14.7 0 0 0-4.4 0l-.5-1a16 16 0 0 0-3.9 1.2C3.9 9.3 3.2 12.9 3.5 16.4a16 16 0 0 0 4.8 2.4l1-1.6a10 10 0 0 1-1.6-.8l.4-.3a11.4 11.4 0 0 0 9.8 0l.4.3c-.5.3-1 .6-1.6.8l1 1.6a16 16 0 0 0 4.8-2.4c.4-4-.6-7.6-2.9-10.8zM9.5 14.3c-.9 0-1.7-.9-1.7-1.9s.7-1.9 1.7-1.9 1.7.9 1.7 1.9-.8 1.9-1.7 1.9zm5 0c-.9 0-1.7-.9-1.7-1.9s.7-1.9 1.7-1.9 1.7.9 1.7 1.9-.8 1.9-1.7 1.9z"/></svg></span>
+          <div><b>Discord</b><small>${P.discord && P.discord.prouve ? `Relié${P.discord.pseudo ? ' à ' + esc(P.discord.pseudo) : ''} : ton historique et ta photo sont rattachés.` : 'Relie ton compte pour retrouver tes messages Discord et ta photo dans la communauté.'}</small></div>
+          ${P.discord && P.discord.prouve ? '<span class="pf-discord__ok">✓</span>' : '<button type="button" data-profil-discord>Relier</button>'}
+        </div>` : ''}
         <div class="pf-actions">
           <button type="button" data-profil-theme><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>${sombre ? 'Passer en thème clair' : 'Passer en thème sombre'}</button>
           ${accompagne ? '<button type="button" data-profil-compte><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>Réglages du compte</button>' : ''}
@@ -138,9 +144,10 @@
   }
 
   function clic(e) {
-    const b = e.target.closest('[data-profil-fermer],[data-profil-theme],[data-profil-compte],[data-profil-sortir]');
+    const b = e.target.closest('[data-profil-fermer],[data-profil-theme],[data-profil-compte],[data-profil-sortir],[data-profil-discord]');
     if (!b) return;
     if (b.hasAttribute('data-profil-fermer')) return fermer();
+    if (b.hasAttribute('data-profil-discord')) return relierDiscord(b);
     if (b.hasAttribute('data-profil-theme')) { if (typeof window.toggleTheme === 'function') window.toggleTheme(); return rendre(); }
     if (b.hasAttribute('data-profil-compte')) {
       fermer();
@@ -154,6 +161,31 @@
       if (A.deconnecter) A.deconnecter(); else if (typeof window.logout === 'function') window.logout();
     }
   }
+
+  /* « Relier mon Discord » (lot 5) : le serveur prépare l autorisation, Discord renvoie ensuite sur
+     /api/discord/retour, qui rattache l historique et revient ici avec ?discord=ok&messages=N. */
+  async function relierDiscord(b) {
+    b.disabled = true; b.textContent = '…';
+    try {
+      const { data } = await sb().auth.getSession();
+      const jeton = data && data.session && data.session.access_token;
+      const r = await fetch('/api/user/profile?action=discord-debut', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` }, body: JSON.stringify({ retour: location.pathname }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.url) throw new Error(j.error || 'réessaie dans un instant');
+      location.href = j.url;
+    } catch (e) { rendre('La liaison Discord n’a pas pu démarrer : ' + e.message); }
+  }
+  /** Au retour de Discord : le message dans le panneau, et l adresse nettoyée. */
+  function retourDiscord() {
+    const p = new URLSearchParams(location.search); const etat = p.get('discord'); if (!etat) return;
+    ['discord', 'messages', 'motif'].forEach((k) => p.delete(k));
+    history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '') + location.hash);
+    const motifs = { expire: 'le lien a expiré, recommence', pris: 'ce compte Discord est déjà relié à un autre membre', annule: '', discord: 'Discord n’a pas répondu, réessaie', base: 'l’enregistrement a échoué, réessaie' };
+    const msg = etat === 'ok' ? `Ton Discord est relié${retourDiscord.n ? ` : ${retourDiscord.n} message${retourDiscord.n > 1 ? 's' : ''} rattaché${retourDiscord.n > 1 ? 's' : ''} à ton profil` : ''}.`
+      : etat === 'annule' ? 'Liaison annulée.' : `La liaison n’a pas abouti : ${motifs[retourDiscord.motif] || 'réessaie'}.`;
+    setTimeout(async () => { await ouvrir(); rendre(msg); }, 600);
+  }
+  (function () { const p = new URLSearchParams(location.search); retourDiscord.n = Number(p.get('messages')) || 0; retourDiscord.motif = p.get('motif') || ''; })();
 
   /** Recadre au centre, réduit à 320 px, encode en WebP (JPEG si le navigateur ne sait pas). */
   function preparer(fichier) {
@@ -205,7 +237,7 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && P.ouvert) fermer(); });
 
   /** Au chargement de la session : les ronds prennent la photo. */
-  async function preparerRonds() { try { if (await charger()) majRonds(); } catch (e) { /* les initiales restent */ } }
+  async function preparerRonds() { try { if (await charger()) { majRonds(); retourDiscord(); } } catch (e) { /* les initiales restent */ } }
 
   window.T360Profil = { ouvrir, fermer, avatar, chargerPhotos, photos, majRonds, preparerRonds };
 })();

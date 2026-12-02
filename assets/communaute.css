@@ -1286,3 +1286,12 @@ body:not(.dark-mode) .nt-mentions button { color: #1c1a16; }
 #communauteApp .ad-trouve { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; background: var(--cm-surface-2); }
 #communauteApp .ad-trouve > span { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 @media (max-width: 1023.98px) { #communauteApp .ad-rl { grid-template-columns: 40px minmax(0, 1fr); } #communauteApp .ad-rl > :nth-child(n+3) { grid-column: 1 / -1; } }
+
+/* Profil : la liaison Discord (lot 5) */
+#t360Profil .pf-discord { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; padding: 12px; border-radius: 12px; border: 1px solid rgba(88,101,242,.35); background: rgba(88,101,242,.08); }
+#t360Profil .pf-discord__ic { width: 34px; height: 34px; flex: none; border-radius: 10px; display: grid; place-items: center; background: #5865f2; }
+#t360Profil .pf-discord__ic svg { width: 20px; height: 20px; fill: #fff; }
+#t360Profil .pf-discord > div { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; flex: 1; min-width: 0; }
+#t360Profil .pf-discord small { opacity: .7; font-size: 12px; line-height: 1.4; }
+#t360Profil .pf-discord button { appearance: none; border: 1px solid rgba(232,184,75,.5); background: none; color: #e8b84b; border-radius: 9px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+#t360Profil .pf-discord__ok { color: #e8b84b; font-weight: 700; }

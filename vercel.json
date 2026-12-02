@@ -1,9 +1,17 @@
 {
   "functions": {
-    "api/cron/weekly-report.js": { "includeFiles": "api/cron/_lib/fonts/**" },
-    "api/preview/weekly-report.js": { "includeFiles": "api/cron/_lib/fonts/**" },
-    "api/coach/membres.js": { "includeFiles": "assets/{marque/t360-logo-or.png,formation-donnees.js,formation-quiz.js,formation-certification.js}" },
-    "api/webhook/journal-entry.js": { "includeFiles": "assets/formation-{donnees,quiz,certification}.js" }
+    "api/cron/weekly-report.js": {
+      "includeFiles": "api/cron/_lib/fonts/**"
+    },
+    "api/preview/weekly-report.js": {
+      "includeFiles": "api/cron/_lib/fonts/**"
+    },
+    "api/coach/membres.js": {
+      "includeFiles": "assets/{marque/t360-logo-or.png,formation-donnees.js,formation-quiz.js,formation-certification.js}"
+    },
+    "api/webhook/journal-entry.js": {
+      "includeFiles": "assets/formation-{donnees,quiz,certification}.js"
+    }
   },
   "crons": [
     {
@@ -40,6 +48,13 @@
     }
   ],
   "rewrites": [
-    { "source": "/((?!api/|.*\\..*).*)", "destination": "/index.html" }
+    {
+      "source": "/api/discord/retour",
+      "destination": "/api/user/profile?action=discord-retour"
+    },
+    {
+      "source": "/((?!api/|.*\\..*).*)",
+      "destination": "/index.html"
+    }
   ]
 }
