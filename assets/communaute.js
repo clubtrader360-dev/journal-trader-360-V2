@@ -202,7 +202,7 @@
     const jeton = Symbol('chargement');
     S.chargement = jeton;
     const { data: msgs, error } = await c.from('communaute_messages')
-      .select('id, salon_id, user_id, auteur_nom, auteur_role, contenu, epingle, supprime, created_at, edited_at, parent_id, onglet')
+      .select('id, salon_id, user_id, auteur_nom, auteur_role, contenu, epingle, supprime, created_at, edited_at, parent_id, onglet, piece')
       .eq('salon_id', id).is('parent_id', null).order('created_at', { ascending: false }).limit(PAGE);
     if (S.chargement !== jeton) return false;
     if (error) throw error;
@@ -236,25 +236,29 @@
     return `<div class="cm-reacs">${posees}<span class="cm-reac-choix">${EMOJIS.map((e) => `<button type="button" class="cm-reac cm-reac--ajout" data-cm-reac="${esc(m.id)}" data-emoji="${e}" aria-label="Réagir ${e}">${e}</button>`).join('')}</span></div>`;
   }
 
-  function htmlMessage(m, estReponse) {
+  function htmlMessage(m, estReponse, opt) {
+    opt = opt || {};
     if (m.supprime) return `<article class="cm-msg cm-msg--supprime ${estReponse ? 'cm-msg--reponse' : ''}" id="cm-m-${esc(m.id)}"><p>Message supprimé.</p></article>`;
     const mien = m.user_id === S.moi;
     const reps = S.reponses[m.id] || [];
     const ouvert = S.ouverts.has(m.id);
     const visibles = estReponse ? [] : (ouvert ? reps : reps.slice(-2));
     return `
-      <article class="cm-msg ${estReponse ? 'cm-msg--reponse' : ''} ${m.epingle ? 'est-epingle' : ''} ${m.auteur_role === 'coach' ? 'cm-msg--coach' : ''}" id="cm-m-${esc(m.id)}" data-id="${esc(m.id)}">
+      <article class="cm-msg ${estReponse ? 'cm-msg--reponse' : ''} ${m.epingle ? 'est-epingle' : ''} ${m.auteur_role === 'coach' ? 'cm-msg--coach' : ''} ${opt.classe || ''}" id="cm-m-${esc(m.id)}" data-id="${esc(m.id)}">
         ${window.T360Profil ? window.T360Profil.avatar(m.user_id, m.auteur_nom, 'cm-av' + (m.auteur_role === 'coach' ? ' cm-av--coach' : '')) : `<span class="cm-av ${m.auteur_role === 'coach' ? 'cm-av--coach' : ''}">${esc(initiales(m.auteur_nom))}</span>`}
         <div class="cm-msg__corps">
           <div class="cm-msg__tete"><b>${esc(m.auteur_nom || 'Membre')}</b>${m.auteur_role === 'coach' ? '<em class="cm-coach">Coach</em>' : ''}
-            <time datetime="${esc(m.created_at)}">${esc(quand(m.created_at))}</time>${m.edited_at ? '<small>(modifié)</small>' : ''}${m.epingle ? '<span class="cm-epingle">📌 Épinglé</span>' : ''}</div>
-          <div class="cm-msg__texte" data-cm-texte>${texte(m.contenu)}</div>
+            <time datetime="${esc(m.created_at)}">${esc(quand(m.created_at))}</time>${m.edited_at ? '<small>(modifié)</small>' : ''}${m.epingle ? '<span class="cm-epingle">📌 Épinglé</span>' : ''}${opt.badge || ''}</div>
+          ${opt.decor || ''}
+          ${opt.sansTexte ? '' : `<div class="cm-msg__texte" data-cm-texte>${texte(m.contenu)}</div>`}
+          ${opt.apres || ''}
           ${htmlReactions(m)}
           <div class="cm-actions">
             ${estReponse ? '' : `<button type="button" data-cm-repondre="${esc(m.id)}">Répondre${reps.length ? ' · ' + reps.length : ''}</button>`}
             ${mien ? `<button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button>` : ''}
             ${mien || S.coach ? `<button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}
             ${S.coach && !estReponse ? `<button type="button" data-cm-epingler="${esc(m.id)}">${m.epingle ? 'Désépingler' : 'Épingler'}</button>` : ''}
+            ${opt.actions || ''}
           </div>
           ${estReponse ? '' : `<div class="cm-fil">
             ${!ouvert && reps.length > 2 ? `<button type="button" class="cm-fil__plus" data-cm-deplier="${esc(m.id)}">Voir les ${reps.length} réponses</button>` : ''}
@@ -300,6 +304,13 @@
     </aside>`;
   }
 
+  /** Les outils prêtés aux vues de salon (assets/communaute-salons.js). */
+  function outils() {
+    return { S, esc, texte, quand, initiales, sb, htmlMessage, dansOnglet, resolu, ongletsDe,
+      recharger: async () => { await chargerSalon(S.vue); rendreSalon(); },
+      aller, quitterVers: (c) => quitterVers(c), rendreSalon };
+  }
+
   function rendreSalon() {
     const centre = document.querySelector('#communauteApp [data-cm-centre]');
     const s = salonCourant();
@@ -311,36 +322,46 @@
     const rubriques = ongletsDe(s).filter((o) => o.type !== 'statut');
     const ongletActuel = ongletsDe(s).find((o) => o.id === S.onglet);
     const panneau = htmlPanneau(s);
-    centre.innerHTML = `
-      <div class="cm-salon-vue ${panneau ? 'avec-panneau' : ''}">
-       <div class="cm-salon-principal">
-        <header class="cm-salon-tete">
-          <div><h1>${esc(s.icone)} ${esc(s.nom)}</h1>${s.description ? `<p>${esc(s.description)}</p>` : ''}</div>
-          ${s.ecriture === 'coachs' ? '<span class="cm-officiel">Publié par les coachs</span>' : ''}
-        </header>
-        ${htmlOnglets(s)}
-        ${epingles.length && S.onglet === 'tous' ? `<div class="cm-epingles">${epingles.map((m) => `<button type="button" class="cm-epingles__item" data-cm-cible="${esc(m.id)}">📌 Épinglé · ${esc(String(m.contenu).slice(0, 90))}${String(m.contenu).length > 90 ? '…' : ''}</button>`).join('')}</div>` : ''}
-        <div class="cm-fil-principal" data-cm-fil>
-          ${visibles.length ? visibles.map((m) => htmlMessage(m, false)).join('')
-            : `<div class="cm-vide cm-vide--grand"><span>${esc(ongletActuel ? ongletActuel.icone || s.icone : s.icone)}</span><b>${S.onglet === 'tous' ? 'Aucun message pour l’instant.' : 'Rien dans cet onglet pour l’instant.'}</b><small>${reserve ? 'Les coachs publieront ici.' : S.onglet === 'miennes' ? 'Ce que tu publies ici apparaîtra dans cet onglet.' : 'Lance la conversation.'}</small></div>`}
-        </div>
-        ${SALONS_RISQUE.includes(s.id) ? '<p class="cm-risque">Résultats passés, non représentatifs des résultats futurs. Le trading comporte un risque de perte en capital.</p>' : ''}
-        <form class="cm-composer ${reserve && !reponse ? 'est-reserve' : ''}" data-cm-composer>
+    // La vue propre au salon (maquette du 27/11) ; sans vue, le fil de discussion classique.
+    const V = (window.CommunauteSalons && window.CommunauteSalons.vue(s, outils(), visibles)) || {};
+    // Un salon publié par les coachs : un membre n y voit pas de bouton « Publier » (il commente par « Répondre »).
+    const composer = reponse ? 'bas' : (V.composer === 'replie' && reserve ? 'aucun' : (V.composer || 'bas'));
+    const vide = `<div class="cm-vide cm-vide--grand"><span>${esc(ongletActuel ? ongletActuel.icone || s.icone : s.icone)}</span><b>${S.onglet === 'tous' ? 'Aucun message pour l’instant.' : 'Rien dans cet onglet pour l’instant.'}</b><small>${V.videAide || (reserve ? 'Les coachs publieront ici.' : S.onglet === 'miennes' ? 'Ce que tu publies ici apparaîtra dans cet onglet.' : 'Lance la conversation.')}</small></div>`;
+    const fil = V.corps != null ? V.corps
+      : (visibles.length ? visibles.map((m) => htmlMessage(m, false, V.options ? V.options(m) : null)).join('') : vide);
+    const formulaire = composer === 'aucun' ? '' : `
+        <form class="cm-composer ${reserve && !reponse ? 'est-reserve' : ''} ${composer === 'replie' ? 'est-replie' : ''}" data-cm-composer>
+          ${composer === 'replie' ? `<button type="button" class="cm-composer__ouvrir" data-cm-composer-ouvrir>✎ ${esc(V.publier || 'Publier dans ce salon')}</button>` : ''}
           ${reponse ? `<div class="cm-composer__reponse">Réponse à <b>${esc(reponse.auteur_nom)}</b> : ${esc(String(reponse.contenu).slice(0, 80))}… <button type="button" data-cm-annuler-reponse aria-label="Annuler la réponse">✕</button></div>` : ''}
           ${reserve && !reponse
             ? '<p class="cm-composer__info">Seuls les coachs publient dans ce salon. Clique sur « Répondre » sous un message pour le commenter.</p>'
             : `${!reponse && rubriques.length ? `<label class="cm-rubrique">Rubrique <select data-cm-rubrique><option value="">Aucune</option>${rubriques.map((o) => `<option value="${esc(o.id)}" ${S.onglet === o.id ? 'selected' : ''}>${esc(o.icone || '')} ${esc(o.nom)}</option>`).join('')}</select></label>` : ''}
-               <textarea data-cm-saisie rows="1" maxlength="4000" placeholder="${reponse ? 'Ta réponse…' : 'Écris dans ' + esc(s.nom) + '…'}" aria-label="Message"></textarea>
+               ${!reponse && V.aide ? `<p class="cm-composer__aide">${V.aide}</p>` : ''}
+               <textarea data-cm-saisie rows="1" maxlength="4000" placeholder="${esc(reponse ? 'Ta réponse…' : (V.placeholder || 'Écris dans ' + s.nom + '…'))}" aria-label="Message"></textarea>
                <button type="submit" class="cm-envoyer" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>`}
           <p class="cm-composer__erreur" data-cm-erreur hidden></p>
-        </form>
+        </form>`;
+    centre.innerHTML = `
+      <div class="cm-salon-vue ${panneau ? 'avec-panneau' : ''} cm-vue--${esc(s.id)}">
+       <div class="cm-salon-principal">
+        <header class="cm-salon-tete">
+          <div><h1>${esc(s.icone)} ${esc(s.nom)}</h1>${s.description ? `<p>${esc(s.description)}</p>` : ''}</div>
+          ${V.action || (s.ecriture === 'coachs' ? '<span class="cm-officiel">Publié par les coachs</span>' : '')}
+        </header>
+        ${htmlOnglets(s)}
+        ${V.avant || ''}
+        ${!V.sansEpingles && epingles.length && S.onglet === 'tous' ? `<div class="cm-epingles">${epingles.map((m) => `<button type="button" class="cm-epingles__item" data-cm-cible="${esc(m.id)}">📌 Épinglé · ${esc(String(m.contenu).slice(0, 90))}${String(m.contenu).length > 90 ? '…' : ''}</button>`).join('')}</div>` : ''}
+        <div class="cm-fil-principal ${V.classeFil || ''}" data-cm-fil>${fil}</div>
+        ${SALONS_RISQUE.includes(s.id) ? '<p class="cm-risque">Résultats passés, non représentatifs des résultats futurs. Le trading comporte un risque de perte en capital.</p>' : ''}
+        ${formulaire}
        </div>
        ${panneau}
       </div>`;
-    const fil = centre.querySelector('[data-cm-fil]');
-    if (fil) requestAnimationFrame(() => { centre.scrollTop = centre.scrollHeight; });
+    if (!V.hautDePage && centre.querySelector('[data-cm-fil]')) requestAnimationFrame(() => { centre.scrollTop = centre.scrollHeight; });
+    else centre.scrollTop = 0;
     const t = centre.querySelector('[data-cm-saisie]');
     if (t) { t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 220) + 'px'; }); if (reponse) t.focus(); }
+    if (window.CommunauteSalons && window.CommunauteSalons.brancher) window.CommunauteSalons.brancher(centre, s, outils());
   }
 
   /* ── La navigation ─────────────────────────────────────────────────────── */
@@ -364,12 +385,14 @@
         const { data: faq } = await sb().from('communaute_messages').select('id, contenu, supprime').eq('salon_id', 'faq').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(8);
         S.faq = faq || [];
       }
+      S.luAvant = S.lectures[vue] || null; // « Nouveau » sous les annonces : lu AVANT cette ouverture
       rendreSalon();
       marquerLu(vue);
       if (cible) {
         const parent = S.messages.find((m) => m.id === cible) ? cible : Object.keys(S.reponses).find((p) => (S.reponses[p] || []).some((r) => r.id === cible));
         if (parent && parent !== cible) { S.ouverts.add(parent); rendreSalon(); }
         const el = document.getElementById('cm-m-' + cible);
+        if (el && el.tagName === 'DETAILS') el.open = true;
         if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('est-cible'); setTimeout(() => el.classList.remove('est-cible'), 2200); }
       }
     } catch (e) {
@@ -420,6 +443,7 @@
       if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('est-cible'); setTimeout(() => el.classList.remove('est-cible'), 2200); }
       return;
     }
+    if (d.cmComposerOuvrir !== undefined) { const f = b.closest('[data-cm-composer]'); f.classList.remove('est-replie'); const t = f.querySelector('[data-cm-saisie]'); if (t) t.focus(); return; }
     if (d.cmOnglet) { S.onglet = d.cmOnglet; rendreSalon(); return; }
     if (d.cmRepondre) { S.repondreA = d.cmRepondre; S.ouverts.add(d.cmRepondre); rendreSalon(); return; }
     if (d.cmAnnulerReponse !== undefined) { S.repondreA = null; rendreSalon(); return; }

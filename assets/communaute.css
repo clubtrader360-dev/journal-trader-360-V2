@@ -655,3 +655,175 @@ body:not(.dark-mode) #t360Profil { --pf-fond: #fffdf8; --pf-ligne: #e6dcc8; --pf
   #t360Profil .pf-carte { top: auto; right: 0; left: 0; bottom: 0; width: auto; max-width: none; border-radius: 18px 18px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); animation-name: pf-monte; }
   @keyframes pf-monte { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 }
+
+/* ═══ COMMUNAUTÉ v3 (02/12) : les vues de salon de la maquette app-communaute-ordinateur.html ═══ */
+/* Onglets soulignés (maquette « ONGLETS DE SALON (27/11) »), au lieu des pastilles. */
+#communauteApp .cm-onglets { gap: 2px; padding-bottom: 0; border-bottom: 1px solid var(--cm-ligne); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 16px; }
+#communauteApp .cm-onglets::-webkit-scrollbar { display: none; }
+#communauteApp .cm-onglet { position: relative; border: 0; background: none; border-radius: 10px 10px 0 0; padding: 11px 14px 13px; font-size: 14.5px; color: var(--cm-sourd); white-space: nowrap; box-shadow: none !important; }
+#communauteApp .cm-onglet:hover { color: var(--cm-encre); background: var(--cm-surface-2); border: 0; }
+#communauteApp .cm-onglet.est-actif { color: var(--cm-encre); background: none; border: 0; }
+#communauteApp .cm-onglet.est-actif::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--cm-or); }
+#communauteApp .cm-onglet__n { background: var(--cm-surface-2); color: var(--cm-doux); }
+#communauteApp .cm-onglet.est-actif .cm-onglet__n { background: var(--cm-or-fond); color: var(--cm-or); }
+
+/* Le composer replié (salons publiés par les coachs) */
+#communauteApp .cm-composer.est-replie > :not(.cm-composer__ouvrir):not(.cm-composer__erreur) { display: none !important; }
+#communauteApp .cm-composer:not(.est-replie) .cm-composer__ouvrir { display: none; }
+#communauteApp .cm-composer__ouvrir { grid-column: 1 / -1; appearance: none; border: 1px dashed var(--cm-or-bord); background: transparent; color: var(--cm-or) !important; border-radius: 12px; padding: 12px; font-weight: 600; cursor: pointer; }
+#communauteApp .cm-composer.est-replie { background: none; border: 0; }
+#communauteApp .cm-composer__aide { grid-column: 1 / -1; margin: 0; font-size: 12.5px; color: var(--cm-sourd); }
+
+/* Briques communes */
+#communauteApp .cs-pill { font-size: 11.5px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--cm-ligne); color: var(--cm-doux); white-space: nowrap; margin-left: 6px; }
+#communauteApp .cs-pill--or { border-color: var(--cm-or-bord); color: var(--cm-or); background: var(--cm-or-fond); }
+#communauteApp .cs-pill--ok { border-color: transparent; background: rgba(16,185,129,.1); color: #10b981; }
+#communauteApp .cs-tag { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--cm-ligne); color: var(--cm-sourd); }
+#communauteApp .cs-tag--meth { border-color: var(--cm-or-bord); color: var(--cm-or); }
+#communauteApp .cs-r { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-weight: 600; font-size: 13.5px; padding: 2px 9px; border-radius: 8px; background: var(--cm-surface-2); }
+#communauteApp .cs-r.est-pos { color: #10b981; }
+#communauteApp .cs-r.est-neg { color: #ef4444; }
+#communauteApp .cs-sourd { color: var(--cm-sourd); font-size: 12.5px; }
+#communauteApp .cs-k { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--cm-or); font-weight: 700; }
+#communauteApp .cs-btn-g { appearance: none; border: 0; cursor: pointer; border-radius: 11px; padding: 9px 15px; font-weight: 700; font-size: 13.5px; white-space: nowrap; background: linear-gradient(180deg, var(--cm-or-2), var(--cm-or)); color: #120e07 !important; box-shadow: 0 8px 24px -12px rgba(232,184,75,.55); }
+#communauteApp .cs-btn-l { appearance: none; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; border-radius: 10px; padding: 8px 13px; font-size: 13px; border: 1px solid var(--cm-or-bord); background: transparent; color: var(--cm-or) !important; text-decoration: none; white-space: nowrap; }
+#communauteApp .cs-btn-l:hover { background: var(--cm-or-fond); }
+#communauteApp .cs-card { background: var(--cm-surface); border: 1px solid var(--cm-ligne); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+#communauteApp .cs-card__h { font-weight: 700; margin-bottom: 6px; }
+#communauteApp .cs-row { display: flex; gap: 14px; padding: 10px 0; border-top: 1px solid var(--cm-ligne); font-size: 13.5px; }
+#communauteApp .cs-row__d { min-width: 130px; }
+#communauteApp .cs-x { flex: 1; min-width: 0; }
+
+/* Annonces */
+#communauteApp .cs-pin { border: 1px solid var(--cm-or-bord); border-radius: 14px; background: var(--cm-surface); padding: 16px 18px; margin-bottom: 14px; }
+#communauteApp .cs-pin__t { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--cm-or); font-weight: 700; }
+#communauteApp .cs-regles { margin: 10px 0 0; padding-left: 20px; color: var(--cm-doux); font-size: 14.5px; line-height: 1.8; }
+#communauteApp .cs-pin__texte { margin-top: 8px; color: var(--cm-doux); font-size: 14.5px; line-height: 1.6; }
+#communauteApp .cs-pin__pied { margin-top: 10px; font-size: 12px; color: var(--cm-sourd); }
+#communauteApp .cs-pin__pied button { appearance: none; background: none; border: 0; color: var(--cm-or); cursor: pointer; padding: 0; font: inherit; }
+#communauteApp .cm-msg.cs-post-coach { border-left: 3px solid var(--cm-or); }
+#communauteApp .cs-lu { font-size: 12px; color: var(--cm-sourd); margin-top: 6px; }
+
+/* Planning */
+#communauteApp .cs-live-now { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--cm-or-bord); background: var(--cm-or-fond); border-radius: 14px; margin-bottom: 12px; }
+#communauteApp .cs-live-now .cs-x { display: flex; flex-direction: column; }
+#communauteApp .cs-wk { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+#communauteApp .cs-day { background: var(--cm-surface); border: 1px solid var(--cm-ligne); border-radius: 12px; padding: 12px; min-width: 0; }
+#communauteApp .cs-day.est-auj { border-color: var(--cm-or-bord); }
+#communauteApp .cs-dd { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--cm-sourd); font-weight: 700; margin-bottom: 4px; }
+#communauteApp .cs-day.est-auj .cs-dd { color: var(--cm-or); }
+#communauteApp .cs-ev { font-size: 13px; color: var(--cm-encre); padding: 7px 8px; border-radius: 8px; margin-top: 6px; border-left: 3px solid var(--cm-or); display: flex; flex-direction: column; gap: 2px; }
+#communauteApp .cs-ev.est-or { background: #4a3f2b; }
+#communauteApp .cs-ev.est-gris { background: #2a2b30; }
+body:not(.dark-mode) #communauteApp .cs-ev.est-or { background: #f1e3c0; }
+body:not(.dark-mode) #communauteApp .cs-ev.est-gris { background: #ece6da; }
+#communauteApp .cs-ev b { font-family: 'JetBrains Mono', ui-monospace, monospace; color: var(--cm-or); }
+#communauteApp .cs-ev small { color: var(--cm-doux); font-size: 11.5px; }
+#communauteApp .cs-ev--vide { border: 0; background: none !important; color: var(--cm-sourd); }
+#communauteApp .cs-rappel { align-self: flex-start; appearance: none; border: 0; background: none; padding: 0; margin-top: 2px; font-size: 11.5px; color: var(--cm-or); cursor: pointer; }
+#communauteApp .cs-wk__pied { margin: 8px 0 16px; }
+
+/* FAQ */
+#communauteApp .cs-cherche { display: flex; align-items: center; gap: 8px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--cm-or-bord); background: var(--cm-surface); margin-bottom: 14px; }
+#communauteApp .cs-cherche svg { width: 16px; height: 16px; fill: none; stroke: var(--cm-sourd); stroke-width: 2; }
+#communauteApp .cs-cherche input { flex: 1; border: 0; outline: none; background: transparent; font: inherit; font-size: 15px; color: var(--cm-encre); }
+#communauteApp .cs-faq { background: var(--cm-surface); border: 1px solid var(--cm-ligne); border-radius: 14px; }
+#communauteApp .cs-fq { padding: 14px 18px; border-top: 1px solid var(--cm-ligne); }
+#communauteApp .cs-fq:first-child { border-top: 0; }
+#communauteApp .cs-fq[hidden] { display: none; }
+#communauteApp .cs-fq summary { cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; color: var(--cm-encre); }
+#communauteApp .cs-fq summary::-webkit-details-marker { display: none; }
+#communauteApp .cs-fq summary::before { content: "+ "; color: var(--cm-or); }
+#communauteApp .cs-fq[open] summary::before { content: "− "; }
+#communauteApp .cs-fq__r { margin: 8px 0 6px; color: var(--cm-doux); font-size: 14.5px; line-height: 1.6; }
+#communauteApp .cs-fq__s { font-size: 12px; color: var(--cm-sourd); }
+#communauteApp .cs-fq__s button { appearance: none; background: none; border: 0; padding: 0; font: inherit; color: var(--cm-or); cursor: pointer; }
+#communauteApp .cs-fq.est-cible { box-shadow: inset 3px 0 0 var(--cm-or); }
+#communauteApp .cs-faq__rien { color: var(--cm-sourd); font-size: 14px; }
+
+/* Résultats des séances */
+#communauteApp .cs-seance__tete { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 6px 0 4px -6px; }
+
+/* Positions à corriger */
+#communauteApp .cs-share { margin-top: 10px; border: 1px solid var(--cm-ligne); border-radius: 12px; overflow: hidden; }
+#communauteApp .cs-share__h { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--cm-or); font-weight: 700; padding: 8px 12px; background: var(--cm-or-fond); border-bottom: 1px solid var(--cm-ligne); }
+#communauteApp .cs-share__b { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 12px; font-size: 14px; }
+#communauteApp .cs-picker { border: 1px solid var(--cm-or-bord); border-radius: 14px; background: var(--cm-surface); padding: 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px; }
+#communauteApp .cs-picker__h { display: flex; justify-content: space-between; align-items: center; }
+#communauteApp .cs-picker__h button { appearance: none; border: 0; background: none; color: var(--cm-doux); cursor: pointer; font-size: 16px; }
+#communauteApp .cs-picker__l { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+#communauteApp .cs-picker__t { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--cm-ligne); cursor: pointer; font-size: 14px; }
+#communauteApp .cs-picker__t:has(input:checked) { border-color: var(--cm-or-bord); background: var(--cm-or-fond); }
+#communauteApp .cs-picker__t > span:nth-child(2) { flex: 1; }
+#communauteApp .cs-picker textarea, #communauteApp .cs-ask textarea { width: 100%; box-sizing: border-box; resize: none; border: 1px solid var(--cm-ligne); border-radius: 12px; background: var(--cm-fond); color: var(--cm-encre); font: inherit; font-size: 15px; padding: 12px 14px; outline: none; }
+#communauteApp .cs-picker textarea:focus, #communauteApp .cs-ask textarea:focus { border-color: var(--cm-or-bord); }
+#communauteApp .cs-picker__p, #communauteApp .cs-ask__pied { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* Questions */
+#communauteApp .cs-ask { border: 1px solid var(--cm-or-bord); border-radius: 14px; background: var(--cm-or-fond); padding: 12px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
+#communauteApp .cs-ask__sugg[hidden] { display: none; }
+#communauteApp .cs-sugg__t { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--cm-or); font-weight: 700; margin: 0 4px 4px; }
+#communauteApp .cs-sugg__r { display: block; width: 100%; text-align: left; appearance: none; border: 0; background: none; padding: 7px 6px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 14px; color: var(--cm-encre); }
+#communauteApp .cs-sugg__r:hover { background: var(--cm-surface); }
+
+/* Mental */
+#communauteApp .cs-psy { padding: 22px 24px; border: 1px solid var(--cm-or-bord); border-radius: 16px; background: linear-gradient(135deg, var(--cm-or-fond), transparent 60%), var(--cm-surface); margin-bottom: 16px; }
+#communauteApp .cs-psy__t { font-size: 21px; font-weight: 800; letter-spacing: -.02em; margin: 8px 0 4px; }
+#communauteApp .cs-psy__fr { font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 17px; line-height: 1.5; margin: 6px 0 14px; color: var(--cm-encre); }
+
+/* Pièges */
+#communauteApp .cs-pg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#communauteApp .cs-pgc { background: var(--cm-surface); border: 1px solid var(--cm-ligne); border-radius: 14px; padding: 18px; }
+#communauteApp .cs-pgc__n { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: var(--cm-or); }
+#communauteApp .cs-pgc__t { font-weight: 800; font-size: 17px; margin: 6px 0; }
+#communauteApp .cs-pgc p { margin: 0 0 10px; color: var(--cm-doux); font-size: 14px; line-height: 1.5; }
+#communauteApp .cs-pgc__s { font-size: 13px; color: var(--cm-encre); border-top: 1px solid var(--cm-ligne); padding-top: 10px; }
+#communauteApp .cs-pgc__a, #communauteApp .cs-li__a, #communauteApp .cs-pr__a { display: flex; gap: 12px; margin-top: 10px; }
+#communauteApp .cs-pgc__a button, #communauteApp .cs-li__a button, #communauteApp .cs-pr__a button { appearance: none; border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px; color: var(--cm-sourd); cursor: pointer; }
+#communauteApp .cs-pr__a button:first-child { color: var(--cm-or); }
+
+/* Podiums */
+#communauteApp .cs-podium { padding: 16px 18px; border: 1px solid var(--cm-or-bord); border-radius: 16px; background: var(--cm-surface); margin-bottom: 14px; }
+#communauteApp .cs-podium__t { font-weight: 700; margin-bottom: 14px; }
+#communauteApp .cs-pd { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 10px; align-items: end; text-align: center; }
+#communauteApp .cs-pd > div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: 12px; background: var(--cm-surface-2); font-size: 13px; }
+#communauteApp .cs-pd > div.est-premier { background: var(--cm-or-fond); border: 1px solid var(--cm-or-bord); padding-top: 18px; }
+#communauteApp .cs-pd > div.est-vide { background: none; }
+#communauteApp .cs-pd small { color: var(--cm-sourd); font-size: 11.5px; }
+#communauteApp .cs-pl { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 21px; font-weight: 700; color: var(--cm-or); }
+#communauteApp .cs-pd__av { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--cm-or-bord); display: grid; place-items: center; font-weight: 700; color: var(--cm-or); }
+#communauteApp .cs-podium__s { margin: 12px 0 0; text-align: center; }
+#communauteApp .cs-moi { display: flex; align-items: center; gap: 12px; }
+
+/* Bibliothèque */
+#communauteApp .cs-lib { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#communauteApp .cs-li { background: var(--cm-surface); border: 1px solid var(--cm-ligne); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; }
+#communauteApp .cs-li__i { font-size: 24px; margin-bottom: 8px; }
+#communauteApp .cs-li__t { font-weight: 600; font-size: 14.5px; }
+#communauteApp .cs-li__s { font-size: 12.5px; color: var(--cm-sourd); margin-top: 4px; flex: 1; }
+
+/* Présentations */
+#communauteApp .cs-gal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+#communauteApp .cs-pr { background: var(--cm-surface); border: 1px solid var(--cm-ligne); border-radius: 14px; overflow: hidden; }
+#communauteApp .cs-pr__ph { display: grid; place-items: center; height: 170px; width: 100%; font-size: 34px; font-weight: 700; color: var(--cm-or); background: linear-gradient(135deg, #1b2230, #3a2f17); }
+#communauteApp .cs-pr__ph.a-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+#communauteApp .cs-pr__b { padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+#communauteApp .cs-pr__b p { margin: 6px 0 4px; color: var(--cm-doux); line-height: 1.5; }
+
+/* Ambassadeurs */
+#communauteApp .cs-amb { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; padding: 16px 18px; border: 1px solid var(--cm-or-bord); border-radius: 14px; background: var(--cm-surface); margin-bottom: 14px; }
+#communauteApp .cs-lab { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--cm-sourd); font-weight: 700; }
+#communauteApp .cs-val { font-size: 16px; font-weight: 700; color: var(--cm-or); margin-top: 3px; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+#communauteApp .cs-amb .cs-btn-l { margin-left: auto; }
+#communauteApp .cs-amb__p { flex-basis: 100%; margin: 0; }
+#communauteApp .cs-amb__p b { color: var(--cm-or); }
+
+@media (max-width: 1100px) {
+  #communauteApp .cs-wk { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #communauteApp .cs-lib, #communauteApp .cs-gal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  #communauteApp .cs-wk, #communauteApp .cs-pg, #communauteApp .cs-lib, #communauteApp .cs-gal { grid-template-columns: minmax(0, 1fr); }
+  #communauteApp .cs-day:not(.est-auj):has(.cs-ev--vide) { display: none; }
+  #communauteApp .cs-salon-tete, #communauteApp .cm-salon-tete { flex-wrap: wrap; }
+}
