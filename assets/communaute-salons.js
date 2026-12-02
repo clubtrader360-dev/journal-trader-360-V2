@@ -55,12 +55,11 @@
       };
     },
 
-    /* ── 📅 PLANNING : le live en cours, la semaine des lives (planning des coachs), les rendez-vous ── */
+    /* ── 🎉 ÉVÉNEMENTS (ex-Planning, réunion du 02/12) : les rendez-vous ponctuels.
+       La semaine des lives vit désormais sur l Accueil, une seule fois. ── */
     planning(s, o) {
       return {
-        avant: S0(o).onglet === 'tous' || S0(o).onglet === 'lives' ? '<div data-cs-semaine><p class="cm-attente">Chargement de la semaine…</p></div>' : '',
-        corps: S0(o).onglet === 'lives' ? '' : null,
-        composer: 'replie', publier: 'Ajouter un rendez-vous',
+        composer: 'replie', publier: 'Ajouter un événement',
         aide: 'Un rendez-vous par message : la date et l’heure en première ligne, puis le détail.',
         options: (m) => ({ classe: 'cs-evt' }),
         hautDePage: true,
@@ -86,14 +85,16 @@
     },
 
     /* ── 📈 RÉSULTATS DES SÉANCES : un fil par séance, résultat en R mis en avant ── */
-    resultats(s, o) {
-      const { esc } = o;
+    resultats(s, o, visibles) {
+      const { esc, S } = o;
       return {
+        avant: calendrierResultats(o, visibles),
         options: (m) => {
           const r = resultatR(m.contenu);
           const ong = (o.ongletsDe(s).find((x) => x.id === m.onglet) || {});
           return {
             classe: 'cs-seance',
+            liste: `<span class="cs-pill">${esc(ong.nom || 'Séance')}</span>${pastilleR(r)}`,
             decor: `<div class="cs-seance__tete"><span class="cs-pill">${esc(ong.icone || '📈')} ${esc(ong.nom || 'Séance')} · ${esc(capital(jourLong(m.created_at)))}</span>${pastilleR(r)}${/no trade/i.test(m.contenu) && r == null ? '<span class="cs-pill">No trade</span>' : ''}</div>`,
           };
         },
@@ -106,7 +107,7 @@
     positions(s, o) {
       const { esc, S } = o;
       return {
-        action: '<button type="button" class="cs-btn-g" data-cs-soumettre>Soumettre une position</button>',
+        action: '<button type="button" class="cs-btn-g" data-cs-soumettre>Soumettre une position</button>', sansNouvelle: true,
         avant: '<div data-cs-picker hidden></div>',
         options: (m) => {
           const p = m.piece || null;
@@ -128,6 +129,7 @@
     questions(s, o) {
       const { esc, S } = o;
       return {
+        sansNouvelle: true,
         avant: S.onglet === 'tous' || S.onglet === 'sans' || S.onglet === 'miennes' ? `<section class="cs-ask">
           <textarea data-cs-question rows="2" maxlength="4000" placeholder="Pose ta question : sois précis (contexte, capture, ce que tu as essayé)…" aria-label="Ta question"></textarea>
           <div class="cs-ask__sugg" data-cs-sugg hidden></div>
@@ -216,7 +218,7 @@
       return {
         hautDePage: true,
         corps: visibles.length ? `<div class="cs-gal">${visibles.slice().reverse().map((m) => `
-          <article class="cs-pr" id="cm-m-${esc(m.id)}">${av(m)}
+          <article class="cs-pr" id="cm-m-${esc(m.id)}"><div class="cs-pr__cadre">${av(m)}</div>
             <div class="cs-pr__b"><b>${esc(m.auteur_nom)}</b>${m.auteur_role === 'coach' ? ' <em class="cm-coach">Coach</em>' : ''}<span class="cs-sourd">${esc(o.quand(m.created_at))}</span>
               <p>${texte(String(m.contenu).slice(0, 360))}${String(m.contenu).length > 360 ? '…' : ''}</p>
               <div class="cs-pr__a"><button type="button" data-cm-repondre="${esc(m.id)}">👋 Souhaiter la bienvenue${(S.reponses[m.id] || []).length ? ' · ' + S.reponses[m.id].length : ''}</button>${m.user_id === S.moi ? `<button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button>` : ''}</div>
@@ -247,6 +249,51 @@
     },
   };
   const S0 = (o) => o.S;
+
+  /* Le calendrier des séances (réunion du 02/12) : un mois, un point par jour publié, la somme
+     des R du jour. Cliquer un jour ouvre sa séance dans la colonne de droite. Le vert et le
+     rouge sont ici à leur place : ce sont des résultats. Inspiration : le calendrier de
+     TradeZella et de Tradervue, en plus sobre. */
+  function calendrierResultats(o, visibles) {
+    const { esc, S } = o;
+    const auj = new Date().toLocaleDateString('sv-SE', { timeZone: PARIS });
+    const dec = S.moisResultats || 0;
+    const ref = new Date(auj.slice(0, 7) + '-15T12:00:00Z'); ref.setUTCMonth(ref.getUTCMonth() + dec);
+    const an = ref.getUTCFullYear(); const mo = ref.getUTCMonth();
+    const cle = `${an}-${String(mo + 1).padStart(2, '0')}`;
+    const parJour = {};
+    visibles.forEach((m) => {
+      const j = new Date(m.created_at).toLocaleDateString('sv-SE', { timeZone: PARIS });
+      if (j.slice(0, 7) !== cle) return;
+      (parJour[j] = parJour[j] || []).push(m);
+    });
+    const premier = new Date(Date.UTC(an, mo, 1)); const decal = (premier.getUTCDay() + 6) % 7;
+    const nbJours = new Date(Date.UTC(an, mo + 1, 0)).getUTCDate();
+    const cases = [];
+    for (let i = 0; i < decal; i++) cases.push('<span class="cs-cal__c est-hors"></span>');
+    let total = 0, seances = 0;
+    for (let d = 1; d <= nbJours; d++) {
+      const j = `${cle}-${String(d).padStart(2, '0')}`;
+      const ms = parJour[j] || [];
+      const rs = ms.map((m) => resultatR(m.contenu)).filter((x) => x != null);
+      const somme = rs.length ? Math.round(rs.reduce((a, b) => a + b, 0) * 100) / 100 : null;
+      if (ms.length) seances += ms.length;
+      if (somme != null) total += somme;
+      const we = [0, 6].includes(new Date(j + 'T12:00:00Z').getUTCDay());
+      const cible = ms.length ? ms[ms.length - 1].id : null;
+      cases.push(cible
+        ? `<button type="button" class="cs-cal__c a-seance ${somme > 0 ? 'est-pos' : somme < 0 ? 'est-neg' : ''} ${j === auj ? 'est-auj' : ''} ${ms.some((m) => m.id === S.selection) ? 'est-actif' : ''}" data-cm-sel="${esc(cible)}" title="${ms.length} séance${ms.length > 1 ? 's' : ''}"><span>${d}</span>${somme != null ? `<em>${somme > 0 ? '+' : somme < 0 ? '−' : ''}${Math.abs(somme).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R</em>` : '<em>·</em>'}</button>`
+        : `<span class="cs-cal__c ${we ? 'est-we' : ''} ${j === auj ? 'est-auj' : ''}"><span>${d}</span></span>`);
+    }
+    const nomMois = ref.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    total = Math.round(total * 100) / 100;
+    return `<section class="cs-cal" aria-label="Calendrier des séances">
+      <div class="cs-cal__h"><button type="button" class="cs-cal__nav" data-cs-mois="-1" aria-label="Mois précédent">‹</button><b>${esc(capital(nomMois))}</b><button type="button" class="cs-cal__nav" data-cs-mois="1" aria-label="Mois suivant" ${dec >= 0 ? 'disabled' : ''}>›</button>
+        <span class="cs-sourd cs-cal__bilan">${seances} séance${seances > 1 ? 's' : ''} publiée${seances > 1 ? 's' : ''}${seances ? ` · ${pastilleR(total)}` : ''}</span></div>
+      <div class="cs-cal__g">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((x) => `<span class="cs-cal__j">${x}</span>`).join('')}${cases.join('')}</div>
+      <p class="cs-sourd cs-cal__pied">Résultats publiés, en R. Les performances passées ne préjugent pas des performances futures : le trading comporte un risque de perte en capital.</p>
+    </section>`;
+  }
 
   /* ══ LES DONNÉES POSÉES APRÈS LE RENDU ══════════════════════════════════════ */
   async function brancher(centre, s, o) {
@@ -295,12 +342,19 @@
       } else {
         const { data: d, error } = await c.rpc('podium_semaine', { decalage: 0 });
         if (error || !d) { pod.innerHTML = '<p class="cm-vide">Les podiums n’ont pas pu être calculés.</p>'; return; }
+        if (window.T360Profil) await window.T360Profil.chargerPhotos([...(d.discipline || []), ...(d.implication || [])].map((x) => x.id).filter(Boolean));
         const liste = d[typ] || [];
         const ordre = [liste[1], liste[0], liste[2]];
         const moi = d.moi;
         const rang = moi && moi['rang_' + typ];
         pod.innerHTML = `<section class="cs-podium"><div class="cs-podium__t">${typ === 'discipline' ? '🎯 Podium discipline' : '🏆 Podium de la semaine'} · ${fmtSem(d)}</div>
-          ${liste.length ? `<div class="cs-pd">${ordre.map((x, i) => x ? `<div class="${i === 1 ? 'est-premier' : ''}"><span class="cs-pl">${['2', '1', '3'][i]}</span><span class="cs-pd__av">${esc(o.initiales(x.nom))}</span><b>${esc(x.nom)}${x.moi ? ' (toi)' : ''}</b><small>${esc(x.detail)}</small></div>` : '<div class="est-vide"></div>').join('')}</div>`
+          ${liste.length ? `<div class="cs-pd">${ordre.map((x, i) => {
+            const rg = ['2', '1', '3'][i];
+            if (!x) return `<div class="cs-pd__col est-vide"><div class="cs-pd__marche cs-pd__marche--${rg}"><span class="cs-pl">${rg}</span></div></div>`;
+            const av = window.T360Profil && x.id ? window.T360Profil.avatar(x.id, x.nom, 'cs-pd__av') : `<span class="cs-pd__av">${esc(o.initiales(x.nom))}</span>`;
+            return `<div class="cs-pd__col ${rg === '1' ? 'est-premier' : ''}">${rg === '1' ? '<span class="cs-pd__couronne" aria-hidden="true">👑</span>' : ''}${av}<b>${esc(x.nom)}${x.moi ? ' (toi)' : ''}</b><small>${esc(x.detail)}</small>
+              <div class="cs-pd__marche cs-pd__marche--${rg}"><span class="cs-pl">${rg}</span></div></div>`;
+          }).join('')}</div>`
             : '<p class="cs-sourd">Personne n’est encore classé cette semaine : le podium se remplit au fil des jours.</p>'}
           <p class="cs-sourd cs-podium__s">${typ === 'discipline' ? 'Jours de journal remplis et checklists validées, du lundi au vendredi.' : 'Lives suivis (au moins 5 min), réponses données dans la communauté, positions soumises.'} Jamais les gains.</p></section>
           ${moi ? `<section class="cs-card cs-moi"><div class="cs-x"><div class="cs-card__h">Ta place cette semaine</div>
@@ -353,7 +407,10 @@
           if (!faqTout) { const { data } = await c.from('communaute_messages').select('id, contenu').eq('salon_id', 'faq').is('parent_id', null).eq('supprime', false).limit(200); faqTout = data || []; }
           const notes = faqTout.map((m) => ({ m, n: mots.filter((w) => String(m.contenu).toLowerCase().includes(w)).length })).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 3);
           box.hidden = !notes.length;
-          box.innerHTML = notes.length ? `<div class="cs-sugg__t">Déjà répondu dans la FAQ</div>${notes.map((x) => `<button type="button" class="cs-sugg__r" data-cm-aller="faq" data-cm-cible="${esc(x.m.id)}">💡 ${esc(premiere(x.m.contenu))}</button>`).join('')}` : '';
+          box.innerHTML = notes.length ? `<div class="cs-sugg__t">💡 Ta question a peut-être déjà sa réponse</div>${notes.map((x, i) => `<details class="cs-sugg__r" ${i === 0 ? 'open' : ''}><summary>${esc(premiere(x.m.contenu))}</summary>
+            <div class="cs-sugg__rep">${o.texte(reste(x.m.contenu))}</div>
+            <button type="button" class="cs-lien-sourd" data-cm-aller="faq" data-cm-cible="${esc(x.m.id)}">Voir dans la FAQ</button></details>`).join('')}
+            <p class="cs-sourd cs-sugg__p">Ça ne répond pas à ta question ? Pose-la quand même, un coach te répond.</p>` : '';
         }, 300);
       });
       centre.querySelector('[data-cs-poser]').addEventListener('click', async () => {
@@ -384,6 +441,9 @@
     // Succès : ouvrir le composer
     const ps = centre.querySelector('[data-cs-partager-succes]');
     if (ps) ps.addEventListener('click', () => { const t = centre.querySelector('[data-cm-saisie]'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } });
+
+    // Résultats : changer de mois
+    centre.querySelectorAll('[data-cs-mois]').forEach((b) => b.addEventListener('click', () => { S.moisResultats = Math.min(0, (S.moisResultats || 0) + Number(b.dataset.csMois)); o.rendreSalon(); }));
 
     // Planning : rejoindre, rappel agenda
     const rj = centre.querySelector('[data-cs-rejoindre]'); if (rj) rj.addEventListener('click', () => o.quitterVers('live'));

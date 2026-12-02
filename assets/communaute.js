@@ -27,6 +27,11 @@
 
   const EMOJIS = ['👍', '🔥', '🙏', '💡', '🎉', '❤️'];
   const PAGE = 60;
+  /* Les salons en FORUM (réunion du 02/12) : la liste des publications à gauche, la publication
+     ouverte à droite avec ses réponses, comme les salons forum de Discord. Ils chargent plus de
+     publications (le calendrier des résultats remonte sur plusieurs mois). */
+  const FORUMS = ['annonces', 'resultats', 'positions', 'questions'];
+  const PAGE_FORUM = { resultats: 400, annonces: 200, positions: 200, questions: 200 };
   const SALONS_RISQUE = ['resultats', 'succes', 'podiums', 'positions'];
 
   const sb = () => window.supabaseClient || null;
@@ -54,6 +59,8 @@
     messages: [], reponses: {}, reactions: {}, ouverts: new Set(),
     repondreA: null, canal: null, chargement: null,
     onglet: 'tous',            // l onglet ouvert dans le salon courant
+    selection: null,           // forum : la publication ouverte
+    nouvelle: false,           // forum : le formulaire de nouvelle publication est ouvert
     enLigne: [],               // présence temps réel (prénoms), pour le panneau Questions / FAQ
     faq: [],                   // les dernières réponses de la FAQ, pour le panneau de droite
   };
@@ -69,6 +76,7 @@
     el.innerHTML = `
       <div class="cm-corps">
         <aside class="cm-salons" data-cm-salons aria-label="Salons"></aside>
+        <div class="cm-poignee" data-cm-poignee role="separator" aria-orientation="vertical" aria-label="Largeur de la liste des salons" tabindex="0"></div>
         <div class="cm-voile" data-cm-voile></div>
         <main class="cm-centre" data-cm-centre tabindex="-1"></main>
       </div>
@@ -77,6 +85,35 @@
     el.addEventListener('click', clic);
     el.addEventListener('keydown', clavier);
     el.addEventListener('submit', (e) => { e.preventDefault(); envoyer(); });
+    brancherPoignee(el);
+  }
+
+  /* La colonne des salons se redimensionne à la souris, comme sur Discord et Slack.
+     La largeur est retenue sur ce navigateur (une préférence d affichage, rien en base). */
+  function brancherPoignee(el) {
+    const CLE = 't360.salonsLargeur';
+    const borne = (x) => Math.max(200, Math.min(420, Math.round(x)));
+    const poser = (x) => el.style.setProperty('--cm-salons-l', borne(x) + 'px');
+    try { const v = parseInt(localStorage.getItem(CLE), 10); if (v) poser(v); } catch (e) { /* rien */ }
+    const p = el.querySelector('[data-cm-poignee]');
+    const garder = () => { try { localStorage.setItem(CLE, parseInt(el.style.getPropertyValue('--cm-salons-l'), 10) || 264); } catch (e) { /* rien */ } };
+    p.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); p.setPointerCapture(e.pointerId);
+      const x0 = e.clientX; const l0 = el.querySelector('[data-cm-salons]').getBoundingClientRect().width;
+      el.classList.add('en-redimension');
+      const bouge = (ev) => poser(l0 + ev.clientX - x0);
+      const fin = () => { p.removeEventListener('pointermove', bouge); el.classList.remove('en-redimension'); garder(); };
+      p.addEventListener('pointermove', bouge);
+      p.addEventListener('pointerup', fin, { once: true });
+      p.addEventListener('pointercancel', fin, { once: true });
+    });
+    p.addEventListener('dblclick', () => { poser(264); garder(); });
+    p.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const l = el.querySelector('[data-cm-salons]').getBoundingClientRect().width;
+      poser(l + (e.key === 'ArrowRight' ? 16 : -16)); garder();
+    });
   }
 
   /* ── Identité : la session réelle (jamais currentUser, qui est l élève en vue coach) ── */
@@ -203,7 +240,7 @@
     S.chargement = jeton;
     const { data: msgs, error } = await c.from('communaute_messages')
       .select('id, salon_id, user_id, auteur_nom, auteur_role, contenu, epingle, supprime, created_at, edited_at, parent_id, onglet, piece, source')
-      .eq('salon_id', id).is('parent_id', null).order('created_at', { ascending: false }).limit(PAGE);
+      .eq('salon_id', id).is('parent_id', null).order('created_at', { ascending: false }).limit(PAGE_FORUM[id] || PAGE);
     if (S.chargement !== jeton) return false;
     if (error) throw error;
     S.messages = (msgs || []).reverse();
@@ -334,52 +371,79 @@
     const visibles = S.messages.filter((m) => dansOnglet(m, S.onglet));
     const rubriques = ongletsDe(s).filter((o) => o.type !== 'statut');
     const ongletActuel = ongletsDe(s).find((o) => o.id === S.onglet);
-    const panneau = htmlPanneau(s);
+    const panneau = ''; // le panneau « en ligne » est retiré (réunion du 02/12)
+    const forum = FORUMS.includes(s.id);
     // La vue propre au salon (maquette du 27/11) ; sans vue, le fil de discussion classique.
     const V = (window.CommunauteSalons && window.CommunauteSalons.vue(s, outils(), visibles)) || {};
     // Un salon publié par les coachs : un membre n y voit pas de bouton « Publier » (il commente par « Répondre »).
-    const composer = reponse ? 'bas' : (V.composer === 'replie' && reserve ? 'aucun' : (V.composer || 'bas'));
+    // Forum : la publication ouverte (par défaut la plus récente de l onglet).
+    let sel = null;
+    if (forum) {
+      sel = visibles.find((m) => m.id === S.selection) || (S.nouvelle ? null : visibles[visibles.length - 1]) || null;
+      if (sel && !S.nouvelle) { S.selection = sel.id; S.ouverts.add(sel.id); }
+    }
+    const reponseForum = forum && sel && !S.nouvelle ? sel : null;
+    const composer = forum ? (S.nouvelle ? (reserve ? 'aucun' : 'bas') : (sel ? 'bas' : 'aucun')) : (reponse ? 'bas' : (V.composer === 'replie' && reserve ? 'aucun' : (V.composer || 'bas')));
     const vide = `<div class="cm-vide cm-vide--grand"><span>${esc(ongletActuel ? ongletActuel.icone || s.icone : s.icone)}</span><b>${S.onglet === 'tous' ? 'Aucun message pour l’instant.' : 'Rien dans cet onglet pour l’instant.'}</b><small>${V.videAide || (reserve ? 'Les coachs publieront ici.' : S.onglet === 'miennes' ? 'Ce que tu publies ici apparaîtra dans cet onglet.' : 'Lance la conversation.')}</small></div>`;
-    const fil = V.corps != null ? V.corps
+    const titreDe = (m) => { const l = String(m.contenu || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || (m.piece && m.piece.images && m.piece.images.length ? '📷 Image' : '…'); return l.replace(/[*_`#>]/g, '').slice(0, 90); };
+    const fil = forum
+      ? `<div class="cm-forum">
+          <div class="cm-forum__liste" role="list">${visibles.length ? visibles.slice().reverse().map((m) => {
+            const o = V.options ? (V.options(m) || {}) : {};
+            const n = (S.reponses[m.id] || []).filter((r) => !r.supprime).length;
+            return `<button type="button" role="listitem" class="cm-post ${sel && sel.id === m.id && !S.nouvelle ? 'est-actif' : ''}" data-cm-sel="${esc(m.id)}">
+              <span class="cm-post__t">${m.epingle ? '📌 ' : ''}${esc(titreDe(m))}</span>
+              <span class="cm-post__m">${esc(m.auteur_nom || 'Membre')} · ${esc(quand(m.created_at))}${n ? ` · 💬 ${n}` : ''}</span>
+              ${o.badge || o.liste ? `<span class="cm-post__b">${o.liste || ''}${o.badge || ''}</span>` : ''}</button>`;
+          }).join('') : '<p class="cm-vide">Aucune publication dans cet onglet.</p>'}</div>
+          <div class="cm-forum__detail">${S.nouvelle ? `<div class="cm-forum__nouvelle"><b>Nouvelle publication</b><button type="button" class="cm-lien-sourd" data-cm-nouvelle-annuler>Annuler</button></div>`
+            : sel ? htmlMessage(sel, false, Object.assign({ classe: 'cm-msg--ouvert' }, V.options ? V.options(sel) : {})) : vide}</div>
+        </div>`
+      : V.corps != null ? V.corps
       : (visibles.length ? visibles.map((m) => htmlMessage(m, false, V.options ? V.options(m) : null)).join('') : vide);
     const formulaire = composer === 'aucun' ? '' : `
         <form class="cm-composer ${reserve && !reponse ? 'est-reserve' : ''} ${composer === 'replie' ? 'est-replie' : ''}" data-cm-composer>
           ${composer === 'replie' ? `<button type="button" class="cm-composer__ouvrir" data-cm-composer-ouvrir>✎ ${esc(V.publier || 'Publier dans ce salon')}</button>` : ''}
-          ${reponse ? `<div class="cm-composer__reponse">Réponse à <b>${esc(reponse.auteur_nom)}</b> : ${esc(String(reponse.contenu).slice(0, 80))}… <button type="button" data-cm-annuler-reponse aria-label="Annuler la réponse">✕</button></div>` : ''}
-          ${reserve && !reponse
+          ${reponseForum ? `<div class="cm-composer__reponse">Répondre à <b>${esc(reponseForum.auteur_nom)}</b> dans cette publication</div>` : ''}
+          ${reponse && !reponseForum ? `<div class="cm-composer__reponse">Réponse à <b>${esc(reponse.auteur_nom)}</b> : ${esc(String(reponse.contenu).slice(0, 80))}… <button type="button" data-cm-annuler-reponse aria-label="Annuler la réponse">✕</button></div>` : ''}
+          ${reserve && !reponse && !reponseForum
             ? '<p class="cm-composer__info">Seuls les coachs publient dans ce salon. Clique sur « Répondre » sous un message pour le commenter.</p>'
-            : `${!reponse && rubriques.length ? `<label class="cm-rubrique">Rubrique <select data-cm-rubrique><option value="">Aucune</option>${rubriques.map((o) => `<option value="${esc(o.id)}" ${S.onglet === o.id ? 'selected' : ''}>${esc(o.icone || '')} ${esc(o.nom)}</option>`).join('')}</select></label>` : ''}
-               ${!reponse && V.aide ? `<p class="cm-composer__aide">${V.aide}</p>` : ''}
-               <textarea data-cm-saisie rows="1" maxlength="4000" placeholder="${esc(reponse ? 'Ta réponse…' : (V.placeholder || 'Écris dans ' + s.nom + '…'))}" aria-label="Message"></textarea>
+            : `${!reponse && !reponseForum && rubriques.length ? `<label class="cm-rubrique">Rubrique <select data-cm-rubrique><option value="">Aucune</option>${rubriques.map((o) => `<option value="${esc(o.id)}" ${S.onglet === o.id ? 'selected' : ''}>${esc(o.icone || '')} ${esc(o.nom)}</option>`).join('')}</select></label>` : ''}
+               ${!reponse && !reponseForum && V.aide ? `<p class="cm-composer__aide">${V.aide}</p>` : ''}
+               <textarea data-cm-saisie rows="1" maxlength="4000" placeholder="${esc(reponse || reponseForum ? 'Ta réponse…' : (V.placeholder || 'Écris dans ' + s.nom + '…'))}" aria-label="Message"></textarea>
                <button type="submit" class="cm-envoyer" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>`}
           <p class="cm-composer__erreur" data-cm-erreur hidden></p>
         </form>`;
     centre.innerHTML = `
-      <div class="cm-salon-vue ${panneau ? 'avec-panneau' : ''} cm-vue--${esc(s.id)}">
+      <div class="cm-salon-vue ${forum ? 'est-forum' : ''} cm-vue--${esc(s.id)}">
        <div class="cm-salon-principal">
+        <div class="cm-entete">
         <header class="cm-salon-tete">
           <div><h1>${esc(s.icone)} ${esc(s.nom)}</h1>${s.description ? `<p>${esc(s.description)}</p>` : ''}</div>
-          ${V.action || (s.ecriture === 'coachs' ? '<span class="cm-officiel">Publié par les coachs</span>' : '')}
+          <div class="cm-salon-tete__actions">${forum && !reserve && !V.sansNouvelle ? '<button type="button" class="cs-btn-l" data-cm-nouvelle>✎ Nouvelle publication</button>' : ''}${V.action || (s.ecriture === 'coachs' ? '<span class="cm-officiel">Publié par les coachs</span>' : '')}</div>
         </header>
         ${htmlOnglets(s)}
+        </div>
         ${V.avant || ''}
-        ${!V.sansEpingles && epingles.length && S.onglet === 'tous' ? `<div class="cm-epingles">${epingles.map((m) => `<button type="button" class="cm-epingles__item" data-cm-cible="${esc(m.id)}">📌 Épinglé · ${esc(String(m.contenu).slice(0, 90))}${String(m.contenu).length > 90 ? '…' : ''}</button>`).join('')}</div>` : ''}
+        ${!forum && !V.sansEpingles && epingles.length && S.onglet === 'tous' ? `<div class="cm-epingles">${epingles.map((m) => `<button type="button" class="cm-epingles__item" data-cm-cible="${esc(m.id)}">📌 Épinglé · ${esc(String(m.contenu).slice(0, 90))}${String(m.contenu).length > 90 ? '…' : ''}</button>`).join('')}</div>` : ''}
         <div class="cm-fil-principal ${V.classeFil || ''}" data-cm-fil>${fil}</div>
         ${SALONS_RISQUE.includes(s.id) ? '<p class="cm-risque">Résultats passés, non représentatifs des résultats futurs. Le trading comporte un risque de perte en capital.</p>' : ''}
         ${formulaire}
        </div>
        ${panneau}
       </div>`;
-    if (!V.hautDePage && centre.querySelector('[data-cm-fil]')) requestAnimationFrame(() => { centre.scrollTop = centre.scrollHeight; });
+    const ent = centre.querySelector('.cm-entete');
+    if (ent) centre.style.setProperty('--cm-entete-h', ent.offsetHeight + 'px');
+    if (!forum && !V.hautDePage && centre.querySelector('[data-cm-fil]')) requestAnimationFrame(() => { centre.scrollTop = centre.scrollHeight; });
     else centre.scrollTop = 0;
     const t = centre.querySelector('[data-cm-saisie]');
-    if (t) { t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 220) + 'px'; }); if (reponse) t.focus(); }
+    if (t) { t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 220) + 'px'; }); if (reponse || S.nouvelle) t.focus(); }
     if (window.CommunauteSalons && window.CommunauteSalons.brancher) window.CommunauteSalons.brancher(centre, s, outils());
   }
 
   /* ── La navigation ─────────────────────────────────────────────────────── */
   async function aller(vue, cible) {
-    if (S.vue !== vue) S.onglet = 'tous';
+    if (S.vue !== vue) { S.onglet = 'tous'; S.selection = null; S.nouvelle = false; }
     S.vue = vue;
     S.repondreA = null;
     S.ouverts = new Set();
@@ -401,6 +465,10 @@
         S.faq = faq || [];
       }
       S.luAvant = S.lectures[vue] || null; // « Nouveau » sous les annonces : lu AVANT cette ouverture
+      if (cible && FORUMS.includes(vue)) {
+        const racine = S.messages.find((m) => m.id === cible) ? cible : Object.keys(S.reponses).find((p) => (S.reponses[p] || []).some((r) => r.id === cible));
+        if (racine) { S.selection = racine; S.onglet = 'tous'; }
+      }
       rendreSalon();
       marquerLu(vue);
       if (cible) {
@@ -425,10 +493,12 @@
     if (!contenu) return;
     t.disabled = true;
     const ligne = { salon_id: S.vue, contenu };
-    if (S.repondreA) ligne.parent_id = S.repondreA;
+    const enForum = FORUMS.includes(S.vue);
+    if (enForum && !S.nouvelle && S.selection) ligne.parent_id = S.selection;
+    else if (S.repondreA) ligne.parent_id = S.repondreA;
     const rub = app.querySelector('[data-cm-rubrique]');
     if (!S.repondreA && rub && rub.value) ligne.onglet = rub.value;
-    const { error } = await sb().from('communaute_messages').insert(ligne);
+    const { data: cree, error } = await sb().from('communaute_messages').insert(ligne).select('id').maybeSingle();
     t.disabled = false;
     if (error) {
       console.warn('[COMMUNAUTÉ] envoi refusé :', error.message);
@@ -437,6 +507,7 @@
     }
     const parent = S.repondreA;
     S.repondreA = null;
+    if (enForum && S.nouvelle) { S.nouvelle = false; if (cree) S.selection = cree.id; }
     if (parent) S.ouverts.add(parent);
     await chargerSalon(S.vue);
     rendreSalon();
@@ -459,7 +530,10 @@
       return;
     }
     if (d.cmComposerOuvrir !== undefined) { const f = b.closest('[data-cm-composer]'); f.classList.remove('est-replie'); const t = f.querySelector('[data-cm-saisie]'); if (t) t.focus(); return; }
-    if (d.cmOnglet) { S.onglet = d.cmOnglet; rendreSalon(); return; }
+    if (d.cmSel) { S.selection = d.cmSel; S.nouvelle = false; S.repondreA = null; rendreSalon(); const det = document.querySelector('#communauteApp .cm-forum__detail'); if (det) det.scrollIntoView({ block: 'start' }); return; }
+    if (d.cmNouvelle !== undefined) { S.nouvelle = true; S.repondreA = null; rendreSalon(); return; }
+    if (d.cmNouvelleAnnuler !== undefined) { S.nouvelle = false; rendreSalon(); return; }
+    if (d.cmOnglet) { S.onglet = d.cmOnglet; S.selection = null; S.nouvelle = false; rendreSalon(); return; }
     if (d.cmRepondre) { S.repondreA = d.cmRepondre; S.ouverts.add(d.cmRepondre); rendreSalon(); return; }
     if (d.cmAnnulerReponse !== undefined) { S.repondreA = null; rendreSalon(); return; }
     if (d.cmDeplier) { S.ouverts.add(d.cmDeplier); rendreSalon(); return; }
