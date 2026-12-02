@@ -181,6 +181,7 @@
     S.moi = u.id;
     try { const r = await c.rpc('is_coach'); S.coach = r.data === true; } catch (e) { S.coach = false; }
     try { const r = await c.rpc('est_admin_communaute'); S.admin = r.data === true; } catch (e) { S.admin = false; }
+    try { const r = await c.rpc('est_moderateur'); S.modo = r.data === true; } catch (e) { S.modo = false; }
     try {
       const { data: me } = await c.from('users').select('name').eq('uuid', u.id).maybeSingle();
       S.prenom = String((me && me.name) || '').trim().split(/\s+/)[0] || '';
@@ -193,6 +194,10 @@
     const { data: salons, error } = await c.from('communaute_salons').select('*').eq('actif', true).order('ordre');
     if (error) throw error;
     S.salons = salons || [];
+    // Les rôles (Modérateur, Ambassadeur…) : une pastille de couleur à côté du nom, comme sur Discord
+    const [{ data: roles }, { data: rm }] = await Promise.all([c.from('communaute_roles').select('id, nom, couleur, ordre'), c.from('communaute_roles_membres').select('user_id, role_id')]);
+    S.roles = {}; (roles || []).forEach((r) => { S.roles[r.id] = r; });
+    S.rolesDe = {}; (rm || []).forEach((x) => { (S.rolesDe[x.user_id] = S.rolesDe[x.user_id] || []).push(x.role_id); });
     const { data: al } = await c.from('communaute_alertes').select('salon_id, niveau');
     S.alertes = {}; (al || []).forEach((a) => { S.alertes[a.salon_id] = a.niveau; });
     const { data: lect } = await c.from('communaute_lectures').select('salon_id, lu_a');
@@ -371,7 +376,7 @@
       <article class="cm-msg ${estReponse ? 'cm-msg--reponse' : ''} ${m.epingle ? 'est-epingle' : ''} ${m.auteur_role === 'coach' ? 'cm-msg--coach' : ''} ${opt.classe || ''}" id="cm-m-${esc(m.id)}" data-id="${esc(m.id)}">
         ${window.T360Profil ? window.T360Profil.avatar(m.user_id, m.auteur_nom, 'cm-av' + (m.auteur_role === 'coach' ? ' cm-av--coach' : '')) : `<span class="cm-av ${m.auteur_role === 'coach' ? 'cm-av--coach' : ''}">${esc(initiales(m.auteur_nom))}</span>`}
         <div class="cm-msg__corps">
-          <div class="cm-msg__tete"><b>${esc(m.auteur_nom || 'Membre')}</b>${m.auteur_role === 'coach' ? '<em class="cm-coach">Coach</em>' : ''}
+          <div class="cm-msg__tete"><b>${esc(m.auteur_nom || 'Membre')}</b>${m.auteur_role === 'coach' ? '<em class="cm-coach">Coach</em>' : ''}${htmlRoles(m.user_id)}
             <time datetime="${esc(m.created_at)}">${esc(quand(m.created_at))}</time>${m.source === 'discord' ? '<small class="cm-src" title="Repris du Discord Trader 360">Discord</small>' : ''}${m.edited_at ? '<small>(modifié)</small>' : ''}${m.epingle ? '<span class="cm-epingle">📌 Épinglé</span>' : ''}${opt.badge || ''}</div>
           ${opt.decor || ''}
           ${opt.sansTexte || !String(m.contenu || '').trim() ? '' : `<div class="cm-msg__texte" data-cm-texte>${texte(m.contenu)}</div>`}
@@ -381,8 +386,8 @@
           <div class="cm-actions">
             ${estReponse ? '' : `<button type="button" data-cm-repondre="${esc(m.id)}">Répondre${reps.length ? ' · ' + reps.length : ''}</button>`}
             ${mien ? `<button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button>` : ''}
-            ${mien || S.coach ? `<button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}
-            ${S.coach && !estReponse ? `<button type="button" data-cm-epingler="${esc(m.id)}">${m.epingle ? 'Désépingler' : 'Épingler'}</button>` : ''}
+            ${mien || S.coach || S.modo ? `<button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}
+            ${(S.coach || S.modo) && !estReponse ? `<button type="button" data-cm-epingler="${esc(m.id)}">${m.epingle ? 'Désépingler' : 'Épingler'}</button>` : ''}
             ${opt.actions || ''}
           </div>
           ${estReponse ? '' : `<div class="cm-fil">
@@ -403,6 +408,10 @@
     if (o === 'resolues' || o === 'corrigees') return resolu(m);
     if (o === 'miennes') return m.user_id === S.moi;
     return m.onglet === o;
+  }
+  function htmlRoles(uid) {
+    const ids = ((S.rolesDe || {})[uid] || []).filter((id) => S.roles && S.roles[id]).sort((a, b) => S.roles[a].ordre - S.roles[b].ordre);
+    return ids.map((id) => `<em class="cm-role" style="--role:${esc(S.roles[id].couleur)}">${esc(S.roles[id].nom)}</em>`).join('');
   }
   /* La cloche d un salon : ce que ce salon m envoie comme notifications (lot 4). Par défaut :
      les mentions et les réponses seulement, comme Discord pour un serveur actif. */

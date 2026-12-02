@@ -1262,3 +1262,27 @@ body:not(.dark-mode) .nt-mentions button { color: #1c1a16; }
 #communauteApp .cm-alerte__menu button:hover { background: var(--cm-surface-2); }
 #communauteApp .cm-alerte__menu button[aria-checked="true"] b { color: var(--cm-or); }
 #communauteApp .cm-alerte__menu small { color: var(--cm-sourd); font-size: 12px; }
+
+/* ══ Rôles (lot 4) ══ */
+#communauteApp .cm-role { font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--role); border: 1px solid color-mix(in srgb, var(--role) 55%, transparent); border-radius: 4px; padding: 0 6px; margin-left: 6px; }
+#communauteApp .ad-roles { grid-column: 3 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--cm-doux); }
+#communauteApp .ad-roles span { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#communauteApp .ad-roles small { color: var(--cm-sourd); }
+#communauteApp .ad-roles label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+#communauteApp .ad-roles i, #communauteApp .ad-rl i { width: 9px; height: 9px; border-radius: 50%; background: var(--role); display: inline-block; }
+#communauteApp .ad-titre { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--cm-or); margin-right: auto; }
+#communauteApp .ad-rls { display: flex; flex-direction: column; gap: 8px; }
+#communauteApp .ad-rl { display: grid; grid-template-columns: 40px minmax(140px, 220px) auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px; border-radius: 10px; background: var(--cm-surface-2); }
+#communauteApp .ad-rl input[type="color"], #communauteApp .ad-nouveau input[type="color"] { width: 36px; height: 32px; padding: 0; border: 1px solid var(--cm-ligne); border-radius: 8px; background: none; cursor: pointer; }
+#communauteApp .ad-rl .ad-nom, #communauteApp .ad-nouveau input[name="nom"], #communauteApp .ad-cherche { font: inherit; color: var(--cm-encre); background: var(--cm-fond); border: 1px solid var(--cm-ligne); border-radius: 8px; padding: 7px 10px; min-width: 0; }
+#communauteApp .ad-rl__m { display: flex; flex-wrap: wrap; gap: 6px; }
+#communauteApp .ad-chip { appearance: none; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12.5px; color: var(--cm-encre); background: none; border: 1px solid color-mix(in srgb, var(--role, var(--cm-or)) 50%, transparent); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+#communauteApp .ad-chip.est-actif { background: color-mix(in srgb, var(--role, var(--cm-or)) 18%, transparent); }
+#communauteApp .ad-chip button { appearance: none; border: 0; background: none; color: var(--cm-sourd); cursor: pointer; padding: 0; font-size: 11px; }
+#communauteApp .ad-nouveau { display: flex; gap: 8px; margin-top: 10px; }
+#communauteApp .ad-nouveau input[name="nom"] { flex: 1; max-width: 320px; }
+#communauteApp .ad-cherche { width: 100%; max-width: 420px; box-sizing: border-box; }
+#communauteApp .ad-trouves { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+#communauteApp .ad-trouve { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; background: var(--cm-surface-2); }
+#communauteApp .ad-trouve > span { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 1023.98px) { #communauteApp .ad-rl { grid-template-columns: 40px minmax(0, 1fr); } #communauteApp .ad-rl > :nth-child(n+3) { grid-column: 1 / -1; } }
