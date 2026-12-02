@@ -1295,3 +1295,47 @@ body:not(.dark-mode) .nt-mentions button { color: #1c1a16; }
 #t360Profil .pf-discord small { opacity: .7; font-size: 12px; line-height: 1.4; }
 #t360Profil .pf-discord button { appearance: none; border: 1px solid rgba(232,184,75,.5); background: none; color: #e8b84b; border-radius: 9px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; }
 #t360Profil .pf-discord__ok { color: #e8b84b; font-weight: 700; }
+
+/* ══ Administration v2 : droits par rôle, catégories, rôles à la Discord ══ */
+#communauteApp .ad-groupe__droits { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; padding: 10px; border-radius: 10px; background: var(--cm-surface-2); }
+#communauteApp .ad-groupe__droits > small { font-size: 11px; color: var(--cm-sourd); letter-spacing: .08em; text-transform: uppercase; }
+#communauteApp .ad-droits { display: flex; flex-wrap: wrap; gap: 6px; }
+#communauteApp .ad-perm { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--cm-ligne); font-size: 12.5px; color: var(--cm-doux); }
+#communauteApp .ad-perm.est-actif { border-color: color-mix(in srgb, var(--role) 60%, transparent); background: color-mix(in srgb, var(--role) 12%, transparent); color: var(--cm-encre); }
+#communauteApp .ad-perm i { width: 9px; height: 9px; border-radius: 50%; background: var(--role); }
+#communauteApp .ad-perm label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; font-size: 12px; }
+#communauteApp .ad-perm input { accent-color: var(--cm-or); margin: 0; }
+#communauteApp .ad-perm--coach { opacity: .7; }
+#communauteApp .ad-perm--coach small { font-size: 11.5px; }
+#communauteApp .ad-salon { grid-template-columns: auto 44px minmax(0, 1fr) auto auto auto; }
+#communauteApp .ad-salon__droits { grid-column: 3 / -1; }
+#communauteApp .ad-roles-ecran { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; margin: 16px 0 60px; align-items: start; }
+#communauteApp .ad-roles-liste { display: flex; flex-direction: column; gap: 4px; position: sticky; top: calc(var(--cm-entete-h, 110px) + 8px); }
+#communauteApp .ad-roles-liste .ad-nouveau { margin: 0 0 8px; }
+#communauteApp .ad-roles-liste .ad-nouveau input { flex: 1; min-width: 0; }
+#communauteApp .ad-rl-b { appearance: none; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--cm-encre); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+#communauteApp .ad-rl-b:hover { background: var(--cm-surface); }
+#communauteApp .ad-rl-b.est-actif { background: var(--cm-surface); border-color: color-mix(in srgb, var(--role) 55%, transparent); }
+#communauteApp .ad-rl-b i { width: 11px; height: 11px; border-radius: 50%; background: var(--role); flex: none; }
+#communauteApp .ad-rl-b span { flex: 1; min-width: 0; }
+#communauteApp .ad-rl-b small { color: var(--cm-sourd); font-size: 12px; }
+#communauteApp .ad-roles-detail { background: var(--cm-surface); border: 1px solid var(--cm-ligne); border-radius: 14px; padding: 16px 18px; min-height: 320px; }
+#communauteApp .ad-rd-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+#communauteApp .ad-rd-tete i { width: 14px; height: 14px; border-radius: 50%; background: var(--role); }
+#communauteApp .ad-rd-tete h2 { margin: 0; font-size: 19px; font-weight: 800; }
+#communauteApp .ad-rd-bloc { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+#communauteApp .ad-champ { display: flex; flex-direction: column; gap: 5px; max-width: 360px; }
+#communauteApp .ad-champ small, #communauteApp .ad-rd-salons > small { font-size: 12px; color: var(--cm-sourd); }
+#communauteApp .ad-champ input[type="color"] { width: 52px; height: 36px; padding: 0; border: 1px solid var(--cm-ligne); border-radius: 8px; background: none; cursor: pointer; }
+#communauteApp .ad-toggle { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+#communauteApp .ad-toggle input { accent-color: var(--cm-or); margin-top: 3px; }
+#communauteApp .ad-toggle span { display: flex; flex-direction: column; gap: 2px; }
+#communauteApp .ad-toggle small { color: var(--cm-sourd); font-size: 12.5px; }
+#communauteApp .ad-rd-salons { display: flex; flex-direction: column; gap: 8px; }
+#communauteApp .ad-rd-salons > div { display: flex; flex-wrap: wrap; gap: 6px; }
+#communauteApp .ad-rd-ajout { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding-bottom: 12px; border-bottom: 1px solid var(--cm-ligne); }
+#communauteApp .ad-candidats { display: flex; flex-direction: column; gap: 4px; width: 100%; max-height: 360px; overflow-y: auto; }
+#communauteApp label.ad-trouve { cursor: pointer; }
+#communauteApp .ad-trouve button.cm-lien-sourd { margin-left: auto; }
+#communauteApp .ad-danger { color: #ef4444 !important; align-self: flex-start; }
+@media (max-width: 1023.98px) { #communauteApp .ad-roles-ecran { grid-template-columns: minmax(0, 1fr); } #communauteApp .ad-roles-liste { position: static; } }

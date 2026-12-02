@@ -194,6 +194,9 @@
     const { data: salons, error } = await c.from('communaute_salons').select('*').eq('actif', true).order('ordre');
     if (error) throw error;
     S.salons = salons || [];
+    // Mes droits de publication, salon par salon (rôles, catégorie ou salon : calculés en base)
+    const { data: droits } = await c.rpc('communaute_mes_droits');
+    S.ecrire = {}; (droits || []).forEach((d) => { S.ecrire[d.salon_id] = d.ecrire === true; });
     // Les rôles (Modérateur, Ambassadeur…) : une pastille de couleur à côté du nom, comme sur Discord
     const [{ data: roles }, { data: rm }] = await Promise.all([c.from('communaute_roles').select('id, nom, couleur, ordre'), c.from('communaute_roles_membres').select('user_id, role_id')]);
     S.roles = {}; (roles || []).forEach((r) => { S.roles[r.id] = r; });
@@ -256,7 +259,7 @@
           <a class="cm-salon" href="${esc(s.lien)}" target="_blank" rel="noopener"><span class="cm-salon__ic">${esc(s.icone)}</span><span class="cm-salon__nom">${esc(s.nom)}</span><span class="cm-salon__ext" aria-hidden="true">↗</span></a>` : `
           <button type="button" class="cm-salon ${S.vue === s.id ? 'est-actif' : ''}" data-cm-salon="${esc(s.id)}" data-cm-aller="${esc(s.id)}">
             <span class="cm-salon__ic">${esc(s.icone)}</span><span class="cm-salon__nom">${esc(s.nom)}</span>
-            ${s.lecture === 'coachs' ? '<span class="cm-salon__cadenas" title="Coachs uniquement">🔒</span>' : ''}
+            ${S.coach && !s.herite && !(s.lecture_roles || []).includes('trader360') ? '<span class="cm-salon__cadenas" title="Réservé à certains rôles">🔒</span>' : ''}
             <span class="cm-salon__nb" hidden>0</span>
           </button>`).join('')}
       `).join('')}
@@ -457,7 +460,7 @@
     const centre = document.querySelector('#communauteApp [data-cm-centre]');
     const s = salonCourant();
     if (!s) { centre.innerHTML = '<p class="cm-vide">Ce salon n’existe pas, ou tu n’y as pas accès.</p>'; return; }
-    const reserve = s.ecriture === 'coachs' && !S.coach;
+    const reserve = !S.coach && S.ecrire && S.ecrire[s.id] === false;
     const reponse = S.repondreA ? (S.messages.find((m) => m.id === S.repondreA) || null) : null;
     const epingles = S.messages.filter((m) => m.epingle && !m.supprime);
     const visibles = S.messages.filter((m) => dansOnglet(m, S.onglet));
@@ -515,7 +518,7 @@
         <div class="cm-entete">
         <header class="cm-salon-tete">
           <div><h1>${esc(s.icone)} ${esc(s.nom)}</h1>${s.description ? `<p>${esc(s.description)}</p>` : ''}</div>
-          <div class="cm-salon-tete__actions">${htmlAlerte(s)}${forum && !reserve && !V.sansNouvelle ? '<button type="button" class="cs-btn-l" data-cm-nouvelle>✎ Nouvelle publication</button>' : ''}${V.action || (s.ecriture === 'coachs' ? '<span class="cm-officiel">Publié par les coachs</span>' : '')}</div>
+          <div class="cm-salon-tete__actions">${htmlAlerte(s)}${forum && !reserve && !V.sansNouvelle ? '<button type="button" class="cs-btn-l" data-cm-nouvelle>✎ Nouvelle publication</button>' : ''}${V.action || (reserve ? '<span class="cm-officiel">Publié par l’équipe</span>' : '')}</div>
         </header>
         ${htmlOnglets(s)}
         </div>
