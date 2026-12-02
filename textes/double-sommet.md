@@ -1,12 +1,12 @@
 ---
 slug: double-sommet
 nom: Double sommet et double creux
-publie_le: 2026-11-12
+publie_le: 2026-12-02
 source: brief quotidien, archive automatique
 schema: assets/culture/double-sommet.png
 ---
 
-Le double sommet est une figure de prix formée par deux pics proches en niveau, séparés par un creux intermédiaire.
-Le double creux en est le miroir : deux points bas proches, séparés par un rebond intermédiaire.
-Dans les deux cas, le marché teste un même niveau à deux reprises sans parvenir à le franchir plus franchement la seconde fois.
-Les traders qui repèrent cette figure sur un graphique y voient une zone où l'offre ou la demande a buté à deux reprises, ce qui les aide à comprendre pourquoi ce niveau de prix a été respecté deux fois.
+Le double sommet apparaît quand le prix teste un même niveau haut à deux reprises sans parvenir à le dépasser, avec un retracement entre les deux tentatives.
+Son miroir, le double creux, suit la même logique à la baisse, avec deux tentatives qui échouent à casser un même support.
+Un trader observe surtout la réaction du prix sur la deuxième tentative, un rejet plus franc ou des volumes différents peuvent indiquer un essoufflement du mouvement en cours.
+Ces figures aident à lire un marché qui hésite sur un niveau, sans jamais garantir un retournement, elles décrivent une probabilité, pas une certitude.
