@@ -179,7 +179,10 @@ body:not(.dark-mode) #t360Nav { --n-fond: rgba(251,246,236,.9); --n-ligne: #e6dc
   #t360Nav .t360-nav__liens button::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--n-or); transform: scaleX(0); transition: transform .4s cubic-bezier(0.16, 1, 0.3, 1); }
   #t360Nav .t360-nav__liens button.est-actif::after { transform: scaleX(1); }
   /* Ce qui collait en haut colle maintenant sous le menu */
-  html.t360-nav body { padding-top: 56px; }
+  /* ⚠️ La place du menu est réservée DANS chaque espace (journal, coach, formation), pas sur le
+     body : le menu est semi-transparent, et derrière lui on doit voir le fond de l espace
+     (l image du journal, le noir de la formation), pas le fond de la page (02/12, Nadir). */
+  html.t360-nav #mainApp, html.t360-nav #coachApp, html.t360-nav #formationApp { padding-top: 56px; box-sizing: border-box; }
   html.t360-nav .sidebar { top: 56px !important; max-height: calc(100vh - 56px) !important; max-height: calc(100dvh - 56px) !important; }
   html.t360-nav #formationApp .top { top: 56px; }
   html.t360-nav .coach-view-banner { top: 56px; }
