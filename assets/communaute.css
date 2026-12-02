@@ -838,3 +838,11 @@ body:not(.dark-mode) #communauteApp .cs-ev.est-gris { background: #ece6da; }
 #communauteApp .cm-fichiers { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 13.5px; }
 #communauteApp .cm-fichiers a { color: var(--cm-or); text-decoration: none; }
 #communauteApp .cm-src { margin-left: 6px; font-size: 10.5px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--cm-ligne); color: var(--cm-sourd); }
+#communauteApp .cs-shop { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+#communauteApp .cs-prod { background: var(--cm-surface); border: 1px solid var(--cm-ligne); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+#communauteApp .cs-prod img, #communauteApp .cs-prod__vide { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: grid; place-items: center; font-size: 32px; background: var(--cm-surface-2); }
+#communauteApp .cs-prod__b { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+#communauteApp .cs-prod__b p { margin: 0; color: var(--cm-doux); line-height: 1.5; }
+#communauteApp .cs-lien-sourd { appearance: none; border: 0; background: none; color: var(--cm-sourd); cursor: pointer; font: inherit; font-size: 12.5px; padding: 0; }
+@media (max-width: 1100px) { #communauteApp .cs-shop { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { #communauteApp .cs-shop { grid-template-columns: minmax(0, 1fr); } }

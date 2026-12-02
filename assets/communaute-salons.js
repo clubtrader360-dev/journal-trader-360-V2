@@ -229,9 +229,21 @@
     /* ── 🤝 AMBASSADEURS : ton lien en tête ── */
     ambassadeurs() { return { avant: '<div data-cs-ambassadeur></div>' }; },
 
-    /* ── 🛍️ BOUTIQUE : pas de prix inventé ── */
-    boutique() {
-      return { corps: '<div class="cm-vide cm-vide--grand"><span>🛍️</span><b>La boutique Trader 360 arrive.</b><small>Les produits et leurs prix seront publiés ici par l’équipe.</small></div>', composer: 'aucun', hautDePage: true };
+    /* ── 🛍️ BOUTIQUE : les produits publiés (repris du Discord), sans prix inventé ── */
+    boutique(s, o, visibles) {
+      const { esc, texte, S } = o;
+      return {
+        hautDePage: true, sansEpingles: true, composer: 'replie', publier: 'Ajouter un produit',
+        aide: '<b>1re ligne</b> : le nom du produit. Puis la description, le prix et le lien.',
+        corps: visibles.length ? `<div class="cs-shop">${visibles.slice().reverse().map((m) => {
+          const img = m.piece && m.piece.images && m.piece.images[0];
+          const lien = (String(m.contenu).match(/https?:\/\/\S+/) || [])[0];
+          return `<article class="cs-prod" id="cm-m-${esc(m.id)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : '<div class="cs-prod__vide">🛍️</div>'}
+            <div class="cs-prod__b"><b>${esc(premiere(m.contenu))}</b><p>${texte(reste(m.contenu).replace(/https?:\/\/\S+/g, '').slice(0, 220))}</p>
+            ${lien ? `<a class="cs-btn-l" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ''}${S.coach ? ` <button type="button" class="cs-lien-sourd" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}</div></article>`;
+        }).join('')}</div>`
+          : '<div class="cm-vide cm-vide--grand"><span>🛍️</span><b>La boutique Trader 360 arrive.</b><small>Les produits et leurs prix seront publiés ici par l’équipe.</small></div>',
+      };
     },
   };
   const S0 = (o) => o.S;

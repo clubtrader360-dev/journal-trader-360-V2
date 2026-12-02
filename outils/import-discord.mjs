@@ -92,7 +92,8 @@ async function toutLeSalon(id, etat) {
   let n = 0;
   for (;;) {
     const lot = await discord(`/channels/${id}/messages?limit=100&after=${apres}`, { optionnel: true });
-    if (!lot || !lot.length) break;
+    if (lot === null) return -1; // ⛔ 403/404 : le bot ne voit pas ce salon (ce n est PAS un salon vide)
+    if (!lot.length) break;
     // ⚠️ Discord rend un lot « after » du plus récent au plus ancien : on retrie par identifiant.
     lot.sort(parId);
     for (const m of lot) deja.push(compact(m));
@@ -105,25 +106,51 @@ async function toutLeSalon(id, etat) {
   return n;
 }
 
+/**
+ * Les images, 6 à la fois, chacune limitée à 60 s, avec l avancement à l écran.
+ * ⛔ 02/12 : la première version téléchargeait en silence et sans délai maximal : un
+ * téléchargement bloqué gelait tout, et rien à l écran ne permettait de le voir.
+ * Relancer « exporter » reprend : un fichier déjà présent n est jamais retéléchargé.
+ * ⚠️ Les liens Discord expirent (~24 h) : si l export date, relance « exporter » pour en
+ * obtenir de nouveaux… ce qui demande de relire les salons (--repartir).
+ */
 async function telechargerFichiers(messages) {
   const dossier = path.join(DOSSIER, 'fichiers');
   fs.mkdirSync(dossier, { recursive: true });
-  let n = 0, ignores = 0;
-  for (const m of messages) for (const a of m.fichiers) {
-    const cible = path.join(dossier, `${a.id}-${a.nom.replace(/[^\w.\-]+/g, '_')}`);
-    if (fs.existsSync(cible)) continue;
-    if (a.taille > 25 * 1024 * 1024) { ignores++; continue; } // vidéos lourdes : le nom seul est gardé
+  const nomDe = (a) => path.join(dossier, `${a.id}-${a.nom.replace(/[^\w.\-]+/g, '_')}`);
+  const tous = messages.flatMap((m) => m.fichiers);
+  const aFaire = tous.filter((a) => a.taille <= 25 * 1024 * 1024 && !fs.existsSync(nomDe(a)));
+  const ignores = tous.filter((a) => a.taille > 25 * 1024 * 1024).length;
+  console.log(`  ${tous.length} fichiers au total, ${tous.length - aFaire.length - ignores} déjà là, ${aFaire.length} à télécharger${ignores ? `, ${ignores} trop lourds (nom gardé)` : ''}.`);
+  let n = 0, echecs = 0, fait = 0;
+  const un = async (a) => {
+    const ctrl = new AbortController();
+    const minuteur = setTimeout(() => ctrl.abort(), 60000);
     try {
-      const r = await fetch(a.url);
-      if (!r.ok) throw new Error(r.status);
-      fs.writeFileSync(cible, Buffer.from(await r.arrayBuffer()));
+      const r = await fetch(a.url, { signal: ctrl.signal });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const tmp = nomDe(a) + '.part';
+      fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer()));
+      fs.renameSync(tmp, nomDe(a)); // ⚠️ jamais un fichier à moitié écrit sous son vrai nom
       n++;
-    } catch (e) { console.warn(`    ⚠️ fichier ${a.nom} non téléchargé (${e.message})`); }
-  }
+    } catch (e) { echecs++; console.warn(`    ⚠️ ${a.nom} non téléchargé (${e.name === 'AbortError' ? 'trop long, abandonné' : e.message})`); }
+    finally {
+      clearTimeout(minuteur); fait++;
+      if (fait % 25 === 0 || fait === aFaire.length) console.log(`    ${fait}/${aFaire.length} fichiers`);
+    }
+  };
+  const file = aFaire.slice();
+  await Promise.all(Array.from({ length: 6 }, async () => { while (file.length) await un(file.shift()); }));
+  if (echecs) console.log(`  ⚠️ ${echecs} échec(s) : relance « exporter », seuls les manquants seront retentés.`);
   return { n, ignores };
 }
 
 async function exporter() {
+  // --repartir : on efface l export précédent (messages lus sans leur contenu, par exemple).
+  if (process.argv.includes('--repartir')) {
+    for (const x of ['messages', 'etat.json']) fs.rmSync(path.join(DOSSIER, x), { recursive: true, force: true });
+    console.log('  Export précédent effacé (messages et état), on repart de zéro.');
+  }
   fs.mkdirSync(DOSSIER, { recursive: true });
   console.log(`  Export vers ${DOSSIER} (hors du dépôt)`);
   const salons = await discord(`/guilds/${GUILD}/channels`);
@@ -152,16 +179,44 @@ async function exporter() {
   ecrireJson(path.join(DOSSIER, 'fils.json'), [...fils.values()].map((t) => ({ id: t.id, nom: t.name, parent: t.parent_id, proprio: t.owner_id, cree: t.thread_metadata && t.thread_metadata.create_timestamp, tags: t.applied_tags || [] })));
 
   const etat = lireJson(path.join(DOSSIER, 'etat.json'), {});
-  const aLire = lisibles.filter((c) => c.type !== 15 && c.type !== 16).map((c) => ({ id: c.id, nom: '#' + c.name }))
+  // Le chat des salons vocaux (le salon des lives : ~57 500 messages « top », « biz », « ok ») n est
+  // lu que sur demande : versé dans les salons, il noierait les échanges utiles.
+  const vocaux = process.argv.includes('--avec-chat-live') ? salons.filter((c) => [2, 13].includes(c.type)).map((c) => ({ id: c.id, nom: '🔊 ' + c.name })) : [];
+  const aLire = lisibles.filter((c) => c.type !== 15 && c.type !== 16).map((c) => ({ id: c.id, nom: '#' + c.name })).concat(vocaux)
     .concat([...fils.values()].map((t) => ({ id: t.id, nom: '  ↳ ' + t.name })));
   let total = 0;
+  const interdits = [];
   for (const [i, s] of aLire.entries()) {
     const n = await toutLeSalon(s.id, etat);
+    if (n < 0) { interdits.push(s.nom); console.log(`  [${String(i + 1).padStart(4)}/${aLire.length}] ${s.nom.slice(0, 50).padEnd(50)} ⛔ INVISIBLE POUR LE BOT`); continue; }
     total += n;
     console.log(`  [${String(i + 1).padStart(4)}/${aLire.length}] ${s.nom.slice(0, 50).padEnd(50)} +${n}`);
   }
-  console.log(`\n  ${total} nouveaux messages lus. Téléchargement des images…`);
+  const salonsTexte = salons.filter((c) => [0, 5].includes(c.type)).length;
+  const forums = salons.filter((c) => [15, 16].includes(c.type)).length;
+  console.log(`\n  Serveur : ${salons.length} salons au total (${salonsTexte} texte, ${forums} forums), ${fils.size} fils.`);
+  console.log(`  ${total} nouveaux messages lus.`);
   const tous = fs.readdirSync(path.join(DOSSIER, 'messages')).flatMap((f) => lireJson(path.join(DOSSIER, 'messages', f), []));
+  // ⛔ LES DEUX ÉCHECS SILENCIEUX À ATTRAPER (02/12, premier export : 472 messages, 0 image) :
+  //  1. sans « Message Content Intent », Discord rend les messages AVEC un contenu vide,
+  //     sans pièce jointe ni lien : l export « réussit » et ne contient rien ;
+  //  2. un salon réservé à des rôles rend 403 : il disparaît de l export sans erreur.
+  const humains = tous.filter((m) => !m.auteur.bot && m.type === 0);
+  const vides = humains.filter((m) => !m.contenu && !m.fichiers.length && !m.embeds.length).length;
+  let arret = false;
+  if (humains.length && vides / humains.length > 0.5) {
+    console.log(`\n  ⛔ ${vides} messages sur ${humains.length} sont VIDES : le bot ne lit pas le contenu.`);
+    console.log('     Portail Discord → ton application → onglet « Bot » → active « Message Content Intent »,');
+    console.log('     enregistre, puis relance : node outils/import-discord.mjs exporter --repartir');
+    arret = true;
+  }
+  if (interdits.length) {
+    console.log(`\n  ⛔ ${interdits.length} salon(s) invisibles pour le bot (réservés à des rôles) :`);
+    interdits.forEach((n) => console.log('     ' + n));
+    console.log('     Donne au bot l accès à ces salons (ou un rôle qui les voit), puis relance : exporter');
+  }
+  if (arret) return;
+  console.log('  Téléchargement des images…');
   const t = await telechargerFichiers(tous);
   console.log(`  ${t.n} fichiers téléchargés${t.ignores ? `, ${t.ignores} trop lourds ignorés (nom gardé)` : ''}.`);
   console.log('\n  ✅ Export terminé. Étape suivante : node outils/import-discord.mjs rapport');
@@ -170,6 +225,37 @@ async function exporter() {
 /* ══ 2. LA CORRESPONDANCE ════════════════════════════════════════════════ */
 const sansAccent = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 /** Salon Discord → salon de l application, par mots clés du nom. null = non importé. */
+/**
+ * Les salons réels du serveur Trader 360 (rapport du 02/12/2026), relus un par un :
+ * salon de l app ET onglet. Les mots clés génériques plus bas ne servent qu à un salon nouveau.
+ */
+const SALONS_CONNUS = [
+  [/resultats session matin/, 'resultats', 'matin'], [/resultats session apres midi/, 'resultats', 'openus'], [/update trade/, 'resultats', 'maj'],
+  [/plan 7h archives/, 'archives', 'plan7h'], [/retours et bug/, 'idees', 'retours'], [/boite a idees/, 'idees', null],
+  [/evenements communautaires/, 'planning', 'evenements'], [/planning semaine/, 'planning', 'semaines'],
+  [/annonces officielles/, 'annonces', 'officiel'], [/regles et annonces/, 'annonces', 'regles'],
+  [/journal psycho/, 'mental', 'textes'], [/gestion emotions/, 'mental', 'echanges'], [/podium hebdo/, 'podiums', 'semaine'],
+  [/code indicateur/, 'bibliotheque', 'indicateur'], [/checklist/, 'bibliotheque', null],
+  [/crypto/, 'ecosysteme', 'crypto'], [/immobilier/, 'ecosysteme', 'immo'], [/voyages|expatriation/, 'ecosysteme', 'voyages'], [/multi revenus|bourse/, 'ecosysteme', 'revenus'],
+  [/codes prop firms/, null, null], // les codes à jour sont sur l Accueil : d anciens codes induiraient en erreur
+];
+/** Un fil de forum dont le titre est un PLAN va aux Archives, quel que soit son forum (Nadir, 02/12). */
+export function routeTitre(titre, forum) {
+  const t = sansAccent(titre);
+  if (!/^plan\b/.test(t)) return null;
+  const f = sansAccent(forum || '');
+  // « 7H-9H » et « 8H-9H » : l ancienne séance du matin, celle de 7h (scindée en 7H et 9H-11H en décembre).
+  const onglet = /\b(7|8) ?h ?(9 ?h)?\b/.test(t) && !/\b9 ?h ?11 ?h\b/.test(t) ? 'plan7h'
+    : /\b9 ?h\b/.test(t) ? 'plan9h'
+    : /apres ?midi|\b1[45] ?h\b|^plan 1[45]\b|\bpm\b/.test(t) ? 'apresmidi'
+    : /plan 7h/.test(f) ? 'plan7h' : /apres midi/.test(f) ? 'apresmidi' : null;
+  return { salon: 'archives', onglet };
+}
+export function salonOngletPropose(nom) {
+  const n = sansAccent(nom);
+  for (const [re, salon, onglet] of SALONS_CONNUS) if (re.test(n)) return { salon, onglet };
+  return { salon: salonPropose(nom), onglet: null };
+}
 export function salonPropose(nom) {
   const n = sansAccent(nom);
   const regles = [
@@ -184,25 +270,124 @@ export function salonPropose(nom) {
   for (const [re, id] of regles) if (re.test(n)) return id;
   return null;
 }
-/** Auteur Discord → compte du journal : nom complet, puis prénom + initiale, puis partie locale de l email. */
+/**
+ * Auteur Discord → compte du journal (relu sur le rapport du 02/12 : 14 / 108 seulement avec
+ * la première version, qui n acceptait que le nom complet).
+ * On compare des JETONS (prénom, nom) dans les deux sens, du plus sûr au moins sûr :
+ *   exact     prénom + nom (dans les deux ordres), ou la partie locale de l email ;
+ *   initiale  « Laurent T. »  → prénom + initiale du nom ;
+ *   prefixe   « mikael.ris », « Kevin.der », « Caro.L » → début du prénom ET début du nom ;
+ *   prenom    « Gwen », « Fouzia » → prénom seul, UNIQUEMENT s il est unique (à vérifier).
+ * Entre plusieurs comptes possibles : le coach, puis un compte actif, jamais un compte de test.
+ * ⛔ Deux comptes aussi probables l un que l autre → aucun choix : un faux rattachement
+ * publierait les messages d un membre sous le nom d un autre.
+ */
+const jetons = (s) => sansAccent(s).replace(/\bt ?360\b/g, ' ').split(' ').filter((x) => x && !/^\d+$/.test(x));
+// ⚠️ Un compte coach n est JAMAIS un compte de test (le vrai compte de Nadir a l adresse nkasmi59).
+const estTest = (c) => !['coach', 'admin'].includes(c.role) && (/^(nadir[.\-_]|nkasmi|duez\.cloe|revoked-)/i.test(String(c.email || '')) || /^nadir[.\-]|^nkasmi/i.test(String(c.name || '')) || !c.name);
+/** « lts » dans « letissier », « gvlt » dans « grosvalet » : les lettres dans l ordre, la 1re en tête. */
+const abrege = (court, long) => { if (court.length < 2 || court[0] !== long[0]) return false; let i = 0; for (const ch of long) if (ch === court[i]) i++; return i === court.length; };
 export function auteurPropose(a, comptes) {
-  const noms = [a.surnom, a.nom, a.username].filter(Boolean).map(sansAccent);
-  for (const c of comptes) {
-    const complet = sansAccent(c.name);
-    const [p, ...reste] = complet.split(' ');
-    const n2 = reste.join(' ');
-    const local = sansAccent(String(c.email || '').split('@')[0].replace(/[._-]+/g, ' '));
-    for (const x of noms) {
-      if (!x) continue;
-      if (x === complet || x === local || (n2 && (x === `${n2} ${p}` || x.replace(/ /g, '') === complet.replace(/ /g, '')))) return { user_id: c.uuid, sur: 'exact', compte: c.name };
+  const candidats = comptes.filter((c) => c.name && !estTest(c));
+  const essais = [a.surnom, a.nom, a.username].filter(Boolean);
+  const ordre = (c) => (['coach', 'admin'].includes(c.role) ? 0 : c.status === 'revoked' ? 2 : 1);
+  const choisir = (liste, sur) => {
+    if (!liste.length) return null;
+    const tri = liste.slice().sort((x, y) => ordre(x) - ordre(y));
+    // Plusieurs comptes du même rang → ambigu, on ne choisit pas
+    if (tri.length > 1 && ordre(tri[0]) === ordre(tri[1]) && tri[0].uuid !== tri[1].uuid) return null;
+    return { user_id: tri[0].uuid, sur, compte: tri[0].name };
+  };
+  for (const [sur, test] of [
+    ['exact', (d, c, nc) => (d.length >= 2 && nc.length >= 2 && d.slice(0, 2).every((x) => nc.includes(x))) || (d.join('').length >= 7 && sansAccent(String(c.email || '').split('@')[0]).replace(/ /g, '') === d.join(''))], // ⚠️ « nadir@… » égal à « nadir » ne prouve rien : 7 caractères au moins
+    ['initiale', (d, c, nc) => d.length === 2 && d[1].length === 1 && nc.some((x, i) => x === d[0] && nc.some((y, j) => j !== i && y.startsWith(d[1])))],
+    ['prefixe', (d, c, nc) => d.length >= 2 && d[0].length >= 3 && d[1].length >= 1 && nc.some((x, i) => (x.startsWith(d[0]) || d[0].startsWith(x)) && x.length >= 3 && nc.some((y, j) => j !== i && y.startsWith(d[1])))],
+    ['abrege', (d, c, nc) => d.length === 2 && d[1].length >= 2 && nc.some((x, i) => x === d[0] && nc.some((y, j) => j !== i && abrege(d[1], y)))],
+    ['email', (d, c) => d.length >= 2 && d.join('').length >= 5 && sansAccent(String(c.email || '').split('@')[0]).replace(/ /g, '').startsWith(d.join(''))],
+    ['prenom', (d, c, nc) => d.length === 1 && d[0].length >= 3 && nc.includes(d[0])],
+  ]) {
+    for (const e of essais) {
+      const d = jetons(e);
+      if (!d.length) continue;
+      const r = choisir(candidats.filter((c) => test(d, c, jetons(c.name))), sur);
+      if (r) return r;
     }
-  }
-  for (const c of comptes) {
-    const complet = sansAccent(c.name); const [p, ...reste] = complet.split(' '); const n2 = reste.join(' ');
-    for (const x of noms) if (p && n2 && x.includes(p) && x.includes(n2)) return { user_id: c.uuid, sur: 'probable', compte: c.name };
   }
   return null;
 }
+/**
+ * Les rattachements DÉCIDÉS par Nadir (02/12/2026), prioritaires sur toute déduction :
+ *  - « Nadir-T360 » = le compte journal de Nadir, Nadir Kasmi (adresse nkasmi59), rôle coach.
+ *    ⛔ Pas « Coach Principal » (clubtrader360) : ce compte ne sert qu à la vue coach.
+ *  - « Guillaume T360 » = un ANCIEN coach, sans compte : ses réponses restent des réponses de
+ *    coach (elles résolvent les questions de l époque), son nom dit qu il ne l est plus.
+ * Clé : le nom Discord sans accent ni symbole ; email : la partie avant @ du compte visé.
+ */
+export const CORRECTIONS_AUTEURS = {
+  'nadir t360': { email: 'nkasmi59', coach: true },
+  'guillaume t360': { nom: 'Guillaume (ancien coach)', user_id: null, coach: true },
+};
+/**
+ * Rattachements par IDENTIFIANT Discord, relus sur le rapport du 02/12 (identifiant et adresse
+ * concordent sans ambiguïté). L adresse est COMPLÈTE : deux comptes ont « contact@ ».
+ */
+export const CORRECTIONS_IDENTIFIANTS = {
+  patricksanca: 'patricksancarlos@yahoo.fr', etienneg_: 'etienne.grellier96@gmail.com', 'freddy.f23': 'freddyfaustin7@gmail.com',
+  lauraplgn: 'laupel02@gmail.com', '.alex_jvr': 'jover.alexandre@gmail.com', paulmich85: 'paulmicheno7@gmail.com',
+  juliengele: 'juliengele.crypto@gmail.com', benjam1laurent: 'benjamin.laurent11@gmail.com', yoannr6350: 'contact@clovacom.com',
+  kevinp3779: 'babesalon.paris@gmail.com', faizouu: 'faiza.mhadji@gmail.com',
+  // Confirmés par Nadir le 02/12 : une seule Pauline, une seule Justine, un seul Damien au journal.
+  pauline1283: 'mazurierpauline@yahoo.fr', kaylo0325: 'greenharmonybyju@gmail.com',
+  npsalex: 'alexdelarose@gmail.com', damien_71403: 'damien.becot@gmail.com',
+  // ⛔ Les deux Philippe ne sont PAS tranchés : l un des deux est PROBST (cryptophil2024), on ne
+  // sait pas lequel. Aucun rattachement plutôt qu un faux : ils se relieront eux-mêmes par Discord.
+  philippe2307: 'philippe.bruno83400@gmail.com', // confirmé par Nadir (02/12) : Philippe23 = Philippe Bruno
+  philippe31270_2162: 'cryptophil2024@gmail.com', // confirmé par Nadir (02/12) : Philippe31270 = Philippe Roland Probst
+  // « Quentin.C » : deux Quentin C. au journal (Chapeaux, Chaulier), Nadir n est pas sûr (02/12) → non tranché.
+  'quentin.c0307_8485': 'aucun',
+  // « Soubida » : Florian, plus membre. Son nom Discord reste.
+  soubida: 'aucun',
+};
+export function correctionAuteur(nomDiscord, comptes, identifiant) {
+  const parId = identifiant && CORRECTIONS_IDENTIFIANTS[String(identifiant).toLowerCase()];
+  if (parId === 'aucun') return { nom: nomDiscord, user_id: null, compte: null, sur: 'decide', coach: false, manuel: true };
+  if (parId) {
+    const compte = comptes.find((x) => String(x.email || '').toLowerCase() === parId);
+    if (compte) return { nom: nomDiscord, user_id: compte.uuid, compte: compte.name, sur: 'decide', coach: ['coach', 'admin'].includes(compte.role), manuel: true };
+  }
+  const k = sansAccent(nomDiscord);
+  const c = CORRECTIONS_AUTEURS[k];
+  if (!c) return null;
+  const compte = c.email ? comptes.find((x) => String(x.email || '').split('@')[0].toLowerCase() === c.email) : null;
+  return { nom: c.nom || nomDiscord, user_id: compte ? compte.uuid : (c.user_id ?? null), compte: compte ? compte.name : null, sur: 'decide', coach: !!c.coach, manuel: true };
+}
+/** Les choix faits à la main dans auteurs.csv : { discord_id: email | 'aucun' }. */
+function lireChoix(f) {
+  if (!fs.existsSync(f)) return {};
+  const txt = fs.readFileSync(f, 'utf8').replace(/^﻿/, '');
+  const sep = txt.split('\n')[0].includes(';') ? ';' : ',';
+  const cell = (l) => { const out = []; let cur = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (q) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; } else if (ch === '"') q = true; else if (ch === sep) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map((x) => x.trim()); };
+  const [tete, ...lignes] = txt.split(/\r?\n/).filter(Boolean).map(cell);
+  const iId = tete.indexOf('discord_id'), iCh = tete.indexOf('email_choisi');
+  const res = {};
+  for (const l of lignes) if (l[iId] && l[iCh]) res[l[iId]] = l[iCh];
+  return res;
+}
+/** Pour un auteur sans compte : les 3 comptes qui lui ressemblent le plus (prénom commun, lettres, chiffres). */
+export function candidatsProches(a, comptes) {
+  const essais = [a.surnom, a.nom, a.username].filter(Boolean).map((x) => jetons(x));
+  const chiffres = [a.surnom, a.nom, a.username].join(' ').match(/\d{2,}/g) || [];
+  const note = (c) => {
+    const nc = jetons(c.name); const local = sansAccent(String(c.email || '').split('@')[0]);
+    let n = 0;
+    for (const d of essais) for (const x of d) { if (x.length >= 3 && nc.includes(x)) n += 3; else if (x.length >= 3 && nc.some((y) => y.startsWith(x) || x.startsWith(y))) n += 2; if (x.length >= 4 && local.includes(x)) n += 2; }
+    for (const ch of chiffres) if (String(c.email || '').includes(ch)) n += 3;
+    return n;
+  };
+  return comptes.filter((c) => c.name && !estTest(c)).map((c) => ({ c, n: note(c) })).filter((x) => x.n >= 3).sort((x, y) => y.n - x.n).slice(0, 3).map((x) => x.c);
+}
+/** Les comptes d équipe : « Nadir-T360 », « Emmanuel - T360 », « Guillaume T360 ». */
+export const estCoachDiscord = (nom) => /\bt ?360\b/i.test(sansAccent(nom));
 
 async function supabase(chemin, opts = {}) {
   const URL_SB = process.env.SUPABASE_URL, CLE = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -244,22 +429,48 @@ async function rapport() {
     }
   }
   console.log('\n  SALONS DISCORD → SALONS DE L APPLICATION\n');
-  for (const c of salons.filter((x) => volumes[x.id]).sort((a, b) => volumes[b.id].n - volumes[a.id].n)) {
-    const prop = corr.salons[c.id] || { nom: '#' + c.nom, salon: salonPropose(c.nom), onglet: null };
+  // ⚠️ Un salon qui n a que des messages de bots a un volume à 0 et pas de dates : on le saute.
+  for (const c of salons.filter((x) => volumes[x.id] && volumes[x.id].n > 0).sort((a, b) => volumes[b.id].n - volumes[a.id].n)) {
+    const prop = corr.salons[c.id] || { nom: '#' + c.nom, ...salonOngletPropose(c.nom) };
     corr.salons[c.id] = prop;
-    console.log(`  ${('#' + c.nom).slice(0, 34).padEnd(34)} ${String(volumes[c.id].n).padStart(6)} msg  ${volumes[c.id].du.slice(0, 10)} → ${volumes[c.id].au.slice(0, 10)}   ⇒ ${prop.salon || '⛔ NON IMPORTÉ'}`);
+    console.log(`  ${('#' + c.nom).slice(0, 34).padEnd(34)} ${String(volumes[c.id].n).padStart(6)} msg  ${volumes[c.id].du.slice(0, 10)} → ${volumes[c.id].au.slice(0, 10)}   ⇒ ${prop.salon ? prop.salon + (prop.onglet ? ' › ' + prop.onglet : '') : '⛔ NON IMPORTÉ'}`);
   }
+  // Les fils « Plan … » partent aux Archives, d où qu ils viennent
+  const plans = fils.filter((t) => routeTitre(t.nom, nomSalon(t.parent)) && (parSalon[t.id] || []).length);
+  console.log(`\n  FILS « PLAN » → 🗂️ ARCHIVES DES PLANS : ${plans.length}`);
+  plans.forEach((t) => { const r = routeTitre(t.nom, nomSalon(t.parent)); console.log(`    ${t.nom.slice(0, 50).padEnd(50)} (forum #${nomSalon(t.parent)})  ⇒ ${r.onglet || 'sans onglet'}`); });
+  // LE TABLEAU À REMPLIR À LA MAIN (demande de Nadir, 02/12) : auteurs.csv dans le dossier
+  // d export, avec l adresse du compte proposé et, pour les autres, les comptes possibles.
+  // La colonne « email_choisi » (adresse complète, ou « aucun ») l emporte sur tout le reste.
+  const csvF = path.join(DOSSIER, 'auteurs.csv');
+  const choix = lireChoix(csvF);
+  const loc = (c) => String(c.email || '');
   console.log('\n  AUTEURS DISCORD → COMPTES DU JOURNAL\n');
   let trouves = 0;
+  const lignesCsv = [['discord_id', 'nom_discord', 'identifiant_discord', 'messages', 'compte_propose', 'email_propose', 'certitude', 'comptes_possibles', 'email_choisi']];
   for (const [id, a] of Object.entries(auteurs).sort((x, y) => y[1].n - x[1].n)) {
     const mb = membres.find((m) => m.id === id) || {};
-    const prop = corr.auteurs[id] || (() => { const p = auteurPropose({ nom: a.nom, username: a.username, surnom: mb.surnom }, comptes); const c = p && comptes.find((x) => x.uuid === p.user_id); return { nom: mb.surnom || a.nom, user_id: p ? p.user_id : null, compte: p ? p.compte : null, sur: p ? p.sur : null, coach: !!(c && ['coach', 'admin'].includes(c.role)) }; })();
+    const nomD = mb.surnom || a.nom;
+    let prop = correctionAuteur(nomD, comptes, a.username) || (() => { const p = auteurPropose({ nom: a.nom, username: a.username, surnom: mb.surnom }, comptes); const c = p && comptes.find((x) => x.uuid === p.user_id); return { nom: nomD, user_id: p ? p.user_id : null, compte: p ? p.compte : null, sur: p ? p.sur : null, coach: !!(c && ['coach', 'admin'].includes(c.role)) || estCoachDiscord(nomD) }; })();
+    const ch = choix[id];
+    if (ch) {
+      if (/^aucun$/i.test(ch)) prop = { ...prop, user_id: null, compte: null, sur: 'manuel', manuel: true };
+      else { const c = comptes.find((x) => loc(x).toLowerCase() === ch.toLowerCase()); if (c) prop = { ...prop, user_id: c.uuid, compte: c.name, sur: 'manuel', manuel: true, coach: prop.coach || ['coach', 'admin'].includes(c.role) }; else console.log(`  ⚠️ ${nomD} : « ${ch} » n est l adresse d aucun compte du journal, choix ignoré.`); }
+    }
     corr.auteurs[id] = prop;
     if (prop.user_id) trouves++;
-    console.log(`  ${String(a.n).padStart(6)}  ${String(prop.nom).slice(0, 28).padEnd(28)} ⇒ ${prop.user_id ? `${prop.compte}${prop.sur === 'probable' ? '  (probable, à vérifier)' : ''}${prop.coach ? '  [coach]' : ''}` : '— sans compte (nom Discord gardé)'}`);
+    const compte = prop.user_id && comptes.find((x) => x.uuid === prop.user_id);
+    const possibles = prop.user_id ? [] : candidatsProches({ nom: a.nom, username: a.username, surnom: mb.surnom }, comptes);
+    const doute = ['prefixe', 'prenom', 'abrege', 'email'].includes(prop.sur);
+    console.log(`  ${String(a.n).padStart(6)}  ${String(prop.nom).slice(0, 26).padEnd(26)} ${String(a.username || '').slice(0, 18).padEnd(18)} ⇒ ${compte ? `${compte.name} <${loc(compte)}>${doute ? `  (${({ prenom: 'prénom seul', prefixe: 'début du nom', abrege: 'nom abrégé', email: 'début de l email' })[prop.sur]}, à vérifier)` : prop.sur === 'manuel' ? '  (ton choix)' : ''}` : `— sans compte${possibles.length ? `   ? ${possibles.map((c) => `${c.name} <${loc(c)}>`).join(' · ')}` : ''}`}${prop.coach ? '  [coach]' : ''}`);
+    lignesCsv.push([id, nomD, a.username || '', a.n, compte ? compte.name : '', compte ? loc(compte) : '', prop.sur || '', possibles.map((c) => `${c.name} <${loc(c)}>`).join(' | '), ch || '']);
   }
   ecrireJson(path.join(DOSSIER, 'correspondances.json'), corr);
+  fs.writeFileSync(csvF, '﻿' + lignesCsv.map((l) => l.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n'));
   console.log(`\n  ${Object.keys(auteurs).length} auteurs, ${trouves} reliés à un compte du journal.`);
+  console.log(`  📄 Le tableau complet (adresses, comptes possibles) : ${csvF}`);
+  console.log('     Ouvre-le dans Numbers ou Excel, remplis « email_choisi » (adresse du compte, ou « aucun »),');
+  console.log('     enregistre au même format (CSV), puis relance : rapport. Ton choix l emporte sur la déduction.');
   console.log(`  ✍️  Relis et corrige ${path.join(DOSSIER, 'correspondances.json')} (salon: null = non importé).`);
   console.log('  ⛔ RIEN N A ÉTÉ ÉCRIT EN BASE. Étape suivante : node outils/import-discord.mjs importer (à blanc)');
 }
@@ -301,7 +512,7 @@ export function construire({ salons, fils, parSalon, corr, comptes }) {
   const auteur = (m) => {
     const a = corr.auteurs[m.auteur.id] || {};
     const c = a.user_id && comptes.find((x) => x.uuid === a.user_id);
-    return { user_id: a.user_id || null, auteur_nom: nomAffiche(c ? c.name : (a.nom || m.auteur.nom)), auteur_role: a.coach ? 'coach' : 'membre', auteur_discord: m.auteur.id };
+    return { user_id: a.user_id || null, auteur_nom: c ? nomAffiche(c.name) : (a.sur === 'decide' ? a.nom : nomAffiche(a.nom || m.auteur.nom)), auteur_role: a.coach ? 'coach' : 'membre', auteur_discord: m.auteur.id };
   };
   const ligne = (m, salon, onglet, parent, prefixe) => {
     const contenu = ((prefixe ? prefixe + '\n' : '') + texteDiscord(m, nomsParId, salonsParId)).slice(0, 4000);
@@ -327,8 +538,10 @@ export function construire({ salons, fils, parSalon, corr, comptes }) {
   }
   // 2) Forums : un fil = un message
   for (const t of fils) {
-    const c = corr.salons[t.parent];
-    if (!c || !c.salon || !(typeDe(t.parent) === 15 || typeDe(t.parent) === 16)) continue;
+    const c0 = corr.salons[t.parent];
+    if (!(typeDe(t.parent) === 15 || typeDe(t.parent) === 16)) continue;
+    const c = routeTitre(t.nom, (salons.find((x) => x.id === t.parent) || {}).nom) || c0;
+    if (!c || !c.salon) continue;
     const ms = (parSalon[t.id] || []).filter(utile);
     if (!ms.length) continue;
     const [premier, ...suite] = ms;
@@ -351,9 +564,22 @@ async function televerser(idFichier) {
   const chemin = `discord/${idFichier}.${ext}`;
   const URL_SB = process.env.SUPABASE_URL, CLE = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const types = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf', mp4: 'video/mp4', mov: 'video/quicktime' };
-  const r = await fetch(`${URL_SB}/storage/v1/object/communaute-fichiers/${chemin}`, { method: 'POST', headers: { apikey: CLE, Authorization: `Bearer ${CLE}`, 'Content-Type': types[ext] || 'application/octet-stream', 'x-upsert': 'true', 'Cache-Control': 'max-age=31536000' }, body: fs.readFileSync(path.join(DOSSIER, 'fichiers', f)) });
+  const ctrl = new AbortController(); const minuteur = setTimeout(() => ctrl.abort(), 120000); // un envoi bloqué ne gèle plus tout
+  const r = await fetch(`${URL_SB}/storage/v1/object/communaute-fichiers/${chemin}`, { signal: ctrl.signal, method: 'POST', headers: { apikey: CLE, Authorization: `Bearer ${CLE}`, 'Content-Type': types[ext] || 'application/octet-stream', 'x-upsert': 'true', 'Cache-Control': 'max-age=31536000' }, body: fs.readFileSync(path.join(DOSSIER, 'fichiers', f)) });
+  clearTimeout(minuteur);
   if (!r.ok) throw new Error(`stockage ${r.status} ${await r.text()}`);
   return `${URL_SB}/storage/v1/object/public/communaute-fichiers/${chemin}`;
+}
+
+/** Les noms déjà présents dans communaute-fichiers/discord (pour la reprise). */
+async function dejaDansLeStockage() {
+  const noms = [];
+  for (let offset = 0; ; offset += 1000) {
+    const lot = await supabase('/storage/v1/object/list/communaute-fichiers', { method: 'POST', body: JSON.stringify({ prefix: 'discord/', limit: 1000, offset }) });
+    (lot || []).forEach((x) => noms.push(x.name));
+    if (!lot || lot.length < 1000) break;
+  }
+  return noms;
 }
 
 async function importer(ecrire) {
@@ -380,11 +606,26 @@ async function importer(ecrire) {
   console.log(`\n  ${existants.size} déjà en base, ${aFaire.length} à écrire. Recopie des fichiers…`);
   const urls = {};
   const idsFichiers = [...new Set(aFaire.flatMap((l) => (l.piece ? l.piece.images.concat(l.piece.fichiers.map((x) => x.id)) : [])))];
-  for (const [i, id] of idsFichiers.entries()) { try { urls[id] = await televerser(id); } catch (e) { console.warn(`    ⚠️ ${id} : ${e.message}`); } if (i % 50 === 49) console.log(`    ${i + 1}/${idsFichiers.length} fichiers`); }
+  // ⚠️ Reprise (02/12 : un premier passage s est arrêté à 400 fichiers) : ce qui est déjà dans le
+  // stockage n est PAS renvoyé, son adresse est reconstruite. 4 envois en parallèle.
+  const deja = await dejaDansLeStockage();
+  const URL_SB = process.env.SUPABASE_URL;
+  const publique = (nom) => `${URL_SB}/storage/v1/object/public/communaute-fichiers/discord/${nom}`;
+  const reste = [];
+  for (const id of idsFichiers) { const n = deja.find((x) => x.startsWith(id + '.')); if (n) urls[id] = publique(n); else reste.push(id); }
+  console.log(`  ${idsFichiers.length - reste.length} déjà dans le stockage, ${reste.length} à envoyer.`);
+  let fait = 0;
+  const file = reste.slice();
+  await Promise.all(Array.from({ length: 4 }, async () => { while (file.length) { const id = file.shift(); try { urls[id] = await televerser(id); } catch (e) { console.warn(`    ⚠️ ${id} : ${e.message}`); } fait++; if (fait % 50 === 0 || fait === reste.length) console.log(`    ${fait}/${reste.length} fichiers`); } }));
   const finir = (l) => {
     const { parent_discord, ...x } = l;
     if (x.piece) x.piece = { discord: true, images: x.piece.images.map((id) => urls[id]).filter(Boolean), fichiers: x.piece.fichiers.map((f) => ({ nom: f.nom, url: urls[f.id] || null })), liens: x.piece.liens };
     if (x.piece && !x.piece.images.length && !x.piece.fichiers.length && !x.piece.liens.length) x.piece = null;
+    // ⛔ La base refuse une pièce jointe de plus de 4 000 octets (contrainte communaute_piece_taille) :
+    // un seul message trop chargé ferait échouer tout son lot de 500. On réduit d abord les liens.
+    while (x.piece && JSON.stringify(x.piece).length > 3500 && (x.piece.liens.length || x.piece.fichiers.length > 1 || x.piece.images.length > 1)) {
+      if (x.piece.liens.length) x.piece.liens.pop(); else if (x.piece.fichiers.length > 1) x.piece.fichiers.pop(); else x.piece.images.pop();
+    }
     if (!x.contenu.trim() && !x.piece) x.contenu = '(pièce jointe non récupérée)';
     return x;
   };
@@ -432,7 +673,12 @@ const [etape, ...opts] = process.argv.slice(2);
 const ecrire = opts.includes('--ecrire');
 const estPrincipal = import.meta.url === `file://${process.argv[1]}`;
 if (estPrincipal) {
+  // ⛔ 02/12 : un passage s est arrêté sans un mot. Désormais, toute sortie anormale se dit.
+  process.on('unhandledRejection', (e) => { console.error('\n  ⛔ Erreur non rattrapée :', e && (e.stack || e.message || e)); process.exit(1); });
+  process.on('uncaughtException', (e) => { console.error('\n  ⛔ Exception :', e && (e.stack || e.message || e)); process.exit(1); });
+  let fini = false;
+  process.on('exit', (code) => { if (!fini && code === 0) console.error('\n  ⚠️ Le script s est arrêté avant la fin (sans erreur signalée). Relance la même commande : il reprend.'); });
   const etapes = { exporter, rapport, importer: () => importer(ecrire), 'marquer-lu': () => marquerLu(ecrire), annuler: () => annuler(ecrire) };
   if (!etapes[etape]) { console.log('  Usage : node outils/import-discord.mjs exporter | rapport | importer [--ecrire] | marquer-lu [--ecrire] | annuler [--ecrire]'); process.exit(1); }
-  etapes[etape]().catch((e) => { console.error('\n  ⛔', e.message); process.exit(1); });
+  etapes[etape]().then(() => { fini = true; }).catch((e) => { console.error('\n  ⛔', e.message); process.exit(1); });
 }
