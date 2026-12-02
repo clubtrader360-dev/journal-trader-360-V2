@@ -352,9 +352,10 @@
     if (r == null && !sans && !semaine) {
       // Le seul décompte : « 2 SL », « SL + BE + SL », « 1TP, 1SL », « TP ✅ », « Petit TP »
       const zone = tetePropre.replace(/\(.*?\)/g, ' ').replace(/\b(uptrade|en uptrade)\b.*$/i, '');
-      const compte = (mot) => { let n = 0; zone.replace(new RegExp('(\\d+)?\\s?(petit\\s+)?' + mot + '(?![a-z])', 'gi'), (m, k, petit) => { n += (k ? +k : 1) * (petit && mot === 'TP' ? 0.5 : 1); return m; }); return n; };
+      const compte = (mot) => { let n = 0; zone.replace(new RegExp('(?<![\\d.,])(\\d{1,2})?\\s?(petit\\s+)?' + mot + '(?![a-z])', 'gi'), (m, k, petit) => { n += (k ? +k : 1) * (petit && mot === 'TP' ? 0.5 : 1); return m; }); return n; };
       const tp = compte('TP'), sl = compte('SL');
-      if (tp || sl || /(?:\d|\b)BE\b|b\.e/i.test(zone)) { r = arr(tp - sl); estime = true; }
+      // Garde-fou : un « 7422,50 TP » est un prix, pas cinquante trades.
+      if ((tp || sl || /(?:\d|\b)BE\b|b\.e/i.test(zone)) && tp <= 6 && sl <= 6) { r = arr(tp - sl); estime = true; }
     }
     return { puces, r, pct, estime, semaine, sans: sans ? (/no\s*signal/i.test(t) ? 'No signal' : 'No trade') : '' };
   }
@@ -402,7 +403,8 @@
     const toutes = construireSeances(S);
     const filtre = ['matin', 'openus', 'maj'].includes(S.onglet) ? S.onglet : null;
     // À partir de 2026 seulement (Nadir, 02/12) : 2025 ne s affiche plus.
-    const liste = toutes.filter((x) => x.jour >= '2026-01-01' && (filtre ? x.type === filtre : x.type !== 'maj'));
+    // Les séances de Guillaume (ancien coach) ne sont pas reprises : prises de position en points, sans R (Nadir, 03/12).
+    const liste = toutes.filter((x) => x.jour >= '2026-01-01' && !/guillaume/i.test(x.msg.auteur_nom || '') && (filtre ? x.type === filtre : x.type !== 'maj'));
     const mois = [...new Set(liste.map((x) => x.jour.slice(0, 7)))];
     if (!S.resMois || !mois.includes(S.resMois)) S.resMois = mois[0] || jourParis(new Date().toISOString()).slice(0, 7);
     const choisie = S.resSeance ? toutes.find((x) => x.id === S.resSeance) : null;
@@ -413,7 +415,8 @@
     // Les mois anciens sont notés en % du compte : on n additionne jamais des R et des %.
     const bilanMois = (xs) => (xs.some((x) => x.lu.r != null) ? pastilleR(somme(xs)) : '');
     const annees = [...new Set(mois.map((m) => m.slice(0, 4)))];
-    const gauche = `<nav class="cs-res__mois" aria-label="Séances par mois">${annees.map((a) => { const da = liste.filter((x) => x.jour.startsWith(a)); return `<div class="cs-res__an"><div><small>Résultat ${a}</small><span class="cs-sourd">${da.length} séance${da.length > 1 ? 's' : ''}</span></div>${bilanMois(da) || '<b>0 R</b>'}</div>`; }).join('')}${mois.length ? mois.map((cle) => {
+    const gauche = `<nav class="cs-res__mois" aria-label="Séances par mois">${annees.map((a) => { const da = liste.filter((x) => x.jour.startsWith(a)); return `<div class="cs-res__an"><div><small>Résultat ${a}</small><span class="cs-sourd">${da.length} séance${da.length > 1 ? 's' : ''}</span></div>${bilanMois(da) || '<b>0 R</b>'}</div>
+      <p class="cs-res__note">Résultat indicatif : tous les résumés de séance n’ont pas été publiés cette année, et certains sont estimés d’après le nombre de TP et de SL.</p>`; }).join('')}${mois.length ? mois.map((cle) => {
       const du = liste.filter((x) => x.jour.startsWith(cle));
       const ouvert = cle === S.resMois;
       return `<div class="cs-res__m ${ouvert ? 'est-ouvert' : ''}">

@@ -1178,3 +1178,4 @@ html.t360-nav .sidebar .formation-acces { display: none !important; }
 #communauteApp .cs-fiche__fil li { grid-template-columns: auto minmax(0, 1fr); }
 #communauteApp .cs-fiche__h { min-width: 64px; }
 #communauteApp .cs-fiche__h--vide, #communauteApp .cs-fiche__h--suite { min-width: 10px; }
+#communauteApp .cs-res__note { margin: 0 2px 8px; font-size: 11.5px; line-height: 1.45; color: var(--cm-sourd); }
