@@ -744,15 +744,18 @@ async function monAffiliation(sb, req) {
 const BRIEF_SITE = 'https://www.trader360.fr';
 let _briefCache = { le: 0, cle: '', val: null };
 function extraireCourriel(html) {
-  const debut = html.indexOf('<div id="courriel">');
-  if (debut < 0) return null;
-  let i = debut, prof = 0;
+  // ⛔ 02/12 : la balise réelle est <div id="courriel" data-astro-cid-…> (attribut ajouté par Astro).
+  // Chercher la chaîne exacte '<div id="courriel">' échouait SANS ERREUR : on lit la balise par motif.
+  const ouv = /<div\b[^>]*\bid="courriel"[^>]*>/i.exec(html);
+  if (!ouv) return null;
+  const debut = ouv.index;
+  let prof = 0;
   const re = /<\/?div\b[^>]*>/gi;
   re.lastIndex = debut;
   let m;
   while ((m = re.exec(html))) {
     prof += m[0][1] === '/' ? -1 : 1;
-    if (prof === 0) { i = m.index; return html.slice(debut + '<div id="courriel">'.length, i); }
+    if (prof === 0) return html.slice(debut + ouv[0].length, m.index);
   }
   return null;
 }

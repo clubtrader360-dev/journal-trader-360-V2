@@ -89,14 +89,23 @@
   }
 
   /** La semaine du planning : lundi → vendredi ; le samedi et le dimanche, la semaine qui vient. */
-  function semaineAffichee() {
+  function semaineAffichee(decalage) {
     const auj = jourParis();
     const d0 = new Date(auj + 'T12:00:00Z'); const jd = d0.getUTCDay();
-    const lun = new Date(d0); lun.setUTCDate(d0.getUTCDate() + (jd === 0 ? 1 : jd === 6 ? 2 : 1 - jd));
+    const lun = new Date(d0); lun.setUTCDate(d0.getUTCDate() + (jd === 0 ? 1 : jd === 6 ? 2 : 1 - jd) + 7 * (decalage || 0));
     const jours = [0, 1, 2, 3, 4].map((i) => { const x = new Date(lun); x.setUTCDate(lun.getUTCDate() + i); return x.toISOString().slice(0, 10); });
     const sam = new Date(lun); sam.setUTCDate(lun.getUTCDate() + 6);
     return { jours, apres: sam.toISOString().slice(0, 10), auj };
   }
+
+  /** Les blocs prêts à glisser (réunion du 02/12) : 2 h par défaut, la durée s étire ensuite. */
+  const PRESETS = [
+    { nom: 'Live Nadir', type: 'live', animateur: 'Nadir', duree: 120 },
+    { nom: 'Live Manu', type: 'live', animateur: 'Manu', duree: 120 },
+    { nom: 'Coaching', type: 'coaching', animateur: '', duree: 120 },
+    { nom: 'Webinaire', type: 'webinaire', animateur: '', duree: 120 },
+    { nom: 'Événement', type: 'evenement', animateur: '', duree: 120 },
+  ];
 
   /* ── Le chargement ───────────────────────────────────────────────────────── */
   async function charger(ctx) {
@@ -132,6 +141,11 @@
       prendre('annonces', sur(c.from('communaute_messages').select('id, user_id, auteur_nom, contenu, created_at, epingle').eq('salon_id', 'annonces').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(5)));
       prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(1)));
       prendre('recents', sur(c.from('communaute_messages').select('salon_id, auteur_nom, contenu, created_at').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(80)));
+    }
+    // La semaine regardée dans le planning (‹ › du planning), si ce n est pas la semaine courante.
+    if (accompagne && ctx.semaine) {
+      const sv = semaineAffichee(ctx.semaine);
+      prendre('creneauxSemaine', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').gte('debut', new Date(Date.parse(sv.jours[0] + 'T00:00:00Z') - 86400000).toISOString()).lt('debut', sv.apres + 'T00:00:00Z').order('debut')));
     }
     await Promise.all(taches);
 
@@ -350,11 +364,13 @@
        vendredi, créneaux des coachs + annonces économiques américaines, heure de Paris.
        Sur téléphone, la même semaine en liste par jour (une grille de 5 colonnes y serait illisible). */
     const cartePlanningSemaine = accompagne ? (() => {
-      const sem = semaineAffichee();
-      const cr = (t.creneaux || []).filter((x) => sem.jours.includes(jourParis(new Date(x.debut))));
+      const decal = ctx.semaine || 0;
+      const sem = semaineAffichee(decal);
+      const cr = ((decal ? t.creneauxSemaine : t.creneaux) || []).filter((x) => sem.jours.includes(jourParis(new Date(x.debut))));
       const eco = ((t.eco && t.eco.evenements) || []).filter((x) => sem.jours.includes(x.jour));
       const minutes = (iso) => { const p = new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }).split(':'); return (+p[0]) * 60 + (+p[1]); };
-      let hMin = 8, hMax = 18;
+      // Les coachs ont toujours la grille 8h → 21h : il faut de la place pour y déposer un bloc.
+      let hMin = 8, hMax = S.coach ? 21 : 18;
       cr.forEach((x) => { hMin = Math.min(hMin, Math.floor(minutes(x.debut) / 60)); hMax = Math.max(hMax, Math.ceil(minutes(x.fin) / 60) || 24); });
       eco.forEach((x) => { const m = minutes(x.date); hMin = Math.min(hMin, Math.floor(m / 60)); hMax = Math.max(hMax, Math.floor(m / 60) + 1); });
       const span = (hMax - hMin) * 60;
@@ -378,16 +394,16 @@
       })();
       const maintenant = minutes(new Date().toISOString());
       const teinte = (x) => (/manu|emmanuel/i.test(x.animateur || '') ? 'gris' : 'or');
-      const bloc = (x) => `<div class="ac-pl__cr ac-pl__cr--${teinte(x)}" style="top:${pct(minutes(x.debut))}%;height:${pct(minutes(x.fin) || 1440) - pct(minutes(x.debut))}%">
+      const bloc = (x) => `<div class="ac-pl__cr ac-pl__cr--${teinte(x)}" data-ac-cr="${esc(x.id)}" data-debut="${esc(x.debut)}" data-fin="${esc(x.fin)}" ${S.coach ? 'draggable="true" title="Glisser pour déplacer, tirer le bas pour changer la durée, double-clic pour renommer"' : ''} style="top:${pct(minutes(x.debut))}%;height:${pct(minutes(x.fin) || 1440) - pct(minutes(x.debut))}%">
           <b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b>${x.titre ? `<span class="ac-pl__titre">${esc(x.titre)}</span>` : ''}<span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span>
-          ${S.coach ? `<button type="button" class="ac-pl__suppr" data-ac-creneau-suppr="${esc(x.id)}" aria-label="Supprimer ce créneau">×</button>` : ''}</div>`;
+          ${S.coach ? `<button type="button" class="ac-pl__suppr" data-ac-creneau-suppr="${esc(x.id)}" aria-label="Supprimer ce créneau">×</button><span class="ac-pl__poignee" data-ac-cr-taille aria-hidden="true"></span>` : ''}</div>`;
       const etiquette = (g) => `<div class="ac-pl__eco ${g.items.some((i) => i.impact === 'fort') ? 'est-fort' : ''}" style="top:${pct(g.m)}%">
           ${g.items.map((i) => `<span><b class="ac-num">${esc(i.heure.replace('h', ':'))}</b> · ${esc(i.titre)}</span>`).join('')}</div>`;
-      const grille = `<div class="ac-pl" style="--ac-pl-h:${(hMax - hMin) * 38}px">
+      const grille = `<div class="ac-pl ${S.coach ? 'est-editable' : ''}" data-hmin="${hMin}" data-hmax="${hMax}" style="--ac-pl-h:${(hMax - hMin) * 38}px">
           <div class="ac-pl__heures">${Array.from({ length: hMax - hMin + 1 }, (_, i) => `<span style="top:${(i / (hMax - hMin)) * 100}%">${String(hMin + i).padStart(2, '0')}:00</span>`).join('')}</div>
           ${sem.jours.map((j) => `<div class="ac-pl__col ${j === sem.auj ? 'est-auj' : ''}">
             <div class="ac-pl__jour">${esc(libelleJour(j)).toUpperCase()}</div>
-            <div class="ac-pl__corps">
+            <div class="ac-pl__corps" data-ac-jour="${j}">
               ${Array.from({ length: (hMax - hMin) * 2 }, (_, i) => `<i class="ac-pl__ligne ${i % 2 ? 'est-demi' : ''}" style="top:${(i / ((hMax - hMin) * 2)) * 100}%"></i>`).join('')}
               ${cr.filter((x) => jourParis(new Date(x.debut)) === j).map(bloc).join('')}
               ${grappes(j).map(etiquette).join('')}
@@ -401,9 +417,13 @@
           return `<div class="ac-pl-liste__jour ${j === sem.auj ? 'est-auj' : ''} ${items.length ? '' : 'est-vide'} ${j < sem.auj ? 'est-passe' : ''}"><h3>${esc(capital(new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })))}</h3>${items.length ? items.map((i) => i.html).join('') : '<p class="ac-quiet">Rien de prévu.</p>'}</div>`;
         }).join('')}</div>`;
       return `<section class="ac-card ac-planning-sem" aria-label="Planning de la semaine">
-        <div class="ac-ch ac-pl-tete"><div><h2>Planning de la semaine</h2><div class="ac-quiet">${esc(titreSemaine)} · heure de Paris</div></div>
+        <div class="ac-ch ac-pl-tete"><div><h2>Planning ${decal === 0 ? 'de la semaine' : decal === 1 ? 'de la semaine prochaine' : decal === -1 ? 'de la semaine dernière' : ''}</h2>
+            <div class="ac-pl-nav"><button type="button" data-ac-sem="-1" aria-label="Semaine précédente">‹</button><span class="ac-quiet">${esc(titreSemaine)} · heure de Paris</span><button type="button" data-ac-sem="1" aria-label="Semaine suivante">›</button>${decal ? '<button type="button" class="ac-pl-nav__auj" data-ac-sem="0">Cette semaine</button>' : ''}</div></div>
           <div class="ac-pl-legende"><span><i class="ac-pl-pastille ac-pl__cr--or"></i>Nadir</span><span><i class="ac-pl-pastille ac-pl__cr--gris"></i>Manu</span><span><i class="ac-pl-pastille ac-pl-pastille--eco"></i>Annonce éco US</span>
           ${S.coach ? '<button type="button" class="ac-btn-l" data-ac-creneau-ouvrir>+ Créneau</button>' : ''}</div></div>
+        ${S.coach ? `<div class="ac-pl-palette" data-ac-palette hidden><span class="ac-quiet">Glisse un bloc sur la grille :</span>
+          ${PRESETS.map((p, i) => `<span class="ac-pl-preset ac-pl__cr--${/manu/i.test(p.animateur) ? 'gris' : 'or'}" draggable="true" data-ac-preset="${i}"><b>${esc(p.nom)}</b><small>${p.duree / 60} h</small></span>`).join('')}
+          <button type="button" class="ac-btn-l" data-ac-form-detail>Saisie détaillée</button></div>` : ''}
         ${S.coach ? `<form class="ac-pl-form" data-ac-creneau-form hidden>
           <label>Jour <select name="jour">${sem.jours.map((j) => `<option value="${j}">${esc(libelleJour(j))}</option>`).join('')}</select></label>
           <label>Début <input name="debut" type="time" value="15:00" step="900" required></label>
@@ -415,7 +435,7 @@
           ${!cr.length ? '<button type="button" class="ac-btn-l" data-ac-creneau-copier>Recopier la semaine précédente</button>' : ''}
           <p class="ac-pl-form__erreur" data-ac-creneau-erreur hidden></p>
         </form>` : ''}
-        ${!cr.length && !eco.length ? '<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Le planning de la semaine n’est pas encore publié.</div><div class="ac-s">Il arrive le dimanche.</div></div></div>' : grille + liste}
+        ${!cr.length && !eco.length && !S.coach ? `<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Le planning ${decal > 0 ? 'de cette semaine' : 'de la semaine'} n’est pas encore publié.</div><div class="ac-s">Il arrive le dimanche.</div></div></div>` : grille + liste}
       </section>`;
     })() : '';
 
@@ -589,6 +609,78 @@
     try { await window.supabaseClient.from('profils').upsert({ user_id: moi, accueil: d }, { onConflict: 'user_id' }); } catch (e) { console.warn('[ACCUEIL] disposition non enregistrée', e && e.message); }
   }
 
+  /* ── LE PLANNING ÉDITABLE (lot 2, 02/12) ─────────────────────────────────────
+     Navigation de semaine pour tous ; pour les coachs : déposer un bloc prêt, déplacer un
+     bloc (jour et heure), étirer son bas pour la durée, double-clic pour l animateur / le titre.
+     Pas de 15 min, durée minimale 30 min, tout à l heure de Paris. */
+  function brancherPlanning(centre, ctx) {
+    centre.querySelectorAll('[data-ac-sem]').forEach((b) => b.addEventListener('click', () => {
+      const v = +b.dataset.acSem; ctx.semaine = v === 0 ? 0 : (ctx.semaine || 0) + v; afficher(centre, ctx);
+    }));
+    const pl = centre.querySelector('.ac-pl.est-editable'); if (!pl) return;
+    const hMin = +pl.dataset.hmin, hMax = +pl.dataset.hmax, span = (hMax - hMin) * 60;
+    const c = window.supabaseClient;
+    const versIso = (jour, minutes) => {
+      const hm = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+      for (const dec of ['+01:00', '+02:00']) { const d = new Date(`${jour}T${hm}:00${dec}`); if (d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }) === hm) return d.toISOString(); }
+      return new Date(`${jour}T${hm}:00+01:00`).toISOString();
+    };
+    const minutesA = (corps, y) => { const r = corps.getBoundingClientRect(); const m = hMin * 60 + ((y - r.top) / r.height) * span; return Math.max(hMin * 60, Math.min(hMax * 60 - 30, Math.round(m / 15) * 15)); };
+    const minutesDe = (iso) => { const p = new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }).split(':'); return (+p[0]) * 60 + (+p[1]); };
+    const erreur = (msg) => { alert(msg); };
+    let glisse = null;
+    centre.querySelectorAll('[data-ac-preset]').forEach((el) => el.addEventListener('dragstart', (e) => { glisse = { preset: PRESETS[+el.dataset.acPreset] }; e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', 'preset'); }));
+    centre.querySelectorAll('[data-ac-cr]').forEach((el) => el.addEventListener('dragstart', (e) => {
+      if (e.target.closest('[data-ac-cr-taille]')) { e.preventDefault(); return; }
+      const r = el.getBoundingClientRect();
+      glisse = { id: el.dataset.acCr, duree: (new Date(el.dataset.fin) - new Date(el.dataset.debut)) / 60000, decalageY: e.clientY - r.top };
+      e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'bloc');
+    }));
+    centre.querySelectorAll('[data-ac-jour]').forEach((corps) => {
+      corps.addEventListener('dragover', (e) => { if (glisse) { e.preventDefault(); corps.classList.add('est-depot'); } });
+      corps.addEventListener('dragleave', () => corps.classList.remove('est-depot'));
+      corps.addEventListener('drop', async (e) => {
+        e.preventDefault(); corps.classList.remove('est-depot');
+        if (!glisse) return;
+        const g = glisse; glisse = null;
+        const jour = corps.dataset.acJour;
+        const debutM = minutesA(corps, e.clientY - (g.decalageY || 0));
+        const duree = g.preset ? g.preset.duree : g.duree;
+        const finM = Math.min(24 * 60 - 15, debutM + duree);
+        const res = g.preset
+          ? await c.from('planning_creneaux').insert({ debut: versIso(jour, debutM), fin: versIso(jour, finM), type: g.preset.type, animateur: g.preset.animateur, titre: '' })
+          : await c.from('planning_creneaux').update({ debut: versIso(jour, debutM), fin: versIso(jour, finM) }).eq('id', g.id);
+        if (res.error) return erreur('Le planning n’a pas été modifié : ' + res.error.message);
+        afficher(centre, ctx);
+      });
+    });
+    // Étirer le bas d un bloc : la durée suit la souris, enregistrée au relâchement.
+    centre.querySelectorAll('[data-ac-cr-taille]').forEach((h) => h.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const bloc = h.closest('[data-ac-cr]'); const corps = bloc.closest('[data-ac-jour]');
+      const debutM = minutesDe(bloc.dataset.debut);
+      let finM = minutesDe(bloc.dataset.fin);
+      const bouger = (ev) => { finM = Math.max(debutM + 30, minutesA(corps, ev.clientY)); bloc.style.height = ((finM - debutM) / span) * 100 + '%'; };
+      const lacher = async () => {
+        window.removeEventListener('pointermove', bouger); window.removeEventListener('pointerup', lacher);
+        const { error } = await c.from('planning_creneaux').update({ fin: versIso(corps.dataset.acJour, finM) }).eq('id', bloc.dataset.acCr);
+        if (error) erreur('La durée n’a pas été enregistrée : ' + error.message);
+        afficher(centre, ctx);
+      };
+      window.addEventListener('pointermove', bouger); window.addEventListener('pointerup', lacher);
+    }));
+    // Double-clic : l animateur et le titre.
+    centre.querySelectorAll('[data-ac-cr]').forEach((el) => el.addEventListener('dblclick', async () => {
+      const qui = prompt('Animé par (Nadir, Manu… ou vide) :', (el.querySelector('b').textContent.split('·')[1] || '').trim());
+      if (qui === null) return;
+      const titre = prompt('Titre (facultatif) :', (el.querySelector('.ac-pl__titre') || {}).textContent || '');
+      if (titre === null) return;
+      const { error } = await c.from('planning_creneaux').update({ animateur: qui.trim().slice(0, 40), titre: titre.trim().slice(0, 80) }).eq('id', el.dataset.acCr);
+      if (error) return erreur('Non enregistré : ' + error.message);
+      afficher(centre, ctx);
+    }));
+  }
+
   /* ── L édition de la disposition ──────────────────────────────────────────── */
   function brancherEdition(centre, ctx) {
     const racine = centre.querySelector('.ac--edition'); if (!racine) return;
@@ -668,7 +760,11 @@
     // Les créneaux (coachs)
     const form = centre.querySelector('[data-ac-creneau-form]');
     const ouvrirF = centre.querySelector('[data-ac-creneau-ouvrir]');
-    if (ouvrirF && form) ouvrirF.addEventListener('click', () => { form.hidden = !form.hidden; });
+    const palette = centre.querySelector('[data-ac-palette]');
+    // « + Créneau » ouvre la palette de blocs ; la saisie détaillée reste à un clic.
+    if (ouvrirF && palette) ouvrirF.addEventListener('click', () => { palette.hidden = !palette.hidden; if (palette.hidden && form) form.hidden = true; });
+    const detail = centre.querySelector('[data-ac-form-detail]'); if (detail && form) detail.addEventListener('click', () => { form.hidden = !form.hidden; });
+    brancherPlanning(centre, ctx);
     const erreur = (msg) => { const p = centre.querySelector('[data-ac-creneau-erreur]'); if (p) { p.textContent = msg; p.hidden = false; } };
     const parisVersIso = (jour, hm) => {
       // L heure saisie est l heure de Paris : on cherche le décalage du jour (hiver +1, été +2).
@@ -690,7 +786,7 @@
     });
     const copier = centre.querySelector('[data-ac-creneau-copier]');
     if (copier) copier.addEventListener('click', async () => {
-      const sem = semaineAffichee();
+      const sem = semaineAffichee(ctx.semaine || 0);
       const debPrec = new Date(sem.jours[0] + 'T00:00:00Z'); debPrec.setUTCDate(debPrec.getUTCDate() - 7);
       const c = window.supabaseClient;
       const { data, error } = await c.from('planning_creneaux').select('debut, fin, type, titre, animateur').gte('debut', debPrec.toISOString()).lt('debut', sem.jours[0] + 'T00:00:00Z');

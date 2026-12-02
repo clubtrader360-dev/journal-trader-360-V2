@@ -615,7 +615,17 @@
   function quitterVers(cible) {
     fermer();
     const A = window.Acces || {};
-    if (cible === 'coach') { if (A.retourCoach) A.retourCoach(); return majNav(); }
+    if (cible === 'coach') {
+      if (A.retourCoach) A.retourCoach();
+      // ⛔ 02/12 : « Espace coach » affichait une page blanche. L espace était bien rendu visible,
+      // mais aucune de ses sections ne l était encore. On ouvre le tableau de bord coach s il
+      // n y a aucune section visible (et on ne touche à rien sinon).
+      setTimeout(() => {
+        const ouverte = [...document.querySelectorAll('#coachApp .section')].some((x) => getComputedStyle(x).display !== 'none');
+        if (!ouverte && typeof window.showCoachSection === 'function') window.showCoachSection('coachDashboard');
+      }, 0);
+      return majNav();
+    }
     // LIVE = LA SALLE LIVE TRADER 360 de Manu (LiveKit, PR #192), ouverte dans un nouvel onglet,
     // exactement comme le bouton « Entrer › » du bloc du tableau de bord. Sans salle joignable,
     // on retombe sur l ancienne page Live de la formation.
@@ -676,8 +686,6 @@
       nav.setAttribute('aria-label', 'Menu principal');
       nav.addEventListener('click', (e) => {
         if (e.target.closest('[data-nav-theme]')) { basculerTheme(); return; }
-        const z = e.target.closest('[data-nav-zoom]');
-        if (z) { const f = z.dataset.navZoom === '+' ? window.zoomIn : window.zoomOut; if (typeof f === 'function') f(); majZoom(); return; }
         if (e.target.closest('[data-nav-perso]')) { personnaliserAccueil(); return; }
         const b = e.target.closest('[data-nav]');
         if (!b) return;
@@ -695,13 +703,12 @@
           <button type="button" data-nav="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
         <div class="t360-nav__droite">
           <button type="button" class="t360-nav__ib" data-nav-perso title="Personnaliser le dashboard" aria-label="Personnaliser le dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-          <div class="t360-nav__zoom" role="group" aria-label="Zoom du journal"><button type="button" data-nav-zoom="-" aria-label="Réduire le zoom">−</button><span data-nav-zoom-niveau>100%</span><button type="button" data-nav-zoom="+" aria-label="Augmenter le zoom">+</button></div>
           <button type="button" class="t360-nav__theme" data-nav-theme role="switch" aria-label="Thème clair"><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}</span><span class="t360-nav__piste"><i></i></span><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'}</span></button>
           <button type="button" class="t360-nav__av" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-expanded="false" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
         </div>`;
     }
     document.documentElement.classList.add('t360-nav');
-    majTheme(); majZoom();
+    majTheme();
     if (window.T360Profil && !poserNav.photo) { poserNav.photo = true; window.T360Profil.preparerRonds(); }
     else if (window.T360Profil) window.T360Profil.majRonds();
     majBadges();
@@ -719,10 +726,9 @@
     if (b) { b.setAttribute('aria-checked', sombre ? 'false' : 'true'); b.title = sombre ? 'Thème sombre (cliquer pour le clair)' : 'Thème clair (cliquer pour le sombre)'; }
   }
   function basculerTheme() { if (typeof window.toggleTheme === 'function') window.toggleTheme(); majTheme(); }
-  function majZoom() {
-    const n = document.querySelector('#t360Nav [data-nav-zoom-niveau]'); const src = document.getElementById('zoomLevel');
-    if (n && src) n.textContent = src.textContent;
-  }
+  /* Le zoom reste dans le journal (Nadir, 02/12) : l Accueil, la Communauté et l espace membre
+     sont à taille réelle, le zoom ne sert qu au journal. */
+
   async function personnaliserAccueil() {
     // Sur le journal, l engrenage ouvre la personnalisation du tableau de bord du journal.
     if (document.getElementById('communauteApp').hidden !== false && visible('mainApp') && typeof window.personnaliserDashboard === 'function') { window.personnaliserDashboard(); return; }
