@@ -92,7 +92,7 @@
         composer: o.S.resSeance ? 'bas' : (o.S.coach ? 'replie' : 'aucun'),
         publier: 'Publier une séance',
         placeholder: o.S.resSeance ? 'Commenter la séance…' : 'Colle ton texte de séance…',
-        aide: 'Colle ton texte tel quel : la date (« 25/11/26 – Session 9h »), le résultat (« Standard : +1R », « Agressif (réel) : -3R », « No trade »), le lien du réel, puis le déroulé. L’app le met en forme comme toutes les autres séances. Choisis la rubrique Matin ou Après-midi.',
+        aide: 'Colle ton texte tel quel, à ta façon : la date, le résultat (« +1R », « No trade », ou « Standard : … / Agressif : … » si tu distingues les deux), les trades, le lien du réel, puis le contexte et le déroulé. L’app le met dans la même forme que toutes les autres séances. Choisis la rubrique Matin ou Après-midi.',
       };
     },
 
@@ -383,13 +383,20 @@
       const lignes = brut.split('\n');
       const corps = (dateSeance({ contenu: lignes[0], created_at: m.created_at }) || /^\W*(séances?|session)/i.test(nettoyer(lignes[0])) ? lignes.slice(1) : lignes).join('\n').trim();
       const lien = (brut.match(/https:\/\/(?:www\.)?(?:instagram\.com|youtu\.be|youtube\.com)\/\S+/) || [])[0];
-      const html = esc(corps.replace(/https?:\/\/\S+/g, '').replace(/(Détail(?: en vidéo)?|Réel(?: explicatif)?|Séance détaillée)\s*:\s*(Instagram\s*:)?\s*$/gim, ''))
-        .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*\*/g, '').replace(/\n{3,}/g, '\n\n').replace(/\n/g, '<br>');
+      const html = fichierSections(corps, esc);
       const decor = `<div class="cs-fiche">
         <div class="cs-fiche__t"><span class="cs-pill">${TYPES[x.type].ic} ${TYPES[x.type].nom}</span><h2>${esc(jourLisible(x.jour))}</h2>${resPastille(x).replace('cs-r ', 'cs-r cs-r--grand ')}</div>
-        ${x.lu.puces.length ? `<div class="cs-fiche__p">${x.lu.puces.map((p) => `<span class="cs-fiche__puce"><small>${esc(p.nom)}${p.note ? ' · ' + esc(p.note) : ''}</small>${pastilleR(p.r)}</span>`).join('')}</div>` : ''}
+        ${(() => {
+          // Chaque coach écrit à sa façon : Manu distingue Standard et Agressif, Nadir annonce un
+          // seul résultat et ses trades. La ligne de chiffres a donc la même place pour tous, et
+          // ne montre que ce que le texte dit.
+          const puces = x.lu.puces.length ? x.lu.puces.slice() : (x.lu.r != null ? [{ nom: 'Résultat de la séance', note: '', r: x.lu.r }] : []);
+          const tr = [...nettoyer(m.contenu).matchAll(/Trade\s*\d+[^:\n]{0,30}:\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/gi)].map((y) => parseFloat(y[1].replace('−', '-').replace(/\s/g, '').replace(',', '.')));
+          const extra = tr.length >= 2 ? `<span class="cs-fiche__puce"><small>Trades</small><b>${tr.length} · ${tr.filter((v) => v > 0).length} gagnant${tr.filter((v) => v > 0).length > 1 ? 's' : ''}, ${tr.filter((v) => v < 0).length} perdant${tr.filter((v) => v < 0).length > 1 ? 's' : ''}</b></span>` : '';
+          return puces.length || extra ? `<div class="cs-fiche__p">${puces.map((p) => `<span class="cs-fiche__puce"><small>${esc(p.nom)}${p.note ? ' · ' + esc(p.note) : ''}</small>${pastilleR(p.r)}</span>`).join('')}${extra}</div>` : '';
+        })()}
         ${lien ? `<a class="cs-btn-l cs-fiche__video" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">▶ Voir la séance en vidéo</a>` : ''}
-        ${html ? `<div class="cs-fiche__c">${html}</div>` : ''}
+        ${html}
         ${x.images.length ? `<div class="cm-images cm-images--${Math.min(x.images.length, 3)}">${x.images.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
       </div>`;
       droite = `<button type="button" class="cm-lien-sourd cs-res__retour" data-cs-res-retour>← Toutes les séances de ${esc(nomMois(x.jour.slice(0, 7)).toLowerCase())}</button>
@@ -408,6 +415,55 @@
         ${calendrierResultats(o, du, mois)}${RISQUE_RES}`;
     }
     return `<div class="cm-forum cs-res">${'<div class="cm-forum__liste">' + gauche + '</div>'}<div class="cm-forum__detail">${droite}</div></div>`;
+  }
+
+  /* La fiche, toujours dans la même forme : Contexte, Déroulé de la séance, À retenir.
+     Les intertitres déjà écrits (« **Contexte** », « **Déroulement de la séance** », « Bilan »…)
+     sont rangés dans la bonne case ; un ancien texte sans intertitre est réparti : une ligne qui
+     commence par une heure (« 9h44 : »), un « Trade 2 » ou une puce va dans le déroulé, le reste
+     dans le contexte. Les lignes de résultat et de lien sont déjà affichées plus haut. */
+  const SECTIONS = [
+    ['contexte', 'Contexte', /^(contexte|macro|analyse du march|plan|situation|lecture du march)/i],
+    ['deroule', 'Déroulé de la séance', /^(d[ée]roul|positions? prises?|analyse de la s[ée]ance|trades?\b|comparatif|gestion|signaux|ex[ée]cution|th[ée]orie|pratique)/i],
+    ['retenir', 'À retenir', /^(bilan|conclusion|le[çc]on|à retenir|a retenir|enseignement|ce qu.il faut retenir|rappel|objectif)/i],
+  ];
+  function fichierSections(corps, esc) {
+    const cases = { contexte: [], deroule: [], retenir: [] };
+    let cour = null;
+    String(corps || '').split('\n').forEach((brute) => {
+      let l = brute.trim();
+      if (!l) return;
+      const nu = nettoyer(l).replace(/^[#>\s]+/, '').replace(/^[^\p{L}\d*•-]+/u, '').trim();
+      if (/https?:\/\//.test(l) && nu.replace(/https?:\/\/\S+/g, '').replace(/^(instagram|youtube|détail.*|réel.*|séance détaillée)\s*:?/i, '').trim().length < 3) return;
+      if (/^(détail|réel explicatif|séance détaillée)[^:]*:\s*$/i.test(nu) || /^(instagram|youtube)\s*:/i.test(nu)) return;
+      if (/^(très agressif|standard|agressif|réel)\s*(\([^)]*\))?\s*:/i.test(nu)) return;
+      if (/^\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/.test(nu) && nu.length < 120 && !cases.contexte.length && !cases.deroule.length) return; // la ligne de titre « 07/10/26 : BE »
+      // Un intertitre : une ligne courte, en gras ou terminée par « : », qui nomme une case
+      const titre = nu.replace(/\s*:\s*$/, '');
+      const lSansSymbole = l.replace(/^[^\p{L}\d*#]+/u, '');
+      const estTitre = titre.length <= 45 && !/\d/.test(titre) && (/^\*\*[^*]+\*\*\s*:?\s*$/.test(lSansSymbole) || /:\s*$/.test(nu) || /^#/.test(lSansSymbole));
+      const sec = SECTIONS.find((x) => x[2].test(titre));
+      if (estTitre && sec) { cour = sec[0]; return; }
+      // Un intertitre en tête de ligne : « **Contexte :** texte… »
+      const enTete = l.match(/^\*\*([^*]{2,40}?)\s*:?\s*\*\*\s*:?\s*(.+)$/);
+      if (enTete) { const s2 = SECTIONS.find((x) => x[2].test(enTete[1].trim())); if (s2 && !/^\d/.test(enTete[1])) { cases[s2[0]].push(/^(contexte|bilan|conclusion|à retenir|le[çc]on)$/i.test(enTete[1].trim()) ? enTete[2] : l); cour = s2[0]; return; } }
+      const ligneDeroule = /^[*•\-🔹🔸▪️]|^\**\s*\d{1,2}h\d{0,2}|^\**\s*(\d+(er|e|ème)?\s+(trade|signal|retournement)|trade\s*\d|vers\s+\d{1,2}h|vente|achat|retournement|pullback|cassure)/i.test(nettoyer(l).replace(/^[^\p{L}\d*•-]+/u, ''));
+      // Une fois le déroulé commencé sans intertitre, les lignes qui suivent le prolongent
+      // (la description sous « Trade 1 : -1R »), jusqu au prochain intertitre.
+      if (!cour && ligneDeroule) cour = 'deroule';
+      cases[cour || 'contexte'].push(l);
+    });
+    const rendre = (l) => {
+      const t = l.replace(/^\s*[*•\-🔹🔸▪️]+\s*/u, '');
+      const h = t.match(/^\**\s*(\d{1,2}h\d{0,2}(?:\s*\([^)]*\))?|\d+(?:er|e|ème)?\s+(?:trade|signal)[^:]{0,40}|Trade\s*\d+[^:]{0,20})\s*:?\s*\**\s*:\s*(.*)$/i);
+      const fmt = (x) => esc(x).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*\*?/g, '');
+      const puce = /^\s*[*•\-🔹🔸▪️]/u.test(l);
+      return h ? `<li><span class="cs-fiche__h">${fmt(h[1].trim())}</span><span>${fmt(h[2])}</span></li>`
+        : `<li><span class="cs-fiche__h ${puce ? 'cs-fiche__h--vide' : 'cs-fiche__h--suite'}"></span><span>${fmt(t)}</span></li>`;
+    };
+    return SECTIONS.filter(([cle]) => cases[cle].length).map(([cle, nom]) => `<section class="cs-fiche__s cs-fiche__s--${cle}"><h3>${nom}</h3>
+      ${cle === 'deroule' ? `<ul class="cs-fiche__fil">${cases[cle].map(rendre).join('').replace(/<\/span><\/li><li><span class="cs-fiche__h cs-fiche__h--suite"><\/span><span>/g, '<br>')}</ul>`
+        : cases[cle].map((l) => `<p>${esc(l.replace(/^\s*[*•\-🔹🔸▪️]+\s*/u, '')).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*\*?/g, '')}</p>`).join('')}</section>`).join('');
   }
 
   /* Le calendrier du mois : pour chaque jour, la séance du matin et celle de l après-midi.
