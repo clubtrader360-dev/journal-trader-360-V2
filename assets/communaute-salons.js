@@ -299,34 +299,64 @@
     return ecart <= 40 ? iso : null; // une date lue trop loin du message est une autre date (un rappel, un exemple)
   }
 
-  /** Les résultats annoncés : Standard / Agressif / Réel, et le résultat retenu pour le calendrier. */
+  /** Les résultats annoncés, quelle que soit la façon dont ils ont été écrits depuis un an :
+   *  « +1R », « R+1 », « RR 2,1 », « = BE », « 1SL , 1TP : 0% », « Standard : … / Agressif (réel) : … »,
+   *  « Trade 1 : -1R … », ou seulement « 2 SL ». Par ordre de confiance :
+   *   1. un total écrit (« = +1,3R », « Total : +1R », « Résultats : +1,86R »)
+   *   2. les approches Standard / Agressif / Réel (on retient le réel)
+   *   3. plusieurs créneaux dans la même ligne (« 8h : -2R  9h : +1,2R ») : leur somme
+   *   4. la somme des « Trade N : xR »
+   *   5. un résultat en R dans la ligne de résumé (signe donné par ✅ / ❌ s il manque)
+   *   6. un % du compte (règle de Nadir : 0,5 % = 1 R)
+   *   7. le décompte TP / SL / BE (1 TP = +1 R, 1 petit TP = +0,5 R, 1 SL = −1 R) : marqué « estimé »
+   *  Un bilan de semaine n est pas une séance : il est repéré à part. */
   function lireResultats(texte) {
     const t = nettoyer(texte);
+    const nb = (s) => parseFloat(String(s).replace('−', '-').replace(/\s/g, '').replace(',', '.'));
+    const arr = (v) => Math.round(v * 100) / 100;
     const puces = [];
     const re = /(Très agressif|Standard|Agressif|Réel)\s*(\([^)]*\))?\s*:\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/gi;
     let x;
-    while ((x = re.exec(t)) && puces.length < 4) puces.push({ nom: x[1], note: (x[2] || '').replace(/[()]/g, '').trim(), r: parseFloat(x[3].replace('−', '-').replace(/\s/g, '').replace(',', '.')) });
-    let r = null;
+    while ((x = re.exec(t)) && puces.length < 4) puces.push({ nom: x[1], note: (x[2] || '').replace(/[()]/g, '').trim(), r: nb(x[3]) });
+    // La ligne de résumé : la première ligne utile (sans les titres « Séances Matin NOVEMBRE » / « Résultats du 17/08 au 21/08 »)
+    const lignes = t.split('\n').map((l) => l.trim()).filter(Boolean).filter((l) => !/^\W*s[ée]ances?\s+(matin|open)/i.test(l) && !/^\W*r[ée]sultats?\s+du\s+\d{1,2}\/\d{1,2}\s+au\s+\d/i.test(l));
+    let tete = lignes[0] || '';
+    if (lignes[1] && !/\d\s?R\b|R\s?[+\-]\d|%|(?:\d|\b)(TP|SL|BE)\b|no\s*(trade|signal)/i.test(tete)) tete += ' ' + lignes[1];
+    const tetePropre = tete.replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ').replace(/\b\d{1,2}h\d{0,2}(-\d{1,2}h\d{0,2})?\b/g, (m) => m); // les dates ne sont pas des résultats
+    const signe = (v, brut) => (/[+\-−]/.test(brut) ? v : (/❌/.test(tete) && !/✅/.test(tete) ? -Math.abs(v) : v));
+    const semaine = /^\W*r[ée]sultats?\s+(des\s+\d{1,2}\s*h\s+)?(de\s+la\s+)?semaine|\bcette semaine\b|\bsemaine\s*\d?\s*:/i.test(tete) && !/\d{1,2}\/\d{1,2}/.test(tete);
+    let r = null, estime = false;
     const reel = puces.find((p) => /réel|pris aujourd/i.test(p.nom + ' ' + p.note));
-    if (reel) r = reel.r;
+    const total = t.match(/(?:=|\btotal\s*:|\bsoit)\s*\**\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/i) || tetePropre.match(/^\W*r[ée]sultats?[^:]{0,12}:\s*\**\s*([+\-−]\s?\d+(?:[.,]\d+)?)\s?R\b/i);
+    const creneaux = [...lignes.slice(0, 4).join('\n').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ').matchAll(/\b\d{1,2}\s?h(?:\s?-\s?\d{1,2}\s?h)?\s*:[^\n]{0,40}?([+\-−]\s?\d+(?:[.,]\d+)?)\s?R\b/gi)];
+    const trades = [...t.matchAll(/Trade\s*\d+[^:\n]{0,30}:\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/gi)].map((y) => nb(y[1]));
+    if (total) r = nb(total[1]);
+    else if (/=\s*\**\s*BE\b/i.test(t) || /^\W*r[ée]sultats?\s*\(?\s*BE\s*\)?/i.test(tete)) r = 0;
+    else if (reel) r = reel.r;
     else if (puces.length) r = puces[0].r;
+    else if (creneaux.length >= 2) r = arr(creneaux.reduce((a, y) => a + nb(y[1]), 0));
+    else if (trades.length >= 2) r = arr(trades.reduce((a, b) => a + b, 0));
     else {
-      const egal = t.match(/=\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/);
-      if (egal) r = parseFloat(egal[1].replace('−', '-').replace(/\s/g, '').replace(',', '.'));
-      else if (/=\s*BE\b/i.test(t)) r = 0;
-      else {
-        // « Trade 1 : -1R … Trade 4 : +5,55R » : la séance vaut la somme de ses trades
-        const tr = [...t.matchAll(/Trade\s*\d+[^:\n]{0,30}:\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/gi)].map((y) => parseFloat(y[1].replace('−', '-').replace(/\s/g, '').replace(',', '.')));
-        r = tr.length >= 2 ? Math.round(tr.reduce((a, b) => a + b, 0) * 100) / 100 : resultatR(t);
-      }
+      const enR = tetePropre.match(/([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b(?!R)/) ;
+      let rApres = tetePropre.match(/\bR{1,2}\s?([+\-−]?\s?\d+(?:[.,]\d+)?)\b(.{0,25})/); // « R+1 », « RR 2,1 », « RR1 »
+      if (rApres && /fait mais|aurait|potentiel|pour certains/i.test(rApres[2] + tetePropre.slice(Math.max(0, rApres.index - 12), rApres.index))) rApres = null; // un R hypothétique
+      if (enR) r = signe(nb(enR[1]), enR[1]);
+      else if (rApres && /\bTP\b|✅/i.test(tetePropre) && !/\bSL\b/i.test(tetePropre)) r = Math.abs(nb(rApres[1]));
     }
-    const sans = r == null && /no\s*(trade|signal)|aucun trade/i.test(t.slice(0, 200));
-    // Avant octobre 2025… 2026, les résultats des plans étaient notés en % du compte, pas en R.
+    const sans = r == null && /no\s*(trade|signal)|aucun trade|pas de trade/i.test(t.slice(0, 200));
     let pct = null;
-    if (r == null && !sans) { const p = t.replace(/(\d)\s*O,/g, '$1 0,').replace(/-O,/g, '-0,').match(/([+\-−]?\s?\d+(?:[.,]\d+)?)\s?%/); if (p) pct = parseFloat(p[1].replace('−', '-').replace(/\s/g, '').replace(',', '.')); }
-    // Règle de Nadir (02/12) : chaque trade risquait 0,5 % du compte, donc 0,5 % = 1 R.
-    if (r == null && pct != null) r = Math.round((pct / 0.5) * 100) / 100;
-    return { puces, r, pct, sans: sans ? (/no\s*signal/i.test(t) ? 'No signal' : 'No trade') : '' };
+    if (r == null && !sans) {
+      const p = tetePropre.replace(/(\d)\s*O,/g, '$1 0,').replace(/-\s?O,/g, '-0,').match(/([+\-−]?\s?\d+(?:[.,]\d+)?)\s?%/);
+      if (p) { pct = signe(nb(p[1]), p[1]); r = arr(pct / 0.5); } // règle de Nadir (02/12) : 0,5 % du compte = 1 R
+    }
+    if (r == null && !sans && !semaine) {
+      // Le seul décompte : « 2 SL », « SL + BE + SL », « 1TP, 1SL », « TP ✅ », « Petit TP »
+      const zone = tetePropre.replace(/\(.*?\)/g, ' ').replace(/\b(uptrade|en uptrade)\b.*$/i, '');
+      const compte = (mot) => { let n = 0; zone.replace(new RegExp('(\\d+)?\\s?(petit\\s+)?' + mot + '(?![a-z])', 'gi'), (m, k, petit) => { n += (k ? +k : 1) * (petit && mot === 'TP' ? 0.5 : 1); return m; }); return n; };
+      const tp = compte('TP'), sl = compte('SL');
+      if (tp || sl || /(?:\d|\b)BE\b|b\.e/i.test(zone)) { r = arr(tp - sl); estime = true; }
+    }
+    return { puces, r, pct, estime, semaine, sans: sans ? (/no\s*signal/i.test(t) ? 'No signal' : 'No trade') : '' };
   }
 
   function construireSeances(S) {
@@ -347,6 +377,7 @@
         // « Résultats : … » du coach. Le plan ouvre la séance, le résultat s y rattache.
         const plan = net.match(/^\W*plan\s*(\d{1,2})?\s*h?\b[^\n]{0,40}?\bdu\s+\d/i) || (m === racine && /^\W*plan\b/i.test(net));
         const resultat = coach && /^\W*r[ée]sultats?\b/i.test(net);
+        if (lu.semaine) { if (cour) cour.commentaires.push(m); return; } // un bilan de semaine n est pas une séance
         if (resultat && cour && cour.plan && !cour.resultat && (!d || d === cour.jour)) { cour.resultat = m; cour.lu = lu; cour.images.push(...imgs); return; }
         const ouvre = m === racine ? (coach && (!vide || imgs.length)) : (coach && (d || lu.puces.length || lu.r != null || lu.sans || plan || resultat));
         if (ouvre) {
@@ -416,7 +447,7 @@
           // Chaque coach écrit à sa façon : Manu distingue Standard et Agressif, Nadir annonce un
           // seul résultat et ses trades. La ligne de chiffres a donc la même place pour tous, et
           // ne montre que ce que le texte dit.
-          const puces = x.lu.puces.length ? x.lu.puces.slice() : (x.lu.r != null ? [{ nom: 'Résultat de la séance', note: '', r: x.lu.r }] : []);
+          const puces = x.lu.puces.length ? x.lu.puces.slice() : (x.lu.r != null ? [{ nom: 'Résultat de la séance', note: x.lu.estime ? 'estimé : 1 TP = +1 R, 1 SL = −1 R' : x.lu.pct != null ? `noté ${String(x.lu.pct).replace('.', ',')} % (0,5 % = 1 R)` : '', r: x.lu.r }] : []);
           const tr = [...nettoyer(m.contenu).matchAll(/Trade\s*\d+[^:\n]{0,30}:\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/gi)].map((y) => parseFloat(y[1].replace('−', '-').replace(/\s/g, '').replace(',', '.')));
           const extra = tr.length >= 2 ? `<span class="cs-fiche__puce"><small>Trades</small><b>${tr.length} · ${tr.filter((v) => v > 0).length} gagnant${tr.filter((v) => v > 0).length > 1 ? 's' : ''}, ${tr.filter((v) => v < 0).length} perdant${tr.filter((v) => v < 0).length > 1 ? 's' : ''}</b></span>` : '';
           return puces.length || extra ? `<div class="cs-fiche__p">${puces.map((p) => `<span class="cs-fiche__puce"><small>${esc(p.nom)}${p.note ? ' · ' + esc(p.note) : ''}</small>${pastilleR(p.r)}</span>`).join('')}${extra}</div>` : '';
@@ -787,5 +818,6 @@
     vue: (s, o, visibles) => { const f = VUES[s.id]; return f ? f(s, o, visibles) : null; },
     brancher: (centre, s, o) => { brancher(centre, s, o).catch((e) => console.warn('[COMMUNAUTÉ] vue', s.id, e && e.message)); },
     _resultatR: resultatR,
+    _lire: (t) => lireResultats(t), // pour les bancs d essai
   };
 })();

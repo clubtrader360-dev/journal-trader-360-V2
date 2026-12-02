@@ -1175,3 +1175,6 @@ html.t360-nav .sidebar .formation-acces { display: none !important; }
 #communauteApp .cs-res .cs-cal__s.est-pos em { color: #10b981; }
 #communauteApp .cs-res .cs-cal__s.est-neg em { color: #ef4444; }
 #communauteApp .cs-cal__f { font-size: 11px; color: var(--cm-sourd); text-align: center; padding: 6px 2px; }
+#communauteApp .cs-fiche__fil li { grid-template-columns: auto minmax(0, 1fr); }
+#communauteApp .cs-fiche__h { min-width: 64px; }
+#communauteApp .cs-fiche__h--vide, #communauteApp .cs-fiche__h--suite { min-width: 10px; }
