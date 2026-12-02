@@ -827,3 +827,14 @@ body:not(.dark-mode) #communauteApp .cs-ev.est-gris { background: #ece6da; }
   #communauteApp .cs-day:not(.est-auj):has(.cs-ev--vide) { display: none; }
   #communauteApp .cs-salon-tete, #communauteApp .cm-salon-tete { flex-wrap: wrap; }
 }
+
+/* Pièces jointes reprises de Discord (02/12) */
+#communauteApp .cm-images { display: grid; gap: 6px; margin-top: 8px; max-width: 520px; }
+#communauteApp .cm-images--1 { grid-template-columns: minmax(0, 1fr); }
+#communauteApp .cm-images--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#communauteApp .cm-images--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#communauteApp .cm-images img { width: 100%; max-height: 360px; object-fit: cover; border-radius: 10px; border: 1px solid var(--cm-ligne); display: block; }
+#communauteApp .cm-images--2 img, #communauteApp .cm-images--3 img { aspect-ratio: 1; }
+#communauteApp .cm-fichiers { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 13.5px; }
+#communauteApp .cm-fichiers a { color: var(--cm-or); text-decoration: none; }
+#communauteApp .cm-src { margin-left: 6px; font-size: 10.5px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--cm-ligne); color: var(--cm-sourd); }

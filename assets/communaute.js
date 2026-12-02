@@ -202,7 +202,7 @@
     const jeton = Symbol('chargement');
     S.chargement = jeton;
     const { data: msgs, error } = await c.from('communaute_messages')
-      .select('id, salon_id, user_id, auteur_nom, auteur_role, contenu, epingle, supprime, created_at, edited_at, parent_id, onglet, piece')
+      .select('id, salon_id, user_id, auteur_nom, auteur_role, contenu, epingle, supprime, created_at, edited_at, parent_id, onglet, piece, source')
       .eq('salon_id', id).is('parent_id', null).order('created_at', { ascending: false }).limit(PAGE);
     if (S.chargement !== jeton) return false;
     if (error) throw error;
@@ -211,7 +211,7 @@
     S.reponses = {}; S.reactions = {};
     if (ids.length) {
       const [rep, reac] = await Promise.all([
-        c.from('communaute_messages').select('id, salon_id, user_id, auteur_nom, auteur_role, contenu, supprime, created_at, edited_at, parent_id')
+        c.from('communaute_messages').select('id, salon_id, user_id, auteur_nom, auteur_role, contenu, supprime, created_at, edited_at, parent_id, piece, source')
           .in('parent_id', ids).order('created_at', { ascending: true }),
         c.from('communaute_reactions').select('message_id, user_id, emoji').in('message_id', ids),
       ]);
@@ -236,6 +236,18 @@
     return `<div class="cm-reacs">${posees}<span class="cm-reac-choix">${EMOJIS.map((e) => `<button type="button" class="cm-reac cm-reac--ajout" data-cm-reac="${esc(m.id)}" data-emoji="${e}" aria-label="Réagir ${e}">${e}</button>`).join('')}</span></div>`;
   }
 
+  /** Les pièces jointes reprises de Discord : images (galerie), fichiers, liens. */
+  function htmlPieces(m) {
+    const p = m.piece;
+    if (!p || !p.discord) return '';
+    const imgs = (p.images || []).filter((u) => /^https:\/\//.test(u));
+    const fic = (p.fichiers || []).filter((f) => f && f.nom);
+    const liens = (p.liens || []).filter((l) => l && /^https?:\/\//.test(l.url));
+    return `${imgs.length ? `<div class="cm-images cm-images--${Math.min(imgs.length, 3)}">${imgs.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></a>`).join('')}</div>` : ''}
+      ${fic.length ? `<div class="cm-fichiers">${fic.map((f) => (f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.nom)}</a>` : `<span>📎 ${esc(f.nom)} (non repris)</span>`)).join('')}</div>` : ''}
+      ${liens.length ? `<div class="cm-fichiers">${liens.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(l.titre || l.url)}</a>`).join('')}</div>` : ''}`;
+  }
+
   function htmlMessage(m, estReponse, opt) {
     opt = opt || {};
     if (m.supprime) return `<article class="cm-msg cm-msg--supprime ${estReponse ? 'cm-msg--reponse' : ''}" id="cm-m-${esc(m.id)}"><p>Message supprimé.</p></article>`;
@@ -248,9 +260,10 @@
         ${window.T360Profil ? window.T360Profil.avatar(m.user_id, m.auteur_nom, 'cm-av' + (m.auteur_role === 'coach' ? ' cm-av--coach' : '')) : `<span class="cm-av ${m.auteur_role === 'coach' ? 'cm-av--coach' : ''}">${esc(initiales(m.auteur_nom))}</span>`}
         <div class="cm-msg__corps">
           <div class="cm-msg__tete"><b>${esc(m.auteur_nom || 'Membre')}</b>${m.auteur_role === 'coach' ? '<em class="cm-coach">Coach</em>' : ''}
-            <time datetime="${esc(m.created_at)}">${esc(quand(m.created_at))}</time>${m.edited_at ? '<small>(modifié)</small>' : ''}${m.epingle ? '<span class="cm-epingle">📌 Épinglé</span>' : ''}${opt.badge || ''}</div>
+            <time datetime="${esc(m.created_at)}">${esc(quand(m.created_at))}</time>${m.source === 'discord' ? '<small class="cm-src" title="Repris du Discord Trader 360">Discord</small>' : ''}${m.edited_at ? '<small>(modifié)</small>' : ''}${m.epingle ? '<span class="cm-epingle">📌 Épinglé</span>' : ''}${opt.badge || ''}</div>
           ${opt.decor || ''}
-          ${opt.sansTexte ? '' : `<div class="cm-msg__texte" data-cm-texte>${texte(m.contenu)}</div>`}
+          ${opt.sansTexte || !String(m.contenu || '').trim() ? '' : `<div class="cm-msg__texte" data-cm-texte>${texte(m.contenu)}</div>`}
+          ${htmlPieces(m)}
           ${opt.apres || ''}
           ${htmlReactions(m)}
           <div class="cm-actions">
