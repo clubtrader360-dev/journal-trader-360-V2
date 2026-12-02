@@ -32,7 +32,7 @@
      ouverte à droite avec ses réponses, comme les salons forum de Discord. Ils chargent plus de
      publications (le calendrier des résultats remonte sur plusieurs mois). */
   const FORUMS = ['annonces', 'positions', 'questions', 'succes', 'faq']; // Résultats a sa propre vue (mois → séances)
-  const PAGE_FORUM = { resultats: 400, annonces: 200, positions: 200, questions: 200, succes: 300, faq: 300 };
+  const PAGE_FORUM = { resultats: 600, annonces: 200, positions: 200, questions: 200, succes: 300, faq: 300 };
   const SALONS_RISQUE = ['resultats', 'succes', 'podiums', 'positions'];
 
   const sb = () => window.supabaseClient || null;
@@ -302,21 +302,28 @@
     const ids = S.messages.map((m) => m.id);
     S.reponses = {}; S.reactions = {};
     if (ids.length) {
+      // Par paquets de 120 identifiants : une liste .in() trop longue dépasse la taille d URL
+      // acceptée et la requête échoue en silence (Résultats compte ~300 fils et ~1 500 réponses).
+      const parPaquets = async (liste, f) => {
+        const lots = []; for (let i = 0; i < liste.length; i += 120) lots.push(liste.slice(i, i + 120));
+        const rs = await Promise.all(lots.map(f));
+        const err = rs.find((r) => r.error); if (err) throw err.error;
+        return { data: rs.flatMap((r) => r.data || []) };
+      };
+      const CHAMPS = 'id, salon_id, user_id, auteur_nom, auteur_role, contenu, supprime, created_at, edited_at, parent_id, piece, source';
       const [rep, reac] = await Promise.all([
-        c.from('communaute_messages').select('id, salon_id, user_id, auteur_nom, auteur_role, contenu, supprime, created_at, edited_at, parent_id, piece, source')
-          .in('parent_id', ids).order('created_at', { ascending: true }),
-        c.from('communaute_reactions').select('message_id, user_id, emoji').in('message_id', ids),
+        parPaquets(ids, (p) => c.from('communaute_messages').select(CHAMPS).in('parent_id', p).order('created_at', { ascending: true })),
+        parPaquets(ids, (p) => c.from('communaute_reactions').select('message_id, user_id, emoji').in('message_id', p)),
       ]);
       (rep.data || []).forEach((r) => { (S.reponses[r.parent_id] = S.reponses[r.parent_id] || []).push(r); });
       // Un second niveau : les commentaires posés sur une réponse (une séance de Résultats, qui était une réponse dans le fil Discord du mois).
       if ((rep.data || []).length) {
-        const { data: rep2 } = await c.from('communaute_messages').select('id, salon_id, user_id, auteur_nom, auteur_role, contenu, supprime, created_at, edited_at, parent_id, piece, source')
-          .in('parent_id', rep.data.map((r) => r.id)).order('created_at', { ascending: true });
+        const { data: rep2 } = await parPaquets(rep.data.map((r) => r.id), (p) => c.from('communaute_messages').select(CHAMPS).in('parent_id', p).order('created_at', { ascending: true }));
         (rep2 || []).forEach((r) => { (S.reponses[r.parent_id] = S.reponses[r.parent_id] || []).push(r); });
       }
       (reac.data || []).forEach((r) => { (S.reactions[r.message_id] = S.reactions[r.message_id] || []).push(r); });
       if ((rep.data || []).length) {
-        const { data: reac2 } = await c.from('communaute_reactions').select('message_id, user_id, emoji').in('message_id', (rep.data || []).map((r) => r.id));
+        const { data: reac2 } = await parPaquets((rep.data || []).map((r) => r.id), (p) => c.from('communaute_reactions').select('message_id, user_id, emoji').in('message_id', p));
         (reac2 || []).forEach((r) => { (S.reactions[r.message_id] = S.reactions[r.message_id] || []).push(r); });
       }
     }

@@ -321,7 +321,10 @@
       }
     }
     const sans = r == null && /no\s*(trade|signal)|aucun trade/i.test(t.slice(0, 200));
-    return { puces, r, sans: sans ? (/no\s*signal/i.test(t) ? 'No signal' : 'No trade') : '' };
+    // Avant octobre 2025… 2026, les résultats des plans étaient notés en % du compte, pas en R.
+    let pct = null;
+    if (r == null && !sans) { const p = t.replace(/(\d)\s*O,/g, '$1 0,').replace(/-O,/g, '-0,').match(/([+\-−]?\s?\d+(?:[.,]\d+)?)\s?%/); if (p) pct = parseFloat(p[1].replace('−', '-').replace(/\s/g, '').replace(',', '.')); }
+    return { puces, r, pct, sans: sans ? (/no\s*signal/i.test(t) ? 'No signal' : 'No trade') : '' };
   }
 
   function construireSeances(S) {
@@ -337,9 +340,17 @@
         if (coach && vide && cour && cour.msg.user_id === m.user_id && Date.parse(m.created_at) - Date.parse(cour.msg.created_at) < 20 * 60000) { cour.images.push(...imgs); return; }
         const d = dateSeance(m);
         const lu = lireResultats(m.contenu);
-        const ouvre = m === racine ? (coach && (!vide || imgs.length)) : (coach && (d || lu.puces.length || lu.r != null || lu.sans));
+        const net = nettoyer(m.contenu).trim();
+        // Les anciens fils « Plan 7h du 05/01 au 09/01 » : chaque jour, un plan, puis un message
+        // « Résultats : … » du coach. Le plan ouvre la séance, le résultat s y rattache.
+        const plan = net.match(/^\W*plan\s*(\d{1,2})?\s*h?\b[^\n]{0,40}?\bdu\s+\d/i) || (m === racine && /^\W*plan\b/i.test(net));
+        const resultat = coach && /^\W*r[ée]sultats?\b/i.test(net);
+        if (resultat && cour && cour.plan && !cour.resultat && (!d || d === cour.jour)) { cour.resultat = m; cour.lu = lu; cour.images.push(...imgs); return; }
+        const ouvre = m === racine ? (coach && (!vide || imgs.length)) : (coach && (d || lu.puces.length || lu.r != null || lu.sans || plan || resultat));
         if (ouvre) {
-          cour = { id: m.id, msg: m, racine, type, jour: d || jourParis(m.created_at), lu, images: [], commentaires: (S.reponses[m.id] || []).filter((r) => !r.supprime) };
+          const dernier = [...net.matchAll(/plan\s*(\d{1,2})\s*h/gi)].pop();
+          const heure = dernier ? +dernier[1] : null;
+          cour = { id: m.id, msg: m, racine, type: heure != null ? (heure >= 13 ? 'openus' : 'matin') : type, heure, plan: !!plan, jour: d || jourParis(m.created_at), lu: plan ? { puces: [], r: null, pct: null, sans: '' } : lu, images: [], commentaires: m === racine ? [] : (S.reponses[m.id] || []).filter((r) => !r.supprime) }; // une racine : ses réponses sont le fil, triées une à une
           sortie.push(cour);
         } else if (cour) cour.commentaires.push(m);
       });
@@ -349,7 +360,8 @@
 
   const nomMois = (cle) => capital(new Date(cle + '-15T12:00:00Z').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }));
   const jourLisible = (iso) => capital(new Date(iso + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }));
-  const resPastille = (x) => (x.lu.r != null ? pastilleR(x.lu.r) : x.lu.sans ? `<span class="cs-pill">${x.lu.sans}</span>` : '');
+  const pastillePct = (v) => `<span class="cs-r ${v > 0 ? 'est-pos' : v < 0 ? 'est-neg' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %</span>`;
+  const resPastille = (x) => (x.lu.r != null ? pastilleR(x.lu.r) : x.lu.pct != null ? pastillePct(x.lu.pct) : x.lu.sans ? `<span class="cs-pill">${x.lu.sans}</span>` : x.plan ? '<span class="cs-pill">Plan</span>' : '');
   const RISQUE_RES = '<p class="cs-sourd cs-cal__pied">Résultats passés, non représentatifs des résultats futurs. Le trading comporte un risque de perte en capital.</p>';
 
   function vueResultats(o) {
@@ -364,6 +376,11 @@
     S.resParent = choisie ? choisie.msg.id : null;
 
     const somme = (xs) => Math.round(xs.reduce((a, x) => a + (x.lu.r || 0), 0) * 100) / 100;
+    // Les mois anciens sont notés en % du compte : on n additionne jamais des R et des %.
+    const bilanMois = (xs) => {
+      const enR = xs.filter((x) => x.lu.r != null); const enPct = xs.filter((x) => x.lu.pct != null);
+      return `${enR.length ? pastilleR(somme(enR)) : ''}${enPct.length ? pastillePct(Math.round(enPct.reduce((a, x) => a + x.lu.pct, 0) * 100) / 100) : ''}`;
+    };
     const gauche = `<nav class="cs-res__mois" aria-label="Séances par mois">${mois.length ? mois.map((cle) => {
       const du = liste.filter((x) => x.jour.startsWith(cle));
       const ouvert = cle === S.resMois;
@@ -371,9 +388,9 @@
         <button type="button" class="cm-post" data-cs-res-mois="${cle}" aria-expanded="${ouvert}">
           <span class="cm-post__t">${esc(nomMois(cle))}</span>
           <span class="cm-post__m">${du.length} séance${du.length > 1 ? 's' : ''}</span>
-          <span class="cm-post__b">${pastilleR(somme(du))}</span></button>
+          <span class="cm-post__b">${bilanMois(du)}</span></button>
         ${ouvert ? `<div class="cs-res__jours">${du.map((x) => `<button type="button" class="cs-res__j ${choisie && choisie.id === x.id ? 'est-actif' : ''}" data-cs-res-seance="${esc(x.id)}">
-          <span>${TYPES[x.type].ic}</span><span class="cs-res__jt"><b>${esc(jourLisible(x.jour))}</b><small>${TYPES[x.type].court}</small></span>${resPastille(x)}</button>`).join('')}</div>` : ''}</div>`;
+          <span>${TYPES[x.type].ic}</span><span class="cs-res__jt"><b>${esc(jourLisible(x.jour))}</b><small>${TYPES[x.type].court}${x.heure != null ? ' · ' + x.heure + 'h' : ''}</small></span>${resPastille(x)}</button>`).join('')}</div>` : ''}</div>`;
     }).join('') : '<p class="cm-vide">Aucune séance publiée.</p>'}</nav>`;
 
     let droite;
@@ -383,7 +400,15 @@
       const lignes = brut.split('\n');
       const corps = (dateSeance({ contenu: lignes[0], created_at: m.created_at }) || /^\W*(séances?|session)/i.test(nettoyer(lignes[0])) ? lignes.slice(1) : lignes).join('\n').trim();
       const lien = (brut.match(/https:\/\/(?:www\.)?(?:instagram\.com|youtu\.be|youtube\.com)\/\S+/) || [])[0];
-      const html = fichierSections(corps, esc);
+      let html = fichierSections(corps, esc);
+      if (x.plan) {
+        // Une séance des anciens fils de plans : le plan du jour en tableau, puis le résultat noté.
+        const lignesPlan = brut.split('\n').map((l) => nettoyer(l).trim()).filter((l) => l && !/^plan\b/i.test(l) && !/https?:\/\//.test(l));
+        const rangs = lignesPlan.map((l) => { const kv = l.match(/^([^:]{2,40}?)\s*:\s*(.+)$/); return kv ? `<li><span class="cs-fiche__h">${esc(kv[1])}</span><span>${esc(kv[2])}</span></li>` : `<li><span class="cs-fiche__h cs-fiche__h--vide"></span><span>${esc(l)}</span></li>`; }).join('');
+        const res = x.resultat ? String(x.resultat.contenu || '').replace(/^\W*r[ée]sultats?\s*:?\s*/i, '') : '';
+        html = `${rangs ? `<section class="cs-fiche__s"><h3>Le plan${x.heure != null ? ' de ' + x.heure + 'h' : ''}</h3><ul class="cs-fiche__fil">${rangs}</ul></section>` : ''}
+          <section class="cs-fiche__s cs-fiche__s--retenir"><h3>Résultat</h3>${res ? `<p>${esc(res).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*\*?/g, '').replace(/\n/g, '<br>')}</p>` : '<p>Pas de résultat noté pour cette séance.</p>'}</section>`;
+      }
       const decor = `<div class="cs-fiche">
         <div class="cs-fiche__t"><span class="cs-pill">${TYPES[x.type].ic} ${TYPES[x.type].nom}</span><h2>${esc(jourLisible(x.jour))}</h2>${resPastille(x).replace('cs-r ', 'cs-r cs-r--grand ')}</div>
         ${(() => {
@@ -405,10 +430,10 @@
         ${RISQUE_RES}`;
     } else {
       const du = liste.filter((x) => x.jour.startsWith(S.resMois));
-      const pos = du.filter((x) => (x.lu.r || 0) > 0).length;
+      const pos = du.filter((x) => (x.lu.r || x.lu.pct || 0) > 0).length;
       const sans = du.filter((x) => x.lu.sans).length;
       droite = `<div class="cs-res__chiffres">
-          <div><small>Résultat du mois</small>${pastilleR(somme(du)) || '<b>0 R</b>'}</div>
+          <div><small>Résultat du mois</small>${bilanMois(du) || '<b>0 R</b>'}</div>
           <div><small>Séances</small><b>${du.length}</b></div>
           <div><small>Séances positives</small><b>${pos}</b></div>
           <div><small>No trade / no signal</small><b>${sans}</b></div></div>
@@ -485,7 +510,7 @@
       const we = [0, 6].includes(new Date(j + 'T12:00:00Z').getUTCDay());
       const sm = xs.reduce((a, x) => a + (x.lu.r || 0), 0);
       cases.push(`<div class="cs-cal__c ${xs.length ? 'a-seance' : ''} ${xs.length && sm > 0 ? 'est-pos' : xs.length && sm < 0 ? 'est-neg' : ''} ${we ? 'est-we' : ''} ${j === auj ? 'est-auj' : ''}"><span>${d}</span>
-        ${xs.map((x) => `<button type="button" class="cs-cal__s" data-cs-res-seance="${esc(x.id)}" title="${esc(TYPES[x.type].nom)}">${TYPES[x.type].ic}<em>${x.lu.r != null ? `${x.lu.r > 0 ? '+' : x.lu.r < 0 ? '−' : ''}${Math.abs(x.lu.r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R` : x.lu.sans ? 'NT' : '·'}</em></button>`).join('')}</div>`);
+        ${xs.map((x) => `<button type="button" class="cs-cal__s" data-cs-res-seance="${esc(x.id)}" title="${esc(TYPES[x.type].nom)}">${TYPES[x.type].ic}<em>${x.lu.r != null ? `${x.lu.r > 0 ? '+' : x.lu.r < 0 ? '−' : ''}${Math.abs(x.lu.r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R` : x.lu.pct != null ? `${x.lu.pct > 0 ? '+' : x.lu.pct < 0 ? '−' : ''}${Math.abs(x.lu.pct).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %` : x.lu.sans ? 'NT' : x.plan ? 'plan' : '·'}</em></button>`).join('')}</div>`);
     }
     const i = mois.indexOf(cle);
     return `<section class="cs-cal" aria-label="Calendrier des séances">
