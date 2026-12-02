@@ -869,3 +869,71 @@ body:not(.dark-mode) #communauteApp .cs-ev.est-gris { background: #ece6da; }
 #communauteApp .lv-point { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; animation: ac-pouls 1.6s infinite; }
 #communauteApp .lv-carte--direct .ac-k { color: #ef4444; }
 #communauteApp .lv-rejoindre { margin-top: 18px; font-size: 16px; padding: 14px; }
+
+/* ═══ LOT 1 (réunion du 02/12) : menu du haut et espaces ═══ */
+/* Le logo à la taille de celui de l espace membre */
+#t360Nav .t360-nav__marque { width: 148px; }
+/* L interrupteur de thème de l espace membre, dans le menu */
+#t360Nav .t360-nav__theme { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--n-ligne) !important; }
+#t360Nav .t360-nav__ic { display: grid; place-items: center; color: var(--n-doux); }
+#t360Nav .t360-nav__ic svg { width: 15px; height: 15px; }
+#t360Nav .t360-nav__theme[aria-checked="false"] .t360-nav__ic:first-child, #t360Nav .t360-nav__theme[aria-checked="true"] .t360-nav__ic:last-child { color: var(--n-or); }
+#t360Nav .t360-nav__piste { position: relative; width: 36px; height: 20px; border-radius: 20px; background: #5d5d63; border: 1px solid #77777d; flex-shrink: 0; }
+#t360Nav .t360-nav__piste i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(180deg, #f3d585, #e8b84b); box-shadow: 0 0 0 1.5px rgba(10,10,13,.85); transition: transform .25s cubic-bezier(0.16, 1, 0.3, 1); }
+#t360Nav .t360-nav__theme[aria-checked="true"] .t360-nav__piste i { transform: translateX(16px); }
+body:not(.dark-mode) #t360Nav .t360-nav__piste { background: #e7e0d1; border-color: #d6ccb6; }
+/* Le zoom du journal */
+#t360Nav .t360-nav__zoom { display: inline-flex; align-items: center; height: 36px; border: 1px solid var(--n-ligne); border-radius: 10px; overflow: hidden; }
+#t360Nav .t360-nav__zoom button { width: 30px; height: 100%; font-size: 16px; color: var(--n-doux); }
+#t360Nav .t360-nav__zoom button:hover { background: rgba(232,184,75,.1); color: var(--n-encre); }
+#t360Nav .t360-nav__zoom span { min-width: 44px; text-align: center; font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 12px; color: var(--n-doux); }
+#t360Nav .t360-nav__ib svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Ce qui est désormais dans le menu du haut disparaît des espaces (masquer = !important, règle du dépôt) */
+html.t360-nav #formationApp .top .logo,
+html.t360-nav #formationApp .top [data-go="live"],
+html.t360-nav #formationApp .formation-live-mobile,
+html.t360-nav #formationApp .formation-retour-coach,
+html.t360-nav #formationApp .formation-retour-journal,
+html.t360-nav #formationApp .formation-deconnexion,
+html.t360-nav #mainAppSidebar > .p-6 > .marque,
+html.t360-nav #coachAppSidebar > .p-6 > .marque,
+html.t360-nav .sidebar .formation-acces { display: none !important; }
+@media (min-width: 1024px) {
+  /* Thème et zoom : dans le menu du haut (sur téléphone, ils restent dans les espaces) */
+  html.t360-nav #formationApp .theme-btn,
+  html.t360-nav .sidebar .sidebar-theme-toggle { display: none !important; }
+}
+
+/* L Accueil : pastilles, brief, personnalisation */
+#communauteApp .ac-pastilles { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#communauteApp .ac-ck--annonce { border-color: rgba(232,184,75,.6); }
+#communauteApp .ac-brief .ac-in { padding: 18px; }
+#communauteApp .ac-brief h3 { margin: 10px 0 6px; font-size: 17px; color: var(--cm-encre); }
+#communauteApp .ac-brief p { margin: 0 0 14px; color: var(--cm-doux); font-size: 13.8px; line-height: 1.5; }
+#communauteApp .ac-brief .ac-btn-l { text-decoration: none; }
+#communauteApp .ac-bloc { min-width: 0; }
+#communauteApp .ac-wrap > .ac-bloc { margin-bottom: 20px; }
+#communauteApp .ac-wrap > .ac-bloc > .ac-card, #communauteApp .ac-wrap > .ac-bloc > section { margin-bottom: 0; }
+#communauteApp .ac-grid { margin-bottom: 20px; }
+#communauteApp .ac--edition .ac-bloc { outline: 1px dashed var(--ac-or-bord); outline-offset: 6px; border-radius: 16px; cursor: grab; }
+#communauteApp .ac--edition .ac-bloc.est-masque > :not(.ac-bloc__barre) { opacity: .35; }
+#communauteApp .ac--edition .ac-bloc.est-glisse { opacity: .4; }
+#communauteApp .ac--edition .ac-bloc.est-cible-depot { outline: 2px solid var(--cm-or); }
+#communauteApp .ac-bloc__barre { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; color: var(--cm-encre); }
+#communauteApp .ac-bloc__poignee { color: var(--cm-or); font-size: 16px; cursor: grab; }
+#communauteApp .ac-bloc__outils { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+#communauteApp .ac-bloc__outils button { appearance: none; border: 1px solid var(--cm-ligne); background: var(--cm-surface); color: var(--cm-doux); border-radius: 8px; padding: 4px 9px; cursor: pointer; font: inherit; font-size: 12px; }
+#communauteApp .ac-bloc__outils button:hover { border-color: var(--cm-or-bord); color: var(--cm-encre); }
+#communauteApp .ac-bloc__vide { padding: 16px; color: var(--cm-sourd); font-size: 13px; }
+#communauteApp .ac-edition-barre { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; margin-bottom: 20px; border: 1px solid var(--ac-or-bord); border-radius: 14px; background: var(--ac-carte); font-size: 13.5px; color: var(--cm-doux); }
+#communauteApp .ac-edition-fin { border: 0; cursor: pointer; padding: 8px 16px; }
+
+/* Le brief lu dans l application (02/12) */
+#communauteApp .bf { max-width: 760px; }
+#communauteApp .bf-tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+#communauteApp .bf-tete h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -.02em; color: var(--cm-encre); }
+#communauteApp .bf-actions { display: flex; gap: 8px; }
+#communauteApp .bf-actions .ac-btn-l { text-decoration: none; }
+#communauteApp .bf-cadre { display: block; width: 100%; min-height: 600px; border: 0; border-radius: 14px; background: transparent; }
+#communauteApp .bf-risque { margin: 14px 0 0; font-size: 11.5px; color: var(--cm-sourd); text-align: center; }

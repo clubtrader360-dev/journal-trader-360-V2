@@ -386,11 +386,12 @@
     fermerTiroir();
     rendreSalons();
     const app = document.getElementById('communauteApp');
-    if (app) app.classList.toggle('mode-accueil', (vue === 'accueil' || vue === 'live'));
-    if (vue !== 'accueil' && vue !== 'live') { try { localStorage.setItem('t360.communaute.vue', vue); } catch (e) { /* rien */ } }
+    if (app) app.classList.toggle('mode-accueil', (vue === 'accueil' || vue === 'live' || vue === 'brief'));
+    if (!['accueil', 'live', 'brief'].includes(vue)) { try { localStorage.setItem('t360.communaute.vue', vue); } catch (e) { /* rien */ } }
     majNav();
     if (vue === 'accueil') { await rendreAccueil(); return; }
     if (vue === 'live') { await rendreLive(); return; }
+    if (vue === 'brief') { await rendreBrief(); return; }
     const centre = document.querySelector('#communauteApp [data-cm-centre]');
     centre.innerHTML = '<p class="cm-attente">Chargement…</p>';
     try {
@@ -584,7 +585,7 @@
     document.documentElement.classList.add('cm-ouverte');
     const centre = app.querySelector('[data-cm-centre]');
     if (!S.pret) centre.innerHTML = '<p class="cm-attente">Chargement…</p>';
-    majNav(vue === 'accueil' || vue === 'live' ? vue : 'communaute');
+    majNav(vue === 'accueil' || vue === 'live' ? vue : vue === 'brief' ? 'accueil' : 'communaute');
     try {
       await initialiser();
     } catch (e) {
@@ -594,7 +595,7 @@
     }
     let v = vue;
     if (!v) { try { v = localStorage.getItem('t360.communaute.vue'); } catch (e) { v = null; } }
-    if (!v || (v !== 'accueil' && v !== 'live' && !S.salons.some((s) => s.id === v))) v = vue === 'accueil' || vue === 'live' ? vue : 'annonces';
+    if (!v || (!['accueil', 'live', 'brief'].includes(v) && !S.salons.some((s) => s.id === v))) v = ['accueil', 'live', 'brief'].includes(vue) ? vue : 'annonces';
     await aller(v);
     centre.focus({ preventScroll: true });
   }
@@ -625,6 +626,9 @@
       return majNav();
     }
     // journal ou checklist
+    // ⚠️ Un coach qui regarde le journal d un élève (vue coach) en sort d abord : « Mon journal »
+    // doit montrer SES trades, jamais ceux de l élève consulté.
+    if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive() && S.coach) { window.CoachView.exit('/index.html'); return; }
     if (!visible('mainApp') && A.entrer) A.entrer('journal');
     if (window.showSection) window.showSection(cible === 'checklist' ? 'checklist' : 'dashboard');
     majNav();
@@ -654,7 +658,8 @@
     const accompagne = S.coach || !droitsConnus || !!(A.aJournal && A.aJournal());
     const formation = S.coach || !droitsConnus || !!(A.aFormation && A.aFormation());
     const e = [['accueil', 'Accueil']];
-    if (S.coach) e.push(['coach', 'Espace coach']);
+    // Coachs : l espace coach ET leur propre journal (« mode perso », Nadir 02/12).
+    if (S.coach) { e.push(['coach', 'Espace coach']); e.push(['journal', 'Mon journal']); }
     else if (accompagne) e.push(['journal', 'Journal']);
     if (formation) e.push(['formation', 'Formation']);
     if (accompagne) { e.push(['communaute', 'Communauté']); e.push(['live', 'Live']); }
@@ -670,7 +675,10 @@
       nav.id = 't360Nav';
       nav.setAttribute('aria-label', 'Menu principal');
       nav.addEventListener('click', (e) => {
-        if (e.target.closest('[data-nav-theme]')) { if (typeof window.toggleTheme === 'function') window.toggleTheme(); return; }
+        if (e.target.closest('[data-nav-theme]')) { basculerTheme(); return; }
+        const z = e.target.closest('[data-nav-zoom]');
+        if (z) { const f = z.dataset.navZoom === '+' ? window.zoomIn : window.zoomOut; if (typeof f === 'function') f(); majZoom(); return; }
+        if (e.target.closest('[data-nav-perso]')) { personnaliserAccueil(); return; }
         const b = e.target.closest('[data-nav]');
         if (!b) return;
         const v = b.dataset.nav;
@@ -686,16 +694,42 @@
         <div class="t360-nav__liens">${entrees.map(([k, l]) => `
           <button type="button" data-nav="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
         <div class="t360-nav__droite">
-          <button type="button" class="t360-nav__ib" data-nav-theme aria-label="Changer de thème"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+          <button type="button" class="t360-nav__ib" data-nav-perso title="Personnaliser le dashboard" aria-label="Personnaliser le dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+          <div class="t360-nav__zoom" role="group" aria-label="Zoom du journal"><button type="button" data-nav-zoom="-" aria-label="Réduire le zoom">−</button><span data-nav-zoom-niveau>100%</span><button type="button" data-nav-zoom="+" aria-label="Augmenter le zoom">+</button></div>
+          <button type="button" class="t360-nav__theme" data-nav-theme role="switch" aria-label="Thème clair"><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}</span><span class="t360-nav__piste"><i></i></span><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'}</span></button>
           <button type="button" class="t360-nav__av" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-expanded="false" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
         </div>`;
     }
     document.documentElement.classList.add('t360-nav');
+    majTheme(); majZoom();
     if (window.T360Profil && !poserNav.photo) { poserNav.photo = true; window.T360Profil.preparerRonds(); }
     else if (window.T360Profil) window.T360Profil.majRonds();
     majBadges();
     majNav();
   }
+  /* ── UN SEUL THÈME pour toute l application (Nadir, 02/12) ──────────────────
+     L interrupteur du menu pilote le journal (body.dark-mode, toggleTheme du dépôt) ET l espace
+     membre (son attribut data-theme et sa clé formationTheme), qui avaient chacun le leur. */
+  function majTheme() {
+    const sombre = document.body.classList.contains('dark-mode');
+    const f = document.getElementById('formationApp');
+    if (f) { if (sombre) f.removeAttribute('data-theme'); else f.setAttribute('data-theme', 'clair'); }
+    try { localStorage.setItem('formationTheme', sombre ? 'sombre' : 'clair'); } catch (e) { /* rien */ }
+    const b = document.querySelector('#t360Nav [data-nav-theme]');
+    if (b) { b.setAttribute('aria-checked', sombre ? 'false' : 'true'); b.title = sombre ? 'Thème sombre (cliquer pour le clair)' : 'Thème clair (cliquer pour le sombre)'; }
+  }
+  function basculerTheme() { if (typeof window.toggleTheme === 'function') window.toggleTheme(); majTheme(); }
+  function majZoom() {
+    const n = document.querySelector('#t360Nav [data-nav-zoom-niveau]'); const src = document.getElementById('zoomLevel');
+    if (n && src) n.textContent = src.textContent;
+  }
+  async function personnaliserAccueil() {
+    // Sur le journal, l engrenage ouvre la personnalisation du tableau de bord du journal.
+    if (document.getElementById('communauteApp').hidden !== false && visible('mainApp') && typeof window.personnaliserDashboard === 'function') { window.personnaliserDashboard(); return; }
+    if (S.vue !== 'accueil' || document.getElementById('communauteApp').hidden) await ouvrir('accueil');
+    if (window.CommunauteAccueil && window.CommunauteAccueil.personnaliser) window.CommunauteAccueil.personnaliser(true);
+  }
+
   /** Le bouton actif du menu, d après ce qui est réellement à l écran. */
   function majNav(force) {
     const nav = document.getElementById('t360Nav');
@@ -703,7 +737,7 @@
     const app = document.getElementById('communauteApp');
     let actif = force;
     if (!actif) {
-      if (app && !app.hidden) actif = S.vue === 'accueil' || S.vue === 'live' ? S.vue : 'communaute';
+      if (app && !app.hidden) actif = S.vue === 'accueil' || S.vue === 'live' ? S.vue : S.vue === 'brief' ? 'accueil' : 'communaute';
       else if (visible('formationApp')) actif = 'formation';
       else if (visible('coachApp')) actif = 'coach';
       else if (visible('mainApp')) actif = 'journal';
@@ -809,6 +843,43 @@
     clearTimeout(rendreLive.relire);
     rendreLive.relire = setTimeout(() => { const app = document.getElementById('communauteApp'); if (S.vue === 'live' && app && !app.hidden) rendreLive(); }, 30000);
   }
+  /* ── LE BRIEF DU JOUR, LU DANS L APPLICATION (Nadir, 02/12) ──────────────────
+     Le courriel tel qu il est parti, repris de l archive du site par le serveur, affiché dans
+     une iframe ISOLÉE (srcdoc, sans script) : ni le CSS de l application ne le déforme, ni
+     lui ne touche à l application. Les liens s ouvrent dans un nouvel onglet. */
+  async function rendreBrief() {
+    const centre = document.querySelector('#communauteApp [data-cm-centre]');
+    centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement du brief…</p></div></div>';
+    let b = null;
+    try {
+      const r = await fetch('/api/coach/membres', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'brief_du_jour' }) });
+      const j = await r.json(); if (r.ok && j.ok) b = j.resultat;
+    } catch (e) { /* plus bas */ }
+    if (S.vue !== 'brief') return;
+    if (!b || b.indisponible || !b.html) { centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="cm-vide">Le brief n’a pas pu être chargé. <a href="https://www.trader360.fr/brief/" target="_blank" rel="noopener">Le lire sur le site</a>.</p></div></div>'; return; }
+    const quandB = new Date(b.jour + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const aujB = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+    centre.innerHTML = `<div class="ac"><div class="ac-wrap bf">
+      <section class="bf-tete"><div><p class="ac-eyebrow">Le brief${b.jour === aujB ? ' du jour' : ''}</p><h1>${esc(quandB.charAt(0).toUpperCase() + quandB.slice(1))}</h1>
+        ${b.jour !== aujB ? '<p class="ac-sub">Le brief d’aujourd’hui n’est pas encore paru : voici le plus récent.</p>' : ''}</div>
+        <div class="bf-actions"><button type="button" class="ac-btn-l" data-cm-aller="accueil">← Accueil</button><a class="ac-btn-l" href="https://www.trader360.fr/brief/" target="_blank" rel="noopener">Tous les briefs</a></div></section>
+      <iframe class="bf-cadre" title="Le brief marché" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
+      <p class="bf-risque">Le brief est informatif et ne constitue pas un conseil en investissement. Le trading comporte un risque de perte en capital.</p>
+    </div></div>`;
+    const fr = centre.querySelector('.bf-cadre');
+    fr.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>html,body{margin:0;padding:0;background:transparent}body{display:flex;justify-content:center;font-family:Arial,Helvetica,sans-serif;color:#1a1208}img{max-width:100%;height:auto}</style></head><body><div id="c">${b.html}</div></body></html>`;
+    // La hauteur suit le contenu ; sous 640 px, le courriel (600 px) est réduit comme dans un client mail.
+    const ajuster = () => {
+      try {
+        const d = fr.contentDocument; if (!d || !d.body) return;
+        const larg = fr.clientWidth; const z = larg < 620 ? Math.max(0.5, (larg - 8) / 610) : 1;
+        d.body.style.zoom = z;
+        fr.style.height = Math.ceil(d.documentElement.scrollHeight * (CSS.supports('zoom', '1') ? 1 : z)) + 20 + 'px';
+      } catch (e) { fr.style.height = '2400px'; }
+    };
+    fr.addEventListener('load', () => { ajuster(); setTimeout(ajuster, 600); setTimeout(ajuster, 2000); });
+  }
+
   function agenda(debut, fin, titre) {
     const fmt = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
     const corps = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Trader 360//Live//FR', 'BEGIN:VEVENT', `UID:live-${fmt(debut)}@journaltrader360.fr`, `DTSTAMP:${fmt(Date.now())}`,
@@ -882,6 +953,7 @@
     if (location.hash === '#communaute') setTimeout(() => ouvrir(), 3000);
     if (location.hash === '#accueil') setTimeout(() => ouvrir('accueil'), 3000);
     if (location.hash === '#live') setTimeout(() => ouvrir('live'), 3000);
+    if (location.hash === '#brief') setTimeout(() => ouvrir('brief'), 3000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
   else demarrer();

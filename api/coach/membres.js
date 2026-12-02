@@ -733,6 +733,49 @@ async function monAffiliation(sb, req) {
 }
 
 
+
+/* ══ LE BRIEF DU JOUR DANS L APPLICATION (02/12/2026) ══════════════════════
+ * La source est l archive publique du site : chaque brief y est rendu tel qu il est parti,
+ * dans <div id="courriel">. On extrait ce bloc (en équilibrant les <div>, jamais par une
+ * expression régulière gourmande qui couperait au premier </div>), et l application
+ * l affiche dans une iframe isolée : le CSS de l application ne peut pas le déformer.
+ * Sans date valable, ou si le brief du jour n est pas (encore) archivé : le plus récent.
+ */
+const BRIEF_SITE = 'https://www.trader360.fr';
+let _briefCache = { le: 0, cle: '', val: null };
+function extraireCourriel(html) {
+  const debut = html.indexOf('<div id="courriel">');
+  if (debut < 0) return null;
+  let i = debut, prof = 0;
+  const re = /<\/?div\b[^>]*>/gi;
+  re.lastIndex = debut;
+  let m;
+  while ((m = re.exec(html))) {
+    prof += m[0][1] === '/' ? -1 : 1;
+    if (prof === 0) { i = m.index; return html.slice(debut + '<div id="courriel">'.length, i); }
+  }
+  return null;
+}
+async function briefDuJour(jour) {
+  const valide = /^\d{4}-\d{2}-\d{2}$/.test(jour) ? jour : '';
+  const cle = valide || 'dernier';
+  if (_briefCache.cle === cle && Date.now() - _briefCache.le < 10 * 60 * 1000) return _briefCache.val;
+  const lire = async (u) => { const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); return r.ok ? r.text() : null; };
+  let date = valide, page = valide ? await lire(`${BRIEF_SITE}/brief/${valide}/`) : null;
+  if (!page) {
+    // Le plus récent : premier lien /brief/AAAA-MM-JJ/ de l index de l archive.
+    const index = await lire(`${BRIEF_SITE}/brief/`);
+    const m = index && index.match(/\/brief\/(\d{4}-\d{2}-\d{2})\//);
+    if (!m) throw new Error('index des briefs illisible');
+    date = m[1]; page = await lire(`${BRIEF_SITE}/brief/${date}/`);
+  }
+  const courriel = page && extraireCourriel(page);
+  if (!courriel) throw new Error('bloc #courriel introuvable');
+  const val = { jour: date, demande: valide || null, html: courriel, url: `${BRIEF_SITE}/brief/${date}/` };
+  _briefCache = { le: Date.now(), cle, val };
+  return val;
+}
+
 /* ══ CALENDRIER ÉCONOMIQUE DU JOUR (Accueil de l application, 01/12/2026) ══ */
 const FF_URL = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
 let _ffCache = { le: 0, donnees: null };
@@ -1672,6 +1715,18 @@ export default async function handler(req, res) {
       } catch (e) {
         console.error('[CALENDRIER ÉCO] :', e.message);
         return res.status(200).json({ ok: true, action: 'calendrier_eco', resultat: { indisponible: true, evenements: [] } });
+      }
+    }
+    // Le brief du jour LU DANS L APPLICATION (Nadir, 02/12) : on reprend le courriel archivé sur le
+    // site (trader360.fr/brief/AAAA-MM-JJ, bloc #courriel), sans l habillage du site. Public, comme l archive.
+    if (c0.action === 'brief_du_jour') {
+      try {
+        const r = await briefDuJour(String(c0.jour || ''));
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, action: 'brief_du_jour', resultat: r });
+      } catch (e) {
+        console.error('[BRIEF APP] :', e.message);
+        return res.status(200).json({ ok: true, action: 'brief_du_jour', resultat: { indisponible: true } });
       }
     }
     if (c0.action === 'codes_partenaires') {

@@ -480,33 +480,153 @@
             : `<button type="button" class="ac-btn-g" data-cm-quitter-vers="formation">${I.play}Commencer la formation</button>`}
         </div></div>` : '';
 
-    const colG = accompagne ? [carteSeance, carteQuestions, carteTrades] : [carteFormation];
-    const colD = accompagne ? [cartePlanningSemaine, carteSalons] : [];
+    /* Le brief du jour : l archive publique du site (trader360.fr/brief/AAAA-MM-JJ), en semaine. */
+    const jourSemaine = new Date(auj + 'T12:00:00Z').getUTCDay();
+    const carteBrief = `<div class="ac-card ac-brief"><div class="ac-in">
+        <div class="ac-k">Le brief du jour</div>
+        <h3>${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : esc(capital(dateLongue(new Date())))}</h3>
+        <p>Les zones à surveiller sur le S&amp;P 500, l’agenda économique, la volatilité et le contexte de marché, avant l’ouverture.</p>
+        <button type="button" class="ac-btn-l" data-cm-aller="brief">Lire le brief</button>
+      </div></div>`;
+
+    /* ══ LES BLOCS, ET LEUR DISPOSITION PERSONNALISABLE (Nadir, 02/12) ══════════════
+       Chaque bloc a une place : « large » (toute la largeur) ou une colonne (g / d).
+       La disposition (ordre, colonne, masqués) est enregistrée dans profils.accueil. */
+    const blocs = accompagne ? {
+      annonce: { titre: 'Annonce importante', html: carteAnnonce },
+      kpis: { titre: 'Mes chiffres', html: kpis },
+      live: { titre: 'Prochain live', html: carteLive },
+      eco: { titre: 'À surveiller aujourd’hui', html: carteEco },
+      codes: { titre: 'Affiliation et codes promo', html: carteCodes },
+      brief: { titre: 'Le brief du jour', html: carteBrief },
+      seance: { titre: 'Résumé de la dernière séance', html: carteSeance },
+      questions: { titre: 'Tes questions', html: carteQuestions },
+      trades: { titre: 'Tes derniers trades', html: carteTrades },
+      planning: { titre: 'Planning de la semaine', html: cartePlanningSemaine },
+      salons: { titre: 'Salons', html: carteSalons },
+    } : {
+      eco: { titre: 'À surveiller aujourd’hui', html: carteEco },
+      codes: { titre: 'Affiliation et codes promo', html: carteCodes },
+      formation: { titre: 'Ta formation', html: carteFormation },
+      brief: { titre: 'Le brief du jour', html: carteBrief },
+    };
+    const dispo = disposition(ctx, Object.keys(blocs));
+    const edition = !!ctx.edition;
+    const enveloppe = (id) => {
+      const b = blocs[id]; const masque = dispo.masques.includes(id);
+      if ((!b.html || masque) && !edition) return '';
+      return `<div class="ac-bloc ${masque ? 'est-masque' : ''}" data-ac-bloc="${id}" ${edition ? 'draggable="true"' : ''}>
+        ${edition ? `<div class="ac-bloc__barre"><span class="ac-bloc__poignee" aria-hidden="true">⠿</span><b>${esc(b.titre)}</b>
+          <span class="ac-bloc__outils">
+            <button type="button" data-ac-dispo="haut" title="Monter">↑</button><button type="button" data-ac-dispo="bas" title="Descendre">↓</button>
+            <button type="button" data-ac-dispo="col" title="Changer de place">${dispo.col[id] === 'large' ? '▭ Pleine largeur' : dispo.col[id] === 'g' ? '◧ Gauche' : '◨ Droite'}</button>
+            <button type="button" data-ac-dispo="masquer">${masque ? 'Afficher' : 'Masquer'}</button>
+          </span></div>` : ''}
+        ${b.html || `<div class="ac-card ac-bloc__vide">${esc(b.titre)} : rien à afficher pour l’instant.</div>`}</div>`;
+    };
+    // Les segments : un bloc « large » seul, ou une rangée à deux colonnes jusqu au prochain large.
+    const segments = [];
+    dispo.ordre.forEach((id) => {
+      if (!blocs[id]) return;
+      const c = dispo.col[id] || 'g';
+      if (c === 'large') { segments.push({ large: id }); return; }
+      let dernier = segments[segments.length - 1];
+      if (!dernier || dernier.large) { dernier = { g: [], d: [] }; segments.push(dernier); }
+      dernier[c === 'd' ? 'd' : 'g'].push(id);
+    });
+    const corps = segments.map((sg) => {
+      if (sg.large) return enveloppe(sg.large);
+      const g = sg.g.map(enveloppe).join(''), d = sg.d.map(enveloppe).join('');
+      if (!g && !d) return '';
+      return `<section class="ac-grid ${!g || !d ? 'ac-grid--une' : ''}">${g ? `<div class="ac-col" data-ac-col="g">${g}</div>` : ''}${d ? `<div class="ac-col" data-ac-col="d">${d}</div>` : ''}</section>`;
+    }).join('');
+
+    // La pastille « Annonce du jour », à côté de la checklist, seulement s il y a une annonce non lue.
+    const luA = S.lectures && S.lectures.annonces ? new Date(S.lectures.annonces) : null;
+    const annonceNonLue = accompagne && (t.annonces || []).some((m) => m.user_id !== S.moi && (!luA || new Date(m.created_at) > luA));
 
     return `
-      <div class="ac">
+      <div class="ac ${edition ? 'ac--edition' : ''}">
         ${bandeau}
         <div class="ac-wrap">
           <section class="ac-hello">
             <div><p class="ac-eyebrow">Ton espace</p><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1><p class="ac-sub">${phrases.join(' ')}</p></div>
             <div class="ac-hello-r"><div class="ac-date">${esc(date)}</div>
               <button type="button" class="ac-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
-              ${accompagne ? `<button type="button" class="ac-ck ${ckOk ? 'est-ok' : ''}" data-cm-quitter-vers="checklist">${I.check}<span>Checklist d’avant séance</span><span class="ac-num ac-ck-n">${ckFaits}/${ckTotal}</span><span class="ac-ck-go">${ckOk ? 'Validée' : 'Remplir'}</span></button>` : ''}</div>
+              <div class="ac-pastilles">
+              ${annonceNonLue ? `<button type="button" class="ac-ck ac-ck--annonce" data-cm-aller="annonces"><svg class="ac-i" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg><span>Annonce du jour</span><span class="ac-ck-go">Lire</span></button>` : ''}
+              ${accompagne ? `<button type="button" class="ac-ck ${ckOk ? 'est-ok' : ''}" data-cm-quitter-vers="checklist">${I.check}<span>Checklist d’avant séance</span><span class="ac-num ac-ck-n">${ckFaits}/${ckTotal}</span><span class="ac-ck-go">${ckOk ? 'Validée' : 'Remplir'}</span></button>` : ''}
+              </div></div>
           </section>
-          ${carteAnnonce}
-          ${accompagne ? `<section class="ac-duo">${carteEco}${carteLive}</section>` : carteEco}
-          ${carteCodes}
-          ${kpis}
-          <section class="ac-grid ${colD.filter(Boolean).length ? '' : 'ac-grid--une'}">
-            <div class="ac-col">${colG.filter(Boolean).join('')}</div>
-            ${colD.filter(Boolean).length ? `<div class="ac-col">${colD.filter(Boolean).join('')}</div>` : ''}
-          </section>
+          ${edition ? `<div class="ac-edition-barre"><span><b>Personnaliser le dashboard</b> : glisse les blocs, change-les de colonne, masque ceux qui ne te servent pas.</span>
+            <span><button type="button" class="ac-btn-l" data-ac-dispo-reset>Disposition d’origine</button> <button type="button" class="ac-ck-go ac-edition-fin" data-ac-dispo-fin>Terminé</button></span></div>` : ''}
+          ${corps}
         </div>
       </div>`;
   }
 
+  /* ── La disposition : enregistrée par membre (profils.accueil), sinon celle d origine ── */
+  const ORIGINE = {
+    ordre: ['annonce', 'kpis', 'live', 'eco', 'codes', 'brief', 'formation', 'seance', 'questions', 'trades', 'planning', 'salons'],
+    col: { annonce: 'large', kpis: 'large', live: 'g', eco: 'd', codes: 'large', brief: 'g', formation: 'g', seance: 'g', questions: 'g', trades: 'g', planning: 'd', salons: 'd' },
+    masques: [],
+  };
+  let _dispo = null;
+  function disposition(ctx, ids) {
+    const d = _dispo || ORIGINE;
+    // Un bloc nouveau (absent de la disposition enregistrée) prend sa place d origine.
+    const ordre = d.ordre.filter((x) => ids.includes(x));
+    ids.forEach((x) => { if (!ordre.includes(x)) ordre.splice(Math.max(0, ORIGINE.ordre.indexOf(x)), 0, x); });
+    return { ordre, col: { ...ORIGINE.col, ...(d.col || {}) }, masques: (d.masques || []).filter((x) => ids.includes(x)) };
+  }
+  async function chargerDisposition(moi) {
+    if (_dispo !== null) return;
+    _dispo = false;
+    try { const { data } = await window.supabaseClient.from('profils').select('accueil').eq('user_id', moi).maybeSingle(); if (data && data.accueil && Array.isArray(data.accueil.ordre)) _dispo = data.accueil; } catch (e) { /* origine */ }
+  }
+  async function enregistrerDisposition(moi, d) {
+    _dispo = d;
+    try { await window.supabaseClient.from('profils').upsert({ user_id: moi, accueil: d }, { onConflict: 'user_id' }); } catch (e) { console.warn('[ACCUEIL] disposition non enregistrée', e && e.message); }
+  }
+
+  /* ── L édition de la disposition ──────────────────────────────────────────── */
+  function brancherEdition(centre, ctx) {
+    const racine = centre.querySelector('.ac--edition'); if (!racine) return;
+    const ids = [...centre.querySelectorAll('[data-ac-bloc]')].map((x) => x.dataset.acBloc);
+    const d = disposition(ctx, ids);
+    const sauver = (nv) => { enregistrerDisposition(ctx.S.moi, nv); afficher(centre, ctx); };
+    centre.querySelectorAll('[data-ac-dispo]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.closest('[data-ac-bloc]').dataset.acBloc; const nv = { ordre: d.ordre.slice(), col: { ...d.col }, masques: d.masques.slice() };
+      const i = nv.ordre.indexOf(id);
+      if (b.dataset.acDispo === 'haut' && i > 0) { nv.ordre.splice(i, 1); nv.ordre.splice(i - 1, 0, id); }
+      if (b.dataset.acDispo === 'bas' && i < nv.ordre.length - 1) { nv.ordre.splice(i, 1); nv.ordre.splice(i + 1, 0, id); }
+      if (b.dataset.acDispo === 'col') nv.col[id] = { g: 'd', d: 'large', large: 'g' }[nv.col[id] || 'g'];
+      if (b.dataset.acDispo === 'masquer') nv.masques = nv.masques.includes(id) ? nv.masques.filter((x) => x !== id) : nv.masques.concat(id);
+      sauver(nv);
+    }));
+    // Glisser-déposer : le bloc lâché prend la place (et la colonne) du bloc visé.
+    let glisse = null;
+    centre.querySelectorAll('[data-ac-bloc]').forEach((el) => {
+      el.addEventListener('dragstart', (e) => { glisse = el.dataset.acBloc; el.classList.add('est-glisse'); e.dataTransfer.effectAllowed = 'move'; });
+      el.addEventListener('dragend', () => el.classList.remove('est-glisse'));
+      el.addEventListener('dragover', (e) => { if (glisse && glisse !== el.dataset.acBloc) { e.preventDefault(); el.classList.add('est-cible-depot'); } });
+      el.addEventListener('dragleave', () => el.classList.remove('est-cible-depot'));
+      el.addEventListener('drop', (e) => {
+        e.preventDefault(); el.classList.remove('est-cible-depot');
+        const cible = el.dataset.acBloc; if (!glisse || glisse === cible) return;
+        const nv = { ordre: d.ordre.filter((x) => x !== glisse), col: { ...d.col }, masques: d.masques.slice() };
+        nv.ordre.splice(nv.ordre.indexOf(cible), 0, glisse);
+        nv.col[glisse] = d.col[cible] || 'g';
+        sauver(nv);
+      });
+    });
+    const reset = centre.querySelector('[data-ac-dispo-reset]'); if (reset) reset.addEventListener('click', () => sauver(JSON.parse(JSON.stringify(ORIGINE))));
+    const fin = centre.querySelector('[data-ac-dispo-fin]'); if (fin) fin.addEventListener('click', () => { ctx.edition = false; afficher(centre, ctx); });
+  }
+
   /* ── Les gestes propres à l Accueil ──────────────────────────────────────── */
   function brancher(centre, ctx) {
+    brancherEdition(centre, ctx);
     centre.querySelectorAll('[data-ac-copier]').forEach((b) => b.addEventListener('click', async () => {
       const v = b.dataset.acCopier;
       try { await navigator.clipboard.writeText(v); } catch (e) { const ta = document.createElement('textarea'); ta.value = v; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) { /* rien */ } ta.remove(); }
@@ -623,6 +743,8 @@
   let _gen = 0;
   async function afficher(centre, ctx) {
     const gen = ++_gen;
+    _dernier = { centre, ctx };
+    await chargerDisposition(ctx.S.moi);
     if (!centre.querySelector('.ac')) centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement de ton accueil…</p></div></div>';
     const d = await charger(ctx);
     if (gen !== _gen || !document.contains(centre)) return;
@@ -631,5 +753,13 @@
     brancher(centre, ctx);
   }
 
-  window.CommunauteAccueil = { afficher, _serie: serie, _rendre: rendre };
+  let _dernier = null;
+  /** Le mode « Personnaliser le dashboard » (engrenage du menu). */
+  function personnaliser(oui) {
+    if (!_dernier) return false;
+    _dernier.ctx.edition = oui !== false;
+    afficher(_dernier.centre, _dernier.ctx);
+    return true;
+  }
+  window.CommunauteAccueil = { afficher, personnaliser, _serie: serie, _rendre: rendre };
 })();
