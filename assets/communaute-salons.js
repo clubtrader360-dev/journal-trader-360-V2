@@ -85,21 +85,14 @@
     },
 
     /* ── 📈 RÉSULTATS DES SÉANCES : un fil par séance, résultat en R mis en avant ── */
-    resultats(s, o, visibles) {
-      const { esc, S } = o;
+    resultats(s, o) {
       return {
-        avant: calendrierResultats(o, visibles),
-        options: (m) => {
-          const r = resultatR(m.contenu);
-          const ong = (o.ongletsDe(s).find((x) => x.id === m.onglet) || {});
-          return {
-            classe: 'cs-seance',
-            liste: `<span class="cs-pill">${esc(ong.nom || 'Séance')}</span>${pastilleR(r)}`,
-            decor: `<div class="cs-seance__tete"><span class="cs-pill">${esc(ong.icone || '📈')} ${esc(ong.nom || 'Séance')} · ${esc(capital(jourLong(m.created_at)))}</span>${pastilleR(r)}${/no trade/i.test(m.contenu) && r == null ? '<span class="cs-pill">No trade</span>' : ''}</div>`,
-          };
-        },
-        composer: 'replie', publier: 'Publier une séance',
-        aide: 'Exemple : « Open US · jeudi » puis « Trade 1 : +2,1 R, 2e touche du VWAP » puis « Bilan : … ». Le résultat en R est repris automatiquement.',
+        corps: vueResultats(o),
+        sansEpingles: true, hautDePage: true,
+        composer: o.S.resSeance ? 'bas' : (o.S.coach ? 'replie' : 'aucun'),
+        publier: 'Publier une séance',
+        placeholder: o.S.resSeance ? 'Commenter la séance…' : 'Colle ton texte de séance…',
+        aide: 'Colle ton texte tel quel : la date (« 25/11/26 – Session 9h »), le résultat (« Standard : +1R », « Agressif (réel) : -3R », « No trade »), le lien du réel, puis le déroulé. L’app le met en forme comme toutes les autres séances. Choisis la rubrique Matin ou Après-midi.',
       };
     },
 
@@ -202,6 +195,7 @@
       return {
         hautDePage: true, sansEpingles: true,
         corps: visibles.length ? `<div class="cs-lib">${visibles.slice().reverse().map((m) => {
+          if (m.onglet === 'livres') return carteLivre(m, o);
           const lien = (String(m.contenu).match(/https?:\/\/\S+/) || [])[0];
           const desc = reste(m.contenu).replace(/https?:\/\/\S+/g, '').trim();
           return `<article class="cs-li" id="cm-m-${esc(m.id)}"><div class="cs-li__i">${ic[m.onglet] || '📄'}</div><div class="cs-li__t">${esc(premiere(m.contenu).replace(/https?:\/\/\S+/g, ''))}</div>
@@ -253,48 +247,192 @@
   };
   const S0 = (o) => o.S;
 
-  /* Le calendrier des séances (réunion du 02/12) : un mois, un point par jour publié, la somme
-     des R du jour. Cliquer un jour ouvre sa séance dans la colonne de droite. Le vert et le
-     rouge sont ici à leur place : ce sont des résultats. Inspiration : le calendrier de
-     TradeZella et de Tradervue, en plus sobre. */
-  function calendrierResultats(o, visibles) {
-    const { esc, S } = o;
-    const auj = new Date().toLocaleDateString('sv-SE', { timeZone: PARIS });
-    const dec = S.moisResultats || 0;
-    const ref = new Date(auj.slice(0, 7) + '-15T12:00:00Z'); ref.setUTCMonth(ref.getUTCMonth() + dec);
-    const an = ref.getUTCFullYear(); const mo = ref.getUTCMonth();
-    const cle = `${an}-${String(mo + 1).padStart(2, '0')}`;
-    const parJour = {};
-    visibles.forEach((m) => {
-      const j = new Date(m.created_at).toLocaleDateString('sv-SE', { timeZone: PARIS });
-      if (j.slice(0, 7) !== cle) return;
-      (parJour[j] = parJour[j] || []).push(m);
+  /* Un livre : la couverture publiée sur Discord, le résumé, et « Les 10 concepts clés »
+     (fichier texte ou PDF déposé en réponse au post). Les PDF du livre entier ne sont pas
+     repris : l application est servie depuis un stockage public, et diffuser un livre
+     sous droits n est pas à nous de le faire. */
+  function carteLivre(m, o) {
+    const { esc, texte, S } = o;
+    const couv = m.piece && m.piece.images && m.piece.images[0];
+    const fichiers = (S.reponses[m.id] || []).flatMap((r) => (r.piece && r.piece.fichiers) || []).filter((f) => f && f.url);
+    const concepts = fichiers.filter((f) => /\.txt$/i.test(f.nom) || /concept/i.test(f.nom));
+    const titre = premiere(m.contenu).replace(/^[^\p{L}\d]+/u, '');
+    const desc = reste(m.contenu).replace(/^description courte\s*:\s*/i, '');
+    return `<article class="cs-livre" id="cm-m-${esc(m.id)}">
+      <div class="cs-livre__c">${couv ? `<img src="${esc(couv)}" alt="Couverture : ${esc(titre)}" loading="lazy">` : '<span>📖</span>'}</div>
+      <div class="cs-livre__b"><div class="cs-li__t">${esc(titre)}</div>
+        <div class="cs-livre__d" data-cs-livre-texte>${texte(desc)}</div>
+        <div class="cs-li__a">${desc.length > 260 ? '<button type="button" class="cs-pr__plus" data-cs-livre-plus>Lire la suite</button>' : ''}
+          ${concepts.map((f) => (/\.txt$/i.test(f.nom)
+            ? `<button type="button" class="cs-btn-l" data-cs-concepts="${esc(f.url)}">Les 10 concepts clés</button>`
+            : `<a class="cs-btn-l" href="${esc(f.url)}" target="_blank" rel="noopener">Les 10 concepts clés (PDF)</a>`)).join('')}
+          ${S.coach ? `<button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}</div>
+        <div class="cs-livre__concepts" data-cs-concepts-boite hidden></div>
+      </div></article>`;
+  }
+
+  /* ══ RÉSULTATS DES SÉANCES (réunion du 02/12, maquette app-resultats-seance.html) ══
+     Sur Discord, chaque mois était UN fil (« Séances Matin NOVEMBRE 2026 ») et chaque séance
+     une réponse dans ce fil. On reconstruit donc les séances : un message de coach daté ou
+     chiffré ouvre une séance ; une image envoyée juste après par le même coach s y rattache ;
+     le reste (questions, bravos) devient ses commentaires. L affichage est le même pour
+     toutes, quelle que soit la façon dont le texte a été écrit. */
+  const MOIS = ['janvier', 'février', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'aout', 'septembre', 'octobre', 'novembre', 'décembre', 'decembre'];
+  const NUM_MOIS = { janvier: 1, février: 2, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, août: 8, aout: 8, septembre: 9, octobre: 10, novembre: 11, décembre: 12, decembre: 12 };
+  const TYPES = { matin: { nom: 'Session du matin', court: 'Matin', ic: '🌅' }, openus: { nom: 'Session de l’après-midi', court: 'Après-midi', ic: '🇺🇸' }, maj: { nom: 'Mise à jour de trade', court: 'Mise à jour', ic: '🔄' } };
+  const jourParis = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: PARIS });
+  const nettoyer = (t) => String(t || '').replace(/\*\*/g, '').replace(/__/g, '');
+
+  function dateSeance(m) {
+    const debut = nettoyer(m.contenu).slice(0, 180);
+    const cree = new Date(m.created_at);
+    let j = null, mo = null, an = cree.getUTCFullYear();
+    const a = debut.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+    if (a) { j = +a[1]; mo = +a[2]; if (a[3]) an = a[3].length === 2 ? 2000 + +a[3] : +a[3]; }
+    else {
+      const b = debut.match(new RegExp('\\b(\\d{1,2})(?:er)?\\s+(' + MOIS.join('|') + ')\\b', 'i'));
+      if (b) { j = +b[1]; mo = NUM_MOIS[b[2].toLowerCase()]; }
+    }
+    if (!j || !mo || mo > 12 || j > 31) return null;
+    const iso = `${an}-${String(mo).padStart(2, '0')}-${String(j).padStart(2, '0')}`;
+    const ecart = Math.abs(Date.parse(iso + 'T12:00:00Z') - cree.getTime()) / 86400000;
+    return ecart <= 40 ? iso : null; // une date lue trop loin du message est une autre date (un rappel, un exemple)
+  }
+
+  /** Les résultats annoncés : Standard / Agressif / Réel, et le résultat retenu pour le calendrier. */
+  function lireResultats(texte) {
+    const t = nettoyer(texte);
+    const puces = [];
+    const re = /(Très agressif|Standard|Agressif|Réel)\s*(\([^)]*\))?\s*:\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/gi;
+    let x;
+    while ((x = re.exec(t)) && puces.length < 4) puces.push({ nom: x[1], note: (x[2] || '').replace(/[()]/g, '').trim(), r: parseFloat(x[3].replace('−', '-').replace(/\s/g, '').replace(',', '.')) });
+    let r = null;
+    const reel = puces.find((p) => /réel|pris aujourd/i.test(p.nom + ' ' + p.note));
+    if (reel) r = reel.r;
+    else if (puces.length) r = puces[0].r;
+    else {
+      const egal = t.match(/=\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/);
+      if (egal) r = parseFloat(egal[1].replace('−', '-').replace(/\s/g, '').replace(',', '.'));
+      else if (/=\s*BE\b/i.test(t)) r = 0;
+      else {
+        // « Trade 1 : -1R … Trade 4 : +5,55R » : la séance vaut la somme de ses trades
+        const tr = [...t.matchAll(/Trade\s*\d+[^:\n]{0,30}:\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/gi)].map((y) => parseFloat(y[1].replace('−', '-').replace(/\s/g, '').replace(',', '.')));
+        r = tr.length >= 2 ? Math.round(tr.reduce((a, b) => a + b, 0) * 100) / 100 : resultatR(t);
+      }
+    }
+    const sans = r == null && /no\s*(trade|signal)|aucun trade/i.test(t.slice(0, 200));
+    return { puces, r, sans: sans ? (/no\s*signal/i.test(t) ? 'No signal' : 'No trade') : '' };
+  }
+
+  function construireSeances(S) {
+    const sortie = [];
+    S.messages.filter((m) => !m.supprime).forEach((racine) => {
+      const type = TYPES[racine.onglet] ? racine.onglet : 'matin';
+      const fil = [racine, ...((S.reponses[racine.id] || []).filter((r) => !r.supprime))];
+      let cour = null;
+      fil.forEach((m) => {
+        const coach = m.auteur_role === 'coach';
+        const imgs = (m.piece && m.piece.images) || [];
+        const vide = !String(m.contenu || '').trim();
+        if (coach && vide && cour && cour.msg.user_id === m.user_id && Date.parse(m.created_at) - Date.parse(cour.msg.created_at) < 20 * 60000) { cour.images.push(...imgs); return; }
+        const d = dateSeance(m);
+        const lu = lireResultats(m.contenu);
+        const ouvre = m === racine ? (coach && (!vide || imgs.length)) : (coach && (d || lu.puces.length || lu.r != null || lu.sans));
+        if (ouvre) {
+          cour = { id: m.id, msg: m, racine, type, jour: d || jourParis(m.created_at), lu, images: [], commentaires: (S.reponses[m.id] || []).filter((r) => !r.supprime) };
+          sortie.push(cour);
+        } else if (cour) cour.commentaires.push(m);
+      });
     });
-    const premier = new Date(Date.UTC(an, mo, 1)); const decal = (premier.getUTCDay() + 6) % 7;
-    const nbJours = new Date(Date.UTC(an, mo + 1, 0)).getUTCDate();
+    return sortie.sort((a, b) => (a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : Date.parse(b.msg.created_at) - Date.parse(a.msg.created_at)));
+  }
+
+  const nomMois = (cle) => capital(new Date(cle + '-15T12:00:00Z').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }));
+  const jourLisible = (iso) => capital(new Date(iso + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }));
+  const resPastille = (x) => (x.lu.r != null ? pastilleR(x.lu.r) : x.lu.sans ? `<span class="cs-pill">${x.lu.sans}</span>` : '');
+  const RISQUE_RES = '<p class="cs-sourd cs-cal__pied">Résultats passés, non représentatifs des résultats futurs. Le trading comporte un risque de perte en capital.</p>';
+
+  function vueResultats(o) {
+    const { esc, S } = o;
+    const toutes = construireSeances(S);
+    const filtre = ['matin', 'openus', 'maj'].includes(S.onglet) ? S.onglet : null;
+    const liste = toutes.filter((x) => (filtre ? x.type === filtre : x.type !== 'maj'));
+    const mois = [...new Set(liste.map((x) => x.jour.slice(0, 7)))];
+    if (!S.resMois || !mois.includes(S.resMois)) S.resMois = mois[0] || jourParis(new Date().toISOString()).slice(0, 7);
+    const choisie = S.resSeance ? toutes.find((x) => x.id === S.resSeance) : null;
+    if (S.resSeance && !choisie) S.resSeance = null;
+    S.resParent = choisie ? choisie.msg.id : null;
+
+    const somme = (xs) => Math.round(xs.reduce((a, x) => a + (x.lu.r || 0), 0) * 100) / 100;
+    const gauche = `<nav class="cs-res__mois" aria-label="Séances par mois">${mois.length ? mois.map((cle) => {
+      const du = liste.filter((x) => x.jour.startsWith(cle));
+      const ouvert = cle === S.resMois;
+      return `<div class="cs-res__m ${ouvert ? 'est-ouvert' : ''}">
+        <button type="button" class="cm-post" data-cs-res-mois="${cle}" aria-expanded="${ouvert}">
+          <span class="cm-post__t">${esc(nomMois(cle))}</span>
+          <span class="cm-post__m">${du.length} séance${du.length > 1 ? 's' : ''}</span>
+          <span class="cm-post__b">${pastilleR(somme(du))}</span></button>
+        ${ouvert ? `<div class="cs-res__jours">${du.map((x) => `<button type="button" class="cs-res__j ${choisie && choisie.id === x.id ? 'est-actif' : ''}" data-cs-res-seance="${esc(x.id)}">
+          <span>${TYPES[x.type].ic}</span><span class="cs-res__jt"><b>${esc(jourLisible(x.jour))}</b><small>${TYPES[x.type].court}</small></span>${resPastille(x)}</button>`).join('')}</div>` : ''}</div>`;
+    }).join('') : '<p class="cm-vide">Aucune séance publiée.</p>'}</nav>`;
+
+    let droite;
+    if (choisie) {
+      const x = choisie; const m = x.msg;
+      const brut = String(m.contenu || '');
+      const lignes = brut.split('\n');
+      const corps = (dateSeance({ contenu: lignes[0], created_at: m.created_at }) || /^\W*(séances?|session)/i.test(nettoyer(lignes[0])) ? lignes.slice(1) : lignes).join('\n').trim();
+      const lien = (brut.match(/https:\/\/(?:www\.)?(?:instagram\.com|youtu\.be|youtube\.com)\/\S+/) || [])[0];
+      const html = esc(corps.replace(/https?:\/\/\S+/g, '').replace(/(Détail(?: en vidéo)?|Réel(?: explicatif)?|Séance détaillée)\s*:\s*(Instagram\s*:)?\s*$/gim, ''))
+        .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*\*/g, '').replace(/\n{3,}/g, '\n\n').replace(/\n/g, '<br>');
+      const decor = `<div class="cs-fiche">
+        <div class="cs-fiche__t"><span class="cs-pill">${TYPES[x.type].ic} ${TYPES[x.type].nom}</span><h2>${esc(jourLisible(x.jour))}</h2>${resPastille(x).replace('cs-r ', 'cs-r cs-r--grand ')}</div>
+        ${x.lu.puces.length ? `<div class="cs-fiche__p">${x.lu.puces.map((p) => `<span class="cs-fiche__puce"><small>${esc(p.nom)}${p.note ? ' · ' + esc(p.note) : ''}</small>${pastilleR(p.r)}</span>`).join('')}</div>` : ''}
+        ${lien ? `<a class="cs-btn-l cs-fiche__video" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">▶ Voir la séance en vidéo</a>` : ''}
+        ${html ? `<div class="cs-fiche__c">${html}</div>` : ''}
+        ${x.images.length ? `<div class="cm-images cm-images--${Math.min(x.images.length, 3)}">${x.images.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
+      </div>`;
+      droite = `<button type="button" class="cm-lien-sourd cs-res__retour" data-cs-res-retour>← Toutes les séances de ${esc(nomMois(x.jour.slice(0, 7)).toLowerCase())}</button>
+        ${o.htmlMessage(m, false, { decor, sansTexte: true, classe: 'cm-msg--ouvert cs-seance' })}
+        ${x.commentaires.length ? `<div class="cs-res__com"><div class="cs-k">Commentaires</div>${x.commentaires.map((c) => o.htmlMessage(c, true)).join('')}</div>` : ''}
+        ${RISQUE_RES}`;
+    } else {
+      const du = liste.filter((x) => x.jour.startsWith(S.resMois));
+      const pos = du.filter((x) => (x.lu.r || 0) > 0).length;
+      const sans = du.filter((x) => x.lu.sans).length;
+      droite = `<div class="cs-res__chiffres">
+          <div><small>Résultat du mois</small>${pastilleR(somme(du)) || '<b>0 R</b>'}</div>
+          <div><small>Séances</small><b>${du.length}</b></div>
+          <div><small>Séances positives</small><b>${pos}</b></div>
+          <div><small>No trade / no signal</small><b>${sans}</b></div></div>
+        ${calendrierResultats(o, du, mois)}${RISQUE_RES}`;
+    }
+    return `<div class="cm-forum cs-res">${'<div class="cm-forum__liste">' + gauche + '</div>'}<div class="cm-forum__detail">${droite}</div></div>`;
+  }
+
+  /* Le calendrier du mois : pour chaque jour, la séance du matin et celle de l après-midi.
+     Le vert et le rouge sont ici à leur place : ce sont des résultats. */
+  function calendrierResultats(o, du, mois) {
+    const { esc, S } = o;
+    const cle = S.resMois; const an = +cle.slice(0, 4); const mo = +cle.slice(5, 7) - 1;
+    const auj = jourParis(new Date().toISOString());
+    const decal = (new Date(Date.UTC(an, mo, 1)).getUTCDay() + 6) % 7;
+    const nb = new Date(Date.UTC(an, mo + 1, 0)).getUTCDate();
     const cases = [];
     for (let i = 0; i < decal; i++) cases.push('<span class="cs-cal__c est-hors"></span>');
-    let total = 0, seances = 0;
-    for (let d = 1; d <= nbJours; d++) {
+    for (let d = 1; d <= nb; d++) {
       const j = `${cle}-${String(d).padStart(2, '0')}`;
-      const ms = parJour[j] || [];
-      const rs = ms.map((m) => resultatR(m.contenu)).filter((x) => x != null);
-      const somme = rs.length ? Math.round(rs.reduce((a, b) => a + b, 0) * 100) / 100 : null;
-      if (ms.length) seances += ms.length;
-      if (somme != null) total += somme;
+      const xs = du.filter((x) => x.jour === j).sort((a) => (a.type === 'matin' ? -1 : 1));
       const we = [0, 6].includes(new Date(j + 'T12:00:00Z').getUTCDay());
-      const cible = ms.length ? ms[ms.length - 1].id : null;
-      cases.push(cible
-        ? `<button type="button" class="cs-cal__c a-seance ${somme > 0 ? 'est-pos' : somme < 0 ? 'est-neg' : ''} ${j === auj ? 'est-auj' : ''} ${ms.some((m) => m.id === S.selection) ? 'est-actif' : ''}" data-cm-sel="${esc(cible)}" title="${ms.length} séance${ms.length > 1 ? 's' : ''}"><span>${d}</span>${somme != null ? `<em>${somme > 0 ? '+' : somme < 0 ? '−' : ''}${Math.abs(somme).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R</em>` : '<em>·</em>'}</button>`
-        : `<span class="cs-cal__c ${we ? 'est-we' : ''} ${j === auj ? 'est-auj' : ''}"><span>${d}</span></span>`);
+      const sm = xs.reduce((a, x) => a + (x.lu.r || 0), 0);
+      cases.push(`<div class="cs-cal__c ${xs.length ? 'a-seance' : ''} ${xs.length && sm > 0 ? 'est-pos' : xs.length && sm < 0 ? 'est-neg' : ''} ${we ? 'est-we' : ''} ${j === auj ? 'est-auj' : ''}"><span>${d}</span>
+        ${xs.map((x) => `<button type="button" class="cs-cal__s" data-cs-res-seance="${esc(x.id)}" title="${esc(TYPES[x.type].nom)}">${TYPES[x.type].ic}<em>${x.lu.r != null ? `${x.lu.r > 0 ? '+' : x.lu.r < 0 ? '−' : ''}${Math.abs(x.lu.r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R` : x.lu.sans ? 'NT' : '·'}</em></button>`).join('')}</div>`);
     }
-    const nomMois = ref.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-    total = Math.round(total * 100) / 100;
+    const i = mois.indexOf(cle);
     return `<section class="cs-cal" aria-label="Calendrier des séances">
-      <div class="cs-cal__h"><button type="button" class="cs-cal__nav" data-cs-mois="-1" aria-label="Mois précédent">‹</button><b>${esc(capital(nomMois))}</b><button type="button" class="cs-cal__nav" data-cs-mois="1" aria-label="Mois suivant" ${dec >= 0 ? 'disabled' : ''}>›</button>
-        <span class="cs-sourd cs-cal__bilan">${seances} séance${seances > 1 ? 's' : ''} publiée${seances > 1 ? 's' : ''}${seances ? ` · ${pastilleR(total)}` : ''}</span></div>
+      <div class="cs-cal__h"><button type="button" class="cs-cal__nav" data-cs-res-mois="${esc(mois[i + 1] || '')}" aria-label="Mois précédent" ${mois[i + 1] ? '' : 'disabled'}>‹</button><b>${esc(nomMois(cle))}</b><button type="button" class="cs-cal__nav" data-cs-res-mois="${esc(mois[i - 1] || '')}" aria-label="Mois suivant" ${i > 0 ? '' : 'disabled'}>›</button>
+        <span class="cs-sourd cs-cal__bilan">🌅 matin · 🇺🇸 après-midi · NT : no trade</span></div>
       <div class="cs-cal__g">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((x) => `<span class="cs-cal__j">${x}</span>`).join('')}${cases.join('')}</div>
-      <p class="cs-sourd cs-cal__pied">Résultats publiés, en R. Les performances passées ne préjugent pas des performances futures : le trading comporte un risque de perte en capital.</p>
     </section>`;
   }
 
@@ -452,6 +590,22 @@
     const ps = centre.querySelector('[data-cs-partager-succes]');
     if (ps) ps.addEventListener('click', () => { const t = centre.querySelector('[data-cm-saisie]'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } });
 
+    // Livres : déplier le résumé, afficher les 10 concepts clés sur place
+    centre.querySelectorAll('[data-cs-livre-plus]').forEach((b) => b.addEventListener('click', () => {
+      const t = b.closest('.cs-livre').querySelector('[data-cs-livre-texte]'); const ouvert = t.classList.toggle('est-ouvert');
+      b.textContent = ouvert ? 'Réduire' : 'Lire la suite';
+    }));
+    centre.querySelectorAll('[data-cs-concepts]').forEach((b) => b.addEventListener('click', async () => {
+      const boite = b.closest('.cs-livre').querySelector('[data-cs-concepts-boite]');
+      if (!boite.hidden) { boite.hidden = true; return; }
+      boite.hidden = false; boite.innerHTML = '<p class="cm-attente">Chargement…</p>';
+      try {
+        const r = await fetch(b.dataset.csConcepts);
+        if (!r.ok) throw new Error(r.status);
+        boite.innerHTML = `<div class="cs-livre__ct">${o.texte((await r.text()).trim())}</div>`;
+      } catch (e) { boite.innerHTML = `<p class="cm-vide">Le fichier n’a pas pu être chargé. <a href="${esc(b.dataset.csConcepts)}" target="_blank" rel="noopener">L’ouvrir</a></p>`; }
+    }));
+
     // Présentations : déplier le texte d une carte
     centre.querySelectorAll('[data-cs-pr-plus]').forEach((b) => b.addEventListener('click', () => {
       const t = b.parentElement.querySelector('[data-cs-pr-texte]'); const ouvert = t.classList.toggle('est-ouvert');
@@ -459,7 +613,9 @@
     }));
 
     // Résultats : changer de mois
-    centre.querySelectorAll('[data-cs-mois]').forEach((b) => b.addEventListener('click', () => { S.moisResultats = Math.min(0, (S.moisResultats || 0) + Number(b.dataset.csMois)); o.rendreSalon(); }));
+    centre.querySelectorAll('[data-cs-res-mois]').forEach((b) => b.addEventListener('click', () => { if (!b.dataset.csResMois) return; S.resMois = b.dataset.csResMois; S.resSeance = null; o.rendreSalon(); }));
+    centre.querySelectorAll('[data-cs-res-seance]').forEach((b) => b.addEventListener('click', () => { S.resSeance = b.dataset.csResSeance; o.rendreSalon(); centre.scrollTop = 0; }));
+    const rr = centre.querySelector('[data-cs-res-retour]'); if (rr) rr.addEventListener('click', () => { S.resSeance = null; o.rendreSalon(); });
 
     // Planning : rejoindre, rappel agenda
     const rj = centre.querySelector('[data-cs-rejoindre]'); if (rj) rj.addEventListener('click', () => o.quitterVers('live'));

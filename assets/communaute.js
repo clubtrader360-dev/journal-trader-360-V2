@@ -31,7 +31,7 @@
   /* Les salons en FORUM (réunion du 02/12) : la liste des publications à gauche, la publication
      ouverte à droite avec ses réponses, comme les salons forum de Discord. Ils chargent plus de
      publications (le calendrier des résultats remonte sur plusieurs mois). */
-  const FORUMS = ['annonces', 'resultats', 'positions', 'questions', 'succes', 'faq'];
+  const FORUMS = ['annonces', 'positions', 'questions', 'succes', 'faq']; // Résultats a sa propre vue (mois → séances)
   const PAGE_FORUM = { resultats: 400, annonces: 200, positions: 200, questions: 200, succes: 300, faq: 300 };
   const SALONS_RISQUE = ['resultats', 'succes', 'podiums', 'positions'];
 
@@ -308,6 +308,12 @@
         c.from('communaute_reactions').select('message_id, user_id, emoji').in('message_id', ids),
       ]);
       (rep.data || []).forEach((r) => { (S.reponses[r.parent_id] = S.reponses[r.parent_id] || []).push(r); });
+      // Un second niveau : les commentaires posés sur une réponse (une séance de Résultats, qui était une réponse dans le fil Discord du mois).
+      if ((rep.data || []).length) {
+        const { data: rep2 } = await c.from('communaute_messages').select('id, salon_id, user_id, auteur_nom, auteur_role, contenu, supprime, created_at, edited_at, parent_id, piece, source')
+          .in('parent_id', rep.data.map((r) => r.id)).order('created_at', { ascending: true });
+        (rep2 || []).forEach((r) => { (S.reponses[r.parent_id] = S.reponses[r.parent_id] || []).push(r); });
+      }
       (reac.data || []).forEach((r) => { (S.reactions[r.message_id] = S.reactions[r.message_id] || []).push(r); });
       if ((rep.data || []).length) {
         const { data: reac2 } = await c.from('communaute_reactions').select('message_id, user_id, emoji').in('message_id', (rep.data || []).map((r) => r.id));
@@ -438,7 +444,8 @@
       sel = visibles.find((m) => m.id === S.selection) || (S.nouvelle ? null : visibles[visibles.length - 1]) || null;
       if (sel && !S.nouvelle) { S.selection = sel.id; S.ouverts.add(sel.id); }
     }
-    const reponseForum = forum && sel && !S.nouvelle ? sel : null;
+    const reponseForum = forum && sel && !S.nouvelle ? sel
+      : (s.id === 'resultats' && S.resParent ? (S.messages.concat(...Object.values(S.reponses)).find((m) => m.id === S.resParent) || null) : null);
     const composer = forum ? (S.nouvelle ? (reserve ? 'aucun' : 'bas') : (sel ? 'bas' : 'aucun')) : (reponse ? 'bas' : (V.composer === 'replie' && reserve ? 'aucun' : (V.composer || 'bas')));
     const vide = `<div class="cm-vide cm-vide--grand"><span>${esc(ongletActuel ? ongletActuel.icone || s.icone : s.icone)}</span><b>${S.onglet === 'tous' ? 'Aucun message pour l’instant.' : 'Rien dans cet onglet pour l’instant.'}</b><small>${V.videAide || (reserve ? 'Les coachs publieront ici.' : S.onglet === 'miennes' ? 'Ce que tu publies ici apparaîtra dans cet onglet.' : 'Lance la conversation.')}</small></div>`;
     const titreDe = (m) => { const l = String(m.contenu || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || (m.piece && m.piece.images && m.piece.images.length ? '📷 Image' : '…'); return l.replace(/[*_`#>]/g, '').slice(0, 90); };
@@ -501,7 +508,7 @@
 
   /* ── La navigation ─────────────────────────────────────────────────────── */
   async function aller(vue, cible) {
-    if (S.vue !== vue) { S.onglet = 'tous'; S.selection = null; S.nouvelle = false; }
+    if (S.vue !== vue) { S.onglet = 'tous'; S.selection = null; S.nouvelle = false; S.resSeance = null; S.resParent = null; }
     S.vue = vue;
     S.repondreA = null;
     S.ouverts = new Set();
@@ -523,6 +530,7 @@
         S.faq = faq || [];
       }
       S.luAvant = S.lectures[vue] || null; // « Nouveau » sous les annonces : lu AVANT cette ouverture
+      if (cible && vue === 'resultats') S.resSeance = cible;
       if (cible && FORUMS.includes(vue)) {
         const racine = S.messages.find((m) => m.id === cible) ? cible : Object.keys(S.reponses).find((p) => (S.reponses[p] || []).some((r) => r.id === cible));
         if (racine) { S.selection = racine; S.onglet = 'tous'; }
@@ -555,6 +563,7 @@
     if (S.photos.length) ligne.piece = { app: true, images: S.photos.slice(0, 4) };
     const enForum = FORUMS.includes(S.vue);
     if (enForum && !S.nouvelle && S.selection) ligne.parent_id = S.selection;
+    else if (S.vue === 'resultats' && S.resParent && !S.repondreA) ligne.parent_id = S.resParent;
     else if (S.repondreA) ligne.parent_id = S.repondreA;
     const rub = app.querySelector('[data-cm-rubrique]');
     if (!S.repondreA && rub && rub.value) ligne.onglet = rub.value;
@@ -595,7 +604,7 @@
     if (d.cmSel) { S.selection = d.cmSel; S.nouvelle = false; S.repondreA = null; rendreSalon(); const det = document.querySelector('#communauteApp .cm-forum__detail'); if (det) det.scrollIntoView({ block: 'start' }); return; }
     if (d.cmNouvelle !== undefined) { S.nouvelle = true; S.repondreA = null; rendreSalon(); return; }
     if (d.cmNouvelleAnnuler !== undefined) { S.nouvelle = false; rendreSalon(); return; }
-    if (d.cmOnglet) { S.onglet = d.cmOnglet; S.selection = null; S.nouvelle = false; rendreSalon(); return; }
+    if (d.cmOnglet) { S.onglet = d.cmOnglet; S.selection = null; S.nouvelle = false; S.resSeance = null; rendreSalon(); return; }
     if (d.cmRepondre) { S.repondreA = d.cmRepondre; S.ouverts.add(d.cmRepondre); rendreSalon(); return; }
     if (d.cmAnnulerReponse !== undefined) { S.repondreA = null; rendreSalon(); return; }
     if (d.cmDeplier) { S.ouverts.add(d.cmDeplier); rendreSalon(); return; }
