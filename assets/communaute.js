@@ -1013,7 +1013,7 @@
     try { deja = sessionStorage.getItem('t360.accueil.vu'); } catch (e) { /* rien */ }
     const q = new URLSearchParams(location.search);
     const salle = q.get('retour') === 'live';
-    const ancre = (location.hash.match(/^#(accueil|live|brief|communaute)$/) || [])[1] || null;
+    const ancre = (location.hash.match(/^#(accueil|live|brief|communaute)$/) || [])[1] || (q.get('tuto') === '1' ? 'accueil' : null);
     if ((deja && !ancre && !salle) || (window.CoachView && window.CoachView.isActive && window.CoachView.isActive())) return finArrivee();
     // On attend que l orientation ait posé un espace (ou l écran de choix, qu on ne recouvre pas).
     for (let i = 0; i < 40; i++) {
@@ -1026,7 +1026,9 @@
     if (salle || ancre) history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
     if (salle) { await ouvrir('live'); Salle.integrer(); return; }
     if (ancre === 'communaute') return ouvrir();
-    return ouvrir(ancre || 'accueil');
+    await ouvrir(ancre || 'accueil');
+    // Lot 6 : la vidéo du tour de l espace, une fois, à la première arrivée (assets/communaute-tuto.js).
+    if (window.T360Tuto && (!ancre || ancre === 'accueil')) window.T360Tuto.peutEtre(S.moi);
   }
 
   /** Après la session : menu, badges, et l arrivée sur l Accueil. */
