@@ -94,7 +94,7 @@ async function lister(sb) {
    */
   const [pub, acces, lb, prog, vus, sig] = await Promise.all([
     sb.from('users').select('uuid, name, email, role, status, created_at'),
-    sb.from('acces_membre').select('user_id, formation_actif, journal_actif, journal_demande_le, journal_retire_le, niveau'),
+    sb.from('acces_membre').select('user_id, formation_actif, journal_actif, communaute_actif, journal_demande_le, journal_retire_le, niveau'),
     sb.from('formation_niveau_learnybox').select('learnybox_id, email, prenom, nom, niveau, progression_pct, actif, inscrit_le, derniere_activite'),
     sb.rpc('coach_progression_resume'),
     sb.from('formation_parcours_vu').select('user_id, vue_le'),
@@ -140,6 +140,7 @@ async function lister(sb) {
       derniere_activite: derniere,
       formation: !!(a && a.formation_actif),
       journal: !!(a && a.journal_actif),
+      communaute: !a || a.communaute_actif !== false,
       journal_demande_le: (a && a.journal_demande_le) || null,
       journal_retire_le: (a && a.journal_retire_le) || null,
       niveau_coach: (a && a.niveau) || null,
@@ -245,6 +246,7 @@ async function droits(sb, corps, coach) {
   if (!UUID.test(cible)) throw httpError(400, 'user_id absent ou mal forme');
   const champs = { updated_at: new Date().toISOString() };
   if (typeof corps.formation === 'boolean') champs.formation_actif = corps.formation;
+  if (typeof corps.communaute === 'boolean') champs.communaute_actif = corps.communaute;
   if (typeof corps.journal === 'boolean') {
     champs.journal_actif = corps.journal;
     // ⚠️ Fermer le journal pose la date de retrait, et efface une demande en
@@ -733,6 +735,63 @@ async function monAffiliation(sb, req) {
 }
 
 
+
+/* ══ LE PODIUM DU TABLEUR (03/12/2026) ══════════════════════════════════════
+ * La colonne « Score/20 » de l onglet Parcours Membre est la note de Manu : journal (32 pts),
+ * progression formation (20), implication Discord (16), ambassadeur (8), témoignage (4), ramenée
+ * sur 20. C est elle qui fait son podium Instagram du samedi : on la lit, on ne la recalcule pas.
+ * Lecture seule. La colonne est retrouvée par son titre (« score… »), jamais par sa position.
+ * Chaque samedi (heure de Paris), le classement est photographié dans podium_hebdo : c est
+ * l historique « Semaines passées ».
+ */
+let _podium = null, _podiumAt = 0;
+async function podiumTableur(sb, req) {
+  const auth = req.headers?.authorization || '';
+  const jeton = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!jeton) throw httpError(401, 'jeton manquant');
+  const { data: qui, error: e0 } = await sb.auth.getUser(jeton);
+  if (e0 || !qui?.user?.id) throw httpError(401, 'jeton invalide');
+  const [{ data: u }, { data: am }] = await Promise.all([
+    sb.from('users').select('role, status').eq('uuid', qui.user.id).maybeSingle(),
+    sb.from('acces_membre').select('journal_actif, communaute_actif').eq('user_id', qui.user.id).maybeSingle(),
+  ]);
+  const coach = u && ['coach', 'admin'].includes(u.role);
+  if (!coach && !(u && ['active', 'approved'].includes(u.status || 'active') && am && am.journal_actif && am.communaute_actif !== false)) throw httpError(403, 'réservé aux membres de la communauté');
+
+  if (_podium && Date.now() - _podiumAt < 10 * 60_000) return _podium;
+  const t = await tableurParEmail();
+  const colScore = t.colonnes.find((c) => /^score/.test(normHeaderTitleLocal(c)));
+  if (!colScore) throw new Error('tableur : colonne « Score/20 » introuvable');
+  const colPrenom = t.colonnes.find((c) => normHeaderTitleLocal(c) === 'prenom');
+  const colNom = t.colonnes.find((c) => normHeaderTitleLocal(c) === 'nom');
+  // Une fiche par ligne (la Map est indexée par chaque adresse)
+  const fiches = new Map();
+  for (const [email, f] of t.parEmail) { const x = fiches.get(f.row) || { ...f, emails: [] }; x.emails.push(email); fiches.set(f.row, x); }
+  const lignes = [...fiches.values()].map((f) => ({ f, score: parseFloat(String(f.cellules[colScore] || '').replace(',', '.').replace(/[^\d.\-]/g, '')) }))
+    .filter((x) => Number.isFinite(x.score) && x.score > 0).sort((a, b) => b.score - a.score).slice(0, 10);
+  // Le compte de l application, par l adresse (pour la photo et « toi »)
+  const emails = lignes.flatMap((x) => x.f.emails);
+  const { data: comptes } = emails.length ? await sb.from('users').select('uuid, email').in('email', emails) : { data: [] };
+  const parMail = new Map((comptes || []).map((c) => [String(c.email).toLowerCase(), c.uuid]));
+  const ids = lignes.map((x) => x.f.emails.map((e) => parMail.get(e)).find(Boolean) || null);
+  const noms = new Map();
+  if (ids.some(Boolean)) { const { data: n } = await sb.rpc('noms_affiches', { ids: ids.filter(Boolean) }); (n || []).forEach((r) => noms.set(r.id, r.nom)); }
+  const classement = lignes.map((x, i) => {
+    const prenom = String(x.f.cellules[colPrenom] || '').trim(); const nom = String(x.f.cellules[colNom] || '').trim();
+    return { rang: i + 1, score: Math.round(x.score * 10) / 10, user_id: ids[i], nom: (ids[i] && noms.get(ids[i])) || [prenom, nom ? nom[0].toUpperCase() + '.' : ''].filter(Boolean).join(' ') || 'Membre' };
+  });
+  // La photo du samedi
+  const paris = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' }));
+  const samedi = new Date(paris); samedi.setDate(paris.getDate() - ((paris.getDay() + 1) % 7));
+  const cle = `${samedi.getFullYear()}-${String(samedi.getMonth() + 1).padStart(2, '0')}-${String(samedi.getDate()).padStart(2, '0')}`;
+  if (classement.length) await sb.from('podium_hebdo').upsert({ semaine: cle, classement: classement.slice(0, 5), source: 'tableur' }, { onConflict: 'semaine', ignoreDuplicates: true });
+  _podium = { classement, colonne: colScore, maj: new Date().toISOString(), semaine: cle };
+  _podiumAt = Date.now();
+  return _podium;
+}
+function normHeaderTitleLocal(raw) {
+  return String(raw ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\u20E3]/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
 
 /* ══ LE BRIEF DU JOUR DANS L APPLICATION (02/12/2026) ══════════════════════
  * La source est l archive publique du site : chaque brief y est rendu tel qu il est parti,
@@ -1730,6 +1789,18 @@ export default async function handler(req, res) {
       } catch (e) {
         console.error('[BRIEF APP] :', e.message);
         return res.status(200).json({ ok: true, action: 'brief_du_jour', resultat: { indisponible: true } });
+      }
+    }
+    // Le podium de Manu (03/12, Nadir : « reprends ce que fait Manu ») : la note sur 20 du tableur,
+    // la même qui fait son podium Instagram du samedi. Réservé aux membres de la communauté.
+    if (c0.action === 'podium_tableur') {
+      try {
+        const r = await podiumTableur(getServiceClient(), req);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, action: 'podium_tableur', resultat: r });
+      } catch (e) {
+        console.error('[PODIUM] tableur :', e.message);
+        return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
       }
     }
     if (c0.action === 'codes_partenaires') {

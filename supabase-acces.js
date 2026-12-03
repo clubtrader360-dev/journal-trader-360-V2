@@ -100,7 +100,7 @@
 
     const { data, error } = await cli()
       .from('acces_membre')
-      .select('formation_actif, journal_actif, journal_demande_le, journal_retire_le, niveau')
+      .select('formation_actif, journal_actif, communaute_actif, journal_demande_le, journal_retire_le, niveau')
       .eq('user_id', uid)
       .maybeSingle();
 
@@ -123,6 +123,7 @@
     _droits = {
       formation: !!(data && data.formation_actif),
       journal: !!(data && data.journal_actif),
+      communaute: !data || data.communaute_actif !== false,
       demandeLe: (data && data.journal_demande_le) || null,
       retireLe: (data && data.journal_retire_le) || null,
       // ⚠️ Le niveau pose par le coach (#54). NULL : le niveau LearnyBox fait foi.
@@ -657,6 +658,7 @@
     droits: () => _droits,
     aFormation: () => !!(_droits && _droits.formation),
     aJournal: () => !!(_droits && _droits.journal),
+    aCommunaute: () => !!(_droits && _droits.journal && _droits.communaute !== false),
     /** Pour la sonde uniquement. ⛔ Ne pas appeler depuis l'interface. */
     _poser: (d) => { _droits = Object.assign({ connu: true, motif: 'sonde' }, d); },
   };

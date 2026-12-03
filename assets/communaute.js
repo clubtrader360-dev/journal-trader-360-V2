@@ -892,7 +892,10 @@
     if (S.coach) { e.push(['coach', 'Espace coach']); e.push(['journal', 'Mon journal']); }
     else if (accompagne) e.push(['journal', 'Journal']);
     if (formation) e.push(['formation', 'Formation']);
-    if (accompagne) { e.push(['communaute', 'Communauté']); e.push(['live', 'Live']); }
+    // Le droit Communauté du back-office (03/12) : décoché, l onglet disparaît (la base refuse de toute façon)
+    const communaute = S.coach || !droitsConnus || !A.aCommunaute || A.aCommunaute();
+    if (accompagne && communaute) e.push(['communaute', 'Communauté']);
+    if (accompagne) e.push(['live', 'Live']);
     return e;
   }
   function poserNav() {

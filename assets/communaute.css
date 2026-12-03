@@ -1444,3 +1444,9 @@ body:not(.dark-mode) .t360-emojis { background: #fffdf8; }
 #communauteApp .mp-composer .cm-outils { margin-bottom: 5px; }
 #communauteApp .mp-bulle img { display: block; max-width: 260px; max-height: 260px; border-radius: 10px; margin-bottom: 6px; object-fit: cover; }
 #communauteApp .mp-fil__t .mp-suppr { margin-left: auto; font-size: 12.5px; }
+#communauteApp .cs-pd-liste { list-style: decimal; max-width: 520px; margin: 10px auto 0; padding: 0 0 0 28px; display: flex; flex-direction: column; gap: 4px; color: var(--cm-doux); }
+#communauteApp .cs-pd-liste li { padding: 6px 10px; border-radius: 8px; background: var(--cm-surface-2); }
+#communauteApp .cs-pd-liste li span { display: inline-block; min-width: 60%; }
+#communauteApp .cs-pd-liste li b { float: right; font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-weight: 600; color: var(--cm-encre); }
+#communauteApp .cs-pd-liste li.est-moi { outline: 1px solid var(--cm-or-bord); }
+#communauteApp .cs-pd-suite { text-align: center; font-size: 12.5px; margin: 6px 0 0; }

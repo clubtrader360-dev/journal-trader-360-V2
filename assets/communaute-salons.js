@@ -711,11 +711,31 @@
         return `<div class="cs-pd__col ${rg === '1' ? 'est-premier' : ''}">${rg === '1' && !petit ? '<span class="cs-pd__couronne" aria-hidden="true">👑</span>' : ''}${av}<b>${esc(x.nom)}${x.moi ? ' (toi)' : ''}</b>${petit ? '' : `<small>${esc(x.detail)}</small>`}
           <div class="cs-pd__marche cs-pd__marche--${rg}"><span class="cs-pl">${rg}</span></div></div>`;
       }).join('')}</div>`;
+      // Le podium de la semaine et l historique : la note sur 20 du tableur de Manu (03/12),
+      // celle de son podium Instagram du samedi. La discipline reste calculée dans le journal.
+      const avecId = (l) => l.map((x) => ({ ...x, id: x.user_id, moi: x.user_id === S.moi, detail: x.score != null ? `${String(x.score).replace('.', ',')} / 20` : '' }));
       if (passees) {
-        const sem = (await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map((k) => c.rpc('podium_semaine', { decalage: k })))).map((r) => r.data).filter(Boolean);
-        await photos(sem);
-        pod.innerHTML = `<div class="cs-pd-hist">${sem.map((d) => `<section class="cs-pd-sem"><div class="cs-pd-sem__t">${fmtSem(d)}</div>
-          <div class="cs-pd-sem__g">${['implication', 'discipline'].map((k) => `<div><div class="cs-k">${k === 'discipline' ? '🎯 Discipline' : '🏆 Implication'}</div>${(d[k] || []).length ? marches(d[k], true) : '<p class="cs-sourd">Personne de classé.</p>'}</div>`).join('')}</div></section>`).join('')}</div>`;
+        const { data: h } = await c.from('podium_hebdo').select('semaine, classement').order('semaine', { ascending: false }).limit(12);
+        const sem = (h || []).map((x) => ({ ...x, l: avecId(x.classement || []) }));
+        if (window.T360Profil) await window.T360Profil.chargerPhotos(sem.flatMap((x) => x.l.map((y) => y.id)).filter(Boolean));
+        pod.innerHTML = sem.length ? `<div class="cs-pd-hist">${sem.map((x) => `<section class="cs-pd-sem"><div class="cs-pd-sem__t">Podium du samedi ${new Date(x.semaine + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</div>
+          ${marches(x.l.slice(0, 3), true)}${x.l.length > 3 ? `<p class="cs-sourd cs-pd-suite">${x.l.slice(3, 5).map((y) => `${y.rang}. ${esc(y.nom)}`).join(' · ')}</p>` : ''}</section>`).join('')}</div>`
+          : '<p class="cs-sourd">L’historique se remplit chaque samedi.</p>';
+      } else if (typ === 'implication') {
+        try {
+          const { data: ses } = await c.auth.getSession();
+          const r = await fetch('/api/coach/membres', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ses && ses.session && ses.session.access_token}` }, body: JSON.stringify({ action: 'podium_tableur' }) });
+          const j = await r.json();
+          if (!r.ok || !j.ok) throw new Error(j.motif || r.status);
+          const l = avecId(j.resultat.classement || []);
+          if (window.T360Profil) await window.T360Profil.chargerPhotos(l.map((x) => x.id).filter(Boolean));
+          const moi = l.find((x) => x.moi);
+          pod.innerHTML = `<section class="cs-podium"><div class="cs-podium__t">🏆 Podium Trader 360</div>
+            ${l.length ? marches(l.slice(0, 3), false) : '<p class="cs-sourd">Pas encore de classement.</p>'}
+            ${l.length > 3 ? `<ol class="cs-pd-liste" start="4">${l.slice(3, 10).map((x) => `<li class="${x.moi ? 'est-moi' : ''}"><span>${esc(x.nom)}${x.moi ? ' (toi)' : ''}</span><b>${esc(x.detail)}</b></li>`).join('')}</ol>` : ''}
+            <p class="cs-sourd cs-podium__s">La note sur 20 de Manu, la même que le podium du samedi : journal tenu (32 pts), progression dans la formation (20), implication dans la communauté (16), ambassadeur (8), témoignage (4). Jamais les gains.</p></section>
+            ${moi ? '' : '<section class="cs-card cs-moi"><div class="cs-x"><div class="cs-card__h">Pour monter au classement</div><div class="cs-sourd">Remplis ton journal chaque jour, avance dans la formation, participe dans la communauté.</div></div><button type="button" class="cs-btn-l" data-cm-quitter-vers="checklist">Ma checklist du jour</button></section>'}`;
+        } catch (e) { pod.innerHTML = `<p class="cm-vide">Le classement n’a pas pu être lu : ${esc(e.message)}</p>`; }
       } else {
         let { data: d, error } = await c.rpc('podium_semaine', { decalage: 0 });
         if (error || !d) { pod.innerHTML = '<p class="cm-vide">Les podiums n’ont pas pu être calculés.</p>'; return; }
