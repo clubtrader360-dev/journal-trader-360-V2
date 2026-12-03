@@ -73,8 +73,10 @@
   #t360Splash{position:fixed;inset:0;z-index:2147483647;background:#050506;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s ease}
   #t360Splash.fin{opacity:0;pointer-events:none}
   #t360Splash i{display:block;width:min(70vw,300px);aspect-ratio:1211/224;background:${OR};-webkit-mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain;mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain}
-  #t360Splash b{display:block;animation:t360Zoom 1.6s cubic-bezier(.16,1,.3,1) both}
-  @keyframes t360Zoom{0%{transform:scale(.4);opacity:0;filter:brightness(.4) drop-shadow(0 0 0 rgba(201,162,78,0))}55%{opacity:1}75%{filter:brightness(1.5) drop-shadow(0 0 18px rgba(201,162,78,.75))}100%{transform:scale(1);opacity:1;filter:brightness(1) drop-shadow(0 0 6px rgba(201,162,78,.3))}}
+  #t360Splash b{display:block;position:relative;animation:t360Allume 1.9s cubic-bezier(.22,1,.36,1) both}
+  #t360Splash::before{content:'';position:absolute;left:50%;top:50%;width:120vmax;height:120vmax;transform:translate(-50%,-50%) scale(0);background:radial-gradient(circle,rgba(201,162,78,.22) 0,rgba(201,162,78,.06) 18%,transparent 45%);animation:t360Halo 1.9s ease-out both}
+  @keyframes t360Allume{0%{transform:scale(.12,.012);opacity:0;filter:brightness(2) saturate(.5) drop-shadow(0 0 0 rgba(201,162,78,0))}18%{transform:scale(.55,.012);opacity:1;filter:brightness(2.2) saturate(.4) drop-shadow(0 0 14px rgba(240,215,160,.9))}42%{transform:scale(.82,1.06);filter:brightness(1.6) saturate(.75) drop-shadow(0 0 26px rgba(201,162,78,.85))}68%{transform:scale(1.03,1);filter:brightness(1.2) saturate(.95) drop-shadow(0 0 14px rgba(201,162,78,.5))}100%{transform:scale(1);opacity:1;filter:brightness(1) saturate(1) drop-shadow(0 0 6px rgba(201,162,78,.3))}}
+  @keyframes t360Halo{0%{transform:translate(-50%,-50%) scale(0);opacity:0}35%{opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:.55}}
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
@@ -82,14 +84,14 @@
   try { const vp = document.querySelector('meta[name="viewport"]'); if (vp && !/viewport-fit/.test(vp.content)) vp.content += ', viewport-fit=cover'; } catch {}
   const st = document.createElement('style'); st.id = 't360-appli-style'; st.textContent = css; document.head.appendChild(st);
 
-  // Écran d'ouverture : le logo arrive en zoom (~1,8 s) avant d'afficher l'app, une fois par lancement.
+  // Écran d'ouverture : le logo s'allume comme un écran : un trait de lumière qui s'ouvre puis zoome (~2,3 s) avant d'afficher l'app, une fois par lancement.
   try {
     if (!sessionStorage.getItem('t360.splash')) {
       sessionStorage.setItem('t360.splash', '1');
       const sp = document.createElement('div'); sp.id = 't360Splash';
       sp.innerHTML = '<b><i role="img" aria-label="TRADER 360"></i></b>';
       document.documentElement.appendChild(sp);
-      setTimeout(() => { sp.classList.add('fin'); setTimeout(() => sp.remove(), 450); }, 1900);
+      setTimeout(() => { sp.classList.add('fin'); setTimeout(() => sp.remove(), 450); }, 2300);
     }
   } catch {}
 
