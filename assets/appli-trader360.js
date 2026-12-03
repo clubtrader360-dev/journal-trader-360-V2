@@ -31,6 +31,12 @@
   const OR = '#ac862b';
   const css = `
   html.t360-appli,html.t360-appli body{overflow-x:hidden;touch-action:pan-x pan-y}
+  /* En-tête de la formation dans l'app (demande de Manu, 03/12 17h57) : une seule ligne. Le Live est dans la barre du bas, le niveau est déjà dans la page. */
+  html.t360-appli #formationApp .formation-live-mobile,html.t360-appli #formationApp .xp-chip{display:none!important}
+  html.t360-appli #formationApp .top-in::after{display:none!important}
+  html.t360-appli #formationApp .top-in{flex-wrap:nowrap!important;gap:8px!important}
+  html.t360-appli #formationApp [data-theme-btn]{order:1!important}
+  html.t360-appli #formationApp .formation-retour-journal,html.t360-appli #formationApp .formation-retour-coach,html.t360-appli #formationApp .formation-deconnexion{order:2!important}
   html.t360-appli .formation-deconnexion,html.t360-appli .logoutBtn{background:rgba(220,60,60,.14)!important;border:1px solid rgba(220,60,60,.35)!important;color:#f1b4b4!important;border-radius:10px}
   html.t360-appli .formation-deconnexion:hover,html.t360-appli .logoutBtn:hover{background:rgba(220,60,60,.22)!important}
   html.t360-appli{--t360-bas:max(env(safe-area-inset-bottom,0px),18px);--t360-barre:calc(64px + var(--t360-bas))}
@@ -380,7 +386,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '204';
+  const VERSION = '205';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
