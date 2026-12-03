@@ -72,10 +72,9 @@
   #t360Demande p{color:#c9c9cc;font-size:15px;line-height:1.5;margin:0 0 22px}
   #t360Splash{position:fixed;inset:0;z-index:2147483647;background:#050506;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s ease}
   #t360Splash.fin{opacity:0;pointer-events:none}
-  #t360Splash img{width:132px;height:132px;border-radius:30px;animation:t360Zoom 1.5s cubic-bezier(.16,1,.3,1) both;box-shadow:0 0 60px rgba(172,134,43,.35)}
-  #t360Splash span{color:${OR};font:700 15px/1 Lato,system-ui,sans-serif;letter-spacing:.32em;animation:t360Fondu .8s .7s ease both}
-  @keyframes t360Zoom{0%{transform:scale(.25);opacity:0}60%{opacity:1}100%{transform:scale(1);opacity:1}}
-  @keyframes t360Fondu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  #t360Splash i{display:block;width:min(70vw,300px);aspect-ratio:1211/224;background:${OR};-webkit-mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain;mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain}
+  #t360Splash b{display:block;animation:t360Zoom 1.6s cubic-bezier(.16,1,.3,1) both}
+  @keyframes t360Zoom{0%{transform:scale(.4);opacity:0;filter:brightness(.4) drop-shadow(0 0 0 rgba(201,162,78,0))}55%{opacity:1}75%{filter:brightness(1.5) drop-shadow(0 0 18px rgba(201,162,78,.75))}100%{transform:scale(1);opacity:1;filter:brightness(1) drop-shadow(0 0 6px rgba(201,162,78,.3))}}
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
@@ -88,7 +87,7 @@
     if (!sessionStorage.getItem('t360.splash')) {
       sessionStorage.setItem('t360.splash', '1');
       const sp = document.createElement('div'); sp.id = 't360Splash';
-      sp.innerHTML = '<img src="/icones-app/icone-512.png" alt="TRADER 360"><span>TRADER 360</span>';
+      sp.innerHTML = '<b><i role="img" aria-label="TRADER 360"></i></b>';
       document.documentElement.appendChild(sp);
       setTimeout(() => { sp.classList.add('fin'); setTimeout(() => sp.remove(), 450); }, 1900);
     }
