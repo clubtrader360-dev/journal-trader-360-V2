@@ -14,7 +14,7 @@ import crypto from 'crypto';
 import { getServiceClient, requireUser, readJson } from '../tradovate/_lib/auth.js';
 
 const BUCKET = 'live-files', DIR = 'push';
-const TYPES = ['live_matin', 'live_am', 'mention', 'brief', 'planning', 'replay'];
+const TYPES = ['live_matin', 'live_am', 'mention', 'brief', 'planning', 'replay', 'coaching'];
 const SALLE = () => String(process.env.T360_SALLE_URL || 'https://t360-live-test.vercel.app').replace(/\/+$/, '');
 const fichier = (endpoint) => DIR + '/' + crypto.createHash('sha256').update(String(endpoint)).digest('hex').slice(0, 40) + '.json';
 let CLE = { v: null, t: 0 };
@@ -25,7 +25,7 @@ function subValide(s) {
   return typeof s.keys.p256dh === 'string' && typeof s.keys.auth === 'string' && s.keys.p256dh.length < 200 && s.keys.auth.length < 100 && String(s.endpoint).length < 1000;
 }
 function prefsPropres(p, base) {
-  const out = { live_matin: true, live_am: true, mention: true, brief: true, planning: true, replay: true, ...(base || {}) };
+  const out = { live_matin: true, live_am: true, mention: true, brief: true, planning: true, replay: true, coaching: true, ...(base || {}) };
   if (p && typeof p === 'object') for (const t of TYPES) if (typeof p[t] === 'boolean') out[t] = p[t];
   return out;
 }
