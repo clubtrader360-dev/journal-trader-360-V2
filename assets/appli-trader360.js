@@ -63,6 +63,9 @@
   #t360Admin .msg p.titre{font-weight:700;color:${OR}}
   #t360Admin .msg pre{margin:6px 0;white-space:pre-wrap;word-break:break-word;font:12.5px/1.55 "JetBrains Mono","SF Mono",ui-monospace,monospace;color:#d9d9dc;background:rgba(255,255,255,.03);border-radius:8px;padding:10px}
   #t360Admin .vide{color:#9b9b9f;font-size:14px}
+  #t360Admin .brancher{margin-top:22px;border-top:1px solid rgba(255,255,255,.08);padding-top:14px}
+  #t360Admin .brancher summary{cursor:pointer;font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:${OR}}
+  #t360Admin .brancher select,#t360Admin .brancher input{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#0b0b0d;color:#ececee;font:inherit;font-size:14px}
   html.t360-appli .formation-deconnexion,html.t360-appli .logoutBtn{background:rgba(220,60,60,.14)!important;border:1px solid rgba(220,60,60,.35)!important;color:#f1b4b4!important;border-radius:10px}
   html.t360-appli .formation-deconnexion:hover,html.t360-appli .logoutBtn:hover{background:rgba(220,60,60,.22)!important}
   html.t360-appli{--t360-bas:max(env(safe-area-inset-bottom,0px),18px);--t360-barre:calc(64px + var(--t360-bas))}
@@ -378,7 +381,7 @@
 
   /* ---------- Rubrique admin (coachs seulement) : ce que les admins ont dans Discord ---------- */
   const ICONE_ADMIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11a6 6 0 0 1 12 0"/><path d="M4.5 11h15"/><path d="M12 5v2"/><path d="M8 11.5a4 4 0 0 0 8 0"/><path d="M5 21c.8-3 3.6-5 7-5s6.2 2 7 5"/></svg>';
-  const ADMIN = { sections: [], onglet: 'ceo', manque: '' };
+  const ADMIN = { sections: [], onglet: 'ceo' };
   const vusAdmin = () => { try { return JSON.parse(localStorage.getItem('t360.admin.vu')) || {}; } catch { return {}; } };
   const plusRecent = (a, b) => a.length !== b.length ? a.length > b.length : a > b;
   function nonVus(sec, vus) { const v = vus[sec.cle]; if (!v) return 0; return sec.messages.filter((m) => plusRecent(m.id, v)).length; }
@@ -395,7 +398,7 @@
     const t = await jeton(); if (!t) return;
     try {
       const r = await fetch('/api/app/admin', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }); if (!r.ok) return;
-      const d = await r.json(); ADMIN.sections = d.sections || []; ADMIN.manque = d.manque || '';
+      const d = await r.json(); ADMIN.sections = d.sections || []; 
       // Première fois : on part de maintenant, pas de tout l'historique en non lu.
       const vus = vusAdmin(); let change = false;
       ADMIN.sections.forEach((sec) => { if (!vus[sec.cle]) { vus[sec.cle] = (sec.messages[0] && sec.messages[0].id) || '0'; change = true; } });
@@ -406,7 +409,7 @@
   function majAdmin() {
     const vus = vusAdmin(); const total = ADMIN.sections.reduce((n, sec) => n + nonVus(sec, vus), 0);
     const p = $('t360PAdmin'); if (p) { p.hidden = !total; p.textContent = total > 9 ? '9+' : String(total); }
-    if ($('t360Admin') && $('t360Admin').classList.contains('ouvert')) rendreAdmin();
+    if ($('t360Admin') && $('t360Admin').classList.contains('ouvert') && !document.querySelector('#t360Admin details.brancher[open]')) rendreAdmin();
   }
   // Le texte Discord à la police de la DA : Inter, blocs de code en JetBrains Mono, titres « # » en or, **gras**.
   function rendreTexte(t) {
@@ -426,12 +429,24 @@
     let h = '<div class="tete"><h2>Admin</h2><button type="button" class="fermer" aria-label="Fermer">×</button></div><div class="onglets">';
     ADMIN.sections.forEach((x) => { const n = x === sec ? 0 : nonVus(x, vus); h += '<button type="button" data-sec="' + x.cle + '" class="' + (x === sec ? 'actif' : '') + '">' + esc(x.titre) + (n ? '<i class="t360-pastille">' + n + '</i>' : '') + '</button>'; });
     h += '</div>';
-    if (ADMIN.manque) h += '<p class="vide">La rubrique attend la clé du bot Discord dans les réglages du journal.</p>';
-    else if (!sec) h += '<p class="vide">Chargement…</p>';
+    if (!sec) h += '<p class="vide">Chargement…</p>';
     else if (sec.erreur) h += '<p class="vide">Salon illisible pour l’instant (' + esc(sec.erreur) + ').</p>';
-    else if (!sec.messages.length) h += '<p class="vide">' + (sec.cle === 'brief' ? 'Aucun souci sur le Brief.' : 'Rien pour l’instant.') + '</p>';
+    else if (!sec.messages.length) h += '<p class="vide">' + (sec.cle === 'brief' ? 'Aucun souci sur le Brief.' : 'Rien pour l’instant. Les messages arrivent dès que la source est branchée.') + '</p>';
     else sec.messages.forEach((m) => { h += '<div class="msg' + (plusRecent(m.id, vus[sec.cle] || '0') ? ' neuf' : '') + '"><time>' + heure(m.ts) + '</time>' + rendreTexte(m.texte) + '</div>'; });
+    h += '<details class="brancher"><summary>Brancher une source</summary><p class="vide">Colle l’adresse du webhook Discord que la source utilise aujourd’hui : la nouvelle adresse range le message ici et le renvoie aussi sur Discord tant qu’il existe. Sans adresse Discord, le message arrive seulement ici.</p>'
+      + '<select id="t360BrCanal">' + ADMIN.sections.map((x) => '<option value="' + x.cle + '"' + (x === sec ? ' selected' : '') + '>' + esc(x.titre) + '</option>').join('') + '</select>'
+      + '<input id="t360BrDiscord" type="url" placeholder="https://discord.com/api/webhooks/…" autocomplete="off">'
+      + '<button type="button" class="t360-btn plein" id="t360BrOk">Créer l’adresse</button><div id="t360BrRes"></div></details>';
     zone.innerHTML = h;
+    $('t360BrOk').addEventListener('click', async () => {
+      const r = $('t360BrRes'); r.textContent = 'Création…';
+      try {
+        const t = await jeton(); const rep = await fetch('/api/app/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ action: 'adresse', canal: $('t360BrCanal').value, discord: $('t360BrDiscord').value.trim() || undefined }) });
+        const d = await rep.json(); if (!rep.ok) throw new Error(d.error || 'erreur');
+        r.innerHTML = '<input readonly id="t360BrUrl"><button type="button" class="t360-btn" id="t360BrCopie">Copier</button>'; $('t360BrUrl').value = d.url;
+        $('t360BrCopie').addEventListener('click', async () => { try { await navigator.clipboard.writeText(d.url); $('t360BrCopie').textContent = 'Copiée'; } catch { $('t360BrUrl').select(); } });
+      } catch (e) { r.textContent = 'Échec : ' + e.message; }
+    });
     zone.querySelector('.fermer').addEventListener('click', () => $('t360Admin').classList.remove('ouvert'));
     zone.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { ADMIN.onglet = b.dataset.sec; rendreAdmin(); }));
     if (sec && sec.messages[0]) { const v = vusAdmin(); if (v[sec.cle] !== sec.messages[0].id) { v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} const p = $('t360PAdmin'); const total = ADMIN.sections.reduce((n, x) => n + nonVus(x, v), 0); if (p) { p.hidden = !total; p.textContent = String(total); } } }
@@ -475,7 +490,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '207';
+  const VERSION = '208';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }

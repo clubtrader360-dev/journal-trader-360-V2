@@ -2,55 +2,90 @@
 // APPLICATION TRADER 360 : RUBRIQUE ADMIN (03/12/2026, demande de Manu)
 // ========================================
 // Icône « travailleur » en haut de l'app, visible des seuls comptes coach (Manu, Nadir, club).
-// Elle montre ce que les administrateurs ont dans Discord, lu directement dans les salons par le bot :
-//   CEO      #ceo-reporting                1520029930543513690  (tout)
-//   Rapport  salon du rapport quotidien     1504542533915508829  (tout)
-//   Brief    salon du Cron Monitor          1521393659873071114  (seulement les soucis : pas les ✅ ni les rapports envoyés)
-//   Replays  salon sync-replays             1508734112930988042  (replays ajoutés)
-// Lecture seule. Clé du bot : variable DISCORD_BOT_TOKEN du projet Vercel (jamais dans le code).
-//   GET (Bearer jeton du journal) → { sections:[{ cle, titre, messages:[{ id, ts, texte }] }] }
+// ⚠️ Manu, 03/12 19h08 : on ne lit PAS Discord (il va être supprimé), on prend les SOURCES des envois.
+// Principe : chaque source qui postait sur un webhook Discord poste désormais sur l'adresse de réception
+// de ce fichier (même format JSON qu'un webhook Discord : content, embeds). Le message est rangé dans
+// public.app_admin_fil, puis renvoyé tel quel vers l'ancien webhook Discord tant qu'il existe (paramètre
+// relais). Le jour où Discord disparaît, il suffit de retirer &relais=... de l'adresse.
+//   Canaux : ceo · rapport · brief (l'app n'affiche que les soucis) · replays
+//   POST ?c=<canal>&k=<clé>[&relais=<webhook Discord>]  → réception d'une source (sans session)
+//   GET  (Bearer coach)                                 → { sections:[{ cle, titre, messages:[{ id, ts, texte }] }] }
+//   POST (Bearer coach) { action:'adresse', canal, discord? } → { url } adresse de réception à coller dans la source
+// La clé est dérivée de la clé de service Supabase (HMAC par canal) : rien de nouveau à configurer.
+import crypto from 'crypto';
 import { getServiceClient, requireUser } from '../tradovate/_lib/auth.js';
 
-const SALONS = [
-  { cle: 'ceo', titre: 'CEO', id: '1520029930543513690' },
-  { cle: 'rapport', titre: 'Rapport', id: '1504542533915508829' },
-  { cle: 'brief', titre: 'Brief', id: '1521393659873071114', filtre: (t) => !/^\s*(✅|📨)/.test(t) && !/Rapport hebdo envoyé|Archive des briefs à jour/.test(t) },
-  { cle: 'replays', titre: 'Replays', id: '1508734112930988042' },
+const CANAUX = [
+  { cle: 'ceo', titre: 'CEO' },
+  { cle: 'rapport', titre: 'Rapport' },
+  { cle: 'brief', titre: 'Brief', filtre: (t) => !/^\s*(✅|📨)/.test(t) && !/Rapport hebdo envoyé|Archive des briefs à jour/.test(t) },
+  { cle: 'replays', titre: 'Replays' },
 ];
-let CACHE = { t: 0, v: null };
+const SECRET = () => process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '';
+const cleCanal = (c) => crypto.createHmac('sha256', SECRET()).update('app-admin:' + c).digest('hex').slice(0, 32);
+const egal = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+const relaisValide = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && /^(canary\.|ptb\.)?discord(app)?\.com$/.test(x.hostname) && x.pathname.startsWith('/api/webhooks/'); } catch { return false; } };
 
 function texteDe(m) {
+  if (!m || typeof m !== 'object') return '';
   let t = String(m.content || '');
   for (const e of m.embeds || []) {
     const bouts = [e.title, e.description, ...(e.fields || []).map((f) => f.name + ' : ' + f.value)].filter(Boolean);
     if (bouts.length) t += (t ? '\n' : '') + bouts.join('\n');
   }
-  return t.replace(/<@!?\d+>\s*/g, '').replace(/<@&\d+>\s*/g, '').replace(/<#\d+>/g, '#salon').trim();
+  return t.replace(/<@!?\d+>\s*/g, '').replace(/<@&\d+>\s*/g, '').replace(/<#\d+>/g, '#salon').trim().slice(0, 8000);
+}
+function lireBrut(req) {
+  return new Promise((ok, ko) => { const b = []; req.on('data', (c) => b.push(c)); req.on('end', () => ok(Buffer.concat(b))); req.on('error', ko); });
 }
 
-async function lireSalon(s, token) {
-  const r = await fetch('https://discord.com/api/v10/channels/' + s.id + '/messages?limit=25', { headers: { Authorization: 'Bot ' + token }, signal: AbortSignal.timeout(6000) });
-  if (!r.ok) return { cle: s.cle, titre: s.titre, erreur: 'Discord ' + r.status, messages: [] };
-  const liste = await r.json();
-  const messages = (Array.isArray(liste) ? liste : []).map((m) => ({ id: m.id, ts: Date.parse(m.timestamp) || 0, texte: texteDe(m) }))
-    .filter((m) => m.texte && (!s.filtre || s.filtre(m.texte))).slice(0, 15);
-  return { cle: s.cle, titre: s.titre, messages };
+async function recevoir(req, res) {
+  const c = String(req.query.c || ''), k = String(req.query.k || '');
+  if (!CANAUX.some((x) => x.cle === c) || !SECRET() || !egal(k, cleCanal(c))) return res.status(401).json({ error: 'adresse inconnue' });
+  const type = String(req.headers['content-type'] || '');
+  let corps, json = null;
+  if (/json/i.test(type) && req.body && typeof req.body === 'object') { json = req.body; corps = Buffer.from(JSON.stringify(json)); }
+  else {
+    corps = typeof req.body === 'string' ? Buffer.from(req.body) : Buffer.isBuffer(req.body) ? req.body : await lireBrut(req);
+    try { json = JSON.parse(corps.toString('utf8')); } catch { const m = corps.toString('utf8').match(/name="payload_json"\r?\n\r?\n([\s\S]*?)\r?\n--/); if (m) try { json = JSON.parse(m[1]); } catch {} }
+  }
+  const texte = texteDe(json);
+  if (texte) await getServiceClient().from('app_admin_fil').insert({ canal: c, texte, brut: json });
+  // Relais vers l'ancien webhook Discord, tant qu'il existe : la source reçoit la même réponse qu'avant.
+  const relais = String(req.query.relais || '');
+  if (relais && relaisValide(relais)) {
+    try {
+      const r = await fetch(relais, { method: 'POST', headers: { 'Content-Type': type || 'application/json' }, body: corps, signal: AbortSignal.timeout(8000) });
+      const t = await r.text(); res.status(r.status); if (r.headers.get('content-type')) res.setHeader('Content-Type', r.headers.get('content-type'));
+      return res.send(t);
+    } catch { return res.status(204).end(); }
+  }
+  return res.status(204).end();
 }
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'GET') return res.status(405).json({ error: 'GET' });
+  if (req.method === 'POST' && req.query && req.query.k) return recevoir(req, res);
   let user;
   try { user = await requireUser(req); } catch (e) { return res.status(e.status || 401).json({ error: 'Connexion requise' }); }
-  try {
-    const { data } = await getServiceClient().from('users').select('role').eq('uuid', user.user_id).single();
-    if (!data || !['coach', 'admin'].includes(data.role)) return res.status(403).json({ error: 'Réservé aux coachs' });
-  } catch { return res.status(403).json({ error: 'Réservé aux coachs' }); }
-  const token = process.env.DISCORD_BOT_TOKEN;
-  if (!token) return res.status(200).json({ sections: [], manque: 'DISCORD_BOT_TOKEN' });
-  if (!CACHE.v || Date.now() - CACHE.t > 30e3) {
-    const sections = await Promise.all(SALONS.map((s) => lireSalon(s, token).catch(() => ({ cle: s.cle, titre: s.titre, erreur: 'injoignable', messages: [] }))));
-    CACHE = { t: Date.now(), v: sections };
+  const sb = getServiceClient();
+  const { data: moi } = await sb.from('users').select('role').eq('uuid', user.user_id).single();
+  if (!moi || !['coach', 'admin'].includes(moi.role)) return res.status(403).json({ error: 'Réservé aux coachs' });
+
+  if (req.method === 'POST') {
+    const b = req.body && typeof req.body === 'object' ? req.body : {};
+    if (b.action !== 'adresse' || !CANAUX.some((x) => x.cle === b.canal)) return res.status(400).json({ error: 'Requête invalide' });
+    if (b.discord && !relaisValide(b.discord)) return res.status(400).json({ error: 'Ce n’est pas une adresse de webhook Discord' });
+    const hote = 'https://' + (req.headers['x-forwarded-host'] || req.headers.host || 'www.journaltrader360.fr');
+    let url = hote + '/api/app/admin?c=' + b.canal + '&k=' + cleCanal(b.canal);
+    if (b.discord) url += '&relais=' + encodeURIComponent(b.discord);
+    return res.status(200).json({ url });
   }
-  return res.status(200).json({ sections: CACHE.v });
+  if (req.method !== 'GET') return res.status(405).json({ error: 'GET ou POST' });
+  const sections = await Promise.all(CANAUX.map(async (s) => {
+    const { data } = await sb.from('app_admin_fil').select('id,ts,texte').eq('canal', s.cle).order('ts', { ascending: false }).limit(40);
+    const messages = (data || []).map((m) => ({ id: String(m.id), ts: Date.parse(m.ts) || 0, texte: m.texte })).filter((m) => !s.filtre || s.filtre(m.texte)).slice(0, 15);
+    return { cle: s.cle, titre: s.titre, messages };
+  }));
+  return res.status(200).json({ sections });
 }
