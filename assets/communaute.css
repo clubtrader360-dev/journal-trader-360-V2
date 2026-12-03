@@ -1339,3 +1339,39 @@ body:not(.dark-mode) .nt-mentions button { color: #1c1a16; }
 #communauteApp .ad-trouve button.cm-lien-sourd { margin-left: auto; }
 #communauteApp .ad-danger { color: #ef4444 !important; align-self: flex-start; }
 @media (max-width: 1023.98px) { #communauteApp .ad-roles-ecran { grid-template-columns: minmax(0, 1fr); } #communauteApp .ad-roles-liste { position: static; } }
+
+/* ══ Présentations : la carte des membres (idée de Manu, 03/12) ══ */
+#communauteApp .cs-carte { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr); gap: 20px; align-items: center; margin: 14px 0 20px; padding: 18px; border-radius: 16px; background: var(--cm-surface); border: 1px solid var(--cm-ligne); }
+#communauteApp .cs-carte__g { position: relative; }
+#communauteApp .cs-carte__svg { width: 100%; height: auto; display: block; max-height: 460px; }
+#communauteApp .cs-carte__fond { fill: var(--cm-surface-2); }
+#communauteApp .cs-carte__trame { fill: var(--cm-ligne); }
+#communauteApp .cs-carte__bord { fill: none; stroke: var(--cm-or-bord); stroke-width: 1; stroke-linejoin: round; }
+#communauteApp .cs-carte__pt { cursor: pointer; outline: none; }
+#communauteApp .cs-carte__halo { fill: var(--cm-or); opacity: .14; transition: opacity .4s var(--cm-ease); }
+#communauteApp .cs-carte__rond { fill: var(--cm-or); stroke: var(--cm-fond); stroke-width: 1.5; }
+#communauteApp .cs-carte__pt text { fill: #120e07; font: 700 10px Inter, system-ui, sans-serif; text-anchor: middle; pointer-events: none; }
+#communauteApp .cs-carte__pt:hover .cs-carte__halo, #communauteApp .cs-carte__pt:focus .cs-carte__halo { opacity: .35; }
+#communauteApp .cs-carte__pt.est-moi .cs-carte__rond { stroke: var(--cm-encre); stroke-width: 2; }
+#communauteApp .cs-carte__bulle { position: absolute; transform: translate(-50%, -100%); max-width: 260px; padding: 6px 10px; border-radius: 8px; background: var(--cm-fond); border: 1px solid var(--cm-or-bord); font-size: 12.5px; color: var(--cm-encre); pointer-events: none; white-space: normal; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+#communauteApp .cs-carte__cote { display: flex; flex-direction: column; gap: 12px; }
+#communauteApp .cs-carte__chiffres { display: flex; align-items: baseline; gap: 8px; }
+#communauteApp .cs-carte__chiffres b { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 34px; color: var(--cm-or); }
+#communauteApp .cs-carte__chiffres span { color: var(--cm-doux); font-size: 14px; }
+#communauteApp .cs-carte__ailleurs { display: flex; flex-wrap: wrap; gap: 6px; }
+#communauteApp .cs-carte__ailleurs small { flex-basis: 100%; font-size: 11.5px; color: var(--cm-sourd); }
+#communauteApp .cs-carte__ailleurs span { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--cm-ligne); color: var(--cm-doux); }
+#communauteApp .cs-carte__moi p { margin: 0 0 8px; font-size: 14px; }
+#communauteApp .cs-carte__btns { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#communauteApp .cs-carte__champ { display: flex; flex-direction: column; gap: 4px; }
+#communauteApp .cs-carte__champ small { font-size: 12px; color: var(--cm-sourd); }
+#communauteApp .cs-carte__champ input, #communauteApp .cs-carte__hors input { font: inherit; color: var(--cm-encre); background: var(--cm-fond); border: 1px solid var(--cm-ligne); border-radius: 10px; padding: 9px 12px; }
+#communauteApp .cs-carte__champ input:focus, #communauteApp .cs-carte__hors input:focus { border-color: var(--cm-or-bord); outline: none; }
+#communauteApp .cs-carte__choix { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; }
+#communauteApp .cs-carte__choix button { appearance: none; border: 0; background: none; color: var(--cm-encre); font: inherit; font-size: 14px; text-align: left; padding: 7px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; }
+#communauteApp .cs-carte__choix button:hover { background: var(--cm-surface-2); }
+#communauteApp .cs-carte__choix small { color: var(--cm-sourd); }
+#communauteApp .cs-carte__hors { margin: 6px 0; font-size: 13px; color: var(--cm-doux); }
+#communauteApp .cs-carte__hors summary { cursor: pointer; margin-bottom: 8px; }
+#communauteApp .cs-carte__note { font-size: 12px; margin: 0; }
+@media (max-width: 860px) { #communauteApp .cs-carte { grid-template-columns: minmax(0, 1fr); } }

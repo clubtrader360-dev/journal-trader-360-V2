@@ -213,6 +213,7 @@
       const av = (m) => (window.T360Profil ? window.T360Profil.avatar(m.user_id, m.auteur_nom, 'cs-pr__ph') : `<span class="cs-pr__ph">${esc(o.initiales(m.auteur_nom))}</span>`);
       return {
         hautDePage: true,
+        avant: '<section class="cs-carte" data-cs-carte><p class="cm-attente">Chargement de la carte…</p></section>',
         corps: visibles.length ? `<div class="cs-gal">${visibles.slice().reverse().map((m) => `
           <article class="cs-pr" id="cm-m-${esc(m.id)}">${av(m)}
             <div class="cs-pr__b"><b>${esc(m.auteur_nom)}</b>${m.auteur_role === 'coach' ? ' <em class="cm-coach">Coach</em>' : ''}<span class="cs-sourd">${esc(o.quand(m.created_at))}</span>
@@ -568,6 +569,99 @@
     </section>`;
   }
 
+  /* ══ LA CARTE DES MEMBRES (idée de Manu, 03/12/2026) ══════════════════════
+     Chacun CHOISIT d'y figurer, à la ville près, jamais plus fin : le centre de la commune,
+     arrondi au kilomètre. Les villes viennent de l'API officielle des communes (geo.api.gouv.fr,
+     Etalab), appelée depuis le navigateur ; un membre hors de France indique seulement son pays.
+     Visible par les membres seulement (la lecture des profils l'exige en base). */
+  const CARTE = { etat: null, resultats: [], recherche: null };
+  async function carteMembres(boite, o) {
+    const { esc, S, sb } = o; const c = sb();
+    const F = window.T360_CARTE_FRANCE; if (!F) { boite.remove(); return; }
+    const [{ data: profs }, { data: ann }] = await Promise.all([
+      c.from('profils').select('user_id, ville, ville_pays, ville_lat, ville_lon').eq('carte', true),
+      c.rpc('communaute_annuaire'),
+    ]);
+    const noms = new Map((ann || []).map((x) => [x.id, x.nom]));
+    const membres = (profs || []).filter((p) => noms.has(p.user_id) || p.user_id === S.moi);
+    const moi = membres.find((p) => p.user_id === S.moi) || null;
+    // Regrouper par ville
+    const villes = new Map(); const ailleurs = new Map();
+    membres.forEach((p) => {
+      const nom = noms.get(p.user_id) || 'Toi';
+      if (p.ville_lat != null && p.ville_lon != null) {
+        const k = `${p.ville}|${p.ville_lat}|${p.ville_lon}`;
+        const v = villes.get(k) || { ville: p.ville, lat: +p.ville_lat, lon: +p.ville_lon, gens: [] }; v.gens.push({ nom, moi: p.user_id === S.moi }); villes.set(k, v);
+      } else if (p.ville_pays) { const a = ailleurs.get(p.ville_pays) || []; a.push(nom); ailleurs.set(p.ville_pays, a); }
+    });
+    const xy = (lat, lon) => [(lon - F.LON0) * F.C * F.K, (F.LAT0 - lat) * F.K];
+    const points = [...villes.values()].map((v) => ({ ...v, p: xy(v.lat, v.lon) })).filter((v) => v.p[0] > -10 && v.p[0] < F.largeur + 10 && v.p[1] > -10 && v.p[1] < F.hauteur + 10);
+    const horsCadre = [...villes.values()].filter((v) => !points.includes(v)); // DOM-TOM : listés à côté
+    horsCadre.forEach((v) => { const a = ailleurs.get(v.ville) || []; a.push(...v.gens.map((g) => g.nom)); ailleurs.set(v.ville, a); });
+    const total = membres.length;
+    boite.innerHTML = `<div class="cs-carte__g">
+        <svg viewBox="0 0 ${F.largeur} ${F.hauteur}" class="cs-carte__svg" role="img" aria-label="Carte de France des membres : ${total} membre${total > 1 ? 's' : ''}">
+          <defs><pattern id="cs-trame" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="1.1" class="cs-carte__trame"/></pattern></defs>
+          <path d="${F.d}" class="cs-carte__fond"/><path d="${F.d}" fill="url(#cs-trame)"/><path d="${F.d}" class="cs-carte__bord"/>
+          ${points.sort((a, b) => b.gens.length - a.gens.length).map((v) => { const r = 4 + Math.min(10, Math.sqrt(v.gens.length) * 3); const moiIci = v.gens.some((g) => g.moi);
+            return `<g class="cs-carte__pt ${moiIci ? 'est-moi' : ''}" tabindex="0" data-cs-pt="${esc(v.ville)} · ${esc(v.gens.map((g) => g.nom).join(', '))}" transform="translate(${v.p[0].toFixed(1)} ${v.p[1].toFixed(1)})">
+              <circle r="${(r + 6).toFixed(1)}" class="cs-carte__halo"/><circle r="${r.toFixed(1)}" class="cs-carte__rond"/>${v.gens.length > 1 ? `<text dy="3.5">${v.gens.length}</text>` : ''}</g>`; }).join('')}
+        </svg>
+        <div class="cs-carte__bulle" data-cs-bulle hidden></div>
+      </div>
+      <div class="cs-carte__cote">
+        <div class="cs-k">La communauté sur la carte</div>
+        <div class="cs-carte__chiffres"><b>${total}</b><span>membre${total > 1 ? 's' : ''} · ${villes.size} ville${villes.size > 1 ? 's' : ''}</span></div>
+        ${ailleurs.size ? `<div class="cs-carte__ailleurs"><small>Ailleurs dans le monde</small>${[...ailleurs.entries()].map(([pays, gens]) => `<span title="${esc(gens.join(', '))}">🌍 ${esc(pays)} · ${gens.length}</span>`).join('')}</div>` : ''}
+        <div class="cs-carte__moi" data-cs-carte-moi>
+          ${moi ? `<p>📍 Tu es sur la carte : <b>${esc(moi.ville || moi.ville_pays)}</b></p><div class="cs-carte__btns"><button type="button" class="cs-btn-l" data-cs-carte-placer>Changer de ville</button><button type="button" class="cm-lien-sourd" data-cs-carte-retirer>Me retirer de la carte</button></div>`
+            : '<button type="button" class="cs-btn-g" data-cs-carte-placer>📍 Me placer sur la carte</button>'}
+        </div>
+        <p class="cs-sourd cs-carte__note">Seule ta ville apparaît, et seulement si tu le choisis. La carte n’est visible que par les membres.</p>
+      </div>`;
+    // L infobulle d un point
+    const bulle = boite.querySelector('[data-cs-bulle]');
+    const montrer = (g) => { const r = g.getBoundingClientRect(); const rb = boite.querySelector('.cs-carte__g').getBoundingClientRect(); bulle.textContent = g.dataset.csPt; bulle.hidden = false; bulle.style.left = (r.left + r.width / 2 - rb.left) + 'px'; bulle.style.top = (r.top - rb.top - 8) + 'px'; };
+    boite.querySelectorAll('[data-cs-pt]').forEach((g) => { g.addEventListener('mouseenter', () => montrer(g)); g.addEventListener('focus', () => montrer(g)); g.addEventListener('click', () => montrer(g)); g.addEventListener('mouseleave', () => { bulle.hidden = true; }); g.addEventListener('blur', () => { bulle.hidden = true; }); });
+    // Se placer / se retirer
+    const zone = boite.querySelector('[data-cs-carte-moi]');
+    const retirer = boite.querySelector('[data-cs-carte-retirer]');
+    if (retirer) retirer.addEventListener('click', async () => { await c.from('profils').upsert({ user_id: S.moi, carte: false, ville: null, ville_pays: null, ville_lat: null, ville_lon: null }, { onConflict: 'user_id' }); carteMembres(boite, o); });
+    boite.querySelector('[data-cs-carte-placer]').addEventListener('click', () => {
+      zone.innerHTML = `<label class="cs-carte__champ"><small>Ta ville</small><input type="search" data-cs-ville placeholder="Ex. Nantes, Annecy…" autocomplete="off" aria-label="Ta ville"></label>
+        <div class="cs-carte__choix" data-cs-ville-choix></div>
+        <details class="cs-carte__hors"><summary>Je vis hors de France</summary><div class="cs-carte__btns"><input data-cs-pays placeholder="Pays (ex. Belgique, Indonésie)" maxlength="60" aria-label="Ton pays"><button type="button" class="cs-btn-l" data-cs-pays-ok>Valider</button></div></details>
+        <button type="button" class="cm-lien-sourd" data-cs-carte-annuler>Annuler</button>`;
+      const champ = zone.querySelector('[data-cs-ville]'); const choix = zone.querySelector('[data-cs-ville-choix]'); champ.focus();
+      let att = null;
+      champ.addEventListener('input', () => {
+        clearTimeout(att); const q = champ.value.trim();
+        if (q.length < 2) { choix.innerHTML = ''; return; }
+        att = setTimeout(async () => {
+          try {
+            const r = await fetch(`https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(q)}&fields=nom,codeDepartement,centre&boost=population&limit=6`);
+            const l = r.ok ? await r.json() : [];
+            CARTE.resultats = l.filter((x) => x.centre && x.centre.coordinates);
+            choix.innerHTML = CARTE.resultats.map((x, i) => `<button type="button" data-cs-ville-i="${i}">${esc(x.nom)} <small>${esc(x.codeDepartement || '')}</small></button>`).join('') || '<p class="cs-sourd">Aucune commune à ce nom.</p>';
+          } catch (e) { choix.innerHTML = '<p class="cs-sourd">La recherche de villes ne répond pas, réessaie.</p>'; }
+        }, 250);
+      });
+      choix.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-cs-ville-i]'); if (!b) return;
+        const x = CARTE.resultats[+b.dataset.csVilleI]; const [lon, lat] = x.centre.coordinates;
+        const { error } = await c.from('profils').upsert({ user_id: S.moi, carte: true, ville: x.nom, ville_pays: null, ville_lat: Math.round(lat * 100) / 100, ville_lon: Math.round(lon * 100) / 100 }, { onConflict: 'user_id' });
+        if (error) { choix.innerHTML = `<p class="cm-composer__erreur">Non enregistré : ${esc(error.message)}</p>`; return; }
+        carteMembres(boite, o);
+      });
+      zone.querySelector('[data-cs-pays-ok]').addEventListener('click', async () => {
+        const pays = zone.querySelector('[data-cs-pays]').value.trim(); if (pays.length < 2) return;
+        await c.from('profils').upsert({ user_id: S.moi, carte: true, ville: null, ville_pays: pays, ville_lat: null, ville_lon: null }, { onConflict: 'user_id' });
+        carteMembres(boite, o);
+      });
+      zone.querySelector('[data-cs-carte-annuler]').addEventListener('click', () => carteMembres(boite, o));
+    });
+  }
+
   /* ══ LES DONNÉES POSÉES APRÈS LE RENDU ══════════════════════════════════════ */
   async function brancher(centre, s, o) {
     const { S, esc, sb } = o;
@@ -737,6 +831,10 @@
         boite.innerHTML = `<div class="cs-livre__ct">${o.texte((await r.text()).trim())}</div>`;
       } catch (e) { boite.innerHTML = `<p class="cm-vide">Le fichier n’a pas pu être chargé. <a href="${esc(b.dataset.csConcepts)}" target="_blank" rel="noopener">L’ouvrir</a></p>`; }
     }));
+
+    // Présentations : la carte des membres
+    const carte = centre.querySelector('[data-cs-carte]');
+    if (carte) carteMembres(carte, o).catch((e) => { carte.innerHTML = `<p class="cm-vide">La carte n’a pas pu être chargée.</p>`; console.warn('[CARTE]', e && e.message); });
 
     // Présentations : déplier le texte d une carte
     centre.querySelectorAll('[data-cs-pr-plus]').forEach((b) => b.addEventListener('click', () => {
