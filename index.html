@@ -2425,7 +2425,7 @@
 <script src="/supabase-formation.js"></script>
 <script src="/assets/formation-live.js"></script>
 <script src="/assets/salle-live-bloc.js"></script>
-<script src="/assets/appli-trader360.js?v=209"></script>
+<script src="/assets/appli-trader360.js?v=210"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -3334,7 +3334,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261203m">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261203n">
 </head>
 <body>
     <!-- ⚠️ LE VOILE DE CHARGEMENT. Demande de Nadir du 14/10 : « il ne faut plus de
@@ -3390,10 +3390,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                          ⚠️ Les deux soumettent le meme formulaire : `Acces.vouloir()` retient
                          l espace demande, `login()` ouvre la session, `Acces.orienter()` y entre.
                          `#loginBtn` garde son identifiant : les sondes et `aube.js` le lisent. -->
-                    <button type="submit" id="loginBtn" class="trader-btn w-full" data-espace="journal"
-                            onclick="window.Acces && Acces.vouloir('journal')">Entrer dans le journal</button>
-                    <button type="submit" id="loginBtnFormation" class="trader-btn cx-btn-formation w-full" data-espace="formation"
-                            onclick="window.Acces && Acces.vouloir('formation')">Entrer dans la formation</button>
+                    <!-- 03/12/2026 (Nadir et Manu) : UNE seule porte. On se connecte et on arrive sur l'Accueil,
+                         posé par-dessus l'espace auquel on a droit (le dernier ouvert, sinon le journal). -->
+                    <button type="submit" id="loginBtn" class="trader-btn w-full">Se connecter</button>
                 </form>
                 <!-- 30/11/2026 : inscription libre fermée (Supabase « Allow new users to sign up » = OFF). Les comptes se créent uniquement depuis le back-office après paiement : plus de bouton ni de formulaire d'inscription. -->
                 <div id="loginError" class="text-red-500 text-sm mt-4 hidden" role="alert" aria-live="assertive"></div>
@@ -17042,14 +17041,14 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/checklist-seance.js?v=20261130"></script>
     <!-- 01/12/2026 : LA COMMUNAUTÉ (remplacera Discord). Espace plein écran ouvert depuis la barre
          latérale du journal et de l espace coach, et depuis l en-tête de la formation. -->
-    <script src="/assets/communaute-emoji.js?v=20261203m"></script>
-    <script src="/assets/communaute-profil.js?v=20261203m"></script>
-    <script src="/assets/communaute-accueil.js?v=20261203m"></script>
-    <script src="/assets/carte-france.js?v=20261203m"></script>
-    <script src="/assets/communaute-salons.js?v=20261203m"></script>
-    <script src="/assets/communaute-admin.js?v=20261203m"></script>
-    <script src="/assets/communaute-notifs.js?v=20261203m"></script>
-    <script src="/assets/communaute-mp.js?v=20261203m"></script>
-    <script src="/assets/communaute.js?v=20261203m"></script>
+    <script src="/assets/communaute-emoji.js?v=20261203n"></script>
+    <script src="/assets/communaute-profil.js?v=20261203n"></script>
+    <script src="/assets/communaute-accueil.js?v=20261203n"></script>
+    <script src="/assets/carte-france.js?v=20261203n"></script>
+    <script src="/assets/communaute-salons.js?v=20261203n"></script>
+    <script src="/assets/communaute-admin.js?v=20261203n"></script>
+    <script src="/assets/communaute-notifs.js?v=20261203n"></script>
+    <script src="/assets/communaute-mp.js?v=20261203n"></script>
+    <script src="/assets/communaute.js?v=20261203n"></script>
 </body>
 </html>

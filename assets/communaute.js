@@ -798,7 +798,11 @@
   }
 
   /** Ouvre la page Accueil ou Communauté (au-dessus de l espace courant, sous le menu). */
+  /* Dans l'appli installée de Manu (html.t360-appli) : sa barre du bas fait le menu. Le Live passe
+     par son onglet (la salle intégrée) ; Journal et Formation aussi, pour que l'onglet allumé suive. */
+  const appli = () => document.documentElement.classList.contains('t360-appli') && window.T360Appli;
   async function ouvrir(vue) {
+    if (vue === 'live' && appli()) { window.T360Appli.aller('live'); return; }
     squelette();
     const app = document.getElementById('communauteApp');
     app.hidden = false;
@@ -833,6 +837,7 @@
 
   /** Va vers un espace de l application (journal, formation, live, espace coach). */
   function quitterVers(cible) {
+    if (appli() && ['journal', 'formation', 'live'].includes(cible)) { fermer(); window.T360Appli.aller(cible); return; }
     fermer();
     const A = window.Acces || {};
     if (cible === 'coach') {
@@ -971,6 +976,10 @@
 
   /** Le bouton actif du menu, d après ce qui est réellement à l écran. */
   function majNav(force) {
+    if (appli()) {
+      const app = document.getElementById('communauteApp');
+      if (app && !app.hidden) window.T360Appli.marquer(S.vue === 'accueil' || S.vue === 'brief' ? 'accueil' : 'communaute');
+    }
     const nav = document.getElementById('t360Nav');
     if (!nav) return;
     const app = document.getElementById('communauteApp');
@@ -1154,6 +1163,7 @@
     },
     demarrer() { if (this.minuteur) return; this.lire(); this.minuteur = setInterval(() => this.lire(), 60000); },
     ouvrir() {
+      if (appli()) { fermer(); window.T360Appli.aller('live'); return true; }
       if (!this.url || !this.jeton) { this.lire(); return false; }
       window.open(this.url + '/#at=' + encodeURIComponent(this.jeton), '_blank', 'noopener');
       return true;

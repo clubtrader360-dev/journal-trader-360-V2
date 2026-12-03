@@ -573,6 +573,7 @@
             <div class="ac-hello-r">
               ${carteAffiliation}
               <div class="ac-date">${esc(date)}</div>
+              <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
               <button type="button" class="ac-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
               <div class="ac-pastilles">
               ${annonceNonLue ? `<button type="button" class="ac-ck ac-ck--annonce" data-cm-aller="annonces"><svg class="ac-i" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg><span>Annonce du jour</span><span class="ac-ck-go">Lire</span></button>` : ''}

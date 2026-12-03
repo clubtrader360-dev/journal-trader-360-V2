@@ -1226,24 +1226,24 @@ html.t360-nav .sidebar .formation-acces { display: none !important; }
 /* ══ Notifications, mentions, alertes par salon (lot 4) ══ */
 #t360Nav .t360-nav__cloche { position: relative; }
 #t360Nav .t360-nav__cloche .t360-nav__nb { position: absolute; top: -5px; right: -6px; }
-#t360Notifs { position: fixed; inset: 0; z-index: 9990; }
-#t360Notifs[hidden] { display: none !important; }
-#t360Notifs .nt-voile { position: absolute; inset: 0; }
-#t360Notifs .nt-carte { position: absolute; top: calc(var(--t360-nav-haut, 56px) + 6px); right: 16px; width: min(400px, calc(100vw - 24px)); max-height: min(70vh, 560px); display: flex; flex-direction: column; background: #17181c; color: #f4f1ea; border: 1px solid #2a2c31; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.5); overflow: hidden; font-family: Inter, system-ui, sans-serif; }
-body:not(.dark-mode) #t360Notifs .nt-carte { background: #fffdf8; color: #1c1a16; border-color: #e7e1d4; }
-#t360Notifs .nt-tete { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid rgba(128,128,128,.2); }
-#t360Notifs .nt-tete button { appearance: none; border: 0; background: none; color: #e8b84b; font: inherit; font-size: 12.5px; cursor: pointer; }
-#t360Notifs .nt-liste { overflow-y: auto; }
-#t360Notifs .nt-item { appearance: none; width: 100%; display: flex; gap: 12px; text-align: left; padding: 12px 16px; border: 0; border-bottom: 1px solid rgba(128,128,128,.12); background: none; color: inherit; font: inherit; cursor: pointer; transition: background .3s cubic-bezier(0.16, 1, 0.3, 1); }
-#t360Notifs .nt-item:hover { background: rgba(232,184,75,.07); }
-#t360Notifs .nt-item.est-nouveau { background: rgba(232,184,75,.1); }
-#t360Notifs .nt-ic { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(232,184,75,.4); color: #e8b84b; font-weight: 700; font-size: 13px; }
-#t360Notifs .nt-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13.5px; line-height: 1.4; }
-#t360Notifs .nt-salon { opacity: .65; }
-#t360Notifs .nt-txt small { opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#t360Notifs .nt-txt em { font-style: normal; font-size: 11.5px; opacity: .55; }
-#t360Notifs .nt-vide, #t360Notifs .nt-pied { margin: 0; padding: 16px; font-size: 13px; opacity: .7; }
-#t360Notifs .nt-pied { padding: 10px 16px; font-size: 11.5px; border-top: 1px solid rgba(128,128,128,.2); }
+#t360Cloche { position: fixed; inset: 0; z-index: 9990; }
+#t360Cloche[hidden] { display: none !important; }
+#t360Cloche .nt-voile { position: absolute; inset: 0; }
+#t360Cloche .nt-carte { position: absolute; top: calc(var(--t360-nav-haut, 56px) + 6px); right: 16px; width: min(400px, calc(100vw - 24px)); max-height: min(70vh, 560px); display: flex; flex-direction: column; background: #17181c; color: #f4f1ea; border: 1px solid #2a2c31; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.5); overflow: hidden; font-family: Inter, system-ui, sans-serif; }
+body:not(.dark-mode) #t360Cloche .nt-carte { background: #fffdf8; color: #1c1a16; border-color: #e7e1d4; }
+#t360Cloche .nt-tete { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid rgba(128,128,128,.2); }
+#t360Cloche .nt-tete button { appearance: none; border: 0; background: none; color: #e8b84b; font: inherit; font-size: 12.5px; cursor: pointer; }
+#t360Cloche .nt-liste { overflow-y: auto; }
+#t360Cloche .nt-item { appearance: none; width: 100%; display: flex; gap: 12px; text-align: left; padding: 12px 16px; border: 0; border-bottom: 1px solid rgba(128,128,128,.12); background: none; color: inherit; font: inherit; cursor: pointer; transition: background .3s cubic-bezier(0.16, 1, 0.3, 1); }
+#t360Cloche .nt-item:hover { background: rgba(232,184,75,.07); }
+#t360Cloche .nt-item.est-nouveau { background: rgba(232,184,75,.1); }
+#t360Cloche .nt-ic { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(232,184,75,.4); color: #e8b84b; font-weight: 700; font-size: 13px; }
+#t360Cloche .nt-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13.5px; line-height: 1.4; }
+#t360Cloche .nt-salon { opacity: .65; }
+#t360Cloche .nt-txt small { opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#t360Cloche .nt-txt em { font-style: normal; font-size: 11.5px; opacity: .55; }
+#t360Cloche .nt-vide, #t360Cloche .nt-pied { margin: 0; padding: 16px; font-size: 13px; opacity: .7; }
+#t360Cloche .nt-pied { padding: 10px 16px; font-size: 11.5px; border-top: 1px solid rgba(128,128,128,.2); }
 .nt-mentions { position: fixed; z-index: 9995; background: #17181c; border: 1px solid rgba(232,184,75,.35); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.45); padding: 4px; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; }
 .nt-mentions[hidden] { display: none !important; }
 body:not(.dark-mode) .nt-mentions { background: #fffdf8; }
@@ -1450,3 +1450,17 @@ body:not(.dark-mode) .t360-emojis { background: #fffdf8; }
 #communauteApp .cs-pd-liste li b { float: right; font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-weight: 600; color: var(--cm-encre); }
 #communauteApp .cs-pd-liste li.est-moi { outline: 1px solid var(--cm-or-bord); }
 #communauteApp .cs-pd-suite { text-align: center; font-size: 12.5px; margin: 6px 0 0; }
+
+/* ══ Dans l'appli installée de Manu (html.t360-appli, 03/12) ══
+   Sa barre du bas fait le menu : notre menu (haut sur ordinateur, bas sur téléphone) s'efface,
+   et nos écrans s'arrêtent au-dessus de sa barre. */
+html.t360-appli #t360Nav { display: none !important; }
+html.t360-appli.t360-nav { --t360-nav-haut: 0px !important; --t360-nav-bas: var(--t360-barre, 0px) !important; }
+html.t360-appli.t360-nav #mainApp, html.t360-appli.t360-nav #coachApp, html.t360-appli.t360-nav #formationApp { padding-top: 0 !important; }
+html.t360-appli.t360-nav .sidebar { top: 0 !important; max-height: 100dvh !important; }
+html.t360-appli.t360-nav #formationApp .top, html.t360-appli.t360-nav .coach-view-banner { top: 0 !important; }
+html.t360-appli #communauteApp { padding-top: env(safe-area-inset-top, 0px); }
+/* La cloche de la communauté vit dans l'Accueil (le menu est masqué) */
+#communauteApp .ac-cloche { display: none; position: relative; }
+html.t360-appli #communauteApp .ac-cloche { display: grid; }
+#communauteApp .ac-cloche { color: var(--ac-or-texte); } #communauteApp .ac-cloche .t360-nav__nb { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--cm-or); color: #120e07; font-size: 10.5px; font-weight: 700; display: inline-grid; place-items: center; }

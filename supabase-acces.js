@@ -554,7 +554,8 @@
     // ⚠️ Les deux droits : l espace demande sur l ecran de connexion, sinon le
     // dernier ouvert, sinon seulement l ecran de choix. Demande de Nadir du
     // 14/10 : « c est direct, il n y a pas d ecran intermediaire ».
-    const direct = espaceVoulu() || dernierEspace();
+    // 03/12/2026 : une seule porte d entree (Accueil par-dessus) : plus d ecran de choix, le journal par defaut.
+    const direct = espaceVoulu() || dernierEspace() || 'journal';
     if (direct) { entrer(direct); return; }
 
     masquerTout();

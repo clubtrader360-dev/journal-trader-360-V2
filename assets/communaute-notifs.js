@@ -40,9 +40,9 @@
     if (N.ouvert) dessiner();
   }
   function panneau() {
-    let el = document.getElementById('t360Notifs');
+    let el = document.getElementById('t360Cloche');
     if (el) return el;
-    el = document.createElement('div'); el.id = 't360Notifs'; el.hidden = true;
+    el = document.createElement('div'); el.id = 't360Cloche'; el.hidden = true;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Notifications');
     document.body.appendChild(el);
     el.addEventListener('click', clicPanneau);
@@ -65,7 +65,7 @@
       <p class="nt-pied">Réglage par salon : la cloche 🔔 en haut de chaque salon.</p></div>`;
   }
   async function ouvrir() { N.ouvert = true; panneau().hidden = false; dessiner(); document.querySelectorAll('[data-notif-ouvrir]').forEach((b) => b.setAttribute('aria-expanded', 'true')); }
-  function fermer() { N.ouvert = false; const el = document.getElementById('t360Notifs'); if (el) el.hidden = true; document.querySelectorAll('[data-notif-ouvrir]').forEach((b) => b.setAttribute('aria-expanded', 'false')); }
+  function fermer() { N.ouvert = false; const el = document.getElementById('t360Cloche'); if (el) el.hidden = true; document.querySelectorAll('[data-notif-ouvrir]').forEach((b) => b.setAttribute('aria-expanded', 'false')); }
   async function marquer(ids) {
     if (!ids.length) return;
     N.liste.forEach((x) => { if (ids.includes(x.id)) x.lu = true; });

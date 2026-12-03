@@ -23,8 +23,8 @@
   if (!INSTALLEE && !test) return;
 
   const ongletDemande = Q.get('onglet');
-  // Ouverture sur l'espace de formation (sauf si on vient d'une notification « live »).
-  if (window.Acces && window.Acces.vouloir) window.Acces.vouloir('formation');
+  // 03/12 (Nadir et Manu) : l'app s'ouvre sur l'ACCUEIL de la communauté (assets/communaute*.js),
+  // posé par-dessus l'espace auquel le membre a droit. Plus d'ouverture forcée sur la formation.
   // On nettoie l'adresse (source / onglet) sans recharger.
   try { if (Q.has('source') || Q.has('onglet')) { Q.delete('source'); Q.delete('onglet'); history.replaceState(null, '', location.pathname + (Q.toString() ? '?' + Q : '') + location.hash); } } catch {}
 
@@ -143,6 +143,7 @@
   } catch {}
 
   const ICONES = {
+    accueil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',
     formation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>',
     journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>',
     live: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>',
@@ -161,7 +162,7 @@
 
   const $ = (id) => document.getElementById(id);
   const sb = () => window.supabaseClient;
-  const E = { onglet: 'formation', salle: '', liveCharge: false, direct: false, cle: null, reg: null, endpoint: '', prefs: null, demandeFaite: false, demarre: false };
+  const E = { onglet: 'accueil', salle: '', liveCharge: false, direct: false, cle: null, reg: null, endpoint: '', prefs: null, demandeFaite: false, demarre: false };
   try { E.prefs = JSON.parse(localStorage.getItem('t360.app.prefs') || 'null'); } catch {}
   const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const estCoach = () => { const u = window.currentUser || {}; return ['coach', 'admin'].includes(u.role); };
@@ -200,6 +201,7 @@
   function construire() {
     const b = document.createElement('nav'); b.id = 't360Barre'; b.setAttribute('aria-label', 'Application Trader 360');
     b.innerHTML =
+      '<button type="button" data-onglet="accueil" id="t360OAccueil">' + ICONES.accueil + '<span>Accueil</span></button>' +
       '<button type="button" data-onglet="formation">' + ICONES.formation + '<span>Formation</span></button>' +
       '<button type="button" data-onglet="journal" id="t360OJournal">' + ICONES.journal + '<span>Journal</span></button>' +
       '<button type="button" data-onglet="communaute" id="t360OCommu">' + ICONES.communaute + '<span>Communauté</span></button>' +
@@ -223,7 +225,8 @@
   // Onglet Communauté : il apparaît tout seul le jour où la communauté de Nadir est en ligne (window.Communaute).
   const commu = () => window.Communaute && typeof window.Communaute.ouvrir === 'function' ? window.Communaute : null;
   function aller(o) {
-    if (E.onglet === 'communaute' && o !== 'communaute' && commu()) { try { commu().fermer(); } catch {} }
+    const surCommu = (x) => x === 'communaute' || x === 'accueil';
+    if (surCommu(E.onglet) && !surCommu(o) && commu()) { try { commu().fermer(); } catch {} }
     E.onglet = o; marquer(o);
     $('t360Live').classList.toggle('ouvert', o === 'live');
     $('t360Notifs').classList.toggle('ouvert', o === 'notifs');
@@ -236,6 +239,7 @@
     } else if (o === 'live') { ouvrirLive(); marquerVues(estLive); }
     else if (o === 'notifs') { rendreNotifs(); }
     else if (o === 'communaute' && commu()) { try { commu().ouvrir(); } catch {} }
+    else if (o === 'accueil') { if (commu()) { try { commu().ouvrir('accueil'); } catch {} } else aller('formation'); }
   }
 
   /* ---------- Onglet Live : la salle dans un cadre, avec la session du journal ---------- */
@@ -453,9 +457,9 @@
     majCommu(); setTimeout(majCommu, 2500);
     if (ongletDemande === 'live') aller('live');
     else {
-      marquer('formation');
-      // Coach : il n'est pas orienté par le journal, on l'emmène nous-mêmes sur la formation.
-      if (estCoach()) setTimeout(() => { if (E.onglet === 'formation' && window.Acces) window.Acces.entrer('formation'); }, 300);
+      // L'Accueil d'abord (03/12) ; sans la communauté (formation seule), l'espace formation.
+      marquer('accueil');
+      setTimeout(() => { if (E.onglet === 'accueil') aller(commu() ? 'accueil' : 'formation'); }, 600);
     }
     etatLive(); setInterval(() => { if (!document.hidden) etatLive(); }, 30000);
     poserBoutonAdmin(); setTimeout(poserBoutonAdmin, 2500);
@@ -476,10 +480,12 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '209';
+  const VERSION = '210';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
+  // La communauté prévient la barre quand on change d'espace depuis l'Accueil (cartes, liens).
+  window.T360Appli = { aller, marquer: (o) => { E.onglet = o; marquer(o); } };
   function go() { construire(); veiller(); verifierVersion(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
