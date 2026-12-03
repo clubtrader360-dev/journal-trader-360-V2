@@ -37,7 +37,8 @@ async function recevoir(req, res) {
   // Deux façons d'être reconnu : la clé de l'adresse (sources extérieures) ou le secret des crons du
   // journal (GitHub Actions a déjà CRON_SECRET : rien de nouveau à configurer pour le Brief).
   const auth = String(req.headers.authorization || '');
-  const parCron = process.env.CRON_SECRET && auth === 'Bearer ' + process.env.CRON_SECRET;
+  const parCron = (process.env.CRON_SECRET && auth === 'Bearer ' + process.env.CRON_SECRET)
+    || (process.env.SUPABASE_WEBHOOK_SECRET && egal(String(req.headers['x-webhook-secret'] || ''), process.env.SUPABASE_WEBHOOK_SECRET));
   if (!CANAUX.some((x) => x.cle === c) || (!parCron && (!SECRET() || !egal(k, cleCanal(c))))) return res.status(401).json({ error: 'adresse inconnue' });
   const type = String(req.headers['content-type'] || '');
   let corps, json = null;
