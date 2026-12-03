@@ -106,6 +106,12 @@ export async function alerterDiscord(url, texte, { fetchImpl = fetch } = {}) {
   const msgs = [].concat(texte).map((m, i) => (i === 0 ? `${MENTION_MANU} ${test}${m}` : m));
   console.log(`[ALERTE Discord]\n${msgs.join('\n')}`);
   if (!url) return { ok: false, motif: 'webhook absent' };
+  // Rubrique Admin de l'app (03/12/2026) : la même alerte est rangée dans l'app (secret des crons, déjà présent).
+  if (process.env.FIL_SECRET) {
+    for (const m of msgs) {
+      try { await fetchImpl('https://www.journaltrader360.fr/api/app/admin?c=brief', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.FIL_SECRET }, body: JSON.stringify({ content: m }) }); } catch { /* jamais bloquant */ }
+    }
+  }
   const statuts = [];
   for (const m of msgs) {
     const r = await fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },

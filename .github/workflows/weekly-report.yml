@@ -108,16 +108,13 @@ jobs:
         if: always()
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_CRON_WEBHOOK_URL }}
+          FIL_SECRET: ${{ secrets.CRON_SECRET }}
           PING_OUTCOME: ${{ steps.ping.outcome }}
           SENT: ${{ steps.ping.outputs.sent }}
           FAILED: ${{ steps.ping.outputs.failed }}
           ELIGIBLE: ${{ steps.ping.outputs.eligible }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ -z "$DISCORD_WEBHOOK" ]; then
-            echo "::warning::DISCORD_CRON_WEBHOOK_URL absent — notif Discord ignorée."
-            exit 0
-          fi
           DATE_DISP=$(TZ=Europe/Paris date +%Y-%m-%d)
           GOLD=13938487   # 0xd4af37
           RED=15680580    # 0xef4444
@@ -136,7 +133,8 @@ jobs:
             PAYLOAD=$(jq -n --argjson c "$RED" --arg date "$DATE_DISP" --arg url "$RUN_URL" \
               '{embeds:[{title:"❌ ÉCHEC envoi rapport hebdo",color:$c,description:("Rapport du \($date) — échec du pipeline.\n[Voir le run](\($url))"),timestamp:(now|todate)}]}')
           fi
-          curl -sS -X POST "$DISCORD_WEBHOOK" -H "Content-Type: application/json" -d "$PAYLOAD" \
+          curl -sS -X POST "https://www.journaltrader360.fr/api/app/admin?c=brief" -H "Authorization: Bearer $FIL_SECRET" -H "Content-Type: application/json" -d "$PAYLOAD" -o /dev/null || true  # rubrique Admin de l'app
+          [ -z "$DISCORD_WEBHOOK" ] || curl -sS -X POST "$DISCORD_WEBHOOK" -H "Content-Type: application/json" -d "$PAYLOAD" \
             && echo "✅ Notif Discord envoyée" || echo "::warning::Échec de la notif Discord (non bloquant)."
 
       - name: Summary

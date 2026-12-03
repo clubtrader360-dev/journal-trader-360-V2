@@ -71,7 +71,15 @@
     <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <!-- 03/12/2026 (Manu) : application « TRADER 360 » installable (écran d'accueil). Icône = celle de l'app
+         « Bots T360 » du Mac, voulue par Manu le 27/11. Le reste du journal ne change pas (assets/appli-trader360.js
+         ne s'active que dans l'app installée). -->
+    <link rel="apple-touch-icon" href="/icones-app/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="TRADER 360">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <!-- "Bourse à l'Aube" — GSAP (gratuit, Étape 0 validée) pour count-up & chorégraphie -->
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
     <!-- Dashboard personnalisable (#27) — Sortable.js pour le drag des blocs en mode édition -->
@@ -2417,6 +2425,7 @@
 <script src="/supabase-formation.js"></script>
 <script src="/assets/formation-live.js"></script>
 <script src="/assets/salle-live-bloc.js"></script>
+<script src="/assets/appli-trader360.js?v=209"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
