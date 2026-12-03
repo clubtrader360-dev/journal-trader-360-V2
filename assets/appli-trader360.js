@@ -248,9 +248,16 @@
     const actif = perm === 'granted' && !!E.endpoint;
     const prefs = E.prefs || {};
     let h = '<h2>Notifications</h2>';
-    if (perm === 'indispo') h += '<p class="t360-etat">Les notifications ne sont pas disponibles sur cet appareil.</p>';
-    else if (perm === 'denied') h += '<p class="t360-etat">Notifications bloquées. Autorise-les pour TRADER 360 dans les réglages du téléphone.</p>';
-    else if (!actif) h += '<div class="t360-ligne"><div>Notifications désactivées<small>Active-les pour être prévenu des lives et des mentions.</small></div><button type="button" class="t360-btn plein" id="t360Act">Activer</button></div>';
+    // Bloc Autorisation : toujours visible juste sous le titre, avec une action dans chaque cas.
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    h += '<h3>Autorisation</h3>';
+    if (perm === 'indispo') h += '<p class="t360-etat">Les notifications ne sont pas disponibles sur cet appareil. Sur iPhone, ouvre TRADER 360 depuis l’icône de l’écran d’accueil.</p>';
+    else if (actif) h += '<div class="t360-ligne"><div>Autorisées sur cet appareil<small>Tu reçois les notifications cochées plus bas.</small></div><span style="color:' + OR + ';font-weight:700">Activées</span></div>';
+    else if (perm === 'denied') {
+      h += '<div class="t360-ligne"><div>Autorisation refusée<small>Le téléphone ne permet plus de redemander depuis l’app. Rouvre l’autorisation dans ses réglages, puis reviens ici : tout s’active tout seul.</small></div><button type="button" class="t360-btn plein" id="t360Act">Réessayer</button></div>';
+      h += '<p class="t360-etat">' + (ios ? 'iPhone : Réglages › Notifications › TRADER 360 › Autoriser les notifications.' : 'Android : appui long sur l’icône TRADER 360 › Infos sur l’appli › Notifications › Autoriser. Ou dans Chrome : ⋮ › Paramètres › Paramètres des sites › Notifications › journaltrader360.fr › Autoriser.') + '</p>';
+    }
+    else h += '<div class="t360-ligne"><div>Notifications désactivées<small>Autorise-les pour être prévenu des lives et des mentions.</small></div><button type="button" class="t360-btn plein" id="t360Act">Autoriser</button></div>';
     h += '<h3>Ce que je reçois</h3>';
     TYPES.forEach((t) => { h += '<div class="t360-ligne"><div>' + t.titre + '<small>' + t.aide + '</small></div><button type="button" class="t360-inter" role="switch" data-type="' + t.cle + '" aria-checked="' + (prefs[t.cle] !== false) + '" aria-label="' + t.titre + '"' + (actif ? '' : ' disabled') + '></button></div>'; });
     if (estCoach() && actif) {
@@ -262,7 +269,7 @@
     if (!l.length) h += '<p class="t360-etat">Aucune notification pour l’instant.</p>';
     l.forEach((n) => { h += '<div class="t360-notif' + (n.vu ? '' : ' neuve') + '" data-url="' + esc(n.url) + '"><b>' + esc(n.titre) + '</b><span>' + esc(n.texte) + '</span><time>' + heure(n.ts) + '</time></div>'; });
     zone.innerHTML = h;
-    const a = $('t360Act'); if (a) a.addEventListener('click', async () => { a.disabled = true; await activer(); rendreNotifs(); });
+    const a = $('t360Act'); if (a) a.addEventListener('click', async () => { a.disabled = true; const ok = await activer(); if (!ok && Notification.permission === 'denied') { a.disabled = false; a.textContent = 'Toujours bloqué'; return; } rendreNotifs(); });
     zone.querySelectorAll('.t360-inter').forEach((x) => x.addEventListener('click', async () => {
       const v = x.getAttribute('aria-checked') !== 'true'; x.setAttribute('aria-checked', String(v)); x.disabled = true;
       try { const d = await api({ action: 'prefs', endpoint: E.endpoint, prefs: { [x.dataset.type]: v } }); garderPrefs(d.prefs); }
@@ -312,7 +319,7 @@
     if (d.t360app === 'notif') { majCompteurs(); if (E.onglet === 'notifs') rendreNotifs(); }
     if (d.t360app === 'ouvrir' && d.onglet === 'live') aller('live');
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   function go() { construire(); veiller(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
