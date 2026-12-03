@@ -1,0 +1,317 @@
+/* ==========================================================================
+   APPLICATION « TRADER 360 » (03/12/2026, demande de Manu)
+   --------------------------------------------------------------------------
+   Active SEULEMENT dans l'app installée sur l'écran d'accueil (ou, pour tester sur
+   ordinateur, avec ?source=app dans l'adresse). Dans un onglet normal du journal,
+   ce fichier ne fait rien.
+   - L'app s'ouvre directement sur l'espace de formation.
+   - Barre d'onglets en bas, comme l'app Discord : Formation, Journal, (Communauté dès qu'elle
+     est en ligne), Live, Notifications.
+   - Live = la salle live dans l'app (cadre intégré, entrée par la session du journal),
+     elle reste connectée quand on change d'onglet.
+   - Session gardée (supabase-config.js) : on ne se reconnecte pas à chaque ouverture.
+   - Notifications réglables une par une dans l'onglet Notifications : live du matin, live
+     de l'après-midi, mentions, Brief marché, planning de la semaine, replays. Compteur rouge sur l'icône et sur les onglets (non vues), comme Discord.
+   ⛔ Aucune écriture en base ici : l'abonnement passe par /api/app/push.
+   ========================================================================== */
+(function () {
+  'use strict';
+  const Q = new URLSearchParams(location.search);
+  let test = false;
+  try { if (Q.get('source') === 'app') sessionStorage.setItem('t360.app', '1'); test = sessionStorage.getItem('t360.app') === '1'; } catch {}
+  const INSTALLEE = !!window.T360_APPLI_INSTALLEE;
+  if (!INSTALLEE && !test) return;
+
+  const ongletDemande = Q.get('onglet');
+  // Ouverture sur l'espace de formation (sauf si on vient d'une notification « live »).
+  if (window.Acces && window.Acces.vouloir) window.Acces.vouloir('formation');
+  // On nettoie l'adresse (source / onglet) sans recharger.
+  try { if (Q.has('source') || Q.has('onglet')) { Q.delete('source'); Q.delete('onglet'); history.replaceState(null, '', location.pathname + (Q.toString() ? '?' + Q : '') + location.hash); } } catch {}
+
+  const OR = '#ac862b';
+  const css = `
+  html.t360-appli{--t360-barre:calc(58px + env(safe-area-inset-bottom,0px))}
+  html.t360-appli.t360-connecte body{padding-bottom:var(--t360-barre)!important}
+  #t360Barre{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;height:var(--t360-barre);padding-bottom:env(safe-area-inset-bottom,0px);display:none;grid-auto-flow:column;grid-auto-columns:1fr;background:rgba(5,5,6,.96);border-top:1px solid rgba(172,134,43,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:inherit}
+  html.t360-connecte #t360Barre{display:grid}
+  #t360Barre button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:#9b9b9f;font-size:11px;font-weight:600;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #t360Barre button[hidden]{display:none}
+  #t360Barre button svg{width:23px;height:23px}
+  #t360Barre button.actif{color:${OR}}
+  .t360-pastille{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;border:2px solid #050506;box-sizing:content-box}
+  .t360-pastille[hidden]{display:none}
+  .t360-direct{position:absolute;top:8px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:#ef4444;border:2px solid #050506}
+  .t360-direct[hidden]{display:none}
+  #t360Live,#t360Notifs{position:fixed;left:0;right:0;top:0;bottom:var(--t360-barre);z-index:2147482990;background:#050506;display:none}
+  #t360Live.ouvert,#t360Notifs.ouvert{display:block}
+  #t360Live iframe{width:100%;height:100%;border:0;display:block;background:#050506}
+  #t360Live .vide{display:flex;height:100%;align-items:center;justify-content:center;color:#c9c9cc;font-size:15px;padding:24px;text-align:center}
+  #t360Notifs{overflow:auto;color:#ececee;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px 24px}
+  #t360Notifs .in{max-width:560px;margin:0 auto}
+  #t360Notifs h2{font-size:20px;margin:0 0 14px;color:${OR}}
+  #t360Notifs h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#9b9b9f;margin:22px 0 8px}
+  .t360-ligne{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;margin-bottom:8px;background:rgba(255,255,255,.03)}
+  .t360-ligne small{display:block;color:#9b9b9f;font-size:12px;margin-top:2px}
+  .t360-inter{position:relative;width:46px;height:28px;flex:0 0 auto;border-radius:14px;background:#3a3a3f;border:0;cursor:pointer;transition:background .15s}
+  .t360-inter::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+  .t360-inter[aria-checked="true"]{background:${OR}}
+  .t360-inter[aria-checked="true"]::after{transform:translateX(18px)}
+  .t360-inter:disabled{opacity:.4}
+  .t360-btn{border:2px solid ${OR};color:${OR};background:transparent;border-radius:10px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer}
+  .t360-btn.plein{background:${OR};color:#050506}
+  .t360-notif{padding:11px 14px;border-radius:12px;margin-bottom:6px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);cursor:pointer}
+  .t360-notif.neuve{border-color:rgba(172,134,43,.55)}
+  .t360-notif b{display:block;font-size:14px}
+  .t360-notif span{display:block;font-size:13px;color:#c9c9cc;margin-top:2px}
+  .t360-notif time{display:block;font-size:11px;color:#8a8a8f;margin-top:4px}
+  .t360-etat{font-size:13px;color:#c9c9cc;margin:6px 0 0}
+  #t360Demande{position:fixed;inset:0;z-index:2147483100;background:rgba(5,5,6,.97);display:none;align-items:center;justify-content:center;padding:28px;color:#ececee;text-align:center}
+  #t360Demande.ouvert{display:flex}
+  #t360Demande .in{max-width:380px}
+  #t360Demande h2{color:${OR};font-size:22px;margin:0 0 10px}
+  #t360Demande p{color:#c9c9cc;font-size:15px;line-height:1.5;margin:0 0 22px}
+  #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
+  `;
+  document.documentElement.classList.add('t360-appli');
+  const st = document.createElement('style'); st.id = 't360-appli-style'; st.textContent = css; document.head.appendChild(st);
+
+  const ICONES = {
+    formation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>',
+    journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>',
+    live: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>',
+    communaute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg>',
+    notifs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+  };
+  const TYPES = [
+    { cle: 'live_matin', titre: 'Live du matin', aide: 'Quand la séance du matin commence' },
+    { cle: 'live_am', titre: 'Live de l’après-midi', aide: 'Quand la séance de l’après-midi commence' },
+    { cle: 'mention', titre: 'Mentions', aide: 'Quand quelqu’un écrit @ton prénom dans le chat du live' },
+    { cle: 'brief', titre: 'Brief marché', aide: 'Quand le brief du matin est disponible' },
+    { cle: 'planning', titre: 'Planning de la semaine', aide: 'Quand le planning des lives de la semaine est publié' },
+    { cle: 'replay', titre: 'Replays', aide: 'Quand le replay d’un live est en ligne' },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const sb = () => window.supabaseClient;
+  const E = { onglet: 'formation', salle: '', liveCharge: false, direct: false, cle: null, reg: null, endpoint: '', prefs: null, demandeFaite: false, demarre: false };
+  try { E.prefs = JSON.parse(localStorage.getItem('t360.app.prefs') || 'null'); } catch {}
+  const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const estCoach = () => { const u = window.currentUser || {}; return ['coach', 'admin'].includes(u.role); };
+
+  async function jeton() {
+    try { const { data } = await sb().auth.getSession(); return (data && data.session && data.session.access_token) || ''; } catch { return ''; }
+  }
+  async function api(corps) {
+    const t = await jeton(); if (!t) throw new Error('session');
+    const r = await fetch('/api/app/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(corps) });
+    const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || ('erreur ' + r.status)); return d;
+  }
+
+  /* ---------- Notifications rangées par le service worker (IndexedDB) ---------- */
+  const base = () => new Promise((ok, ko) => { const r = indexedDB.open('t360-app', 1); r.onupgradeneeded = () => r.result.createObjectStore('notifs', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  async function liste() { try { const db = await base(); return await new Promise((ok) => { const r = db.transaction('notifs').objectStore('notifs').getAll(); r.onsuccess = () => ok(r.result.sort((a, b) => b.ts - a.ts)); r.onerror = () => ok([]); }); } catch { return []; } }
+  async function marquerVues(filtre) {
+    try { const db = await base(); await new Promise((ok) => { const t = db.transaction('notifs', 'readwrite'); const s = t.objectStore('notifs'); const r = s.getAll();
+      r.onsuccess = () => r.result.forEach((n) => { if (!n.vu && (!filtre || filtre(n))) { n.vu = true; s.put(n); } }); t.oncomplete = ok; t.onerror = ok; }); } catch {}
+    return majCompteurs();
+  }
+  const estLive = (n) => /^live/.test(n.type || '');
+  async function majCompteurs() {
+    const l = await liste(); const nv = l.filter((n) => !n.vu);
+    // Compteur = notifications non vues (icône de l'app + onglet Notifications), comme Discord.
+    // Onglet Live : nombre de lives annoncés et pas encore vus, sinon point rouge tant qu'une séance est en direct.
+    const total = nv.length, live = nv.filter(estLive).length;
+    const p = (id, n) => { const el = $(id); if (!el) return; el.hidden = !n; el.textContent = n > 99 ? '99+' : String(n); };
+    p('t360PNotifs', total); p('t360PLive', live);
+    if ($('t360DLive')) $('t360DLive').hidden = !E.direct || live > 0;
+    try { if ('setAppBadge' in navigator) { if (total) await navigator.setAppBadge(total); else await navigator.clearAppBadge(); } } catch {}
+    return l;
+  }
+
+  /* ---------- Barre d'onglets ---------- */
+  function construire() {
+    const b = document.createElement('nav'); b.id = 't360Barre'; b.setAttribute('aria-label', 'Application Trader 360');
+    b.innerHTML =
+      '<button type="button" data-onglet="formation">' + ICONES.formation + '<span>Formation</span></button>' +
+      '<button type="button" data-onglet="journal" id="t360OJournal">' + ICONES.journal + '<span>Journal</span></button>' +
+      '<button type="button" data-onglet="communaute" id="t360OCommu" hidden>' + ICONES.communaute + '<span>Communauté</span></button>' +
+      '<button type="button" data-onglet="live">' + ICONES.live + '<span>Live</span><i class="t360-pastille" id="t360PLive" hidden></i><i class="t360-direct" id="t360DLive" hidden></i></button>' +
+      '<button type="button" data-onglet="notifs">' + ICONES.notifs + '<span>Notifications</span><i class="t360-pastille" id="t360PNotifs" hidden></i></button>';
+    document.body.appendChild(b);
+    const live = document.createElement('div'); live.id = 't360Live'; live.innerHTML = '<div class="vide">Chargement de la salle live…</div>'; document.body.appendChild(live);
+    const nt = document.createElement('div'); nt.id = 't360Notifs'; nt.innerHTML = '<div class="in"></div>'; document.body.appendChild(nt);
+    const dm = document.createElement('div'); dm.id = 't360Demande'; dm.innerHTML = '<div class="in"><h2>Active les notifications</h2><p>Sois prévenu dès qu’un live commence et quand on te mentionne dans le chat. Tu choisis ensuite lesquelles tu reçois.</p><button type="button" class="t360-btn plein" id="t360DemOui">Activer</button><button type="button" class="plus-tard" id="t360DemNon">Plus tard</button></div>';
+    document.body.appendChild(dm);
+    b.addEventListener('click', (e) => { const x = e.target.closest('[data-onglet]'); if (x) aller(x.dataset.onglet); });
+    $('t360DemOui').addEventListener('click', async () => { dm.classList.remove('ouvert'); await activer(); if (E.onglet === 'notifs') rendreNotifs(); });
+    $('t360DemNon').addEventListener('click', () => dm.classList.remove('ouvert'));
+    // Le bouton « Live » de l'espace formation ouvre l'onglet Live de l'app (la nouvelle salle).
+    document.addEventListener('click', (e) => { const x = e.target.closest && e.target.closest('#formationApp [data-go="live"]'); if (x) { e.preventDefault(); e.stopImmediatePropagation(); aller('live'); } }, true);
+  }
+
+  function marquer(o) { document.querySelectorAll('#t360Barre [data-onglet]').forEach((x) => x.classList.toggle('actif', x.dataset.onglet === o)); }
+
+  // Onglet Communauté : il apparaît tout seul le jour où la communauté de Nadir est en ligne (window.Communaute).
+  const commu = () => window.Communaute && typeof window.Communaute.ouvrir === 'function' ? window.Communaute : null;
+  function aller(o) {
+    if (E.onglet === 'communaute' && o !== 'communaute' && commu()) { try { commu().fermer(); } catch {} }
+    E.onglet = o; marquer(o);
+    $('t360Live').classList.toggle('ouvert', o === 'live');
+    $('t360Notifs').classList.toggle('ouvert', o === 'notifs');
+    if (o === 'formation') { if (window.Acces) window.Acces.entrer('formation'); }
+    else if (o === 'journal') {
+      if (estCoach() && window.Acces && window.Acces.retourCoach) window.Acces.retourCoach();
+      else if (window.Acces) window.Acces.entrer('journal');
+    } else if (o === 'live') { ouvrirLive(); marquerVues(estLive); }
+    else if (o === 'notifs') { rendreNotifs(); }
+    else if (o === 'communaute' && commu()) { try { commu().ouvrir(); } catch {} }
+  }
+
+  /* ---------- Onglet Live : la salle dans un cadre, avec la session du journal ---------- */
+  async function etatLive() {
+    const t = await jeton(); if (!t) return null;
+    try { const r = await fetch('/api/live/etat', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }); if (!r.ok) return null; const d = await r.json();
+      if (d && /^https:\/\/[a-z0-9.-]+$/i.test(String(d.salle_url || ''))) E.salle = d.salle_url;
+      E.direct = !!(d && d.en_direct); majCompteurs(); return d; } catch { return null; }
+  }
+  async function chargerLive(force) {
+    if (E.liveCharge && !force) return;
+    if (!E.salle) await etatLive();
+    const t = await jeton();
+    const zone = $('t360Live');
+    if (!E.salle || !t) { zone.innerHTML = '<div class="vide">Salle live momentanément injoignable. Réessaie dans un instant.</div>'; return; }
+    E.liveCharge = true;
+    zone.textContent = '';
+    const f = document.createElement('iframe');
+    f.title = 'Salle live Trader 360';
+    f.allow = 'camera; microphone; display-capture; autoplay; fullscreen; clipboard-write; picture-in-picture; screen-wake-lock';
+    f.setAttribute('allowfullscreen', '');
+    f.src = E.salle + '/#at=' + encodeURIComponent(t);
+    zone.appendChild(f);
+  }
+  function ouvrirLive() { chargerLive(false); }
+  // Messages de la salle (cadre) : changer d'onglet, ou redonner une session fraîche.
+  window.addEventListener('message', (e) => {
+    if (!E.salle || e.origin !== E.salle || !e.data || e.data.t360 !== 'salle') return;
+    if (e.data.onglet === 'journal' || e.data.onglet === 'formation') aller(e.data.onglet);
+    if (e.data.connexion) { E.liveCharge = false; chargerLive(true); }
+  });
+
+  /* ---------- Notifications : autorisation, abonnement, réglages ---------- */
+  function b64(k) { const p = '='.repeat((4 - k.length % 4) % 4), raw = atob((k + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); }
+  async function enregistrerSW() {
+    if (!pushOk()) return null;
+    try { E.reg = await navigator.serviceWorker.register('/sw.js'); } catch { E.reg = null; }
+    return E.reg;
+  }
+  async function cle() {
+    if (E.cle) return E.cle;
+    try { E.cle = (await (await fetch('/api/app/push', { cache: 'no-store' })).json()).key || null; } catch { E.cle = null; }
+    return E.cle;
+  }
+  // Abonnement de cet appareil, renvoyé au serveur à CHAQUE ouverture : après une réinstallation, iOS garde l'autorisation
+  // mais l'abonnement est neuf (cause probable de la 2e notification jamais reçue le 27/11).
+  async function abonner() {
+    const k = await cle(); if (!k || !E.reg) return false;
+    let sub = await E.reg.pushManager.getSubscription().catch(() => null);
+    if (!sub) { try { await navigator.serviceWorker.ready; sub = await E.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(k) }); } catch { sub = null; } }
+    if (!sub) return false;
+    E.endpoint = sub.endpoint;
+    try { const d = await api({ action: 'subscribe', sub: sub.toJSON(), prefs: E.prefs || undefined }); garderPrefs(d.prefs); return true; } catch { return false; }
+  }
+  function garderPrefs(p) { if (p) { E.prefs = p; try { localStorage.setItem('t360.app.prefs', JSON.stringify(p)); } catch {} } }
+  async function activer() {
+    if (!pushOk()) return false;
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return false;
+    if (!E.reg) await enregistrerSW();
+    return abonner();
+  }
+  async function initNotifs() {
+    if (!pushOk()) return;
+    await enregistrerSW(); if (!E.reg) return;
+    if (Notification.permission === 'granted') { if (!(await abonner())) proposer(true); return; }
+    if (Notification.permission === 'default') proposer(false);
+  }
+  // Fenêtre plein écran à l'ouverture de l'app tant que ni accordé ni refusé (« Plus tard » = reproposée à la suivante).
+  function proposer(force) { if (E.demandeFaite) return; E.demandeFaite = true; if (force || Notification.permission === 'default') $('t360Demande').classList.add('ouvert'); }
+
+  const heure = (ms) => { const d = new Date(ms); const j = d.toDateString() === new Date().toDateString() ? 'Aujourd’hui' : d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); return j + ' à ' + d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0'); };
+  const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  async function rendreNotifs() {
+    const zone = $('t360Notifs').firstElementChild;
+    const l = await liste();
+    const perm = pushOk() ? Notification.permission : 'indispo';
+    const actif = perm === 'granted' && !!E.endpoint;
+    const prefs = E.prefs || {};
+    let h = '<h2>Notifications</h2>';
+    if (perm === 'indispo') h += '<p class="t360-etat">Les notifications ne sont pas disponibles sur cet appareil.</p>';
+    else if (perm === 'denied') h += '<p class="t360-etat">Notifications bloquées. Autorise-les pour TRADER 360 dans les réglages du téléphone.</p>';
+    else if (!actif) h += '<div class="t360-ligne"><div>Notifications désactivées<small>Active-les pour être prévenu des lives et des mentions.</small></div><button type="button" class="t360-btn plein" id="t360Act">Activer</button></div>';
+    h += '<h3>Ce que je reçois</h3>';
+    TYPES.forEach((t) => { h += '<div class="t360-ligne"><div>' + t.titre + '<small>' + t.aide + '</small></div><button type="button" class="t360-inter" role="switch" data-type="' + t.cle + '" aria-checked="' + (prefs[t.cle] !== false) + '" aria-label="' + t.titre + '"' + (actif ? '' : ' disabled') + '></button></div>'; });
+    if (estCoach() && actif) {
+      h += '<h3>Essai (visible des coachs seulement)</h3><div class="t360-ligne"><div>Envoyer une notification d’essai à mes appareils</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">';
+      TYPES.forEach((t) => { h += '<button type="button" class="t360-btn" data-essai="' + t.cle + '">' + t.titre + '</button>'; });
+      h += '</div><p class="t360-etat" id="t360EssaiEtat"></p>';
+    }
+    h += '<h3>Reçues</h3>';
+    if (!l.length) h += '<p class="t360-etat">Aucune notification pour l’instant.</p>';
+    l.forEach((n) => { h += '<div class="t360-notif' + (n.vu ? '' : ' neuve') + '" data-url="' + esc(n.url) + '"><b>' + esc(n.titre) + '</b><span>' + esc(n.texte) + '</span><time>' + heure(n.ts) + '</time></div>'; });
+    zone.innerHTML = h;
+    const a = $('t360Act'); if (a) a.addEventListener('click', async () => { a.disabled = true; await activer(); rendreNotifs(); });
+    zone.querySelectorAll('.t360-inter').forEach((x) => x.addEventListener('click', async () => {
+      const v = x.getAttribute('aria-checked') !== 'true'; x.setAttribute('aria-checked', String(v)); x.disabled = true;
+      try { const d = await api({ action: 'prefs', endpoint: E.endpoint, prefs: { [x.dataset.type]: v } }); garderPrefs(d.prefs); }
+      catch { x.setAttribute('aria-checked', String(!v)); }
+      x.disabled = false;
+    }));
+    zone.querySelectorAll('[data-essai]').forEach((x) => x.addEventListener('click', async () => {
+      const e = $('t360EssaiEtat'); e.textContent = 'Envoi…';
+      try { const d = await api({ action: 'test', type: x.dataset.essai }); e.textContent = d.envoyees ? 'Envoyée sur ' + d.envoyees + ' appareil(s). Elle arrive dans quelques secondes.' : 'Rien envoyé : ' + ((d.details || []).map((z) => z.statut).join(', ') || 'aucun appareil abonné'); }
+      catch (err) { e.textContent = 'Échec : ' + err.message; }
+    }));
+    zone.querySelectorAll('.t360-notif').forEach((x) => x.addEventListener('click', () => { if (/onglet=live/.test(x.dataset.url)) aller('live'); }));
+    await marquerVues();
+  }
+
+  /* ---------- Démarrage : après la connexion ---------- */
+  function connecte() {
+    const auth = $('authScreen'); const u = window.currentUser;
+    return !!u && !(auth && getComputedStyle(auth).display !== 'none');
+  }
+  async function demarrer() {
+    if (E.demarre) return; E.demarre = true;
+    document.documentElement.classList.add('t360-connecte');
+    // Un membre « formation seule » n'a pas d'onglet Journal (comme dans l'espace formation).
+    const majJournal = () => { const b = $('t360OJournal'); if (b) b.hidden = !estCoach() && !(window.Acces && window.Acces.aJournal && window.Acces.aJournal()); };
+    majJournal(); setTimeout(majJournal, 2500);
+    const majCommu = () => { const b = $('t360OCommu'); if (b) b.hidden = !commu(); };
+    majCommu(); setTimeout(majCommu, 2500);
+    if (ongletDemande === 'live') aller('live');
+    else {
+      marquer('formation');
+      // Coach : il n'est pas orienté par le journal, on l'emmène nous-mêmes sur la formation.
+      if (estCoach()) setTimeout(() => { if (E.onglet === 'formation' && window.Acces) window.Acces.entrer('formation'); }, 300);
+    }
+    etatLive(); setInterval(() => { if (!document.hidden) etatLive(); }, 30000);
+    majCompteurs();
+    initNotifs();
+  }
+  function veiller() {
+    if (connecte()) return demarrer();
+    if (E.demarre && !window.currentUser) { document.documentElement.classList.remove('t360-connecte'); }
+    setTimeout(veiller, 500);
+  }
+
+  navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.t360app === 'notif') { majCompteurs(); if (E.onglet === 'notifs') rendreNotifs(); }
+    if (d.t360app === 'ouvrir' && d.onglet === 'live') aller('live');
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
+
+  function go() { construire(); veiller(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();

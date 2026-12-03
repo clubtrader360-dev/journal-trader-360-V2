@@ -111,7 +111,18 @@
   // dans localStorage par d'anciennes versions. Le client est configuré
   // ci-dessous pour ne RIEN persister dans localStorage.
   // ========================================
-  try {
+  // ========================================
+  // APPLICATION TRADER 360 INSTALLÉE (03/12/2026, demande de Manu « comme Discord ») :
+  // dans l'app ajoutée à l'écran d'accueil, la session est GARDÉE (localStorage) pour ne pas
+  // redemander la connexion à chaque ouverture. Dans un onglet de navigateur, rien ne change :
+  // sessionStorage uniquement, comme avant. La déconnexion efface les deux (supabase-auth.js).
+  // ========================================
+  const APPLI = (() => {
+    try { return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || window.navigator.standalone === true; }
+    catch (_) { return false; }
+  })();
+  window.T360_APPLI_INSTALLEE = APPLI;
+  if (!APPLI) try {
     Object.keys(localStorage).forEach((k) => {
       if (/^sb-.*-auth-token/.test(k) || k === 'supabase.auth.token') {
         localStorage.removeItem(k);
@@ -124,6 +135,11 @@
   // → la session reste valide pendant la navigation (refresh inclus tant
   //   que l'onglet est ouvert) MAIS aucune trace persistante sur le disque.
   // ========================================
+  const localStorageAdapter = {
+    getItem: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    setItem: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} },
+    removeItem: (k) => { try { localStorage.removeItem(k); } catch (_) {} }
+  };
   const sessionStorageAdapter = {
     getItem: (k) => { try { return sessionStorage.getItem(k); } catch (_) { return null; } },
     setItem: (k, v) => { try { sessionStorage.setItem(k, v); } catch (_) {} },
@@ -136,13 +152,13 @@
   try {
     window.supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: {
-        storage: sessionStorageAdapter,
+        storage: APPLI ? localStorageAdapter : sessionStorageAdapter,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: false
       }
     });
-    console.log('[CONFIG] ✅ Client Supabase créé (auth en sessionStorage, pas de localStorage)');
+    console.log(APPLI ? '[CONFIG] ✅ Client Supabase créé (application installée : session gardée)' : '[CONFIG] ✅ Client Supabase créé (auth en sessionStorage, pas de localStorage)');
   } catch (error) {
     console.error('[CONFIG] ❌ Erreur création client Supabase:', error);
   }
