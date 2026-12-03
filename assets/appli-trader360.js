@@ -70,12 +70,29 @@
   #t360Demande .in{max-width:380px}
   #t360Demande h2{color:${OR};font-size:22px;margin:0 0 10px}
   #t360Demande p{color:#c9c9cc;font-size:15px;line-height:1.5;margin:0 0 22px}
+  #t360Splash{position:fixed;inset:0;z-index:2147483647;background:#050506;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s ease}
+  #t360Splash.fin{opacity:0;pointer-events:none}
+  #t360Splash img{width:132px;height:132px;border-radius:30px;animation:t360Zoom 1.5s cubic-bezier(.16,1,.3,1) both;box-shadow:0 0 60px rgba(172,134,43,.35)}
+  #t360Splash span{color:${OR};font:700 15px/1 Lato,system-ui,sans-serif;letter-spacing:.32em;animation:t360Fondu .8s .7s ease both}
+  @keyframes t360Zoom{0%{transform:scale(.25);opacity:0}60%{opacity:1}100%{transform:scale(1);opacity:1}}
+  @keyframes t360Fondu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
   // iPhone : sans viewport-fit=cover, la marge de la barre noire du bas (indicateur d'accueil) vaut 0.
   try { const vp = document.querySelector('meta[name="viewport"]'); if (vp && !/viewport-fit/.test(vp.content)) vp.content += ', viewport-fit=cover'; } catch {}
   const st = document.createElement('style'); st.id = 't360-appli-style'; st.textContent = css; document.head.appendChild(st);
+
+  // Écran d'ouverture : le logo arrive en zoom (~1,8 s) avant d'afficher l'app, une fois par lancement.
+  try {
+    if (!sessionStorage.getItem('t360.splash')) {
+      sessionStorage.setItem('t360.splash', '1');
+      const sp = document.createElement('div'); sp.id = 't360Splash';
+      sp.innerHTML = '<img src="/icones-app/icone-512.png" alt="TRADER 360"><span>TRADER 360</span>';
+      document.documentElement.appendChild(sp);
+      setTimeout(() => { sp.classList.add('fin'); setTimeout(() => sp.remove(), 450); }, 1900);
+    }
+  } catch {}
 
   const ICONES = {
     formation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>',
@@ -91,6 +108,7 @@
     { cle: 'brief', titre: 'Brief marché', aide: 'Quand le brief du matin est disponible' },
     { cle: 'planning', titre: 'Planning de la semaine', aide: 'Quand le planning des lives de la semaine est publié' },
     { cle: 'replay', titre: 'Replays', aide: 'Quand le replay d’un live est en ligne' },
+    { cle: 'coaching', titre: 'Coaching de la semaine', aide: 'Quand le coaching de la semaine approche' },
   ];
 
   const $ = (id) => document.getElementById(id);
