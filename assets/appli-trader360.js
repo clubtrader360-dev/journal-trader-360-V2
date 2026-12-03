@@ -30,13 +30,13 @@
 
   const OR = '#ac862b';
   const css = `
-  html.t360-appli{--t360-barre:calc(58px + env(safe-area-inset-bottom,0px))}
+  html.t360-appli{--t360-bas:max(env(safe-area-inset-bottom,0px),18px);--t360-barre:calc(64px + var(--t360-bas))}
   html.t360-appli.t360-connecte body{padding-bottom:var(--t360-barre)!important}
-  #t360Barre{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;height:var(--t360-barre);padding-bottom:env(safe-area-inset-bottom,0px);display:none;grid-auto-flow:column;grid-auto-columns:1fr;background:rgba(5,5,6,.96);border-top:1px solid rgba(172,134,43,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:inherit}
+  #t360Barre{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;height:var(--t360-barre);padding-bottom:var(--t360-bas);display:none;grid-auto-flow:column;grid-auto-columns:1fr;background:#0b0b0d;border-top:1px solid rgba(172,134,43,.55);box-shadow:0 -6px 18px rgba(0,0,0,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:inherit}
   html.t360-connecte #t360Barre{display:grid}
-  #t360Barre button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:#9b9b9f;font-size:11px;font-weight:600;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #t360Barre button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding-top:8px;background:none;border:0;color:#c4c4c8;font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
   #t360Barre button[hidden]{display:none}
-  #t360Barre button svg{width:23px;height:23px}
+  #t360Barre button svg{width:25px;height:25px}
   #t360Barre button.actif{color:${OR}}
   .t360-pastille{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;border:2px solid #050506;box-sizing:content-box}
   .t360-pastille[hidden]{display:none}
@@ -73,6 +73,8 @@
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
+  // iPhone : sans viewport-fit=cover, la marge de la barre noire du bas (indicateur d'accueil) vaut 0.
+  try { const vp = document.querySelector('meta[name="viewport"]'); if (vp && !/viewport-fit/.test(vp.content)) vp.content += ', viewport-fit=cover'; } catch {}
   const st = document.createElement('style'); st.id = 't360-appli-style'; st.textContent = css; document.head.appendChild(st);
 
   const ICONES = {
