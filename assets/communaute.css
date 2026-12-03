@@ -1464,3 +1464,22 @@ html.t360-appli #communauteApp { padding-top: env(safe-area-inset-top, 0px); }
 #communauteApp .ac-cloche { display: none; position: relative; }
 html.t360-appli #communauteApp .ac-cloche { display: grid; }
 #communauteApp .ac-cloche { color: var(--ac-or-texte); } #communauteApp .ac-cloche .t360-nav__nb { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--cm-or); color: #120e07; font-size: 10.5px; font-weight: 700; display: inline-grid; place-items: center; }
+
+/* ── L ARRIVÉE SUR L ACCUEIL (03/12) ─────────────────────────────────────────
+   Tant que html[data-arrivee] est posé (script du <head> de index.html), le voile de chargement
+   reste par-dessus le journal : on passe de l écran noir à l Accueil, sans voir le journal entre
+   les deux. Même mécanique que l attente de l espace membre (assets/connexion.css). L écran de
+   connexion et le choix d espace ne sont jamais recouverts. */
+html[data-arrivee] body:not(:has(#authScreen[style*="display: flex"], #choixEspace[style*="display: flex"])) .cx-voile { display: grid !important; }
+
+/* ── LE LIVE PASSE PAR LA PAGE LIVE (03/12) ──────────────────────────────────
+   « Rejoindre le live » n est plus sur le journal : le bloc de Manu se retire dès que le menu
+   de l application est en place (si la communauté ne se charge pas, il reste, en secours). */
+html.t360-nav #t360LiveBloc { display: none !important; }
+html.t360-nav #t360LiveRangee { grid-template-columns: minmax(0, 1fr) !important; }
+
+/* La salle de Manu, intégrée sous le menu du haut : le menu reste, les sorties aussi. */
+#communauteApp .lv-salle { position: fixed; inset: var(--t360-nav-haut, 0px) 0 var(--t360-nav-bas, 0px) 0; z-index: 81; background: #050506; }
+#communauteApp .lv-salle iframe { width: 100%; height: 100%; border: 0; display: block; background: #050506; }
+#communauteApp .lv-salle__vide { display: flex; height: 100%; align-items: center; justify-content: center; color: #c9c9cc; font-size: 15px; padding: 24px; text-align: center; }
+#communauteApp .lv-entrer { margin-top: 10px; }

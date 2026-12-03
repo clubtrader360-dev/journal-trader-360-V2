@@ -564,6 +564,9 @@
 
   /* ── La navigation ─────────────────────────────────────────────────────── */
   async function aller(vue, cible) {
+    // Déjà dans la salle live : « Live » dans le menu n la recharge pas (on y reste).
+    if (vue === 'live' && S.vue === 'live' && Salle.dedans()) { majNav(); return; }
+    Salle.quitter();
     if (S.vue !== vue) { S.onglet = 'tous'; S.selection = null; S.nouvelle = false; S.resSeance = null; S.resParent = null; S.menuAlerte = false; }
     S.vue = vue;
     S.repondreA = null;
@@ -802,7 +805,7 @@
      par son onglet (la salle intégrée) ; Journal et Formation aussi, pour que l'onglet allumé suive. */
   const appli = () => document.documentElement.classList.contains('t360-appli') && window.T360Appli;
   async function ouvrir(vue) {
-    if (vue === 'live' && appli()) { window.T360Appli.aller('live'); return; }
+    if (vue === 'live' && appli()) { window.T360Appli.aller('live'); finArrivee(); return; }
     squelette();
     const app = document.getElementById('communauteApp');
     app.hidden = false;
@@ -815,20 +818,25 @@
     } catch (e) {
       console.error('[COMMUNAUTÉ] ouverture', e);
       centre.innerHTML = '<p class="cm-vide">La page n’a pas pu s’ouvrir. Reconnecte-toi, ou réessaie dans un instant.</p>';
+      finArrivee();
       return;
     }
     let v = vue;
     if (!v) { try { v = localStorage.getItem('t360.communaute.vue'); } catch (e) { v = null; } }
     if (!v || (!['accueil', 'live', 'brief', 'messages'].includes(v) && !(v === 'admin' && S.admin) && !S.salons.some((s) => s.id === v))) v = ['accueil', 'live', 'brief'].includes(vue) ? vue : 'annonces';
     await aller(v);
+    finArrivee();
     centre.focus({ preventScroll: true });
   }
+  /** Le voile de l arrivée (html[data-arrivee], posé dans le <head>) tombe : la page est prête. */
+  function finArrivee() { document.documentElement.removeAttribute('data-arrivee'); }
 
   function fermer() {
     const app = document.getElementById('communauteApp');
     if (!app) return;
     app.hidden = true;
     app.classList.remove('tiroir-ouvert');
+    Salle.quitter(); // la salle se coupe (caméra, micro, son) dès qu on la quitte
     document.documentElement.classList.remove('cm-ouverte');
     majNav();
   }
@@ -996,19 +1004,29 @@
     document.documentElement.classList.toggle('t360-nav', !!S.moi && !surAuth);
   }
 
-  /* ── L ARRIVÉE : après la connexion, on atterrit sur l Accueil (une fois par onglet) ── */
+  /* ── L ARRIVÉE : après la connexion, on atterrit sur l Accueil (une fois par onglet) ──
+     Ou sur la page que l adresse demande : /#accueil (retour du back-office), /#live, /#brief,
+     /#communaute, et ?retour=live (la salle renvoie ici pour la connexion, puis on y retourne).
+     Tant que ce n est pas fait, le voile de chargement cache le journal (html[data-arrivee]). */
   async function atterrir() {
     let deja = null;
     try { deja = sessionStorage.getItem('t360.accueil.vu'); } catch (e) { /* rien */ }
-    if (deja || (window.CoachView && window.CoachView.isActive && window.CoachView.isActive())) return;
+    const q = new URLSearchParams(location.search);
+    const salle = q.get('retour') === 'live';
+    const ancre = (location.hash.match(/^#(accueil|live|brief|communaute)$/) || [])[1] || null;
+    if ((deja && !ancre && !salle) || (window.CoachView && window.CoachView.isActive && window.CoachView.isActive())) return finArrivee();
     // On attend que l orientation ait posé un espace (ou l écran de choix, qu on ne recouvre pas).
     for (let i = 0; i < 40; i++) {
-      if (visible('choixEspace')) return;
+      if (visible('choixEspace')) return finArrivee();
       if (visible('mainApp') || visible('formationApp') || visible('coachApp')) break;
       await new Promise((r) => setTimeout(r, 150));
     }
     try { sessionStorage.setItem('t360.accueil.vu', '1'); } catch (e) { /* rien */ }
-    ouvrir('accueil');
+    if (salle) q.delete('retour');
+    if (salle || ancre) history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+    if (salle) { await ouvrir('live'); Salle.integrer(); return; }
+    if (ancre === 'communaute') return ouvrir();
+    return ouvrir(ancre || 'accueil');
   }
 
   /** Après la session : menu, badges, et l arrivée sur l Accueil. */
@@ -1021,6 +1039,7 @@
       await initialiser();
       poserNav();
       Salle.demarrer();
+      setTimeout(finArrivee, 8000); // filet : un voile qui ne tomberait jamais serait pire qu un flash
       atterrir();
     } catch (e) { /* silencieux : le reste de l application fonctionne sans */ }
   }
@@ -1051,7 +1070,7 @@
         <h3>${esc(Salle.sujet || (enCours ? titreDe(enCours) : 'La salle live est ouverte'))}</h3>
         <p>${Salle.connectes ? `${Salle.connectes} connecté${Salle.connectes > 1 ? 's' : ''} · ` : ''}${enCours ? `jusqu’à ${h(enCours.fin)}, heure de Paris` : 'rejoins la séance en cours'}</p>
         <button type="button" class="ac-btn-g lv-rejoindre" data-lv-rejoindre>Rejoindre le live</button>
-        <p class="ac-live__aide">La salle s’ouvre dans un nouvel onglet, tu y es déjà connecté.</p>
+        <p class="ac-live__aide">La salle s’ouvre ici, sous le menu. Tu y es déjà connecté.</p>
       </div></section>`
       : prochain ? `
       <section class="ac-card ac-live lv-carte"><div class="ac-in">
@@ -1061,8 +1080,9 @@
         <div class="ac-count" data-lv-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>
         <button type="button" class="ac-btn-g" data-lv-rappel="${esc(prochain.debut)}" data-fin="${esc(prochain.fin)}" data-titre="${esc(titreDe(prochain) + ' · Trader 360')}">Me rappeler 10 min avant</button>
         <p class="ac-live__aide">Ajoute le live à ton agenda, avec une alerte 10 minutes avant. Le bouton « Rejoindre » apparaît ici dès que le live commence.</p>
+        ${Salle.url ? '<button type="button" class="ac-btn-l lv-entrer" data-lv-rejoindre>Entrer dans la salle</button>' : ''}
       </div></section>`
-      : `<section class="ac-card ac-live lv-carte"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Le planning de la semaine arrive le dimanche.</p></div></section>`;
+      : `<section class="ac-card ac-live lv-carte"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Le planning de la semaine arrive le dimanche.</p>${Salle.url ? '<button type="button" class="ac-btn-l lv-entrer" data-lv-rejoindre>Entrer dans la salle</button>' : ''}</div></section>`;
     const suite = cr.filter((x) => x !== prochain && x !== enCours).slice(0, 6);
     centre.innerHTML = `<div class="ac"><div class="ac-wrap lv">
       <section class="ac-hello"><div><p class="ac-eyebrow">Salle live Trader 360</p><h1>Live</h1><p class="ac-sub">Les séances commentées en direct avec les coachs.</p></div></section>
@@ -1071,8 +1091,7 @@
         ${suite.map((x) => `<div class="ac-row"><span class="ac-jour ac-num">${esc(jour(x.debut).split(' ').slice(0, 2).join(' '))}</span><div class="ac-x"><div class="ac-t">${esc(titreDe(x))}</div><div class="ac-s">${h(x.debut)} → ${h(x.fin)}</div></div>
           <button type="button" class="ac-btn-l" data-lv-rappel="${esc(x.debut)}" data-fin="${esc(x.fin)}" data-titre="${esc(titreDe(x) + ' · Trader 360')}">Me rappeler</button></div>`).join('')}</section>` : ''}
     </div></div>`;
-    const rj = centre.querySelector('[data-lv-rejoindre]');
-    if (rj) rj.addEventListener('click', () => { if (!Salle.ouvrir()) rj.textContent = 'Salle injoignable, réessaie dans un instant'; });
+    centre.querySelectorAll('[data-lv-rejoindre]').forEach((b) => b.addEventListener('click', async () => { b.disabled = true; if (!(await Salle.integrer())) { b.disabled = false; b.textContent = 'Salle injoignable, réessaie dans un instant'; } }));
     centre.querySelectorAll('[data-lv-rappel]').forEach((b) => b.addEventListener('click', () => agenda(b.dataset.lvRappel, b.dataset.fin, b.dataset.titre)));
     const box = centre.querySelector('[data-lv-compte]');
     if (box) {
@@ -1083,13 +1102,13 @@
         const j = Math.floor(x / 86400); x -= j * 86400; const hh = Math.floor(x / 3600); x -= hh * 3600; const m = Math.floor(x / 60); x -= m * 60;
         [j, hh, m, x].forEach((v, i) => { bs[i].textContent = String(v).padStart(2, '0'); });
         box.classList.toggle('sans-jours', j === 0);
-        if (cible - Date.now() <= 0) { clearInterval(id); rendreLive(); } // l heure est venue : on relit l état de la salle
+        if (cible - Date.now() <= 0) { clearInterval(id); if (!Salle.dedans()) rendreLive(); } // l heure est venue : on relit l état de la salle
       };
       const id = setInterval(tic, 1000); tic();
     }
     // Pendant qu on regarde la page, la salle peut s ouvrir : on relit toutes les 30 s.
     clearTimeout(rendreLive.relire);
-    rendreLive.relire = setTimeout(() => { const app = document.getElementById('communauteApp'); if (S.vue === 'live' && app && !app.hidden) rendreLive(); }, 30000);
+    rendreLive.relire = setTimeout(() => { const app = document.getElementById('communauteApp'); if (S.vue === 'live' && app && !app.hidden && !Salle.dedans()) rendreLive(); }, 30000);
   }
   /* ── LE BRIEF DU JOUR, LU DANS L APPLICATION (Nadir, 02/12) ──────────────────
      Le courriel tel qu il est parti, repris de l archive du site par le serveur, affiché dans
@@ -1162,13 +1181,35 @@
       } catch (e) { /* la salle est injoignable : le menu retombe sur la page Live de la formation */ }
     },
     demarrer() { if (this.minuteur) return; this.lire(); this.minuteur = setInterval(() => this.lire(), 60000); },
+    /* 03/12 (Nadir) : la salle ne s ouvre plus dans un nouvel onglet. Elle s affiche DANS la page
+       Live, sous le menu du haut, comme dans l appli de Manu (même cadre, mêmes autorisations).
+       Ses boutons « Journal » / « Formation » arrivent par message et passent par quitterVers :
+       on revient au journal AVEC le menu. */
     ouvrir() {
       if (appli()) { fermer(); window.T360Appli.aller('live'); return true; }
-      if (!this.url || !this.jeton) { this.lire(); return false; }
-      window.open(this.url + '/#at=' + encodeURIComponent(this.jeton), '_blank', 'noopener');
+      ouvrir('live').then(() => this.integrer());
       return true;
     },
+    dedans() { return !!document.querySelector('#communauteApp .lv-salle iframe'); },
+    async integrer() {
+      if (appli()) { fermer(); window.T360Appli.aller('live'); return true; }
+      await this.lire(); // un jeton frais à chaque entrée
+      const centre = document.querySelector('#communauteApp [data-cm-centre]');
+      if (!centre || S.vue !== 'live') return false;
+      if (!this.url || !this.jeton) return false;
+      centre.innerHTML = '<div class="lv-salle"><iframe title="Salle live Trader 360" allow="camera; microphone; display-capture; autoplay; fullscreen; clipboard-write; picture-in-picture; screen-wake-lock" allowfullscreen></iframe></div>';
+      centre.querySelector('.lv-salle iframe').src = this.url + '/#at=' + encodeURIComponent(this.jeton);
+      return true;
+    },
+    quitter() { const z = document.querySelector('#communauteApp .lv-salle'); if (z) z.remove(); },
   };
+  // Messages de la salle intégrée (même protocole que l appli de Manu) : changer d espace, ou
+  // redonner une session fraîche. Seule l adresse exacte de la salle est écoutée.
+  window.addEventListener('message', (e) => {
+    if (appli() || !Salle.url || e.origin !== Salle.url || !e.data || e.data.t360 !== 'salle') return;
+    if (e.data.onglet === 'journal' || e.data.onglet === 'formation') quitterVers(e.data.onglet);
+    if (e.data.connexion && Salle.dedans()) Salle.integrer();
+  });
   window.T360Salle = Salle;
 
   window.Communaute = { ouvrir, fermer, aller, quitterVers };
@@ -1183,6 +1224,7 @@
           document.documentElement.classList.remove('t360-nav');
           // Une autre personne peut se connecter sur ce navigateur : on repart de zéro.
           try { sessionStorage.removeItem('t360.accueil.vu'); } catch (e) { /* rien */ }
+          document.documentElement.setAttribute('data-arrivee', '1'); // la prochaine connexion arrive aussi sur l Accueil
           if (S.canal && sb()) { try { sb().removeChannel(S.canal); } catch (e) { /* rien */ } }
           Object.assign(S, { pret: false, moi: null, coach: false, prenom: '', salons: [], lectures: {}, nonLus: {}, canal: null });
           dejaInitialise = null;
@@ -1198,11 +1240,7 @@
         if (el) new MutationObserver(suivre).observe(el, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
       });
     }
-    // Liens directs : journaltrader360.fr/#communaute et /#accueil
-    if (location.hash === '#communaute') setTimeout(() => ouvrir(), 3000);
-    if (location.hash === '#accueil') setTimeout(() => ouvrir('accueil'), 3000);
-    if (location.hash === '#live') setTimeout(() => ouvrir('live'), 3000);
-    if (location.hash === '#brief') setTimeout(() => ouvrir('brief'), 3000);
+    // Liens directs (/#accueil, /#live, /#brief, /#communaute) et ?retour=live : voir atterrir().
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
   else demarrer();
