@@ -9,11 +9,13 @@
 // relais). Le jour où Discord disparaît, il suffit de retirer &relais=... de l'adresse.
 //   Canaux : ceo · rapport · brief (l'app n'affiche que les soucis) · replays
 //   POST ?c=<canal>&k=<clé>[&relais=<webhook Discord>]  → réception d'une source (sans session)
+//   POST ?c=<canal> + Authorization: Bearer CRON_SECRET  → réception depuis les crons du journal (GitHub)
 //   GET  (Bearer coach)                                 → { sections:[{ cle, titre, messages:[{ id, ts, texte }] }] }
 //   POST (Bearer coach) { action:'adresse', canal, discord? } → { url } adresse de réception à coller dans la source
 // La clé est dérivée de la clé de service Supabase (HMAC par canal) : rien de nouveau à configurer.
 import crypto from 'crypto';
 import { getServiceClient, requireUser } from '../tradovate/_lib/auth.js';
+import { versFil } from './_fil.js';
 
 const CANAUX = [
   { cle: 'ceo', titre: 'CEO' },
@@ -26,22 +28,17 @@ const cleCanal = (c) => crypto.createHmac('sha256', SECRET()).update('app-admin:
 const egal = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const relaisValide = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && /^(canary\.|ptb\.)?discord(app)?\.com$/.test(x.hostname) && x.pathname.startsWith('/api/webhooks/'); } catch { return false; } };
 
-function texteDe(m) {
-  if (!m || typeof m !== 'object') return '';
-  let t = String(m.content || '');
-  for (const e of m.embeds || []) {
-    const bouts = [e.title, e.description, ...(e.fields || []).map((f) => f.name + ' : ' + f.value)].filter(Boolean);
-    if (bouts.length) t += (t ? '\n' : '') + bouts.join('\n');
-  }
-  return t.replace(/<@!?\d+>\s*/g, '').replace(/<@&\d+>\s*/g, '').replace(/<#\d+>/g, '#salon').trim().slice(0, 8000);
-}
 function lireBrut(req) {
   return new Promise((ok, ko) => { const b = []; req.on('data', (c) => b.push(c)); req.on('end', () => ok(Buffer.concat(b))); req.on('error', ko); });
 }
 
 async function recevoir(req, res) {
   const c = String(req.query.c || ''), k = String(req.query.k || '');
-  if (!CANAUX.some((x) => x.cle === c) || !SECRET() || !egal(k, cleCanal(c))) return res.status(401).json({ error: 'adresse inconnue' });
+  // Deux façons d'être reconnu : la clé de l'adresse (sources extérieures) ou le secret des crons du
+  // journal (GitHub Actions a déjà CRON_SECRET : rien de nouveau à configurer pour le Brief).
+  const auth = String(req.headers.authorization || '');
+  const parCron = process.env.CRON_SECRET && auth === 'Bearer ' + process.env.CRON_SECRET;
+  if (!CANAUX.some((x) => x.cle === c) || (!parCron && (!SECRET() || !egal(k, cleCanal(c))))) return res.status(401).json({ error: 'adresse inconnue' });
   const type = String(req.headers['content-type'] || '');
   let corps, json = null;
   if (/json/i.test(type) && req.body && typeof req.body === 'object') { json = req.body; corps = Buffer.from(JSON.stringify(json)); }
@@ -49,8 +46,7 @@ async function recevoir(req, res) {
     corps = typeof req.body === 'string' ? Buffer.from(req.body) : Buffer.isBuffer(req.body) ? req.body : await lireBrut(req);
     try { json = JSON.parse(corps.toString('utf8')); } catch { const m = corps.toString('utf8').match(/name="payload_json"\r?\n\r?\n([\s\S]*?)\r?\n--/); if (m) try { json = JSON.parse(m[1]); } catch {} }
   }
-  const texte = texteDe(json);
-  if (texte) await getServiceClient().from('app_admin_fil').insert({ canal: c, texte, brut: json });
+  await versFil(c, json);
   // Relais vers l'ancien webhook Discord, tant qu'il existe : la source reçoit la même réponse qu'avant.
   const relais = String(req.query.relais || '');
   if (relais && relaisValide(relais)) {
@@ -65,7 +61,7 @@ async function recevoir(req, res) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method === 'POST' && req.query && req.query.k) return recevoir(req, res);
+  if (req.method === 'POST' && req.query && req.query.c) return recevoir(req, res);
   let user;
   try { user = await requireUser(req); } catch (e) { return res.status(e.status || 401).json({ error: 'Connexion requise' }); }
   const sb = getServiceClient();

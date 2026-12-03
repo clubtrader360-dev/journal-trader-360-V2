@@ -12,6 +12,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { findReplayFolder, VIMEO_API, VIMEO_ACCEPT, REPLAY_FOLDER_NAME } from '../vimeo/_lib/folder.js';
 import { parseDateFromTitle } from '../vimeo/_lib/parse-date.js';
+import { versFil } from '../app/_fil.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://zgihbpgoorymomtsbxpz.supabase.co';
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
@@ -164,6 +165,12 @@ function toParisDate(isoDateTime) {
 }
 
 async function notifyDiscord(addedVideos) {
+  // Rubrique Admin de l'app (03/12/2026) : même message, rangé avant Discord (qui va disparaître).
+  {
+    const n = addedVideos.length;
+    const lignes = addedVideos.map(v => `• **${v.title}** — ${v.replay_date} (${formatDuration(v.duration)})`);
+    await versFil('replays', { content: `🎬 **${n} replay${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} au journal :**\n${lignes.join('\n')}` });
+  }
   const url = process.env.DISCORD_REPLAYS_WEBHOOK_URL;
   if (!url) {
     console.warn('[REPLAYS-SYNC] DISCORD_REPLAYS_WEBHOOK_URL non configurée — pas de notif');

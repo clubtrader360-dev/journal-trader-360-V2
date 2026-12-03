@@ -14,10 +14,12 @@
 // ========================================
 
 import { garde, decisionProduction, lancerBrief, infosParis } from './brief-declencheur.js';
+import { versFil } from '../app/_fil.js';
 
 const MANU = '710969599948095581';
 
 async function posterDiscord(ligne) {
+  await versFil('brief', { content: ligne }); // rubrique Admin de l'app (03/12/2026)
   const url = process.env.DISCORD_CRON_WEBHOOK_URL;
   if (!url) throw new Error('DISCORD_CRON_WEBHOOK_URL manquant');
   const r = await fetch(url, {
