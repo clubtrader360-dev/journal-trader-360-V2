@@ -5,7 +5,8 @@
    ordinateur, avec ?source=app dans l'adresse). Dans un onglet normal du journal,
    ce fichier ne fait rien.
    - L'app s'ouvre directement sur l'espace de formation.
-   - Barre d'onglets en bas, comme l'app Discord : Formation, Journal, Live, Notifications.
+   - Barre d'onglets en bas, comme l'app Discord : Formation, Journal, (Communauté dès qu'elle
+     est en ligne), Live, Notifications.
    - Live = la salle live dans l'app (cadre intégré, entrée par la session du journal),
      elle reste connectée quand on change d'onglet.
    - Session gardée (supabase-config.js) : on ne se reconnecte pas à chaque ouverture.
@@ -31,7 +32,7 @@
   const css = `
   html.t360-appli{--t360-barre:calc(58px + env(safe-area-inset-bottom,0px))}
   html.t360-appli.t360-connecte body{padding-bottom:var(--t360-barre)!important}
-  #t360Barre{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;height:var(--t360-barre);padding-bottom:env(safe-area-inset-bottom,0px);display:none;grid-template-columns:repeat(4,1fr);background:rgba(5,5,6,.96);border-top:1px solid rgba(172,134,43,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:inherit}
+  #t360Barre{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;height:var(--t360-barre);padding-bottom:env(safe-area-inset-bottom,0px);display:none;grid-auto-flow:column;grid-auto-columns:1fr;background:rgba(5,5,6,.96);border-top:1px solid rgba(172,134,43,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:inherit}
   html.t360-connecte #t360Barre{display:grid}
   #t360Barre button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:#9b9b9f;font-size:11px;font-weight:600;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
   #t360Barre button[hidden]{display:none}
@@ -78,6 +79,7 @@
     formation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>',
     journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>',
     live: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>',
+    communaute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg>',
     notifs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
   };
   const TYPES = [
@@ -132,6 +134,7 @@
     b.innerHTML =
       '<button type="button" data-onglet="formation">' + ICONES.formation + '<span>Formation</span></button>' +
       '<button type="button" data-onglet="journal" id="t360OJournal">' + ICONES.journal + '<span>Journal</span></button>' +
+      '<button type="button" data-onglet="communaute" id="t360OCommu" hidden>' + ICONES.communaute + '<span>Communauté</span></button>' +
       '<button type="button" data-onglet="live">' + ICONES.live + '<span>Live</span><i class="t360-pastille" id="t360PLive" hidden></i><i class="t360-direct" id="t360DLive" hidden></i></button>' +
       '<button type="button" data-onglet="notifs">' + ICONES.notifs + '<span>Notifications</span><i class="t360-pastille" id="t360PNotifs" hidden></i></button>';
     document.body.appendChild(b);
@@ -148,7 +151,10 @@
 
   function marquer(o) { document.querySelectorAll('#t360Barre [data-onglet]').forEach((x) => x.classList.toggle('actif', x.dataset.onglet === o)); }
 
+  // Onglet Communauté : il apparaît tout seul le jour où la communauté de Nadir est en ligne (window.Communaute).
+  const commu = () => window.Communaute && typeof window.Communaute.ouvrir === 'function' ? window.Communaute : null;
   function aller(o) {
+    if (E.onglet === 'communaute' && o !== 'communaute' && commu()) { try { commu().fermer(); } catch {} }
     E.onglet = o; marquer(o);
     $('t360Live').classList.toggle('ouvert', o === 'live');
     $('t360Notifs').classList.toggle('ouvert', o === 'notifs');
@@ -158,6 +164,7 @@
       else if (window.Acces) window.Acces.entrer('journal');
     } else if (o === 'live') { ouvrirLive(); marquerVues(estLive); }
     else if (o === 'notifs') { rendreNotifs(); }
+    else if (o === 'communaute' && commu()) { try { commu().ouvrir(); } catch {} }
   }
 
   /* ---------- Onglet Live : la salle dans un cadre, avec la session du journal ---------- */
@@ -280,6 +287,8 @@
     // Un membre « formation seule » n'a pas d'onglet Journal (comme dans l'espace formation).
     const majJournal = () => { const b = $('t360OJournal'); if (b) b.hidden = !estCoach() && !(window.Acces && window.Acces.aJournal && window.Acces.aJournal()); };
     majJournal(); setTimeout(majJournal, 2500);
+    const majCommu = () => { const b = $('t360OCommu'); if (b) b.hidden = !commu(); };
+    majCommu(); setTimeout(majCommu, 2500);
     if (ongletDemande === 'live') aller('live');
     else {
       marquer('formation');
