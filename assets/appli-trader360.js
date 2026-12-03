@@ -34,9 +34,35 @@
   /* En-tête de la formation dans l'app (demande de Manu, 03/12 17h57) : une seule ligne. Le Live est dans la barre du bas, le niveau est déjà dans la page. */
   html.t360-appli #formationApp .formation-live-mobile,html.t360-appli #formationApp .xp-chip{display:none!important}
   html.t360-appli #formationApp .top-in::after{display:none!important}
-  html.t360-appli #formationApp .top-in{flex-wrap:nowrap!important;gap:8px!important}
-  html.t360-appli #formationApp [data-theme-btn]{order:1!important}
-  html.t360-appli #formationApp .formation-retour-journal,html.t360-appli #formationApp .formation-retour-coach,html.t360-appli #formationApp .formation-deconnexion{order:2!important}
+  html.t360-appli #formationApp .top-in{flex-wrap:nowrap!important;gap:6px!important;padding:10px 12px!important}
+  html.t360-appli #formationApp .logo .marque{width:100px!important}
+  html.t360-appli #formationApp .theme-btn[role="switch"]{gap:4px!important;padding:0 8px!important}
+  html.t360-appli #formationApp .btn.formation-retour{padding:9px 10px!important}
+  html.t360-appli #formationApp .t360-admin-btn{order:1!important}
+  html.t360-appli #formationApp [data-theme-btn]{order:2!important}
+  html.t360-appli #formationApp .formation-retour-journal,html.t360-appli #formationApp .formation-retour-coach,html.t360-appli #formationApp .formation-deconnexion{order:3!important}
+  #formationApp .t360-admin-btn{position:relative!important;display:grid!important;place-items:center;width:42px!important;height:42px!important;border-radius:50%!important;border:1px solid rgba(172,134,43,.45)!important;background:rgba(172,134,43,.1)!important;color:${OR}!important;cursor:pointer;flex-shrink:0;padding:0!important;font-size:0}
+  #formationApp .t360-admin-btn svg{width:22px;height:22px}
+  #formationApp .t360-admin-btn .t360-pastille{position:absolute;top:-4px;left:auto;right:-6px;min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font-size:10.5px;font-style:normal;font-weight:700;line-height:17px;text-align:center;border:2px solid #050506;box-sizing:content-box}
+  #t360Admin,#t360Notifs,#t360Commu,#t360Demande,#t360Barre{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,sans-serif!important}
+  #t360Admin{position:fixed;left:0;right:0;top:0;bottom:var(--t360-barre);z-index:2147482995;background:#050506;display:none;overflow:auto;color:#ececee;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 24px}
+  #t360Admin.ouvert{display:block}
+  #t360Admin .in{max-width:640px;margin:0 auto}
+  #t360Admin .tete{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  #t360Admin h2{font-size:13px;font-weight:700;letter-spacing:.26em;text-transform:uppercase;margin:0;color:${OR}}
+  #t360Admin .fermer{background:none;border:1px solid rgba(255,255,255,.15);color:#ececee;border-radius:50%;width:36px;height:36px;font-size:20px;line-height:1;cursor:pointer}
+  #t360Admin .onglets{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+  #t360Admin .onglets button{position:relative;flex-shrink:0;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:#c4c4c8;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer}
+  #t360Admin .onglets button.actif{background:${OR};border-color:${OR};color:#050506}
+  #t360Admin .onglets .t360-pastille{top:-6px;left:auto;right:-6px;font-style:normal}
+  #t360Admin .msg{border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.03);padding:12px 14px;margin-bottom:10px}
+  #t360Admin .msg.neuf{border-color:rgba(172,134,43,.6)}
+  #t360Admin .msg time{display:block;font-size:12px;color:#9b9b9f;margin-bottom:6px}
+  #t360Admin .msg p{margin:0 0 6px;white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.5;color:#ececee}
+  #t360Admin .msg p b{color:#fff}
+  #t360Admin .msg p.titre{font-weight:700;color:${OR}}
+  #t360Admin .msg pre{margin:6px 0;white-space:pre-wrap;word-break:break-word;font:12.5px/1.55 "JetBrains Mono","SF Mono",ui-monospace,monospace;color:#d9d9dc;background:rgba(255,255,255,.03);border-radius:8px;padding:10px}
+  #t360Admin .vide{color:#9b9b9f;font-size:14px}
   html.t360-appli .formation-deconnexion,html.t360-appli .logoutBtn{background:rgba(220,60,60,.14)!important;border:1px solid rgba(220,60,60,.35)!important;color:#f1b4b4!important;border-radius:10px}
   html.t360-appli .formation-deconnexion:hover,html.t360-appli .logoutBtn:hover{background:rgba(220,60,60,.22)!important}
   html.t360-appli{--t360-bas:max(env(safe-area-inset-bottom,0px),18px);--t360-barre:calc(64px + var(--t360-bas))}
@@ -200,6 +226,7 @@
     $('t360Live').classList.toggle('ouvert', o === 'live');
     $('t360Notifs').classList.toggle('ouvert', o === 'notifs');
     $('t360Commu').classList.toggle('ouvert', o === 'communaute' && !commu());
+    if ($('t360Admin')) $('t360Admin').classList.remove('ouvert');
     if (o === 'formation') { if (window.Acces) window.Acces.entrer('formation'); }
     else if (o === 'journal') {
       if (estCoach() && window.Acces && window.Acces.retourCoach) window.Acces.retourCoach();
@@ -349,6 +376,67 @@
     await marquerVues();
   }
 
+  /* ---------- Rubrique admin (coachs seulement) : ce que les admins ont dans Discord ---------- */
+  const ICONE_ADMIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11a6 6 0 0 1 12 0"/><path d="M4.5 11h15"/><path d="M12 5v2"/><path d="M8 11.5a4 4 0 0 0 8 0"/><path d="M5 21c.8-3 3.6-5 7-5s6.2 2 7 5"/></svg>';
+  const ADMIN = { sections: [], onglet: 'ceo', manque: '' };
+  const vusAdmin = () => { try { return JSON.parse(localStorage.getItem('t360.admin.vu')) || {}; } catch { return {}; } };
+  const plusRecent = (a, b) => a.length !== b.length ? a.length > b.length : a > b;
+  function nonVus(sec, vus) { const v = vus[sec.cle]; if (!v) return 0; return sec.messages.filter((m) => plusRecent(m.id, v)).length; }
+  function poserBoutonAdmin() {
+    if (!estCoach() || document.querySelector('.t360-admin-btn')) return;
+    const droite = document.querySelector('#formationApp .top-right'); if (!droite) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 't360-admin-btn'; b.title = 'Admin';
+    b.setAttribute('aria-label', 'Admin'); b.innerHTML = ICONE_ADMIN + '<i class="t360-pastille" id="t360PAdmin" hidden></i>';
+    b.addEventListener('click', ouvrirAdmin); droite.insertBefore(b, droite.firstChild);
+    const ov = document.createElement('div'); ov.id = 't360Admin'; ov.innerHTML = '<div class="in"></div>'; document.body.appendChild(ov);
+    chargerAdmin(); setInterval(() => { if (!document.hidden) chargerAdmin(); }, 60000);
+  }
+  async function chargerAdmin() {
+    const t = await jeton(); if (!t) return;
+    try {
+      const r = await fetch('/api/app/admin', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }); if (!r.ok) return;
+      const d = await r.json(); ADMIN.sections = d.sections || []; ADMIN.manque = d.manque || '';
+      // Première fois : on part de maintenant, pas de tout l'historique en non lu.
+      const vus = vusAdmin(); let change = false;
+      ADMIN.sections.forEach((sec) => { if (!vus[sec.cle]) { vus[sec.cle] = (sec.messages[0] && sec.messages[0].id) || '0'; change = true; } });
+      if (change) try { localStorage.setItem('t360.admin.vu', JSON.stringify(vus)); } catch {}
+      majAdmin();
+    } catch {}
+  }
+  function majAdmin() {
+    const vus = vusAdmin(); const total = ADMIN.sections.reduce((n, sec) => n + nonVus(sec, vus), 0);
+    const p = $('t360PAdmin'); if (p) { p.hidden = !total; p.textContent = total > 9 ? '9+' : String(total); }
+    if ($('t360Admin') && $('t360Admin').classList.contains('ouvert')) rendreAdmin();
+  }
+  // Le texte Discord à la police de la DA : Inter, blocs de code en JetBrains Mono, titres « # » en or, **gras**.
+  function rendreTexte(t) {
+    return String(t).split('```').map((bout, i) => {
+      if (i % 2) return '<pre>' + esc(bout.replace(/^\w*\n/, '').replace(/\n$/, '')) + '</pre>';
+      return bout.split('\n').filter((l, k, a) => l.trim() || (k && k < a.length - 1)).map((l) => {
+        const titre = /^#{1,3}\s/.test(l);
+        const html = esc(l.replace(/^#{1,3}\s/, '').replace(/\[(.+?)\]\(<?https?:[^)>]+>?\)/g, '$1')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+        return html.trim() ? '<p' + (titre ? ' class="titre"' : '') + '>' + html + '</p>' : '';
+      }).join('');
+    }).join('');
+  }
+  function ouvrirAdmin() { $('t360Admin').classList.add('ouvert'); rendreAdmin(); chargerAdmin(); }
+  function rendreAdmin() {
+    const zone = $('t360Admin').firstElementChild; const vus = vusAdmin();
+    const sec = ADMIN.sections.find((x) => x.cle === ADMIN.onglet) || ADMIN.sections[0];
+    let h = '<div class="tete"><h2>Admin</h2><button type="button" class="fermer" aria-label="Fermer">×</button></div><div class="onglets">';
+    ADMIN.sections.forEach((x) => { const n = x === sec ? 0 : nonVus(x, vus); h += '<button type="button" data-sec="' + x.cle + '" class="' + (x === sec ? 'actif' : '') + '">' + esc(x.titre) + (n ? '<i class="t360-pastille">' + n + '</i>' : '') + '</button>'; });
+    h += '</div>';
+    if (ADMIN.manque) h += '<p class="vide">La rubrique attend la clé du bot Discord dans les réglages du journal.</p>';
+    else if (!sec) h += '<p class="vide">Chargement…</p>';
+    else if (sec.erreur) h += '<p class="vide">Salon illisible pour l’instant (' + esc(sec.erreur) + ').</p>';
+    else if (!sec.messages.length) h += '<p class="vide">' + (sec.cle === 'brief' ? 'Aucun souci sur le Brief.' : 'Rien pour l’instant.') + '</p>';
+    else sec.messages.forEach((m) => { h += '<div class="msg' + (plusRecent(m.id, vus[sec.cle] || '0') ? ' neuf' : '') + '"><time>' + heure(m.ts) + '</time>' + rendreTexte(m.texte) + '</div>'; });
+    zone.innerHTML = h;
+    zone.querySelector('.fermer').addEventListener('click', () => $('t360Admin').classList.remove('ouvert'));
+    zone.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { ADMIN.onglet = b.dataset.sec; rendreAdmin(); }));
+    if (sec && sec.messages[0]) { const v = vusAdmin(); if (v[sec.cle] !== sec.messages[0].id) { v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} const p = $('t360PAdmin'); const total = ADMIN.sections.reduce((n, x) => n + nonVus(x, v), 0); if (p) { p.hidden = !total; p.textContent = String(total); } } }
+  }
+
   /* ---------- Démarrage : après la connexion ---------- */
   function connecte() {
     const auth = $('authScreen'); const u = window.currentUser;
@@ -369,6 +457,7 @@
       if (estCoach()) setTimeout(() => { if (E.onglet === 'formation' && window.Acces) window.Acces.entrer('formation'); }, 300);
     }
     etatLive(); setInterval(() => { if (!document.hidden) etatLive(); }, 30000);
+    poserBoutonAdmin(); setTimeout(poserBoutonAdmin, 2500);
     majCompteurs();
     initNotifs();
   }
@@ -383,10 +472,10 @@
     if (d.t360app === 'notif') { majCompteurs(); if (E.onglet === 'notifs') rendreNotifs(); }
     if (d.t360app === 'ouvrir' && d.onglet === 'live') aller('live');
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '205';
+  const VERSION = '207';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
