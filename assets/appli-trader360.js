@@ -42,6 +42,11 @@
   .t360-pastille[hidden]{display:none}
   .t360-direct{position:absolute;top:8px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:#ef4444;border:2px solid #050506}
   .t360-direct[hidden]{display:none}
+  #t360Commu{position:fixed;left:0;right:0;top:0;bottom:var(--t360-barre);z-index:2147482990;background:#050506;display:none;color:#ececee;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px 24px}
+  #t360Commu.ouvert{display:block}
+  #t360Commu .in{max-width:560px;margin:0 auto}
+  #t360Commu h2{font-size:20px;margin:0 0 14px;color:${OR}}
+  #t360Commu p{color:#c9c9cc;font-size:15px;line-height:1.55;margin:0 0 12px}
   #t360Live,#t360Notifs{position:fixed;left:0;right:0;top:0;bottom:var(--t360-barre);z-index:2147482990;background:#050506;display:none}
   #t360Live.ouvert,#t360Notifs.ouvert{display:block}
   #t360Live iframe{width:100%;height:100%;border:0;display:block;background:#050506}
@@ -75,8 +80,8 @@
   #t360Splash i{display:block;width:min(70vw,300px);aspect-ratio:1211/224;background:${OR};-webkit-mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain;mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain}
   #t360Splash b{display:block;position:relative;animation:t360Allume 1.9s cubic-bezier(.22,1,.36,1) both}
   #t360Splash::before{content:'';position:absolute;left:50%;top:50%;width:120vmax;height:120vmax;transform:translate(-50%,-50%) scale(0);background:radial-gradient(circle,rgba(201,162,78,.22) 0,rgba(201,162,78,.06) 18%,transparent 45%);animation:t360Halo 1.9s ease-out both}
-  @keyframes t360Allume{0%{transform:scale(.12,.012);opacity:0;filter:brightness(2) saturate(.5) drop-shadow(0 0 0 rgba(201,162,78,0))}18%{transform:scale(.55,.012);opacity:1;filter:brightness(2.2) saturate(.4) drop-shadow(0 0 14px rgba(240,215,160,.9))}42%{transform:scale(.82,1.06);filter:brightness(1.6) saturate(.75) drop-shadow(0 0 26px rgba(201,162,78,.85))}68%{transform:scale(1.03,1);filter:brightness(1.2) saturate(.95) drop-shadow(0 0 14px rgba(201,162,78,.5))}100%{transform:scale(1);opacity:1;filter:brightness(1) saturate(1) drop-shadow(0 0 6px rgba(201,162,78,.3))}}
-  @keyframes t360Halo{0%{transform:translate(-50%,-50%) scale(0);opacity:0}35%{opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:.55}}
+  @keyframes t360Allume{0%{transform:scale(.12,.012);opacity:0;filter:brightness(2) saturate(.5) drop-shadow(0 0 0 rgba(201,162,78,0))}18%{transform:scale(.55,.012);opacity:1;filter:brightness(2.2) saturate(.4) drop-shadow(0 0 14px rgba(240,215,160,.9))}42%{transform:scale(.82,1.06);filter:brightness(1.6) saturate(.75) drop-shadow(0 0 26px rgba(201,162,78,.85))}68%{transform:scale(1.03,1);filter:brightness(1.2) saturate(.95) drop-shadow(0 0 14px rgba(201,162,78,.5))}100%{transform:scale(1);opacity:1;filter:brightness(1.1) saturate(.95) drop-shadow(0 0 16px rgba(201,162,78,.55))}}
+  @keyframes t360Halo{0%{transform:translate(-50%,-50%) scale(0);opacity:0}40%{transform:translate(-50%,-50%) scale(.42);opacity:1}100%{transform:translate(-50%,-50%) scale(.5);opacity:1}}
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
@@ -84,10 +89,9 @@
   try { const vp = document.querySelector('meta[name="viewport"]'); if (vp && !/viewport-fit/.test(vp.content)) vp.content += ', viewport-fit=cover'; } catch {}
   const st = document.createElement('style'); st.id = 't360-appli-style'; st.textContent = css; document.head.appendChild(st);
 
-  // Écran d'ouverture : le logo s'allume comme un écran : un trait de lumière qui s'ouvre puis zoome (~2,3 s) avant d'afficher l'app, une fois par lancement.
+  // Écran d'ouverture : le logo s'allume comme un écran : un trait de lumière qui s'ouvre puis zoome (~2,3 s) avant d'afficher l'app, à chaque ouverture de l'app (sur iPhone, la mémoire de session survit à la fermeture : on ne s'en sert plus).
   try {
-    if (!sessionStorage.getItem('t360.splash')) {
-      sessionStorage.setItem('t360.splash', '1');
+    {
       const sp = document.createElement('div'); sp.id = 't360Splash';
       sp.innerHTML = '<b><i role="img" aria-label="TRADER 360"></i></b>';
       document.documentElement.appendChild(sp);
@@ -155,11 +159,12 @@
     b.innerHTML =
       '<button type="button" data-onglet="formation">' + ICONES.formation + '<span>Formation</span></button>' +
       '<button type="button" data-onglet="journal" id="t360OJournal">' + ICONES.journal + '<span>Journal</span></button>' +
-      '<button type="button" data-onglet="communaute" id="t360OCommu" hidden>' + ICONES.communaute + '<span>Communauté</span></button>' +
+      '<button type="button" data-onglet="communaute" id="t360OCommu">' + ICONES.communaute + '<span>Communauté</span></button>' +
       '<button type="button" data-onglet="live">' + ICONES.live + '<span>Live</span><i class="t360-pastille" id="t360PLive" hidden></i><i class="t360-direct" id="t360DLive" hidden></i></button>' +
       '<button type="button" data-onglet="notifs">' + ICONES.notifs + '<span>Notifications</span><i class="t360-pastille" id="t360PNotifs" hidden></i></button>';
     document.body.appendChild(b);
     const live = document.createElement('div'); live.id = 't360Live'; live.innerHTML = '<div class="vide">Chargement de la salle live…</div>'; document.body.appendChild(live);
+    const cm = document.createElement('div'); cm.id = 't360Commu'; cm.innerHTML = '<div class="in"><h2>Communauté</h2><p>L’espace d’échange entre membres de TRADER 360 arrive très bientôt dans l’app.</p><p>Tu pourras y discuter avec les autres membres et les coachs, partager tes trades et suivre les annonces.</p></div>'; document.body.appendChild(cm);
     const nt = document.createElement('div'); nt.id = 't360Notifs'; nt.innerHTML = '<div class="in"></div>'; document.body.appendChild(nt);
     const dm = document.createElement('div'); dm.id = 't360Demande'; dm.innerHTML = '<div class="in"><h2>Active les notifications</h2><p>Sois prévenu dès qu’un live commence et quand on te mentionne dans le chat. Tu choisis ensuite lesquelles tu reçois.</p><button type="button" class="t360-btn plein" id="t360DemOui">Activer</button><button type="button" class="plus-tard" id="t360DemNon">Plus tard</button></div>';
     document.body.appendChild(dm);
@@ -179,6 +184,7 @@
     E.onglet = o; marquer(o);
     $('t360Live').classList.toggle('ouvert', o === 'live');
     $('t360Notifs').classList.toggle('ouvert', o === 'notifs');
+    $('t360Commu').classList.toggle('ouvert', o === 'communaute' && !commu());
     if (o === 'formation') { if (window.Acces) window.Acces.entrer('formation'); }
     else if (o === 'journal') {
       if (estCoach() && window.Acces && window.Acces.retourCoach) window.Acces.retourCoach();
@@ -288,16 +294,8 @@
     const actif = perm === 'granted' && !!E.endpoint;
     const prefs = E.prefs || {};
     let h = '<h2>Notifications</h2>';
-    // Bloc Autorisation : toujours visible juste sous le titre, avec une action dans chaque cas.
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-    h += '<h3>Autorisation</h3>';
-    if (perm === 'indispo') h += '<p class="t360-etat">Les notifications ne sont pas disponibles sur cet appareil. Sur iPhone, ouvre TRADER 360 depuis l’icône de l’écran d’accueil.</p>';
-    else if (actif) h += '<div class="t360-ligne"><div>Autorisées sur cet appareil<small>Tu reçois les notifications cochées plus bas.</small></div><span style="color:' + OR + ';font-weight:700">Activées</span></div>';
-    else if (perm === 'denied') {
-      h += '<div class="t360-ligne"><div>Autorisation refusée<small>Le téléphone ne permet plus de redemander depuis l’app. Rouvre l’autorisation dans ses réglages, puis reviens ici : tout s’active tout seul.</small></div><button type="button" class="t360-btn plein" id="t360Act">Réessayer</button></div>';
-      h += '<p class="t360-etat">' + (ios ? 'iPhone : Réglages › Notifications › TRADER 360 › Autoriser les notifications.' : 'Android : appui long sur l’icône TRADER 360 › Infos sur l’appli › Notifications › Autoriser. Ou dans Chrome : ⋮ › Paramètres › Paramètres des sites › Notifications › journaltrader360.fr › Autoriser.') + '</p>';
-    }
-    else h += '<div class="t360-ligne"><div>Notifications désactivées<small>Autorise-les pour être prévenu des lives et des mentions.</small></div><button type="button" class="t360-btn plein" id="t360Act">Autoriser</button></div>';
+    if (perm !== 'indispo' && !actif) h += '<div class="t360-ligne"><div>Notifications désactivées<small>' + (perm === 'denied' ? (ios ? 'iPhone : Réglages › Notifications › TRADER 360 › Autoriser.' : 'Android : Infos sur l’appli › Notifications › Autoriser.') : 'Active-les pour être prévenu des lives et des mentions.') + '</small></div><button type="button" class="t360-btn plein" id="t360Act">Activer</button></div>';
     h += '<h3>Ce que je reçois</h3>';
     TYPES.forEach((t) => { h += '<div class="t360-ligne"><div>' + t.titre + '<small>' + t.aide + '</small></div><button type="button" class="t360-inter" role="switch" data-type="' + t.cle + '" aria-checked="' + (prefs[t.cle] !== false) + '" aria-label="' + t.titre + '"' + (actif ? '' : ' disabled') + '></button></div>'; });
     // Micro et caméra : demandés par le téléphone pour prendre la parole ou la caméra dans le live.
@@ -347,7 +345,7 @@
     // Un membre « formation seule » n'a pas d'onglet Journal (comme dans l'espace formation).
     const majJournal = () => { const b = $('t360OJournal'); if (b) b.hidden = !estCoach() && !(window.Acces && window.Acces.aJournal && window.Acces.aJournal()); };
     majJournal(); setTimeout(majJournal, 2500);
-    const majCommu = () => { const b = $('t360OCommu'); if (b) b.hidden = !commu(); };
+    const majCommu = () => {};
     majCommu(); setTimeout(majCommu, 2500);
     if (ongletDemande === 'live') aller('live');
     else {
@@ -370,8 +368,13 @@
     if (d.t360app === 'notif') { majCompteurs(); if (E.onglet === 'notifs') rendreNotifs(); }
     if (d.t360app === 'ouvrir' && d.onglet === 'live') aller('live');
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
-  function go() { construire(); veiller(); }
+  // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
+  const VERSION = '202';
+  async function verifierVersion() {
+    try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
+  }
+  function go() { construire(); veiller(); verifierVersion(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
