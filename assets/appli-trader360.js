@@ -51,7 +51,9 @@
   #t360Admin .tete{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
   #t360Admin h2{font-size:13px;font-weight:700;letter-spacing:.26em;text-transform:uppercase;margin:0;color:${OR}}
   #t360Admin .fermer{background:none;border:1px solid rgba(255,255,255,.15);color:#ececee;border-radius:50%;width:36px;height:36px;font-size:20px;line-height:1;cursor:pointer}
-  #t360Admin .onglets{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+  #t360Admin .haut{position:sticky;top:0;z-index:2;background:#050506;margin:calc(-1 * (env(safe-area-inset-top,0px) + 14px)) -16px 14px;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 10px;border-bottom:1px solid rgba(172,134,43,.35)}
+  #t360Admin .onglets{display:flex;gap:8px;overflow-x:auto;padding:10px 8px 4px 0;margin-top:-4px;scrollbar-width:none}
+  #t360Admin .onglets::-webkit-scrollbar{display:none}
   #t360Admin .onglets button{position:relative;flex-shrink:0;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:#c4c4c8;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer}
   #t360Admin .onglets button.actif{background:${OR};border-color:${OR};color:#050506}
   #t360Admin .onglets .t360-pastille{top:-6px;left:auto;right:-6px;font-style:normal}
@@ -63,9 +65,6 @@
   #t360Admin .msg p.titre{font-weight:700;color:${OR}}
   #t360Admin .msg pre{margin:6px 0;white-space:pre-wrap;word-break:break-word;font:12.5px/1.55 "JetBrains Mono","SF Mono",ui-monospace,monospace;color:#d9d9dc;background:rgba(255,255,255,.03);border-radius:8px;padding:10px}
   #t360Admin .vide{color:#9b9b9f;font-size:14px}
-  #t360Admin .brancher{margin-top:22px;border-top:1px solid rgba(255,255,255,.08);padding-top:14px}
-  #t360Admin .brancher summary{cursor:pointer;font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:${OR}}
-  #t360Admin .brancher select,#t360Admin .brancher input{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#0b0b0d;color:#ececee;font:inherit;font-size:14px}
   html.t360-appli .formation-deconnexion,html.t360-appli .logoutBtn{background:rgba(220,60,60,.14)!important;border:1px solid rgba(220,60,60,.35)!important;color:#f1b4b4!important;border-radius:10px}
   html.t360-appli .formation-deconnexion:hover,html.t360-appli .logoutBtn:hover{background:rgba(220,60,60,.22)!important}
   html.t360-appli{--t360-bas:max(env(safe-area-inset-bottom,0px),18px);--t360-barre:calc(64px + var(--t360-bas))}
@@ -409,7 +408,7 @@
   function majAdmin() {
     const vus = vusAdmin(); const total = ADMIN.sections.reduce((n, sec) => n + nonVus(sec, vus), 0);
     const p = $('t360PAdmin'); if (p) { p.hidden = !total; p.textContent = total > 9 ? '9+' : String(total); }
-    if ($('t360Admin') && $('t360Admin').classList.contains('ouvert') && !document.querySelector('#t360Admin details.brancher[open]')) rendreAdmin();
+    if ($('t360Admin') && $('t360Admin').classList.contains('ouvert')) rendreAdmin();
   }
   // Le texte Discord à la police de la DA : Inter, blocs de code en JetBrains Mono, titres « # » en or, **gras**.
   function rendreTexte(t) {
@@ -426,29 +425,16 @@
   function rendreAdmin() {
     const zone = $('t360Admin').firstElementChild; const vus = vusAdmin();
     const sec = ADMIN.sections.find((x) => x.cle === ADMIN.onglet) || ADMIN.sections[0];
-    let h = '<div class="tete"><h2>Admin</h2><button type="button" class="fermer" aria-label="Fermer">×</button></div><div class="onglets">';
+    let h = '<div class="haut"><div class="tete"><h2>Admin</h2><button type="button" class="fermer" aria-label="Fermer">×</button></div><div class="onglets">';
     ADMIN.sections.forEach((x) => { const n = x === sec ? 0 : nonVus(x, vus); h += '<button type="button" data-sec="' + x.cle + '" class="' + (x === sec ? 'actif' : '') + '">' + esc(x.titre) + (n ? '<i class="t360-pastille">' + n + '</i>' : '') + '</button>'; });
-    h += '</div>';
+    h += '</div></div>';
     if (!sec) h += '<p class="vide">Chargement…</p>';
     else if (sec.erreur) h += '<p class="vide">Salon illisible pour l’instant (' + esc(sec.erreur) + ').</p>';
     else if (!sec.messages.length) h += '<p class="vide">' + (sec.cle === 'brief' ? 'Aucun souci sur le Brief.' : 'Rien pour l’instant. Les messages arrivent dès que la source est branchée.') + '</p>';
     else sec.messages.forEach((m) => { h += '<div class="msg' + (plusRecent(m.id, vus[sec.cle] || '0') ? ' neuf' : '') + '"><time>' + heure(m.ts) + '</time>' + rendreTexte(m.texte) + '</div>'; });
-    h += '<details class="brancher"><summary>Brancher une source</summary><p class="vide">Colle l’adresse du webhook Discord que la source utilise aujourd’hui : la nouvelle adresse range le message ici et le renvoie aussi sur Discord tant qu’il existe. Sans adresse Discord, le message arrive seulement ici.</p>'
-      + '<select id="t360BrCanal">' + ADMIN.sections.map((x) => '<option value="' + x.cle + '"' + (x === sec ? ' selected' : '') + '>' + esc(x.titre) + '</option>').join('') + '</select>'
-      + '<input id="t360BrDiscord" type="url" placeholder="https://discord.com/api/webhooks/…" autocomplete="off">'
-      + '<button type="button" class="t360-btn plein" id="t360BrOk">Créer l’adresse</button><div id="t360BrRes"></div></details>';
     zone.innerHTML = h;
-    $('t360BrOk').addEventListener('click', async () => {
-      const r = $('t360BrRes'); r.textContent = 'Création…';
-      try {
-        const t = await jeton(); const rep = await fetch('/api/app/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ action: 'adresse', canal: $('t360BrCanal').value, discord: $('t360BrDiscord').value.trim() || undefined }) });
-        const d = await rep.json(); if (!rep.ok) throw new Error(d.error || 'erreur');
-        r.innerHTML = '<input readonly id="t360BrUrl"><button type="button" class="t360-btn" id="t360BrCopie">Copier</button>'; $('t360BrUrl').value = d.url;
-        $('t360BrCopie').addEventListener('click', async () => { try { await navigator.clipboard.writeText(d.url); $('t360BrCopie').textContent = 'Copiée'; } catch { $('t360BrUrl').select(); } });
-      } catch (e) { r.textContent = 'Échec : ' + e.message; }
-    });
     zone.querySelector('.fermer').addEventListener('click', () => $('t360Admin').classList.remove('ouvert'));
-    zone.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { ADMIN.onglet = b.dataset.sec; rendreAdmin(); }));
+    zone.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { ADMIN.onglet = b.dataset.sec; rendreAdmin(); $('t360Admin').scrollTop = 0; }));
     if (sec && sec.messages[0]) { const v = vusAdmin(); if (v[sec.cle] !== sec.messages[0].id) { v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} const p = $('t360PAdmin'); const total = ADMIN.sections.reduce((n, x) => n + nonVus(x, v), 0); if (p) { p.hidden = !total; p.textContent = String(total); } } }
   }
 
@@ -490,7 +476,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '208';
+  const VERSION = '209';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
