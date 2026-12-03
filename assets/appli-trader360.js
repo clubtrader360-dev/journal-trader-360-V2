@@ -260,9 +260,30 @@
   const heure = (ms) => { const d = new Date(ms); const j = d.toDateString() === new Date().toDateString() ? 'Aujourd’hui' : d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); return j + ' à ' + d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0'); };
   const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  // État micro / caméra (API Permissions quand elle existe, sinon mémoire de la dernière demande).
+  E.medias = (() => { try { return JSON.parse(localStorage.getItem('t360.app.medias')) || {}; } catch { return {}; } })();
+  function garderMedias() { try { localStorage.setItem('t360.app.medias', JSON.stringify(E.medias)); } catch {} }
+  async function lireMedias() {
+    if (!navigator.permissions || !navigator.permissions.query) return;
+    for (const [cle, nom] of [['micro', 'microphone'], ['camera', 'camera']]) {
+      try { const r = await navigator.permissions.query({ name: nom }); if (r && r.state) E.medias[cle] = r.state; } catch {}
+    }
+    garderMedias();
+  }
+  async function demanderMedia(cle) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { E.medias[cle] = 'denied'; return; }
+    try {
+      const flux = await navigator.mediaDevices.getUserMedia(cle === 'micro' ? { audio: true } : { video: true });
+      flux.getTracks().forEach((t) => t.stop());
+      E.medias[cle] = 'granted';
+    } catch (err) { E.medias[cle] = (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) ? 'denied' : (E.medias[cle] || 'prompt'); }
+    garderMedias();
+  }
+
   async function rendreNotifs() {
     const zone = $('t360Notifs').firstElementChild;
     const l = await liste();
+    await lireMedias();
     const perm = pushOk() ? Notification.permission : 'indispo';
     const actif = perm === 'granted' && !!E.endpoint;
     const prefs = E.prefs || {};
@@ -279,6 +300,14 @@
     else h += '<div class="t360-ligne"><div>Notifications désactivées<small>Autorise-les pour être prévenu des lives et des mentions.</small></div><button type="button" class="t360-btn plein" id="t360Act">Autoriser</button></div>';
     h += '<h3>Ce que je reçois</h3>';
     TYPES.forEach((t) => { h += '<div class="t360-ligne"><div>' + t.titre + '<small>' + t.aide + '</small></div><button type="button" class="t360-inter" role="switch" data-type="' + t.cle + '" aria-checked="' + (prefs[t.cle] !== false) + '" aria-label="' + t.titre + '"' + (actif ? '' : ' disabled') + '></button></div>'; });
+    // Micro et caméra : demandés par le téléphone pour prendre la parole ou la caméra dans le live.
+    h += '<h3>Micro et caméra</h3>';
+    [['micro', 'Micro', 'Pour prendre la parole pendant le live'], ['camera', 'Caméra', 'Pour activer ta caméra pendant le live']].forEach(([cle, titre, aide]) => {
+      const e = E.medias[cle];
+      const etat = e === 'granted' ? '<span style="color:' + OR + ';font-weight:700">Autorisé</span>' : '<button type="button" class="t360-btn' + (e === 'denied' ? '' : ' plein') + '" data-media="' + cle + '">' + (e === 'denied' ? 'Réessayer' : 'Autoriser') + '</button>';
+      h += '<div class="t360-ligne"><div>' + titre + '<small>' + (e === 'denied' ? 'Refusé sur ce téléphone' : aide) + '</small></div>' + etat + '</div>';
+    });
+    if (E.medias.micro === 'denied' || E.medias.camera === 'denied') h += '<p class="t360-etat">' + (ios ? 'iPhone : Réglages › Apps › Safari › Micro et Appareil photo › Demander ou Autoriser, puis rouvre l’app.' : 'Android : appui long sur l’icône TRADER 360 › Infos sur l’appli › Autorisations › Micro et Appareil photo › Autoriser.') + '</p>';
     if (estCoach() && actif) {
       h += '<h3>Essai (visible des coachs seulement)</h3><div class="t360-ligne"><div>Envoyer une notification d’essai à mes appareils</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">';
       TYPES.forEach((t) => { h += '<button type="button" class="t360-btn" data-essai="' + t.cle + '">' + t.titre + '</button>'; });
@@ -289,6 +318,9 @@
     l.forEach((n) => { h += '<div class="t360-notif' + (n.vu ? '' : ' neuve') + '" data-url="' + esc(n.url) + '"><b>' + esc(n.titre) + '</b><span>' + esc(n.texte) + '</span><time>' + heure(n.ts) + '</time></div>'; });
     zone.innerHTML = h;
     const a = $('t360Act'); if (a) a.addEventListener('click', async () => { a.disabled = true; const ok = await activer(); if (!ok && Notification.permission === 'denied') { a.disabled = false; a.textContent = 'Toujours bloqué'; return; } rendreNotifs(); });
+    zone.querySelectorAll('[data-media]').forEach((x) => x.addEventListener('click', async () => {
+      x.disabled = true; await demanderMedia(x.dataset.media); rendreNotifs();
+    }));
     zone.querySelectorAll('.t360-inter').forEach((x) => x.addEventListener('click', async () => {
       const v = x.getAttribute('aria-checked') !== 'true'; x.setAttribute('aria-checked', String(v)); x.disabled = true;
       try { const d = await api({ action: 'prefs', endpoint: E.endpoint, prefs: { [x.dataset.type]: v } }); garderPrefs(d.prefs); }
