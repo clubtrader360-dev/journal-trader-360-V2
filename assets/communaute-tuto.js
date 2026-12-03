@@ -99,13 +99,14 @@
     document.documentElement.classList.remove('tu-ouvert');
   }
 
-  /** Appelé à l arrivée sur l Accueil : ouvre la vidéo une fois, si elle n a pas encore été vue. */
+  /** Appelé à l arrivée sur l Accueil : la vidéo une fois, obligatoire, si elle n a pas encore été vue.
+   *  Relier son Discord se fait depuis le profil (Nadir, 04/12 : la vidéo dit d y aller). */
   async function peutEtre(moi) {
     if (!moi || T.ouvert) return;
     let force = false;
     try { force = new URLSearchParams(location.search).get('tuto') === '1'; } catch (e) { /* rien */ }
-    if (!TUTO.actif && !force) return;
     if (T.moi !== moi) { T.moi = moi; T.vu = null; T.marque = false; }
+    if (!TUTO.actif && !force) return;
     if (T.vu === null) T.vu = await lireVu(moi);
     if (T.vu && !force) return; // déjà vue : plus jamais imposée
     T.essai = force;

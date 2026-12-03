@@ -120,7 +120,7 @@ async function handleCheckAndRelease(req, res, user_id, currentEmail) {
 // ========================================
 // « Relier mon Discord » (lot 5, 03/12/2026)
 //   POST ?action=discord-debut  (Bearer)  → { url } : la page d autorisation Discord (scope identify seul)
-//   GET  /api/discord/retour?code&state   → rattache l historique importé et la photo, puis revient dans l app
+//   GET  /api/discord/retour?code&state   → rattache l historique importé (jamais la photo : c est celle de la présentation), puis revient dans l app
 // Le secret ne quitte jamais le serveur ; le « state » est aléatoire, lié au compte, valable 10 min et
 // effacé dès son premier usage. On ne demande à Discord que l identité : ni e-mail, ni serveurs, ni messages.
 // Variables : DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET (Preview ET Production).

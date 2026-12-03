@@ -116,7 +116,7 @@
         ${P.reperes ? `<div class="pf-reperes">${tuiles.map(([l, v, s]) => `<div><b>${nombre(v)}</b><span>${esc(l)}</span><small>${esc(s)}</small></div>`).join('')}</div>` : ''}
         ${accompagne ? `<div class="pf-discord">
           <span class="pf-discord__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19.6 5.6A16 16 0 0 0 15.7 4.4l-.5 1a14.7 14.7 0 0 0-4.4 0l-.5-1a16 16 0 0 0-3.9 1.2C3.9 9.3 3.2 12.9 3.5 16.4a16 16 0 0 0 4.8 2.4l1-1.6a10 10 0 0 1-1.6-.8l.4-.3a11.4 11.4 0 0 0 9.8 0l.4.3c-.5.3-1 .6-1.6.8l1 1.6a16 16 0 0 0 4.8-2.4c.4-4-.6-7.6-2.9-10.8zM9.5 14.3c-.9 0-1.7-.9-1.7-1.9s.7-1.9 1.7-1.9 1.7.9 1.7 1.9-.8 1.9-1.7 1.9zm5 0c-.9 0-1.7-.9-1.7-1.9s.7-1.9 1.7-1.9 1.7.9 1.7 1.9-.8 1.9-1.7 1.9z"/></svg></span>
-          <div><b>Discord</b><small>${P.discord && P.discord.prouve ? `Relié${P.discord.pseudo ? ' à ' + esc(P.discord.pseudo) : ''} : ton historique et ta photo sont rattachés.` : 'Relie ton compte pour retrouver tes messages Discord et ta photo dans la communauté.'}</small></div>
+          <div><b>Discord</b><small>${P.discord && P.discord.prouve ? `Relié${P.discord.pseudo ? ' à ' + esc(P.discord.pseudo) : ''} : tes messages Discord sont rattachés à ton profil.` : 'Relie ton compte pour retrouver tes messages Discord dans la communauté.'}</small></div>
           ${P.discord && P.discord.prouve ? '<span class="pf-discord__ok">✓</span>' : '<button type="button" data-profil-discord>Relier</button>'}
         </div>` : ''}
         <div class="pf-actions">
