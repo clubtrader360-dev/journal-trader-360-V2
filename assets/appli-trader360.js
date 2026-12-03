@@ -30,6 +30,7 @@
 
   const OR = '#ac862b';
   const css = `
+  html.t360-appli,html.t360-appli body{overflow-x:hidden;touch-action:pan-x pan-y}
   html.t360-appli{--t360-bas:max(env(safe-area-inset-bottom,0px),18px);--t360-barre:calc(64px + var(--t360-bas))}
   html.t360-appli.t360-connecte body{padding-bottom:var(--t360-barre)!important}
   #t360Barre{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;height:var(--t360-barre);padding-bottom:var(--t360-bas);display:none;grid-auto-flow:column;grid-auto-columns:1fr;background:#0b0b0d;border-top:1px solid rgba(172,134,43,.55);box-shadow:0 -6px 18px rgba(0,0,0,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:inherit}
@@ -86,7 +87,13 @@
   `;
   document.documentElement.classList.add('t360-appli');
   // iPhone : sans viewport-fit=cover, la marge de la barre noire du bas (indicateur d'accueil) vaut 0.
-  try { const vp = document.querySelector('meta[name="viewport"]'); if (vp && !/viewport-fit/.test(vp.content)) vp.content += ', viewport-fit=cover'; } catch {}
+  // App figée comme une vraie app : pas de zoom au pincement ni de dézoom, la barre du bas garde toujours sa taille.
+  try { const vp = document.querySelector('meta[name="viewport"]'); if (vp) vp.content = 'width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover'; } catch {}
+  try {
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+    document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    let dernier = 0; document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - dernier < 300 && !(e.target.closest && e.target.closest('input,textarea,select,[contenteditable]'))) e.preventDefault(); dernier = n; }, { passive: false });
+  } catch {}
   const st = document.createElement('style'); st.id = 't360-appli-style'; st.textContent = css; document.head.appendChild(st);
 
   // Écran d'ouverture : le logo s'allume comme un écran : un trait de lumière qui s'ouvre puis zoome (~2,3 s) avant d'afficher l'app, à chaque ouverture de l'app (sur iPhone, la mémoire de session survit à la fermeture : on ne s'en sert plus).
@@ -371,7 +378,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '202';
+  const VERSION = '203';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
