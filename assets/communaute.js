@@ -143,6 +143,9 @@
     S.photosEnCours = false; majApercus();
   }
 
+  /* La messagerie privée : ce dont elle a besoin du reste de la communauté */
+  function ctxMP() { return { sb, moi: S.moi, majNonLus: (n) => { S.nonLus = S.nonLus || {}; S.nonLus.messages = n; majBadges(); } }; }
+
   /* La colonne des salons se redimensionne à la souris, comme sur Discord et Slack.
      La largeur est retenue sur ce navigateur (une préférence d affichage, rien en base). */
   function brancherPoignee(el) {
@@ -219,6 +222,7 @@
       const lu = S.lectures[m.salon_id];
       if (!lu || new Date(m.created_at) > new Date(lu)) n[m.salon_id] = (n[m.salon_id] || 0) + 1;
     });
+    n.messages = (S.nonLus && S.nonLus.messages) || 0; // les messages privés se comptent à part
     S.nonLus = n;
     majBadges();
   }
@@ -253,6 +257,8 @@
     box.innerHTML = `
       <label class="cm-recherche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input type="search" data-cm-recherche placeholder="Rechercher dans la communauté" aria-label="Rechercher dans la communauté" value="${esc(valeur)}"><kbd>⌘K</kbd></label>
+      <button type="button" class="cm-salon cm-salon--mp ${S.vue === 'messages' ? 'est-actif' : ''}" data-cm-salon="messages" data-cm-aller="messages">
+        <span class="cm-salon__ic">💬</span><span class="cm-salon__nom">Messages privés</span><span class="cm-salon__nb" hidden>0</span></button>
       ${groupes.map((g) => `
         <div class="cm-groupe">${esc(g.nom)}</div>
         ${g.salons.map((s) => s.lien ? `
@@ -555,6 +561,11 @@
     if (vue === 'live') { await rendreLive(); return; }
     if (vue === 'brief') { await rendreBrief(); return; }
     const centre = document.querySelector('#communauteApp [data-cm-centre]');
+    if (vue === 'messages') {
+      if (!window.CommunauteMP) { centre.innerHTML = '<p class="cm-vide">La messagerie n’a pas pu se charger.</p>'; return; }
+      await window.CommunauteMP.rendre(centre, ctxMP(), cible || null);
+      return;
+    }
     if (vue === 'admin') {
       if (!S.admin || !window.CommunauteAdmin) { centre.innerHTML = '<p class="cm-vide">Cette page est réservée aux administrateurs de la communauté.</p>'; return; }
       await window.CommunauteAdmin.rendre(centre, { sb, apresEnregistrement: async () => { await chargerSalons(); rendreSalons(); } });
@@ -638,6 +649,7 @@
       return;
     }
     if (d.cmComposerOuvrir !== undefined) { const f = b.closest('[data-cm-composer]'); f.classList.remove('est-replie'); const t = f.querySelector('[data-cm-saisie]'); if (t) t.focus(); return; }
+    if (d.cmMp) { aller('messages', d.cmMp); return; }
     if (d.cmAlertes !== undefined) { S.menuAlerte = !S.menuAlerte; rendreSalon(); return; }
     if (d.cmAlerteNiveau) {
       const niveau = d.cmAlerteNiveau; S.alertes = S.alertes || {}; S.alertes[S.vue] = niveau; S.menuAlerte = false; rendreSalon();
@@ -762,6 +774,7 @@
       if (!(await identifier())) throw new Error('session absente');
       await chargerSalons();
       brancherTempsReel();
+      if (window.CommunauteMP) window.CommunauteMP.compter(ctxMP()).then((n) => { S.nonLus.messages = n; majBadges(); }).catch(() => null);
       S.pret = true;
     })();
     try { await dejaInitialise; } catch (e) { dejaInitialise = null; throw e; }
@@ -785,7 +798,7 @@
     }
     let v = vue;
     if (!v) { try { v = localStorage.getItem('t360.communaute.vue'); } catch (e) { v = null; } }
-    if (!v || (!['accueil', 'live', 'brief'].includes(v) && !(v === 'admin' && S.admin) && !S.salons.some((s) => s.id === v))) v = ['accueil', 'live', 'brief'].includes(vue) ? vue : 'annonces';
+    if (!v || (!['accueil', 'live', 'brief', 'messages'].includes(v) && !(v === 'admin' && S.admin) && !S.salons.some((s) => s.id === v))) v = ['accueil', 'live', 'brief'].includes(vue) ? vue : 'annonces';
     await aller(v);
     centre.focus({ preventScroll: true });
   }

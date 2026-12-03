@@ -1,0 +1,162 @@
+/* LA MESSAGERIE PRIVÉE (demande de Nadir, 03/12/2026).
+ *
+ * Un membre écrit à un autre membre ou à un coach. Seuls les deux participants lisent la
+ * conversation : ni les coachs ni les administrateurs n'y ont accès (politiques en base).
+ * Le nom affiché et l'heure viennent de la base ; une conversation à deux est unique
+ * (communaute_mp_ouvrir la retrouve au lieu d'en créer une seconde).
+ *
+ * L'écran : la liste des conversations à gauche (non-lus en or), « Nouveau message » pour
+ * chercher n'importe quel membre ou coach, et la conversation ouverte à droite. Entrée envoie,
+ * Maj + Entrée va à la ligne. Les messages arrivent en temps réel.
+ * Inspirations : les messages privés de Slack et de Linear (liste dense, fil sobre).
+ */
+(function () {
+  'use strict';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const texte = (s) => esc(s).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\n/g, '<br>');
+  const initiales = (n) => String(n || '?').replace(/\./g, '').split(/\s+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  const M = { ctx: null, centre: null, liste: [], conv: null, autre: null, messages: [], annuaire: null, nouveau: false, cherche: '', canal: null, moi: null };
+
+  const heure = (iso) => {
+    const d = new Date(iso); const auj = new Date();
+    if (d.toDateString() === auj.toDateString()) return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  };
+  const avatar = (id, nom, cls) => (window.T360Profil ? window.T360Profil.avatar(id, nom, cls) : `<span class="${cls}">${esc(initiales(nom))}</span>`);
+
+  async function chargerListe() {
+    const { data, error } = await M.ctx.sb().rpc('communaute_mp_liste');
+    M.liste = error ? [] : (data || []);
+    if (window.T360Profil) await window.T360Profil.chargerPhotos(M.liste.map((x) => x.autre_id));
+    M.ctx.majNonLus(M.liste.reduce((a, x) => a + (x.non_lus || 0), 0));
+  }
+  async function annuaire() {
+    if (M.annuaire) return M.annuaire;
+    const { data } = await M.ctx.sb().rpc('communaute_annuaire');
+    M.annuaire = (data || []).filter((x) => x.id !== M.moi);
+    if (window.T360Profil) await window.T360Profil.chargerPhotos(M.annuaire.map((x) => x.id));
+    return M.annuaire;
+  }
+
+  async function rendre(centre, ctx, cible) {
+    M.centre = centre; M.ctx = ctx; M.moi = ctx.moi;
+    centre.innerHTML = '<p class="cm-attente">Chargement des messages…</p>';
+    await chargerListe();
+    ecouter();
+    if (cible) await ouvrirAvec(cible); else { if (!M.conv && M.liste[0] && window.innerWidth >= 1024) await ouvrirConv(M.liste[0].conversation_id); dessiner(); }
+  }
+
+  async function ouvrirAvec(userId) {
+    const { data, error } = await M.ctx.sb().rpc('communaute_mp_ouvrir', { autre: userId });
+    if (error) { M.erreur = error.message; dessiner(); return; }
+    M.nouveau = false; M.cherche = '';
+    await ouvrirConv(data, userId);
+  }
+  async function ouvrirConv(id, autreId) {
+    M.conv = id;
+    const l = M.liste.find((x) => x.conversation_id === id);
+    const ann = (!l && autreId) ? (await annuaire()).find((x) => x.id === autreId) : null;
+    M.autre = l ? { id: l.autre_id, nom: l.autre_nom, coach: l.autre_coach } : ann ? { id: ann.id, nom: ann.nom, coach: ann.coach } : { id: autreId, nom: 'Membre', coach: false };
+    const { data } = await M.ctx.sb().from('communaute_mp').select('id, user_id, auteur_nom, contenu, supprime, created_at').eq('conversation_id', id).order('created_at', { ascending: true }).limit(300);
+    M.messages = data || [];
+    dessiner();
+    marquerLu();
+  }
+  async function marquerLu() {
+    if (!M.conv) return;
+    await M.ctx.sb().from('communaute_conversation_membres').update({ lu_a: new Date().toISOString() }).eq('conversation_id', M.conv).eq('user_id', M.moi);
+    const l = M.liste.find((x) => x.conversation_id === M.conv); if (l) l.non_lus = 0;
+    M.ctx.majNonLus(M.liste.reduce((a, x) => a + (x.non_lus || 0), 0));
+    const it = M.centre && M.centre.querySelector(`[data-mp-conv="${M.conv}"]`); if (it) it.classList.remove('est-nonlu');
+  }
+
+  function dessiner() {
+    if (!M.centre || !M.centre.isConnected) return;
+    const q = M.cherche.trim().toLowerCase();
+    const resultats = M.nouveau && M.annuaire ? M.annuaire.filter((x) => !q || x.nom.toLowerCase().includes(q)).sort((a, b) => (b.coach - a.coach) || a.nom.localeCompare(b.nom)).slice(0, 30) : [];
+    M.centre.innerHTML = `<div class="cm-salon-vue mp-vue ${M.conv ? 'a-conv' : ''}"><div class="cm-salon-principal">
+      <div class="cm-entete"><header class="cm-salon-tete"><div><h1>💬 Messages</h1><p>Écris à un membre ou à un coach. Seules les deux personnes de la conversation la lisent.</p></div>
+        <div class="cm-salon-tete__actions"><button type="button" class="cs-btn-g" data-mp-nouveau>✎ Nouveau message</button></div></header></div>
+      ${M.erreur ? `<p class="ad-message">${esc(M.erreur)}</p>` : ''}
+      <div class="mp-ecran">
+        <aside class="mp-liste">
+          ${M.nouveau ? `<div class="mp-nouveau"><input type="search" data-mp-cherche value="${esc(M.cherche)}" placeholder="Cherche un membre ou un coach…" aria-label="Chercher un membre">
+            <div class="mp-res">${resultats.map((x) => `<button type="button" class="mp-it" data-mp-avec="${esc(x.id)}">${avatar(x.id, x.nom, 'mp-av')}<span class="mp-it__t"><b>${esc(x.nom)}</b>${x.coach ? '<em class="cm-coach">Coach</em>' : ''}</span></button>`).join('') || '<p class="cs-sourd">Personne à ce nom.</p>'}</div></div>` : ''}
+          ${M.liste.length ? M.liste.map((x) => `<button type="button" class="mp-it ${x.conversation_id === M.conv ? 'est-actif' : ''} ${x.non_lus ? 'est-nonlu' : ''}" data-mp-conv="${esc(x.conversation_id)}">
+              ${avatar(x.autre_id, x.autre_nom, 'mp-av')}
+              <span class="mp-it__t"><span class="mp-it__l"><b>${esc(x.autre_nom)}</b>${x.autre_coach ? '<em class="cm-coach">Coach</em>' : ''}<small>${esc(heure(x.derniere_activite))}</small></span>
+                <span class="mp-it__d">${x.dernier_auteur === M.moi ? 'Toi : ' : ''}${esc(x.dernier || '')}</span></span>
+              ${x.non_lus ? `<i class="mp-nb">${x.non_lus}</i>` : ''}</button>`).join('')
+            : (M.nouveau ? '' : '<p class="cs-sourd mp-vide">Aucune conversation. « Nouveau message » pour écrire à quelqu’un.</p>')}
+        </aside>
+        <section class="mp-fil">${M.conv ? `
+          <div class="mp-fil__t"><button type="button" class="cm-lien-sourd mp-retour" data-mp-retour aria-label="Retour aux conversations">←</button>${avatar(M.autre.id, M.autre.nom, 'mp-av')}<b>${esc(M.autre.nom)}</b>${M.autre.coach ? '<em class="cm-coach">Coach</em>' : ''}</div>
+          <div class="mp-msgs" data-mp-msgs>${M.messages.length ? M.messages.map((m, i) => {
+            const mien = m.user_id === M.moi; const prev = M.messages[i - 1];
+            const jour = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
+            return `${jour ? `<div class="mp-jour">${esc(new Date(m.created_at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>` : ''}
+              <div class="mp-m ${mien ? 'est-mien' : ''}" data-mp-m="${esc(m.id)}"><div class="mp-bulle">${m.supprime ? '<em class="cs-sourd">Message retiré</em>' : texte(m.contenu)}</div>
+                <small>${esc(new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))}${mien && !m.supprime ? ` · <button type="button" class="cm-lien-sourd" data-mp-retirer="${esc(m.id)}">Retirer</button>` : ''}</small></div>`;
+          }).join('') : `<p class="cs-sourd mp-vide">Commence la conversation avec ${esc(M.autre.nom)}.</p>`}</div>
+          <form class="mp-composer" data-mp-form><textarea data-mp-saisie rows="1" maxlength="4000" placeholder="Écris à ${esc(M.autre.nom)}…" aria-label="Ton message"></textarea>
+            <button type="submit" class="cm-envoyer" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>`
+          : '<div class="mp-accueil"><span>💬</span><b>Tes conversations privées</b><small>Choisis une conversation, ou écris à un membre ou à un coach avec « Nouveau message ».</small></div>'}</section>
+      </div></div></div>`;
+    brancher();
+    const box = M.centre.querySelector('[data-mp-msgs]'); if (box) box.scrollTop = box.scrollHeight;
+  }
+
+  function brancher() {
+    const c = M.centre; M.erreur = '';
+    c.querySelector('[data-mp-nouveau]').addEventListener('click', async () => { M.nouveau = !M.nouveau; M.cherche = ''; if (M.nouveau) await annuaire(); dessiner(); const ch = c.querySelector('[data-mp-cherche]'); if (ch) ch.focus(); });
+    const ch = c.querySelector('[data-mp-cherche]');
+    if (ch) ch.addEventListener('input', () => { M.cherche = ch.value; const p = ch.selectionStart; dessiner(); const n = M.centre.querySelector('[data-mp-cherche]'); n.focus(); n.setSelectionRange(p, p); });
+    c.querySelectorAll('[data-mp-avec]').forEach((b) => b.addEventListener('click', () => ouvrirAvec(b.dataset.mpAvec)));
+    c.querySelectorAll('[data-mp-conv]').forEach((b) => b.addEventListener('click', () => { M.nouveau = false; ouvrirConv(b.dataset.mpConv); }));
+    const r = c.querySelector('[data-mp-retour]'); if (r) r.addEventListener('click', () => { M.conv = null; dessiner(); });
+    c.querySelectorAll('[data-mp-retirer]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Retirer ce message ? Il sera remplacé par « Message retiré ».')) return;
+      await M.ctx.sb().from('communaute_mp').update({ supprime: true }).eq('id', b.dataset.mpRetirer);
+      const m = M.messages.find((x) => x.id === b.dataset.mpRetirer); if (m) m.supprime = true; dessiner();
+    }));
+    const f = c.querySelector('[data-mp-form]');
+    if (f) {
+      const t = f.querySelector('[data-mp-saisie]'); t.focus();
+      t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 180) + 'px'; });
+      t.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } });
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault(); const contenu = t.value.trim(); if (!contenu) return;
+        t.disabled = true;
+        const { data, error } = await M.ctx.sb().from('communaute_mp').insert({ conversation_id: M.conv, contenu }).select('id, user_id, auteur_nom, contenu, supprime, created_at').single();
+        t.disabled = false;
+        if (error) { M.erreur = 'Message non envoyé : ' + error.message; dessiner(); return; }
+        if (!M.messages.some((x) => x.id === data.id)) M.messages.push(data);
+        await chargerListe(); dessiner();
+      });
+    }
+  }
+
+  /* Le temps réel : un message reçu s'affiche, la liste et les pastilles se mettent à jour */
+  function ecouter() {
+    if (M.canal || !M.ctx) return;
+    M.canal = M.ctx.sb().channel('mp-' + M.moi)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'communaute_mp' }, async (p) => {
+        const m = p.new; if (!m) return;
+        const ouverte = M.conv === m.conversation_id && M.centre && M.centre.isConnected && M.centre.querySelector('.mp-vue');
+        if (ouverte && !M.messages.some((x) => x.id === m.id)) { M.messages.push(m); }
+        await chargerListe();
+        if (ouverte) { dessiner(); if (m.user_id !== M.moi) marquerLu(); }
+        else if (M.centre && M.centre.isConnected && M.centre.querySelector('.mp-vue')) dessiner();
+      }).subscribe();
+  }
+
+  /** Les non-lus, au démarrage de la communauté (pour la pastille du menu) */
+  async function compter(ctx) {
+    M.ctx = M.ctx || ctx; M.moi = M.moi || ctx.moi;
+    const { data } = await ctx.sb().rpc('communaute_mp_liste');
+    ecouter();
+    return (data || []).reduce((a, x) => a + (x.non_lus || 0), 0);
+  }
+
+  window.CommunauteMP = { rendre, compter };
+})();

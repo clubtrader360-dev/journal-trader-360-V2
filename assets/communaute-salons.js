@@ -219,7 +219,7 @@
             <div class="cs-pr__b"><b>${esc(m.auteur_nom)}</b>${m.auteur_role === 'coach' ? ' <em class="cm-coach">Coach</em>' : ''}<span class="cs-sourd">${esc(o.quand(m.created_at))}</span>
               <div class="cs-pr__t" data-cs-pr-texte>${texte(String(m.contenu))}</div>
               ${String(m.contenu).length > 220 ? '<button type="button" class="cs-pr__plus" data-cs-pr-plus aria-expanded="false">Lire la suite</button>' : ''}
-              <div class="cs-pr__a"><button type="button" data-cm-repondre="${esc(m.id)}">👋 Souhaiter la bienvenue${(S.reponses[m.id] || []).length ? ' · ' + S.reponses[m.id].length : ''}</button>${m.user_id === S.moi ? `<button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button>` : ''}</div>
+              <div class="cs-pr__a"><button type="button" data-cm-repondre="${esc(m.id)}">👋 Souhaiter la bienvenue${(S.reponses[m.id] || []).length ? ' · ' + S.reponses[m.id].length : ''}</button>${m.user_id && m.user_id !== S.moi ? `<button type="button" data-cm-mp="${esc(m.user_id)}">✉️ Écrire</button>` : ''}${m.user_id === S.moi ? `<button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button>` : ''}</div>
             </div></article>`).join('')}</div>` : null,
         placeholder: 'Présente-toi : qui tu es, d’où tu pars en trading, ton objectif avec Trader 360.',
         aide: 'Ta photo de profil s’affiche sur ta carte (rond en haut à droite pour la changer).',
