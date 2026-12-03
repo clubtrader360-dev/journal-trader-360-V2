@@ -202,6 +202,7 @@ jobs:
         if: always()
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_CRON_WEBHOOK_URL }}
+          FIL_SECRET: ${{ secrets.CRON_SECRET }}
           VERIF_OUTCOME: ${{ steps.verif.outcome }}
           JETON_EXPIRE: ${{ steps.jeton.outputs.expire }}
           JETON_JOURS: ${{ steps.jeton.outputs.jours }}
@@ -209,10 +210,6 @@ jobs:
           RESUME: ${{ steps.verif.outputs.resume }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ -z "$DISCORD_WEBHOOK" ]; then
-            echo "::warning::DISCORD_CRON_WEBHOOK_URL absent — alerte non envoyée."
-            exit 0
-          fi
           JOUR=$(date -u +%u)   # 1 = lundi
           ROUGE=15680580; VERT=3066993; ORANGE=16750848
 
@@ -239,5 +236,6 @@ jobs:
           PAYLOAD=$(jq -n --arg t "$TITRE" --argjson c "$COULEUR" --arg url "$RUN_URL" \
             --arg d "$(printf '%s' "$TEXTE" | cut -c1-3500)" \
             '{embeds:[{title:$t,color:$c,description:($d+"\n\n[Voir le run](\($url))"),timestamp:(now|todate)}]}')
-          curl -sS -X POST "$DISCORD_WEBHOOK" -H "Content-Type: application/json" -d "$PAYLOAD" \
+          curl -sS -X POST "https://www.journaltrader360.fr/api/app/admin?c=brief" -H "Authorization: Bearer $FIL_SECRET" -H "Content-Type: application/json" -d "$PAYLOAD" -o /dev/null || true  # rubrique Admin de l'app
+          [ -z "$DISCORD_WEBHOOK" ] || curl -sS -X POST "$DISCORD_WEBHOOK" -H "Content-Type: application/json" -d "$PAYLOAD" \
             && echo "Alerte envoyée." || echo "::warning::Échec de l'envoi Discord."

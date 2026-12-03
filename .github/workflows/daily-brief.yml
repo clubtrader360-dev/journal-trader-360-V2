@@ -167,6 +167,7 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           DISCORD_ALERTE_URL: ${{ secrets.DISCORD_CRON_WEBHOOK_URL }}
+          FIL_SECRET: ${{ secrets.CRON_SECRET }}
           MODE: ${{ steps.garde.outputs.mode }}
           DATE_ISO: ${{ steps.garde.outputs.date_iso }}
           DATE_LONG_FR: ${{ steps.garde.outputs.date_long_fr }}
@@ -644,6 +645,7 @@ jobs:
         env:
           MODE: ${{ steps.garde.outputs.mode }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_CRON_WEBHOOK_URL }}
+          FIL_SECRET: ${{ secrets.CRON_SECRET }}
           POST_OUTCOME: ${{ steps.post.outcome }}
           DATE_ISO: ${{ steps.garde.outputs.date_iso }}
           ARCHIVE_OUTCOME: ${{ steps.archive.outcome }}
@@ -651,7 +653,6 @@ jobs:
           SECOURS: ${{ steps.cycle.outputs.secours }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          [ -n "$DISCORD_WEBHOOK" ] || exit 0
           JJMM="${DATE_ISO:8:2}/${DATE_ISO:5:2}"
           RUN="[run](<$RUN_URL>)"
           M="<@710969599948095581>"
@@ -666,7 +667,8 @@ jobs:
           [ "$MODE" = "production" ] || LIGNE="🧪 TEST ($MODE) · $LIGNE"
           echo "$LIGNE"
           PAYLOAD=$(jq -n --arg t "$LIGNE" '{content:$t,allowed_mentions:{users:["710969599948095581"]}}')
-          curl -sS -X POST "$DISCORD_WEBHOOK" -H "Content-Type: application/json" -d "$PAYLOAD" || true
+          curl -sS -X POST "https://www.journaltrader360.fr/api/app/admin?c=brief" -H "Authorization: Bearer $FIL_SECRET" -H "Content-Type: application/json" -d "$PAYLOAD" -o /dev/null || true  # rubrique Admin de l'app
+          [ -z "$DISCORD_WEBHOOK" ] || curl -sS -X POST "$DISCORD_WEBHOOK" -H "Content-Type: application/json" -d "$PAYLOAD" || true
 
       # Filet : un plantage AVANT l'étape Notify (ou qui l'empêche de poster) mentionne Manu.
       - name: Alerte plantage
@@ -675,15 +677,16 @@ jobs:
           (github.event_name == 'schedule' || steps.garde.outputs.alertes == '1' || github.event.inputs.test_alertes == 'oui')
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_CRON_WEBHOOK_URL }}
+          FIL_SECRET: ${{ secrets.CRON_SECRET }}
           MODE: ${{ steps.garde.outputs.mode || github.event.inputs.mode || 'production' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          [ -n "$DISCORD_WEBHOOK" ] || exit 0
           LIGNE="<@710969599948095581> ❌ Le run du brief a planté. [run](<$RUN_URL>)"
           [ "$MODE" = "production" ] || LIGNE="🧪 TEST ($MODE) · $LIGNE"
           echo "$LIGNE"
           PAYLOAD=$(jq -n --arg t "$LIGNE" '{content:$t,allowed_mentions:{users:["710969599948095581"]}}')
-          curl -sS -X POST "$DISCORD_WEBHOOK" -H "Content-Type: application/json" -d "$PAYLOAD" || true
+          curl -sS -X POST "https://www.journaltrader360.fr/api/app/admin?c=brief" -H "Authorization: Bearer $FIL_SECRET" -H "Content-Type: application/json" -d "$PAYLOAD" -o /dev/null || true  # rubrique Admin de l'app
+          [ -z "$DISCORD_WEBHOOK" ] || curl -sS -X POST "$DISCORD_WEBHOOK" -H "Content-Type: application/json" -d "$PAYLOAD" || true
 
       - name: Summary
         if: always()

@@ -102,9 +102,10 @@ jobs:
         if: failure() && steps.fenetre.outputs.ok == 'oui'
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_CRON_WEBHOOK_URL }}
+          FIL_SECRET: ${{ secrets.CRON_SECRET }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          [ -z "$DISCORD_WEBHOOK" ] && exit 0
           PAYLOAD=$(jq -n --arg url "$RUN_URL" '{embeds:[{title:"⚠️ Instantané de clôture manqué",color:15680580,
             description:("Le haut et le bas d'\''ES sortiront en n/d dans le prochain brief.\n[Voir le run](\($url))")}]}')
-          curl -sS -X POST "$DISCORD_WEBHOOK" -H "Content-Type: application/json" -d "$PAYLOAD" || true
+          curl -sS -X POST "https://www.journaltrader360.fr/api/app/admin?c=brief" -H "Authorization: Bearer $FIL_SECRET" -H "Content-Type: application/json" -d "$PAYLOAD" -o /dev/null || true  # rubrique Admin de l'app
+          [ -z "$DISCORD_WEBHOOK" ] || curl -sS -X POST "$DISCORD_WEBHOOK" -H "Content-Type: application/json" -d "$PAYLOAD" || true
