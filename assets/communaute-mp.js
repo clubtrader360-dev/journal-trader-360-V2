@@ -15,7 +15,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const texte = (s) => esc(s).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\n/g, '<br>');
   const initiales = (n) => String(n || '?').replace(/\./g, '').split(/\s+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
-  const M = { ctx: null, centre: null, liste: [], conv: null, autre: null, messages: [], annuaire: null, nouveau: false, cherche: '', canal: null, moi: null };
+  const M = { ctx: null, centre: null, liste: [], conv: null, autre: null, messages: [], annuaire: null, nouveau: false, cherche: '', canal: null, moi: null, photos: [], envoiPhotos: false, brouillon: '' };
 
   const heure = (iso) => {
     const d = new Date(iso); const auj = new Date();
@@ -57,8 +57,10 @@
     const l = M.liste.find((x) => x.conversation_id === id);
     const ann = (!l && autreId) ? (await annuaire()).find((x) => x.id === autreId) : null;
     M.autre = l ? { id: l.autre_id, nom: l.autre_nom, coach: l.autre_coach } : ann ? { id: ann.id, nom: ann.nom, coach: ann.coach } : { id: autreId, nom: 'Membre', coach: false };
-    const { data } = await M.ctx.sb().from('communaute_mp').select('id, user_id, auteur_nom, contenu, supprime, created_at').eq('conversation_id', id).order('created_at', { ascending: true }).limit(300);
-    M.messages = data || [];
+    let req = M.ctx.sb().from('communaute_mp').select('id, user_id, auteur_nom, contenu, piece, supprime, created_at').eq('conversation_id', id).order('created_at', { ascending: true }).limit(300);
+    if (l && l.masque_a) req = req.gt('created_at', l.masque_a); // conversation supprimée de mon côté : seulement ce qui a suivi
+    const { data } = await req;
+    M.messages = data || []; M.photos = []; M.brouillon = '';
     dessiner();
     marquerLu();
   }
@@ -73,7 +75,7 @@
   function dessiner() {
     if (!M.centre || !M.centre.isConnected) return;
     const q = M.cherche.trim().toLowerCase();
-    const resultats = M.nouveau && M.annuaire ? M.annuaire.filter((x) => !q || x.nom.toLowerCase().includes(q)).sort((a, b) => (b.coach - a.coach) || a.nom.localeCompare(b.nom)).slice(0, 30) : [];
+    const resultats = M.nouveau && M.annuaire ? M.annuaire.filter((x) => !q || x.nom.toLowerCase().includes(q)).sort((a, b) => (b.coach - a.coach) || a.nom.localeCompare(b.nom, 'fr')) : [];
     M.centre.innerHTML = `<div class="cm-salon-vue mp-vue ${M.conv ? 'a-conv' : ''}"><div class="cm-salon-principal">
       <div class="cm-entete"><header class="cm-salon-tete"><div><h1>💬 Messages</h1><p>Écris à un membre ou à un coach. Seules les deux personnes de la conversation la lisent.</p></div>
         <div class="cm-salon-tete__actions"><button type="button" class="cs-btn-g" data-mp-nouveau>✎ Nouveau message</button></div></header></div>
@@ -90,15 +92,18 @@
             : (M.nouveau ? '' : '<p class="cs-sourd mp-vide">Aucune conversation. « Nouveau message » pour écrire à quelqu’un.</p>')}
         </aside>
         <section class="mp-fil">${M.conv ? `
-          <div class="mp-fil__t"><button type="button" class="cm-lien-sourd mp-retour" data-mp-retour aria-label="Retour aux conversations">←</button>${avatar(M.autre.id, M.autre.nom, 'mp-av')}<b>${esc(M.autre.nom)}</b>${M.autre.coach ? '<em class="cm-coach">Coach</em>' : ''}</div>
+          <div class="mp-fil__t"><button type="button" class="cm-lien-sourd mp-retour" data-mp-retour aria-label="Retour aux conversations">←</button>${avatar(M.autre.id, M.autre.nom, 'mp-av')}<b>${esc(M.autre.nom)}</b>${M.autre.coach ? '<em class="cm-coach">Coach</em>' : ''}<button type="button" class="cm-lien-sourd mp-suppr" data-mp-supprimer title="Supprimer la conversation de ta liste">Supprimer la conversation</button></div>
           <div class="mp-msgs" data-mp-msgs>${M.messages.length ? M.messages.map((m, i) => {
             const mien = m.user_id === M.moi; const prev = M.messages[i - 1];
             const jour = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
             return `${jour ? `<div class="mp-jour">${esc(new Date(m.created_at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>` : ''}
-              <div class="mp-m ${mien ? 'est-mien' : ''}" data-mp-m="${esc(m.id)}"><div class="mp-bulle">${m.supprime ? '<em class="cs-sourd">Message retiré</em>' : texte(m.contenu)}</div>
+              <div class="mp-m ${mien ? 'est-mien' : ''}" data-mp-m="${esc(m.id)}"><div class="mp-bulle">${m.supprime ? '<em class="cs-sourd">Message retiré</em>' : `${(m.piece && m.piece.images || []).filter((u) => /^https:\/\/zgihbpgoorymomtsbxpz\.supabase\.co\/storage\/v1\/object\/public\/communaute-fichiers\//.test(u)).map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}${m.contenu ? texte(m.contenu) : ''}`}</div>
                 <small>${esc(new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))}${mien && !m.supprime ? ` · <button type="button" class="cm-lien-sourd" data-mp-retirer="${esc(m.id)}">Retirer</button>` : ''}</small></div>`;
           }).join('') : `<p class="cs-sourd mp-vide">Commence la conversation avec ${esc(M.autre.nom)}.</p>`}</div>
-          <form class="mp-composer" data-mp-form><textarea data-mp-saisie rows="1" maxlength="4000" placeholder="Écris à ${esc(M.autre.nom)}…" aria-label="Ton message"></textarea>
+          <form class="mp-composer" data-mp-form>
+            <div class="cm-apercus mp-apercus">${M.photos.map((u, i) => `<span class="cm-apercu"><img src="${esc(u)}" alt=""><button type="button" data-mp-photo-retirer="${i}" aria-label="Retirer la photo">✕</button></span>`).join('')}${M.envoiPhotos ? '<span class="cm-apercu cm-apercu--charge">…</span>' : ''}</div>
+            <div class="cm-outils"><label class="cm-photo-btn" title="Joindre des photos (4 au plus)" aria-label="Joindre des photos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><input type="file" accept="image/*" multiple data-mp-photos hidden></label>${window.T360Emoji ? window.T360Emoji.bouton('[data-mp-saisie]') : ''}</div>
+            <textarea data-mp-saisie rows="1" maxlength="4000" placeholder="Écris à ${esc(M.autre.nom)}…" aria-label="Ton message">${esc(M.brouillon)}</textarea>
             <button type="submit" class="cm-envoyer" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>`
           : '<div class="mp-accueil"><span>💬</span><b>Tes conversations privées</b><small>Choisis une conversation, ou écris à un membre ou à un coach avec « Nouveau message ».</small></div>'}</section>
       </div></div></div>`;
@@ -119,18 +124,39 @@
       await M.ctx.sb().from('communaute_mp').update({ supprime: true }).eq('id', b.dataset.mpRetirer);
       const m = M.messages.find((x) => x.id === b.dataset.mpRetirer); if (m) m.supprime = true; dessiner();
     }));
+    const sup = c.querySelector('[data-mp-supprimer]');
+    if (sup) sup.addEventListener('click', async () => {
+      if (!confirm(`Supprimer la conversation avec ${M.autre.nom} ? Elle disparaît de ta liste, pas de la sienne. Si cette personne t’écrit à nouveau, la conversation revient avec ses nouveaux messages seulement.`)) return;
+      const { error } = await M.ctx.sb().rpc('communaute_mp_masquer', { p_conv: M.conv });
+      if (error) { M.erreur = 'Non supprimée : ' + error.message; dessiner(); return; }
+      M.conv = null; await chargerListe(); dessiner();
+    });
     const f = c.querySelector('[data-mp-form]');
     if (f) {
-      const t = f.querySelector('[data-mp-saisie]'); t.focus();
+      const t = f.querySelector('[data-mp-saisie]'); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+      t.addEventListener('input', () => { M.brouillon = t.value; });
+      const fichiers = f.querySelector('[data-mp-photos]');
+      const joindre = async (liste) => {
+        if (!liste.length) return; M.envoiPhotos = true; dessiner();
+        try { M.photos.push(...await M.ctx.televerserPhotos(liste, 4 - M.photos.length)); } catch (e) { M.erreur = 'Photo non envoyée : ' + ((e && e.message) || 'réessaie'); }
+        M.envoiPhotos = false; dessiner();
+      };
+      fichiers.addEventListener('change', () => { joindre([...fichiers.files]); fichiers.value = ''; });
+      t.addEventListener('paste', (e) => { const imgs = [...((e.clipboardData && e.clipboardData.files) || [])].filter((x) => /^image\//.test(x.type)); if (imgs.length) { e.preventDefault(); joindre(imgs); } });
+      f.querySelectorAll('[data-mp-photo-retirer]').forEach((b) => b.addEventListener('click', () => { M.photos.splice(+b.dataset.mpPhotoRetirer, 1); dessiner(); }));
       t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 180) + 'px'; });
       t.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } });
       f.addEventListener('submit', async (e) => {
-        e.preventDefault(); const contenu = t.value.trim(); if (!contenu) return;
+        e.preventDefault(); const contenu = t.value.trim(); if (!contenu && !M.photos.length) return;
+        if (M.envoiPhotos) return;
         t.disabled = true;
-        const { data, error } = await M.ctx.sb().from('communaute_mp').insert({ conversation_id: M.conv, contenu }).select('id, user_id, auteur_nom, contenu, supprime, created_at').single();
+        const ligne = { conversation_id: M.conv, contenu: contenu || null };
+        if (M.photos.length) ligne.piece = { images: M.photos.slice(0, 4) };
+        const { data, error } = await M.ctx.sb().from('communaute_mp').insert(ligne).select('id, user_id, auteur_nom, contenu, piece, supprime, created_at').single();
         t.disabled = false;
         if (error) { M.erreur = 'Message non envoyé : ' + error.message; dessiner(); return; }
         if (!M.messages.some((x) => x.id === data.id)) M.messages.push(data);
+        M.photos = []; M.brouillon = '';
         await chargerListe(); dessiner();
       });
     }

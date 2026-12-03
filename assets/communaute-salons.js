@@ -126,7 +126,7 @@
         avant: S.onglet === 'tous' || S.onglet === 'sans' || S.onglet === 'miennes' ? `<section class="cs-ask">
           <textarea data-cs-question rows="2" maxlength="4000" placeholder="Pose ta question : sois précis (contexte, capture, ce que tu as essayé)…" aria-label="Ta question"></textarea>
           <div class="cs-ask__sugg" data-cs-sugg hidden></div>
-          <div class="cs-ask__pied"><span class="cs-sourd">Une question = un fil. Les meilleures réponses rejoignent la FAQ.</span><button type="button" class="cs-btn-g" data-cs-poser>Poser la question</button></div>
+          <div class="cs-ask__pied">${window.T360Emoji ? window.T360Emoji.bouton('[data-cs-question]') : ''}<span class="cs-sourd">Une question = un fil. Les meilleures réponses rejoignent la FAQ.</span><button type="button" class="cs-btn-g" data-cs-poser>Poser la question</button></div>
           <p class="cm-composer__erreur" data-cs-erreur hidden></p></section>` : '',
         options: (m) => ({
           badge: o.resolu(m) ? '<span class="cs-pill cs-pill--ok">Résolu</span>' : '<span class="cs-pill">Sans réponse</span>',

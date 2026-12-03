@@ -51,11 +51,12 @@
     P.moi = u.id; P.email = u.email || '';
     const [me, pr, rep] = await Promise.all([
       c.from('users').select('name').eq('uuid', u.id).maybeSingle(),
-      c.from('profils').select('photo_url, discord_id, discord_pseudo, discord_lie_le').eq('user_id', u.id).maybeSingle(),
+      c.from('profils').select('photo_url, discord_id, discord_pseudo, discord_lie_le, prenom, nom_famille').eq('user_id', u.id).maybeSingle(),
       c.rpc('mon_profil'),
     ]);
     P.nom = String((me.data && me.data.name) || '').trim() || P.email.split('@')[0];
     P.photo = (pr.data && pr.data.photo_url) || null;
+    if (pr.data && pr.data.prenom) P.nom = [pr.data.prenom, pr.data.nom_famille].filter(Boolean).join(' ');
     P.discord = pr.data ? { id: pr.data.discord_id, pseudo: pr.data.discord_pseudo, prouve: !!pr.data.discord_lie_le } : null;
     photos[u.id] = P.photo;
     P.reperes = rep.error ? null : rep.data;

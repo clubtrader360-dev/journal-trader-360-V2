@@ -1423,3 +1423,24 @@ body:not(.dark-mode) .nt-mentions button { color: #1c1a16; }
   #communauteApp .mp-fil { height: calc(100dvh - var(--t360-nav-haut, 0px) - 190px); }
   #communauteApp .mp-retour { display: inline-block; }
 }
+
+/* ══ Emojis et photos partout (03/12) ══ */
+#communauteApp .cm-outils { display: flex; gap: 6px; align-self: end; margin-bottom: 7px; }
+#communauteApp .cm-composer .cm-outils .cm-photo-btn { margin-bottom: 0; }
+.t360-emoji-b { appearance: none; width: 36px; height: 36px; flex: none; border-radius: 10px; border: 1px solid rgba(128,128,128,.28); background: none; cursor: pointer; font-size: 17px; line-height: 1; display: grid; place-items: center; transition: border-color .3s cubic-bezier(0.16, 1, 0.3, 1); }
+.t360-emoji-b:hover { border-color: rgba(232,184,75,.5); }
+.t360-emojis { position: fixed; z-index: 9996; width: 300px; background: #17181c; border: 1px solid rgba(232,184,75,.35); border-radius: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.45); overflow: hidden; }
+.t360-emojis[hidden] { display: none !important; }
+body:not(.dark-mode) .t360-emojis { background: #fffdf8; }
+.t360-emojis__o { display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid rgba(128,128,128,.2); }
+.t360-emojis__o button { appearance: none; border: 0; background: none; border-radius: 8px; padding: 5px 8px; font-size: 16px; cursor: pointer; opacity: .6; }
+.t360-emojis__o button.est-actif { opacity: 1; background: rgba(232,184,75,.15); }
+.t360-emojis__g { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 8px; max-height: 220px; overflow-y: auto; }
+.t360-emojis__g button { appearance: none; border: 0; background: none; border-radius: 8px; font-size: 20px; line-height: 1; padding: 5px 0; cursor: pointer; }
+.t360-emojis__g button:hover { background: rgba(232,184,75,.15); }
+#communauteApp .cs-ask__pied { display: flex; align-items: center; gap: 10px; }
+#communauteApp .mp-composer { grid-template-columns: auto minmax(0, 1fr) auto; }
+#communauteApp .mp-apercus { grid-column: 1 / -1; }
+#communauteApp .mp-composer .cm-outils { margin-bottom: 5px; }
+#communauteApp .mp-bulle img { display: block; max-width: 260px; max-height: 260px; border-radius: 10px; margin-bottom: 6px; object-fit: cover; }
+#communauteApp .mp-fil__t .mp-suppr { margin-left: auto; font-size: 12.5px; }

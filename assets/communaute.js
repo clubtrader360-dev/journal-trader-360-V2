@@ -143,8 +143,23 @@
     S.photosEnCours = false; majApercus();
   }
 
+  /** Réduit et dépose des photos ; rend leurs adresses. Le nom de fichier est aléatoire (UUID) :
+      introuvable sans le lien, ce qui compte pour les photos envoyées en message privé. */
+  async function televerserPhotos(fichiers, max) {
+    const urls = [];
+    for (const f of [...fichiers].filter((x) => /^image\//.test(x.type)).slice(0, max || 4)) {
+      if (f.size > 20 * 1024 * 1024) throw new Error('photo trop lourde (20 Mo au plus)');
+      const { b, ext, type } = await reduire(f);
+      const chemin = `membres/${S.moi}/${(crypto.randomUUID && crypto.randomUUID()) || Date.now() + '-' + Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await sb().storage.from('communaute-fichiers').upload(chemin, b, { contentType: type, upsert: false, cacheControl: '31536000' });
+      if (error) throw error;
+      urls.push(sb().storage.from('communaute-fichiers').getPublicUrl(chemin).data.publicUrl);
+    }
+    return urls;
+  }
+
   /* La messagerie privée : ce dont elle a besoin du reste de la communauté */
-  function ctxMP() { return { sb, moi: S.moi, majNonLus: (n) => { S.nonLus = S.nonLus || {}; S.nonLus.messages = n; majBadges(); } }; }
+  function ctxMP() { return { sb, moi: S.moi, televerserPhotos, majNonLus: (n) => { S.nonLus = S.nonLus || {}; S.nonLus.messages = n; majBadges(); } }; }
 
   /* La colonne des salons se redimensionne à la souris, comme sur Discord et Slack.
      La largeur est retenue sur ce navigateur (une préférence d affichage, rien en base). */
@@ -188,6 +203,8 @@
     try {
       const { data: me } = await c.from('users').select('name').eq('uuid', u.id).maybeSingle();
       S.prenom = String((me && me.name) || '').trim().split(/\s+/)[0] || '';
+      const { data: pf } = await c.from('profils').select('prenom').eq('user_id', u.id).maybeSingle();
+      if (pf && pf.prenom) S.prenom = pf.prenom;
     } catch (e) { /* rien */ }
     return true;
   }
@@ -513,7 +530,7 @@
             : `${!reponse && !reponseForum && rubriques.length ? `<label class="cm-rubrique">Rubrique <select data-cm-rubrique><option value="">Aucune</option>${rubriques.map((o) => `<option value="${esc(o.id)}" ${S.onglet === o.id ? 'selected' : ''}>${esc(o.icone || '')} ${esc(o.nom)}</option>`).join('')}</select></label>` : ''}
                ${!reponse && !reponseForum && V.aide ? `<p class="cm-composer__aide">${V.aide}</p>` : ''}
                <div class="cm-apercus" data-cm-apercus>${htmlApercus()}</div>
-               <label class="cm-photo-btn" title="Joindre des photos (4 au plus)" aria-label="Joindre des photos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><input type="file" accept="image/*" multiple data-cm-photos hidden></label>
+               <div class="cm-outils"><label class="cm-photo-btn" title="Joindre des photos (4 au plus)" aria-label="Joindre des photos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><input type="file" accept="image/*" multiple data-cm-photos hidden></label>${window.T360Emoji ? window.T360Emoji.bouton('[data-cm-saisie]') : ''}</div>
                <textarea data-cm-saisie rows="1" maxlength="4000" placeholder="${esc(reponse || reponseForum ? 'Ta réponse…' : (V.placeholder || 'Écris dans ' + s.nom + '…'))}" aria-label="Message"></textarea>
                <button type="submit" class="cm-envoyer" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>`}
           <p class="cm-composer__erreur" data-cm-erreur hidden></p>
