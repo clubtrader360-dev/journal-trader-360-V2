@@ -2,6 +2,12 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
+    <!-- ⛔ LE JOURNAL NE S AFFICHE JAMAIS DANS UN CADRE (03/12, Nadir : « les menus se superposent »).
+         Le lien « Retour au journal » de la salle live, affichée dans un cadre (appli de Manu, page
+         Live sur ordinateur), chargeait le journal DANS le cadre : une deuxième application, avec sa
+         barre du bas, sous la première. Ici, chargé dans un cadre, le journal s arrête tout de suite
+         et demande à l application parente d aller au journal ; il n y a donc jamais deux applications. -->
+    <script>(function(){if(window.self===window.top)return;document.documentElement.style.setProperty('display','none','important');try{var p=window.parent;if(p.location.origin===location.origin){if(p.T360Appli&&p.document.documentElement.classList.contains('t360-appli')){if(p.T360Appli.rechargerLive)p.T360Appli.rechargerLive();p.T360Appli.aller('journal');}else if(p.Communaute&&p.Communaute.quitterVers){p.Communaute.quitterVers('journal');}else{p.location.href='/';}}else{window.top.location.href=location.href;}}catch(e){try{window.top.location.href=location.href;}catch(x){}}try{window.stop();}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Club Trader 360 - Journal de Trading Professionnel</title>
     <!-- ⚠️ Un lien de mot de passe qui atterrit ICI au lieu de /reset-password.html
@@ -2425,7 +2431,7 @@
 <script src="/supabase-formation.js"></script>
 <script src="/assets/formation-live.js"></script>
 <script src="/assets/salle-live-bloc.js?v=20261203o"></script>
-<script src="/assets/appli-trader360.js?v=210"></script>
+<script src="/assets/appli-trader360.js?v=211"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
