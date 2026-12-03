@@ -9,8 +9,8 @@
    - Live = la salle live dans l'app (cadre intégré, entrée par la session du journal),
      elle reste connectée quand on change d'onglet.
    - Session gardée (supabase-config.js) : on ne se reconnecte pas à chaque ouverture.
-   - Notifications : « Le live commence » (matin / après-midi) et @mentions, réglables
-     une par une. Compteur rouge sur l'icône et sur les onglets (non vues), comme Discord.
+   - Notifications réglables une par une dans l'onglet Notifications : live du matin, live
+     de l'après-midi, mentions, Brief marché, planning de la semaine, replays. Compteur rouge sur l'icône et sur les onglets (non vues), comme Discord.
    ⛔ Aucune écriture en base ici : l'abonnement passe par /api/app/push.
    ========================================================================== */
 (function () {
@@ -84,6 +84,9 @@
     { cle: 'live_matin', titre: 'Live du matin', aide: 'Quand la séance du matin commence' },
     { cle: 'live_am', titre: 'Live de l’après-midi', aide: 'Quand la séance de l’après-midi commence' },
     { cle: 'mention', titre: 'Mentions', aide: 'Quand quelqu’un écrit @ton prénom dans le chat du live' },
+    { cle: 'brief', titre: 'Brief marché', aide: 'Quand le brief du matin est disponible' },
+    { cle: 'planning', titre: 'Planning de la semaine', aide: 'Quand le planning des lives de la semaine est publié' },
+    { cle: 'replay', titre: 'Replays', aide: 'Quand le replay d’un live est en ligne' },
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -234,7 +237,7 @@
     const l = await liste();
     const perm = pushOk() ? Notification.permission : 'indispo';
     const actif = perm === 'granted' && !!E.endpoint;
-    const prefs = E.prefs || { live_matin: true, live_am: true, mention: true };
+    const prefs = E.prefs || {};
     let h = '<h2>Notifications</h2>';
     if (perm === 'indispo') h += '<p class="t360-etat">Les notifications ne sont pas disponibles sur cet appareil.</p>';
     else if (perm === 'denied') h += '<p class="t360-etat">Notifications bloquées. Autorise-les pour TRADER 360 dans les réglages du téléphone.</p>';
