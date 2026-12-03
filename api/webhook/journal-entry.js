@@ -176,6 +176,18 @@ export default async function handler(req, res) {
       return await handleStatutsMembres(res);
     }
 
+    // 0quinquies. Dernier jour de live de chaque membre (salle live), EN LECTURE SEULE (GET ou POST + X-Webhook-Secret).
+    // Demande de Manu du 03/12/2026, pour l'Apps Script du tableur. Source : vue derniere_presence_live.
+    if (action === 'presence-live') {
+      if (!secretOk(req.headers['x-webhook-secret'], process.env.SUPABASE_WEBHOOK_SECRET)) {
+        return res.status(401).json({ ok: false, error: 'unauthorized' });
+      }
+      const { data, error } = await getServiceClient()
+        .from('derniere_presence_live').select('user_id, email, dernier_live').order('email');
+      if (error) return res.status(500).json({ ok: false, error: error.message });
+      return res.status(200).json({ ok: true, nb: (data || []).length, membres: data || [] });
+    }
+
     // 0bis. XP et dernière connexion formation (pg_cron Supabase toutes les heures, GET + Bearer
     // CRON_SECRET ; ou POST X-Webhook-Secret à la main). Voir handleFormationXp.
     if (action === 'formation-xp') {
