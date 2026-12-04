@@ -2208,6 +2208,14 @@
         /* Phone */
         @media (max-width: 639.98px) {
             .main-content { padding: 8px 14px 24px !important; }
+            /* 04/12, 17h29 (Manu, capture du journal) : sur téléphone, plus de bande noire fixe
+               en haut : elle cachait à moitié les sommes du journal en défilant. Il reste le
+               seul bouton ☰, petit, dans le coin ; le contenu remonte d autant. */
+            #mainApp.flex:not([style*="display: none"])::before,
+            #coachApp.flex:not([style*="display: none"])::before { display: none !important; }
+            #mainApp, #coachApp { padding-top: 58px !important; }
+            .sidebar-toggle { top: 10px; left: 10px; width: 40px; height: 40px; background: rgba(17,19,24,.88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+            body:not(.dark-mode) .sidebar-toggle { background: rgba(255,253,248,.92); }
             /* 04/12, 17h21 (Manu) : sur téléphone, la somme du jour prend toute la case du
                calendrier et reste lisible ; le reste (nombre de trades, %, badges) se lit en
                touchant la case (le détail du jour s ouvre). */
@@ -2440,7 +2448,7 @@
 <script src="/supabase-formation.js"></script>
 <script src="/assets/formation-live.js"></script>
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
-<script src="/assets/appli-trader360.js?v=233"></script>
+<script src="/assets/appli-trader360.js?v=234"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
