@@ -649,9 +649,12 @@
      questions et salons dans une colonne, derniers trades à côté.
      v: 3 → une disposition enregistrée avant cette version n est plus reprise. */
   const ORIGINE = {
-    v: 3,
-    ordre: ['annonce', 'kpis', 'live', 'eco', 'brief', 'codes', 'seance', 'formation', 'planning', 'questions', 'salons', 'trades'],
-    col: { annonce: 'large', kpis: 'large', live: 'g', eco: 'd', brief: 'g', codes: 'd', seance: 'g', formation: 'g', planning: 'large', questions: 'g', salons: 'g', trades: 'd' },
+    // 04/12, 17h20 (Manu) : ordre par défaut sur téléphone = live, brief, codes, à surveiller,
+    // planning, résumé de séance, salons, puis le reste. Sur ordinateur : live et brief à gauche,
+    // codes et à surveiller à droite ; sous le planning, résumé + salons + questions à gauche, trades à droite.
+    v: 4,
+    ordre: ['annonce', 'kpis', 'live', 'brief', 'codes', 'eco', 'formation', 'planning', 'seance', 'salons', 'questions', 'trades'],
+    col: { annonce: 'large', kpis: 'large', live: 'g', brief: 'g', codes: 'd', eco: 'd', formation: 'g', planning: 'large', seance: 'g', salons: 'g', questions: 'g', trades: 'd' },
     masques: [],
   };
   let _dispo = null;
