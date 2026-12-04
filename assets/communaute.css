@@ -1938,3 +1938,11 @@ body:not(.dark-mode) #communauteApp .ac--v2 .ac-codes3 tbody tr.est-principal > 
   #communauteApp .ac--v2 .ac-hello h1 { font-size: 26px; }
   #communauteApp .ac--v2 .ac-hello-r { display: flex !important; flex-direction: row !important; align-items: center; justify-content: flex-end; gap: 10px; flex-shrink: 0; margin: 0 !important; width: auto !important; }
 }
+
+/* ══ 04/12, 17h44 (Manu) : appli bloquée sur le logo en touchant Accueil ══════════════════
+   Le voile de chargement (.cx-voile, le logo) ne tombait que si le journal ou la formation
+   s affichait, ou si l arrivée était finie. Sur l Accueil, ni l un ni l autre n arrive à coup
+   sûr (et data-attente="formation", posé au démarrage, le forçait en !important). Règle :
+   dès que l Accueil est à l écran, le voile n existe plus. Deux identifiants pour passer
+   devant la règle data-attente de connexion.css. */
+html.cm-ouverte body:has(#communauteApp:not([hidden])):not(#t360z) .cx-voile:not(#t360z) { display: none !important; }
