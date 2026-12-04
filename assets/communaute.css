@@ -1518,3 +1518,75 @@ html.tu-ouvert, html.tu-ouvert body { overflow: hidden; }
 #t360Tuto .tu-x:hover { background: rgba(255,255,255,.06); }
 #t360Tuto .tu-b--or:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
 #communauteApp a.ac-copy { text-decoration: none; }
+
+/* ══ TÉLÉPHONE ET TABLETTE : LA COMMUNAUTÉ AU FORMAT MOBILE (04/12, Nadir) ═══════════════
+   ⛔ Cause du rendu « web sur l appli » : la règle de la colonne redimensionnable
+   (`.cm-corps { grid-template-columns: var(--cm-salons-l) 1fr }`, lot 3) est écrite APRÈS la
+   règle téléphone et l écrasait. Sur téléphone, les salons sont un tiroir posé par-dessus : la
+   grille gardait pourtant ses 264 px de première colonne, et TOUT le salon s y entassait, le
+   reste de l écran vide. Une seule colonne, pleine largeur, quoi qu il arrive.
+   Les forums suivent le modèle des applis de messagerie (Slack, Discord mobile) : la liste des
+   publications en plein écran ; une publication touchée s ouvre en plein écran avec
+   « ← Toutes les publications » ; le champ de réponse n apparaît qu à l intérieur. */
+#communauteApp .cm-forum__retour { display: none; }
+@media (max-width: 1023.98px) {
+  #communauteApp .cm-corps, #communauteApp.mode-accueil .cm-corps { grid-template-columns: minmax(0, 1fr) !important; }
+  #communauteApp .cm-centre { min-width: 0; overflow-x: hidden; }
+  #communauteApp .cm-centre img, #communauteApp .cm-centre video, #communauteApp .cm-centre iframe { max-width: 100%; }
+  #communauteApp .cm-forum { grid-template-columns: minmax(0, 1fr); }
+  #communauteApp .cm-forum__liste { position: static; max-height: none; overflow: visible; padding-right: 0; }
+  #communauteApp .cm-forum.mob-liste .cm-forum__detail { display: none; }
+  #communauteApp .cm-forum.mob-detail .cm-forum__liste { display: none; }
+  #communauteApp .est-forum.forum-liste .cm-composer { display: none; }
+  #communauteApp .cm-forum__retour { display: inline-flex; align-items: center; gap: 6px; appearance: none; border: 0; background: none; padding: 4px 0 12px; font: inherit; font-size: 14px; font-weight: 600; color: var(--cm-or); cursor: pointer; }
+  #communauteApp .cm-post { padding: 14px; }
+}
+@media (max-width: 560px) {
+  /* En-tête de salon compact : titre, puis les actions sur une ligne */
+  #communauteApp .cm-salon-tete h1 { font-size: 22px; line-height: 1.2; }
+  #communauteApp .cm-salon-tete p { font-size: 13.5px; margin-top: 4px; }
+  #communauteApp .cm-salon-tete__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
+  #communauteApp .cm-salon-tete__actions > * { font-size: 13px; padding: 7px 12px; }
+  #communauteApp .cm-entete { margin-top: -16px; padding-top: 12px; }
+  /* Le champ d écriture : les boutons photo et emoji restent petits, le texte prend la place */
+  #communauteApp .cm-composer { margin: 0 -12px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  #communauteApp .cm-composer textarea { font-size: 16px; } /* 16 px : iOS ne zoome pas au focus */
+  #communauteApp .cm-composer__reponse { font-size: 12.5px; }
+}
+
+/* ══ L ACCUEIL AU FORMAT APPLI (04/12, Nadir : « comme une appli, pas en mode web ») ═══════
+   Codes promo : une seule ligne repliée (le nombre de partenaires), qu on déroule ; dépliés,
+   une ligne par partenaire (nom, code, Copier), la remise en dessous, sans défilement de côté.
+   Planning : le CALENDRIER de la semaine, comme sur ordinateur, resserré pour tenir dans
+   l écran (cinq colonnes, heures à gauche), au lieu de la simple liste. */
+#communauteApp .ac-codes__bascule { display: none; }
+@media (max-width: 1023.98px) {
+  #communauteApp .ac-codes__bascule { display: flex; align-items: center; gap: 10px; width: 100%; appearance: none; font: inherit; text-align: left; cursor: pointer; padding: 13px 16px; border-radius: 14px; border: 1px solid var(--cm-ligne); background: var(--cm-surface); color: var(--cm-encre); }
+  #communauteApp .ac-codes__t { font-weight: 700; font-size: 14.5px; flex: 1; min-width: 0; }
+  #communauteApp .ac-codes__n { font-size: 12.5px; color: var(--cm-doux); white-space: nowrap; }
+  #communauteApp .ac-codes__fl { color: var(--ac-or-texte); transition: transform .4s cubic-bezier(0.16, 1, 0.3, 1); }
+  #communauteApp .ac-codes:not(.est-replie) .ac-codes__fl { transform: rotate(180deg); }
+  #communauteApp .ac-codes:not(.est-replie) .ac-codes__bascule { border-radius: 14px 14px 0 0; border-bottom-color: transparent; }
+  #communauteApp .ac-codes.est-replie .ac-promos, #communauteApp .ac-codes.est-replie .ac-promos__pied { display: none !important; }
+  #communauteApp .ac-codes { gap: 0; margin-bottom: 14px; }
+  #communauteApp .ac-codes .ac-promos { display: flex !important; flex-direction: column; overflow: visible; gap: 0; padding: 4px 12px; border-radius: 0 0 14px 14px; margin-top: 0; }
+  #communauteApp .ac-codes .ac-promo { flex: none !important; display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "pf c copie" "rem rem rem"; align-items: center; gap: 2px 10px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--cm-ligne); border-radius: 0; background: none; }
+  #communauteApp .ac-codes .ac-promo:last-child { border-bottom: 0; }
+  #communauteApp .ac-codes .ac-promo .ac-pf { grid-area: pf; font-size: 14px; font-weight: 600; color: var(--cm-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #communauteApp .ac-codes .ac-promo .ac-c { grid-area: c; font-size: 13px; }
+  #communauteApp .ac-codes .ac-promo .ac-rem { grid-area: rem; font-size: 12px; color: var(--cm-doux); }
+  #communauteApp .ac-codes .ac-promo .ac-copy { grid-area: copie; margin: 0 !important; padding: 5px 10px; }
+  #communauteApp .ac-codes .ac-promos__pied { font-size: 11.5px; margin: 6px 4px 0; }
+}
+@media (max-width: 860px) {
+  #communauteApp .ac-pl { display: grid !important; grid-template-columns: 28px repeat(5, minmax(0, 1fr)); margin: 0 6px; }
+  #communauteApp .ac-pl-liste { display: none !important; }
+  #communauteApp .ac-pl__heures span { font-size: 8.5px; right: 3px; }
+  #communauteApp .ac-pl__jour { font-size: 9.5px; letter-spacing: .06em; }
+  #communauteApp .ac-pl__cr { padding: 3px 3px 3px 4px; border-left-width: 2px; font-size: 9.5px; }
+  #communauteApp .ac-pl__cr b { font-size: 9.5px; white-space: normal; line-height: 1.15; }
+  #communauteApp .ac-pl__cr .ac-num { font-size: 8.5px; white-space: normal; }
+  #communauteApp .ac-pl__titre { display: none; }
+  #communauteApp .ac-pl__eco { left: 2px; right: 2px; padding: 2px 4px; font-size: 8.5px; }
+  #communauteApp .ac-pl-legende { font-size: 10.5px; gap: 8px; }
+}

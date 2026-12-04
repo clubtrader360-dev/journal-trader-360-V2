@@ -264,8 +264,11 @@
       <div class="ac-live-jour"><span class="ac-pulse"></span><span><b>${enDirect ? 'Live en cours' : `Live aujourd’hui à ${heure(live.debut)}`}</b> · ${esc(live.titre || 'Séance commentée')}</span>
         <button type="button" class="ac-live-jour__btn" data-ac-rejoindre>Rejoindre</button></div>` : '';
 
+    // Téléphone (04/12, Nadir : « ça prend trop de place ») : une seule ligne repliée, qu on déroule.
+    let codesOuverts = false; try { codesOuverts = localStorage.getItem('t360.accueil.codes') === '1'; } catch (e) { /* replié */ }
     const carteCodes = !codes.length ? '' : `
-      <section class="ac-codes">
+      <section class="ac-codes ${codesOuverts ? '' : 'est-replie'}">
+        <button type="button" class="ac-codes__bascule" data-ac-codes-bascule aria-expanded="${codesOuverts}"><span class="ac-codes__t">Codes promo prop firms</span><span class="ac-codes__n">${codes.length} partenaires</span><span class="ac-codes__fl" aria-hidden="true">▾</span></button>
         ${codes.length ? `<div class="ac-card ac-promos">
           ${principaux.concat(autres).map((p) => `
             ${p.code ? `<div class="ac-promo ${p.principal ? 'est-principal' : ''}"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c ac-num">${esc(p.code)}</div>
@@ -724,6 +727,11 @@
   /* ── Les gestes propres à l Accueil ──────────────────────────────────────── */
   function brancher(centre, ctx) {
     brancherEdition(centre, ctx);
+    centre.querySelectorAll('[data-ac-codes-bascule]').forEach((b) => b.addEventListener('click', () => {
+      const sec = b.closest('.ac-codes'); const ouvert = sec.classList.toggle('est-replie') === false;
+      b.setAttribute('aria-expanded', String(ouvert));
+      try { localStorage.setItem('t360.accueil.codes', ouvert ? '1' : '0'); } catch (e) { /* rien */ }
+    }));
     centre.querySelectorAll('[data-ac-copier]').forEach((b) => b.addEventListener('click', async () => {
       const v = b.dataset.acCopier;
       try { await navigator.clipboard.writeText(v); } catch (e) { const ta = document.createElement('textarea'); ta.value = v; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) { /* rien */ } ta.remove(); }
