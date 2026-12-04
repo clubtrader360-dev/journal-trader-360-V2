@@ -215,6 +215,9 @@
     const ck = t.checklist;
     const ckFaits = ck ? ck.items_checked || 0 : 0, ckTotal = ck ? ck.total_items || 9 : 9, ckOk = !!(ck && ck.validated_at);
     const pctCk = ckTotal ? Math.round((ckFaits / ckTotal) * 100) : 0;
+    // 04/12, 16h54 (Manu) : « Rempli » en vert le jour où elle est remplie. Repart à zéro chaque jour :
+    // la ligne lue est celle de la date du jour (validation_date = auj), il n y en a pas le lendemain.
+    const ckRempli = ckOk || (ckTotal > 0 && ckFaits >= ckTotal);
 
     // Trades et KPI
     const trades = t.trades || [];
@@ -302,11 +305,11 @@
       <section class="ac-kpis ac-kpis--5 ac-kpis2">
         ${''/* 04/12, 16h45 (Manu) : un vrai bouton pour la checklist, une seule écriture partout,
              tout aligné en haut (Formation n est plus « un peu bas »), méthode tout à droite. */}
-        <div class="ac-card ac-kpi2 ac-kpi2--ck ${ckOk ? 'est-ok' : ''}">
+        <div class="ac-card ac-kpi2 ac-kpi2--ck ${ckRempli ? 'est-ok' : ''}">
           <div class="ac-kpi2__tete"><span class="ac-l">Checklist d’avant séance</span>${KI.ck}</div>
           <div class="ac-v ac-num">${pctCk}<small>%</small></div>
           <div class="ac-bar"><i style="width:${pctCk}%"></i></div>
-          <button type="button" class="ac-kpi2__btn" data-cm-quitter-vers="checklist">${ckOk ? 'Checklist validée' : `Remplir <span class="ac-num">${ckFaits}/${ckTotal}</span>`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="ac-kpi2__btn" data-cm-quitter-vers="checklist">${ckRempli ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Rempli' : 'À remplir<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button>
         </div>
         <div class="ac-card ac-kpi2">
           <div class="ac-kpi2__tete"><span class="ac-l">Trades cette semaine</span>${KI.trades}</div>
