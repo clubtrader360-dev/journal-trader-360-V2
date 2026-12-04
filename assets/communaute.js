@@ -962,10 +962,16 @@
     majNav();
     if (window.T360Notifs && entrees.some((x) => x[0] === 'communaute')) window.T360Notifs.demarrer(S.moi, S.coach);
   }
-  /** L heure de Paris dans le menu, au format de l horloge du journal (« 15:42:07 Paris »). */
+  /** La date du jour et l heure de Paris dans la barre du haut (« Vendredi 4 décembre · 15:42:07 Paris »).
+      04/12, 14h52 (Manu) : la date est ici, plus dans l en-tête de l Accueil. */
   function horloge() {
     if (horloge.minuteur) return;
-    const tic = () => { const el = document.querySelector('#t360Nav [data-nav-heure]'); if (el) el.textContent = new Date().toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour12: false }) + ' Paris'; };
+    const tic = () => {
+      const el = document.querySelector('#t360Nav [data-nav-heure]'); if (!el) return;
+      const d = new Date();
+      const jour = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+      el.textContent = jour.charAt(0).toUpperCase() + jour.slice(1) + ' · ' + d.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour12: false }) + ' Paris';
+    };
     tic(); horloge.minuteur = setInterval(tic, 1000);
   }
 
@@ -1066,7 +1072,14 @@
     const salle = q.get('retour') === 'live';
     const ancre = (location.hash.match(/^#(accueil|live|brief|communaute)$/) || [])[1] || (q.get('tuto') === '1' ? 'accueil' : null);
     // L adresse propre (/journal, /formation, /espace-coach…) : un rechargement reste où l on était.
-    const chemin = espaceDuChemin(location.pathname);
+    let chemin = espaceDuChemin(location.pathname);
+    // Dans l appli installée, une ouverture (pas un rechargement) arrive toujours sur l Accueil,
+    // même si le téléphone a gardé en mémoire la dernière adresse (/journal, /espace-coach…).
+    try {
+      const appliInstallee = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      const typeNav = ((performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}).type;
+      if (appliInstallee && typeNav !== 'reload' && chemin !== 'live') chemin = null;
+    } catch (e) { /* rien */ }
     if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive()) return finArrivee();
     if (chemin && !ancre && !salle && q.get('tuto') !== '1') {
       for (let i = 0; i < 40; i++) {
@@ -1085,7 +1098,9 @@
       if (window.T360Tuto && !deja) window.T360Tuto.peutEtre(S.moi);
       return finArrivee();
     }
-    if ((deja && !ancre && !salle)) return finArrivee();
+    // 04/12, 17h01 (Manu) : à chaque ouverture (site ou appli), on arrive sur l Accueil, coachs compris.
+    // Avant, « une fois par onglet » : sur iPhone la mémoire de l onglet survit, on retombait sur le journal
+    // ou l espace coach. Seule une adresse d espace explicite (/journal, /espace-coach…) garde son espace.
     // On attend que l orientation ait posé un espace (ou l écran de choix, qu on ne recouvre pas).
     for (let i = 0; i < 40; i++) {
       if (visible('choixEspace')) return finArrivee();

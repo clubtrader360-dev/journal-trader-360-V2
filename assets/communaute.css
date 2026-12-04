@@ -964,7 +964,7 @@ html.t360-nav .sidebar .formation-acces { display: none !important; }
 #communauteApp .ac-aff--vide { flex-direction: column; align-items: flex-start; gap: 2px; }
 #communauteApp .ac-aff--vide .ac-meta { font-size: 11.5px; }
 /* L heure de Paris dans le menu, au format de l horloge du journal (qui disparaît alors du coin) */
-#t360Nav .t360-nav__heure { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 12px; letter-spacing: .04em; color: var(--n-doux); display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; }
+#t360Nav .t360-nav__heure { font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 13px; letter-spacing: .01em; white-space: nowrap; color: var(--n-doux); display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; }
 #t360Nav .t360-nav__heure::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981; }
 @media (min-width: 1024px) { html.t360-nav .aube-clock { display: none !important; } }
 
@@ -1620,4 +1620,312 @@ html.cm-ouverte:not([data-arrivee]) .cx-voile { display: none !important; }
   #communauteApp .cm-salons::before { content: "Salons"; position: absolute; top: 18px; left: 18px; font-size: 17px; font-weight: 700; color: var(--cm-encre); }
   #communauteApp .cm-tiroir-fermer { display: none; }
   #communauteApp.tiroir-ouvert .cm-tiroir-fermer { display: grid; place-items: center; position: absolute; top: 10px; left: calc(min(84vw, 320px) - 50px); z-index: 41; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--cm-ligne); background: var(--cm-surface); color: var(--cm-encre); font-size: 15px; cursor: pointer; }
+}
+
+/* ══ ACCUEIL, REFONTE DU 04/12 (Manu, sur preview) ══════════════════════════════════════════
+   « Inspire-toi du module Formation, c était très beau » : on reprend SA charte (formation.css),
+   la même que trader360.fr. Inter pour le texte, JetBrains Mono pour les chiffres seulement,
+   petit libellé or espacé au-dessus de chaque bloc, titre gras, cartes sombres arrondies à 18 px
+   au filet discret qui passe à l or au survol, boutons en pilule, halo or en haut de page.
+   Quatre petits blocs au même format en haut (Prochain live, À surveiller aujourd hui,
+   Le brief du jour, Codes promo). Tout un cran plus grand sur téléphone. */
+#communauteApp .ac--v2 {
+  --v2-carte: rgba(17,19,24,.8); --v2-carte-2: #161a20; --v2-ligne: #1e2128; --v2-ligne-douce: #15171c;
+  --v2-or: #e8b84b; --v2-or-2: #f3d585; --v2-or-fond: rgba(232,184,75,.08); --v2-or-ligne: rgba(232,184,75,.35);
+  position: relative; font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+  background: radial-gradient(900px 480px at 50% -140px, rgba(232,184,75,.10), transparent 70%);
+}
+body:not(.dark-mode) #communauteApp .ac--v2 {
+  --v2-carte: #FFFDF8; --v2-carte-2: #F7F1E6; --v2-ligne: #E9DFCC; --v2-ligne-douce: #EFE7D8;
+  --v2-or: #8A6512; --v2-or-2: #B98A2E; --v2-or-fond: rgba(201,151,31,.10); --v2-or-ligne: rgba(138,101,18,.40);
+  background: radial-gradient(900px 480px at 50% -140px, rgba(201,151,31,.12), transparent 70%);
+}
+#communauteApp .ac--v2, #communauteApp .ac--v2 button, #communauteApp .ac--v2 a, #communauteApp .ac--v2 input, #communauteApp .ac--v2 select { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, sans-serif; }
+#communauteApp .ac--v2 .ac-num { font-family: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+#communauteApp .ac--v2 .ac-num small { font-family: Inter, -apple-system, sans-serif; }
+
+/* L en-tête, comme le haut de la Formation */
+#communauteApp .ac--v2 .ac-wrap { max-width: 1200px; padding: 30px 24px 56px; }
+#communauteApp .ac--v2 .ac-hello { margin-bottom: 26px; }
+@media (min-width: 561px) { #communauteApp .ac--v2 .ac-hello { align-items: flex-end; } }
+#communauteApp .ac--v2 .ac-hello h1 { font-size: clamp(32px, 4.4vw, 46px); font-weight: 800; letter-spacing: -.03em; line-height: 1.02; }
+#communauteApp .ac--v2 .ac-hello h1 span { background: linear-gradient(180deg, var(--v2-or-2), var(--v2-or)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#communauteApp .ac--v2 .ac-sub { font-size: 16px; color: var(--cm-doux); margin-top: 10px; }
+#communauteApp .ac--v2 .ac-date { font-size: 14px; }
+#communauteApp .ac--v2 .ac-ck { border-radius: 40px; padding: 7px 7px 7px 16px; font-size: 14px; border-color: var(--v2-ligne); background: rgba(255,255,255,.03); }
+#communauteApp .ac--v2 .ac-ck-go { border-radius: 40px; padding: 5px 13px; font-weight: 600; background: linear-gradient(180deg, var(--v2-or-2), var(--v2-or)); }
+
+/* Les cartes, comme les modules de la Formation */
+#communauteApp .ac--v2 .ac-card { background: var(--v2-carte); border: 1px solid var(--v2-ligne); border-radius: 18px; box-shadow: none; transition: border-color .2s, transform .2s; }
+#communauteApp .ac--v2 .ac-card:hover { border-color: var(--v2-or-ligne); }
+#communauteApp .ac--v2 .ac-tuile:hover { transform: translateY(-2px); }
+#communauteApp .ac--v2 .ac-row { border-top-color: var(--v2-ligne-douce); }
+#communauteApp .ac--v2 .ac-foot { border-top-color: var(--v2-ligne-douce); }
+
+/* Un seul style de titre de bloc : le libellé or espacé de la Formation */
+#communauteApp .ac--v2 .ac-k, #communauteApp .ac--v2 .ac-ch h2 { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; font-weight: 700; color: var(--v2-or); line-height: 1.3; }
+#communauteApp .ac--v2 .ac-l { font-size: 11px; letter-spacing: .14em; font-weight: 600; color: var(--cm-sourd); }
+#communauteApp .ac--v2 .ac-ch { padding: 20px 22px 10px; }
+#communauteApp .ac--v2 .ac-row { padding: 13px 22px; box-sizing: border-box; max-width: 100%; }
+#communauteApp .ac--v2 .ac-row--vide { flex-wrap: wrap; }
+#communauteApp .ac--v2 .ac-in { padding: 4px 22px 20px; }
+#communauteApp .ac--v2 .ac-t { font-size: 15px; }
+#communauteApp .ac--v2 .ac-s { font-size: 13px; }
+#communauteApp .ac--v2 .ac-pts { font-size: 15px; }
+#communauteApp .ac--v2 h3 { font-weight: 800; letter-spacing: -.015em; line-height: 1.2; text-wrap: balance; }
+
+/* Boutons en pilule */
+#communauteApp .ac--v2 .ac-btn-l, #communauteApp .ac--v2 .ac-copy { border-radius: 40px; border-color: var(--v2-or-ligne); }
+#communauteApp .ac--v2 .ac-btn-l { font-size: 14px; padding: 9px 18px; font-weight: 600; background: rgba(255,255,255,.03); color: var(--cm-encre) !important; border-color: var(--v2-ligne); }
+#communauteApp .ac--v2 .ac-btn-l:hover { border-color: var(--v2-or-ligne); }
+#communauteApp .ac--v2 .ac-btn-g { border-radius: 40px; font-weight: 600; font-size: 15px; padding: 13px 24px; background: linear-gradient(180deg, var(--v2-or-2), var(--v2-or)); box-shadow: 0 8px 30px -8px rgba(232,184,75,.5); }
+#communauteApp .ac--v2 .ac-pill, #communauteApp .ac--v2 .ac-cnt { border-radius: 40px; }
+#communauteApp .ac--v2 .ac-lien { font-size: 13px; font-weight: 600; color: var(--v2-or) !important; }
+
+/* Les quatre petits blocs du haut : même cadre, même marge */
+#communauteApp .ac--v2 .ac-tuile { margin: 0; }
+#communauteApp .ac--v2 .ac-tuile .ac-in, #communauteApp .ac--v2 .ac-tuile.ac-eco2, #communauteApp .ac--v2 .ac-codes2 { padding: 22px; }
+#communauteApp .ac--v2 .ac-live { border-color: var(--v2-or-ligne); box-shadow: 0 0 0 1px var(--v2-or-fond), 0 20px 60px -30px rgba(232,184,75,.5); }
+#communauteApp .ac--v2 .ac-tuile h3 { margin: 12px 0 6px; font-size: 21px; color: var(--cm-encre); }
+#communauteApp .ac--v2 .ac-tuile p { font-size: 15px; line-height: 1.5; color: var(--cm-doux); }
+#communauteApp .ac--v2 .ac-count div { border-radius: 14px; background: var(--v2-carte-2); border-color: var(--v2-ligne-douce); }
+#communauteApp .ac--v2 .ac-count b { font-size: 24px; font-weight: 700; }
+#communauteApp .ac--v2 .ac-count span { font-size: 10.5px; }
+#communauteApp .ac--v2 .ac-tuile__tete, #communauteApp .ac--v2 .ac-eco2__tete { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+#communauteApp .ac--v2 .ac-tuile__pied, #communauteApp .ac--v2 .ac-eco2__pied { margin: 14px 0 0; font-size: 12px; color: var(--cm-sourd); line-height: 1.45; }
+#communauteApp .ac--v2 .ac-eco2__item, #communauteApp .ac--v2 .ac-codes2__item { border-radius: 12px; background: var(--v2-carte-2); border: 1px solid var(--v2-ligne-douce); border-left: 3px solid var(--v2-ligne); }
+#communauteApp .ac--v2 .ac-eco2__item { padding: 10px 12px; }
+#communauteApp .ac--v2 .ac-eco2__item.est-fort, #communauteApp .ac--v2 .ac-codes2__item.est-principal { border-left-color: var(--v2-or); }
+#communauteApp .ac--v2 .ac-eco2__h { font-size: 15px; font-weight: 700; }
+#communauteApp .ac--v2 .ac-eco2__t { font-size: 14.5px; }
+#communauteApp .ac--v2 .ac-brief .ac-btn-l { margin-top: 4px; }
+
+/* Codes promo : une ligne par prop firm */
+#communauteApp .ac--v2 .ac-codes2__liste { display: flex; flex-direction: column; gap: 8px; }
+#communauteApp .ac--v2 .ac-codes2__item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 12px; }
+#communauteApp .ac--v2 .ac-codes2__txt { min-width: 0; }
+#communauteApp .ac--v2 .ac-codes2__nom { font-size: 15px; font-weight: 700; color: var(--cm-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#communauteApp .ac--v2 .ac-codes2__rem { font-size: 12.5px; color: var(--cm-sourd); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ⛔ Le code reste insécable (« TS-7EMRN3KBRPXYC » coupé fait recopier « TS- »). */
+#communauteApp .ac--v2 .ac-codes2__code { font-size: 14px; font-weight: 700; color: var(--v2-or); white-space: nowrap; letter-spacing: .04em; }
+#communauteApp .ac--v2 .ac-codes2__item .ac-copy { margin: 0; padding: 7px 13px; font-size: 13px; font-weight: 600; color: var(--v2-or) !important; background: var(--v2-or-fond); }
+#communauteApp .ac--v2 .ac-codes2__item a.ac-copy { grid-column: 2 / 4; justify-self: end; }
+
+/* La grille */
+#communauteApp .ac--v2 .ac-grid { gap: 16px; margin-bottom: 16px; }
+#communauteApp .ac--v2 .ac-col { gap: 16px; }
+#communauteApp .ac--v2 .ac-bloc { min-width: 0; }
+#communauteApp .ac--v2 > .ac-wrap > .ac-bloc { margin-bottom: 16px; }
+#communauteApp .ac--v2 .ac-kpis { margin-bottom: 0; gap: 16px; }
+#communauteApp .ac--v2 .ac-kpi { margin: 0; }
+#communauteApp .ac--v2 .ac-kpi { padding: 18px 20px; }
+#communauteApp .ac--v2 .ac-v { font-size: 30px; font-weight: 700; }
+
+/* Téléphone : tout un cran plus grand (« sur l application, c est trop petit ») */
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-wrap { padding: 18px 14px 40px; }
+  #communauteApp .ac--v2 .ac-hello h1 { font-size: 34px; }
+  #communauteApp .ac--v2 .ac-sub { font-size: 16.5px; }
+  #communauteApp .ac--v2 .ac-k, #communauteApp .ac--v2 .ac-ch h2 { font-size: 12.5px; letter-spacing: .14em; }
+  #communauteApp .ac--v2 .ac-eco2__t { white-space: normal; overflow: visible; }
+  #communauteApp .ac--v2 .ac-eco2__item { align-items: start; }
+  #communauteApp .ac--v2 .ac-ch { padding: 18px 18px 8px; }
+  #communauteApp .ac--v2 .ac-row { padding: 13px 18px; }
+  #communauteApp .ac--v2 .ac-in, #communauteApp .ac--v2 .ac-tuile .ac-in, #communauteApp .ac--v2 .ac-tuile.ac-eco2, #communauteApp .ac--v2 .ac-codes2 { padding-left: 18px; padding-right: 18px; }
+  #communauteApp .ac--v2 .ac-t { font-size: 16px; }
+  #communauteApp .ac--v2 .ac-s { font-size: 14px; }
+  #communauteApp .ac--v2 .ac-pts { font-size: 16px; }
+  #communauteApp .ac--v2 .ac-quiet { font-size: 13.5px; }
+  #communauteApp .ac--v2 .ac-tuile h3 { font-size: 22px; }
+  #communauteApp .ac--v2 .ac-tuile p { font-size: 16px; }
+  #communauteApp .ac--v2 .ac-btn-l { font-size: 15px; padding: 11px 18px; }
+  #communauteApp .ac--v2 .ac-btn-g { font-size: 16px; padding: 14px; }
+  #communauteApp .ac--v2 .ac-ck { font-size: 15.5px; }
+  #communauteApp .ac--v2 .ac-codes2__nom { font-size: 16px; }
+  #communauteApp .ac--v2 .ac-codes2__rem { font-size: 13.5px; white-space: normal; }
+  #communauteApp .ac--v2 .ac-codes2__code { font-size: 15px; }
+  #communauteApp .ac--v2 .ac-codes2__item { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "txt copie" "code copie"; row-gap: 4px; padding: 12px 14px; }
+  #communauteApp .ac--v2 .ac-codes2__txt { grid-area: txt; }
+  #communauteApp .ac--v2 .ac-codes2__code { grid-area: code; }
+  #communauteApp .ac--v2 .ac-codes2__item .ac-copy { grid-area: copie; padding: 10px 14px; font-size: 14px; }
+  #communauteApp .ac--v2 .ac-eco2__h { font-size: 16px; }
+  #communauteApp .ac--v2 .ac-eco2__t { font-size: 15.5px; }
+  #communauteApp .ac--v2 .ac-eco2__bas { font-size: 12.5px; }
+  #communauteApp .ac--v2 .ac-count b { font-size: 22px; }
+  #communauteApp .ac--v2 .ac-v { font-size: 28px; }
+  #communauteApp .ac--v2 .ac-l, #communauteApp .ac--v2 .ac-h { font-size: 12.5px; }
+  #communauteApp .ac--v2 .ac-tuile__pied, #communauteApp .ac--v2 .ac-eco2__pied, #communauteApp .ac--v2 .ac-risque { font-size: 12.5px; }
+  #communauteApp .ac--v2 .ac-pl__heures span { font-size: 10px; }
+  #communauteApp .ac--v2 .ac-pl__jour { font-size: 11px; }
+  #communauteApp .ac--v2 .ac-pl__cr b { font-size: 11px; }
+  #communauteApp .ac--v2 .ac-pl__cr .ac-num { font-size: 10px; }
+  #communauteApp .ac--v2 .ac-pl__eco { font-size: 10px; }
+  #communauteApp .ac--v2 .ac-pl-legende { font-size: 12.5px; }
+}
+/* 04/12, 14h43 (Manu) : « il ne faut pas qu il y ait de vide ». Deux colonnes côte à côte
+   finissent à la même hauteur : le dernier bloc de la colonne la plus courte s étire. */
+#communauteApp .ac--v2 .ac-grid { align-items: stretch; }
+#communauteApp .ac--v2 .ac-col > .ac-bloc:last-child { flex: 1; display: flex; flex-direction: column; }
+#communauteApp .ac--v2 .ac-col > .ac-bloc:last-child > .ac-card { flex: 1; }
+#communauteApp .ac--v2 .ac-quiet, #communauteApp .ac--v2 button.ac-quiet { font-size: 13px; }
+/* 04/12, 14h45 (Manu) : titres de blocs plus visibles, un cran plus grands. */
+#communauteApp .ac--v2 .ac-k, #communauteApp .ac--v2 .ac-ch h2 { font-size: 14px; letter-spacing: .14em; font-weight: 700; }
+#communauteApp .ac--v2 .ac-l { font-size: 12px; }
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-k, #communauteApp .ac--v2 .ac-ch h2 { font-size: 14.5px; letter-spacing: .1em; }
+  #communauteApp .ac--v2 .ac-l { font-size: 12.5px; }
+}
+/* La date du jour et l heure de Paris, en haut de l Accueil. */
+#communauteApp .ac--v2 .ac-date { font-size: 14px; color: var(--cm-doux); }
+#communauteApp .ac--v2 .ac-date b { color: var(--cm-encre); font-weight: 600; }
+#communauteApp .ac--v2 .ac-date span { color: var(--cm-sourd); }
+/* Le rond du profil en haut à droite : l image dézoomée légèrement, plus collée au bord. */
+#communauteApp .ac--v2 .ac-moi.a-photo { background: var(--v2-carte-2); }
+#communauteApp .ac--v2 .ac-moi.a-photo img { transform: scale(.84); }
+@media (max-width: 600px) { #communauteApp .ac--v2 .ac-hello-r .ac-date { white-space: normal; line-height: 1.35; } }
+/* 04/12, 16h10 (Manu) : déplacer un bloc à tout moment, par sa poignée, comme dans la salle live. */
+#communauteApp .ac--v2 .ac-bloc { position: relative; }
+#communauteApp .ac--v2 .ac-poignee { position: absolute; z-index: 3; top: 3px; left: 50%; transform: translateX(-50%); width: 44px; height: 18px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--cm-sourd); cursor: grab; touch-action: none; opacity: 0; transition: opacity .2s cubic-bezier(0.16, 1, 0.3, 1), color .2s cubic-bezier(0.16, 1, 0.3, 1), background-color .2s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac--v2 .ac-poignee svg { width: 22px; height: 10px; fill: currentColor; }
+#communauteApp .ac--v2 .ac-bloc:hover > .ac-poignee, #communauteApp .ac--v2 .ac-poignee:focus-visible { opacity: 1; }
+#communauteApp .ac--v2 .ac-poignee:hover { color: var(--v2-or); background: var(--v2-or-fond); }
+#communauteApp .ac--v2 .ac-poignee:active { cursor: grabbing; }
+@media (hover: none) { #communauteApp .ac--v2 .ac-poignee { opacity: .55; } }
+#communauteApp .ac--v2 .ac-bloc.est-glisse { opacity: .3; }
+#communauteApp .ac--v2 .ac-fantome { position: fixed; z-index: 2147483000; pointer-events: none; opacity: .94; box-shadow: 0 30px 80px -20px rgba(0,0,0,.7); border-radius: 18px; will-change: transform; }
+#communauteApp .ac--v2 .ac-fantome .ac-card { border-color: var(--v2-or-ligne); }
+#communauteApp .ac--v2 .ac-bloc.est-cible-avant::before, #communauteApp .ac--v2 .ac-bloc.est-cible-apres::after { content: ""; position: absolute; left: 8px; right: 8px; height: 3px; border-radius: 3px; background: var(--v2-or); box-shadow: 0 0 12px var(--v2-or); z-index: 4; }
+#communauteApp .ac--v2 .ac-bloc.est-cible-avant::before { top: -10px; }
+#communauteApp .ac--v2 .ac-bloc.est-cible-apres::after { bottom: -10px; }
+#communauteApp .ac--v2 .ac-fantome .ac-card { background: #121418; }
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-fantome .ac-card { background: #FFFDF8; }
+/* 04/12, 16h32 (Manu) : la checklist d avant séance devient le premier bloc de la rangée des
+   chiffres, en pourcentage ; journal rempli au bout, à droite. */
+#communauteApp .ac--v2 .ac-kpis--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#communauteApp .ac--v2 .ac-kpi--ck { text-align: left; border-color: var(--v2-or-ligne); }
+#communauteApp .ac--v2 .ac-kpi--ck .ac-l { color: var(--v2-or); }
+#communauteApp .ac--v2 .ac-kpi--ck .ac-h { margin-top: 8px; }
+#communauteApp .ac--v2 .ac-kpi--ck.est-ok .ac-h { color: var(--v2-or); }
+@media (max-width: 1100px) { #communauteApp .ac--v2 .ac-kpis--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-kpis--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #communauteApp .ac--v2 .ac-kpis--5 .ac-kpi--ck { grid-column: 1 / -1; }
+}
+/* Planning : vacances et férié, une journée entière, et les boutons pour sortir de la saisie. */
+#communauteApp .ac--v2 .ac-pl__journee { background: repeating-linear-gradient(135deg, rgba(232,184,75,.10) 0 10px, rgba(232,184,75,.04) 10px 20px); border: 1px dashed var(--v2-or-ligne); border-left: 3px solid var(--v2-or); color: var(--cm-encre); }
+#communauteApp .ac--v2 .ac-pl__corps > .ac-pl__journee { top: 0 !important; bottom: 0; height: auto !important; left: 3px; right: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; z-index: 1; border-radius: 10px; }
+#communauteApp .ac--v2 .ac-pl__journee b { letter-spacing: .14em; color: var(--v2-or); }
+#communauteApp .ac--v2 .ac-pl-liste__cr.ac-pl__journee { display: flex; gap: 10px; align-items: center; }
+#communauteApp .ac--v2 .ac-pl-preset.ac-pl__journee { border-left: 3px solid var(--v2-or); }
+#communauteApp .ac--v2 .ac-pl-fermer { margin-left: auto; appearance: none; background: none; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; color: var(--cm-doux); padding: 8px 12px; border-radius: 40px; }
+#communauteApp .ac--v2 .ac-pl-fermer:hover { color: var(--cm-encre); background: rgba(255,255,255,.05); }
+/* 04/12, 16h45 (Manu) : blocs de chiffres plus modernes. Même écriture partout (les blocs
+   cliquables sont des boutons : on leur impose la police et l alignement des autres), contenu
+   calé en haut, petite icône or, barre fine, et un vrai bouton pour la checklist. */
+#communauteApp .ac--v2 .ac-kpi2 { margin: 0; padding: 18px 20px 18px; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; text-align: left; font: inherit; color: inherit; position: relative; overflow: hidden; min-height: 150px; }
+#communauteApp .ac--v2 .ac-kpi2::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--v2-or-ligne), transparent); }
+#communauteApp .ac--v2 button.ac-kpi2 { cursor: pointer; width: 100%; }
+#communauteApp .ac--v2 .ac-kpi2__tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+#communauteApp .ac--v2 .ac-kpi2 .ac-l { font-family: Inter, -apple-system, sans-serif; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: var(--cm-sourd); line-height: 1.35; }
+#communauteApp .ac--v2 .ac-kpi2__ic { width: 30px; height: 30px; flex-shrink: 0; padding: 6px; border-radius: 10px; background: var(--v2-or-fond); stroke: var(--v2-or); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; box-sizing: border-box; }
+#communauteApp .ac--v2 .ac-kpi2 .ac-v { margin-top: 10px; font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+#communauteApp .ac--v2 .ac-kpi2 .ac-v small { font-family: Inter, -apple-system, sans-serif; font-size: 13px; font-weight: 500; }
+#communauteApp .ac--v2 .ac-kpi2 .ac-h { font-family: Inter, -apple-system, sans-serif; margin-top: 6px; font-size: 12.5px; color: var(--cm-sourd); }
+#communauteApp .ac--v2 .ac-kpi2 .ac-bar { height: 5px; margin-top: 12px; background: rgba(255,255,255,.06); }
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-kpi2 .ac-bar { background: rgba(0,0,0,.07); }
+#communauteApp .ac--v2 .ac-kpi2 .ac-bar i { background: linear-gradient(90deg, var(--v2-or), var(--v2-or-2)); }
+#communauteApp .ac--v2 .ac-kpi2--ck { border-color: var(--v2-or-ligne); background: linear-gradient(180deg, var(--v2-or-fond), transparent 60%), var(--v2-carte); }
+#communauteApp .ac--v2 .ac-kpi2--ck .ac-l { color: var(--v2-or); }
+#communauteApp .ac--v2 .ac-kpi2__btn { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px 8px 14px; border-radius: 40px; border: 0; cursor: pointer; font-family: Inter, -apple-system, sans-serif; font-size: 13px; font-weight: 600; color: #120e07; background: linear-gradient(180deg, var(--v2-or-2), var(--v2-or)); box-shadow: 0 6px 20px -8px rgba(232,184,75,.6); transition: transform .2s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac--v2 .ac-kpi2__btn .ac-num { font-size: 12px; opacity: .75; }
+#communauteApp .ac--v2 .ac-kpi2__btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#communauteApp .ac--v2 .ac-kpi2__btn:hover { transform: translateY(-1px); }
+#communauteApp .ac--v2 .ac-kpi2--ck .ac-bar { margin-bottom: 14px; }
+#communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-kpi2__btn { background: var(--v2-or-fond); color: var(--v2-or); box-shadow: none; }
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-kpi2 { padding: 16px; min-height: 0; }
+  #communauteApp .ac--v2 .ac-kpi2 .ac-l { font-size: 11.5px; letter-spacing: .08em; }
+  #communauteApp .ac--v2 .ac-kpi2 .ac-v { font-size: 28px; }
+  #communauteApp .ac--v2 .ac-kpi2__btn { font-size: 14.5px; padding: 11px 16px; }
+}
+#communauteApp .ac--v2 .ac-kpi2__btn { white-space: nowrap; }
+@media (max-width: 600px) { #communauteApp .ac--v2 .ac-kpis--5 .ac-kpi2--ck { grid-column: 1 / -1; } }
+/* 04/12, 16h46 (Manu) : une annonce à impact fort a un fond légèrement plus clair. */
+#communauteApp .ac--v2 .ac-eco2__item.est-fort { background: linear-gradient(90deg, rgba(232,184,75,.09), rgba(232,184,75,.03)), var(--v2-carte-2); }
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-eco2__item.est-fort { background: linear-gradient(90deg, rgba(201,151,31,.12), rgba(201,151,31,.04)), var(--v2-carte-2); }
+/* 04/12, 16h54 (Manu) : le bouton de la checklist centré ; « À remplir », puis « Rempli » en vert
+   le jour où elle est remplie (le vert est réservé aux indicateurs de résultat : c en est un). */
+#communauteApp .ac--v2 .ac-kpi2__btn { align-self: center; }
+#communauteApp .ac--v2 .ac-kpi2--ck.est-ok { border-color: rgba(16,185,129,.45); background: linear-gradient(180deg, rgba(16,185,129,.10), transparent 60%), var(--v2-carte); }
+#communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-l { color: #10b981; }
+#communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-kpi2__ic { background: rgba(16,185,129,.12); stroke: #10b981; }
+#communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-bar i { background: #10b981; }
+#communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-kpi2__btn { background: #10b981; color: #04140d; box-shadow: 0 6px 20px -8px rgba(16,185,129,.6); }
+/* 04/12, 16h55 (Manu) : une seule police sur tout l Accueil, comme dans la Formation (Inter,
+   chiffres alignés par font-variant-numeric) ; titres des blocs de chiffres bien visibles. */
+#communauteApp .ac--v2 .ac-num, #communauteApp .ac--v2 .ac-num *, #communauteApp .ac--v2 code { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important; font-variant-numeric: tabular-nums; }
+#communauteApp .ac--v2 .ac-kpi2 .ac-l { font-size: 13px; letter-spacing: .14em; font-weight: 700; color: var(--v2-or); }
+#communauteApp .ac--v2 .ac-kpi2 .ac-v { font-weight: 800; letter-spacing: -.03em; }
+@media (max-width: 600px) { #communauteApp .ac--v2 .ac-kpi2 .ac-l { font-size: 13px; letter-spacing: .1em; } }
+
+/* 04/12, 16h56 (Manu) : les codes promo en tableau (prop firm, remise, code, copier), dans le
+   bloc d une demi-largeur. */
+#communauteApp .ac--v2 .ac-codes3 { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+#communauteApp .ac--v2 .ac-codes3 thead th { text-align: left; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--cm-sourd); padding: 0 10px 8px; border-bottom: 1px solid var(--v2-ligne); }
+#communauteApp .ac--v2 .ac-codes3 tbody th, #communauteApp .ac--v2 .ac-codes3 td { padding: 11px 10px; border-bottom: 1px solid var(--v2-ligne-douce); vertical-align: middle; text-align: left; }
+#communauteApp .ac--v2 .ac-codes3 tbody tr:last-child > * { border-bottom: 0; }
+#communauteApp .ac--v2 .ac-codes3 tbody th { font-weight: 700; color: var(--cm-encre); white-space: nowrap; }
+#communauteApp .ac--v2 .ac-codes3 tr.est-principal th { box-shadow: inset 3px 0 0 var(--v2-or); padding-left: 12px; }
+#communauteApp .ac--v2 .ac-codes3__rem { color: var(--cm-doux); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* ⛔ Le code reste insécable (« TS-7EMRN3KBRPXYC » coupé fait recopier « TS- »). */
+#communauteApp .ac--v2 .ac-codes3__code { font-weight: 700; color: var(--v2-or); white-space: nowrap; letter-spacing: .03em; }
+#communauteApp .ac--v2 .ac-codes3__lien { font-weight: 500; color: var(--cm-sourd); letter-spacing: 0; }
+#communauteApp .ac--v2 .ac-codes3 td:last-child { text-align: right; width: 1%; }
+#communauteApp .ac--v2 .ac-codes3 .ac-copy { margin: 0; padding: 7px 12px; font-size: 13px; font-weight: 600; color: var(--v2-or) !important; background: var(--v2-or-fond); white-space: nowrap; }
+#communauteApp .ac--v2 .ac-codes3 tbody tr:hover > * { background: rgba(255,255,255,.02); }
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-codes3 { font-size: 14px; }
+  #communauteApp .ac--v2 .ac-codes3 thead th, #communauteApp .ac--v2 .ac-codes3 tbody th, #communauteApp .ac--v2 .ac-codes3 td { padding-left: 6px; padding-right: 6px; }
+  #communauteApp .ac--v2 .ac-codes3__code { font-size: 13px; letter-spacing: 0; }
+  #communauteApp .ac--v2 .ac-codes3 .ac-copy span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #communauteApp .ac--v2 .ac-codes3 .ac-copy { padding: 9px; }
+  #communauteApp .ac--v2 .ac-codes3 a.ac-copy span { position: static; width: auto; height: auto; clip: auto; }
+}
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-codes3 tbody th, #communauteApp .ac--v2 .ac-codes3__rem { white-space: normal; }
+  #communauteApp .ac--v2 .ac-codes3 tbody th { font-size: 14px; }
+  #communauteApp .ac--v2 .ac-codes3__rem { font-size: 13px; }
+  #communauteApp .ac--v2 .ac-codes3__code { font-size: 12.5px; }
+  #communauteApp .ac--v2 .ac-codes2 { padding-left: 12px !important; padding-right: 12px !important; }
+}
+/* 04/12, 17h04 (Manu) : le tableau des codes, un liseré tout autour et entre les lignes,
+   colonnes proportionnées (nom court, remise, code, bouton). */
+#communauteApp .ac--v2 .ac-codes3 { border: 1px solid var(--v2-ligne); border-radius: 12px; overflow: hidden; table-layout: auto; background: var(--v2-carte-2); }
+#communauteApp .ac--v2 .ac-codes3 thead th { padding: 10px 12px; border-bottom: 1px solid var(--v2-ligne); background: rgba(255,255,255,.02); }
+#communauteApp .ac--v2 .ac-codes3 tbody th, #communauteApp .ac--v2 .ac-codes3 td { padding: 10px 12px; border-bottom: 1px solid var(--v2-ligne); }
+#communauteApp .ac--v2 .ac-codes3 tbody tr:last-child > * { border-bottom: 0; }
+#communauteApp .ac--v2 .ac-codes3 th:first-child { width: 30%; }
+#communauteApp .ac--v2 .ac-codes3 tr.est-principal th { box-shadow: inset 3px 0 0 var(--v2-or); }
+#communauteApp .ac--v2 .ac-codes3 thead th:last-child { width: 1%; }
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-codes3 thead th { background: rgba(0,0,0,.025); }
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-codes3 thead th, #communauteApp .ac--v2 .ac-codes3 tbody th, #communauteApp .ac--v2 .ac-codes3 td { padding: 10px 8px; }
+  #communauteApp .ac--v2 .ac-codes3 th:first-child { width: auto; }
+}
+/* 04/12, 17h04 (Manu) : Apex et Tradeify (partenaires principaux) sur le même fond léger que les annonces fortes. */
+#communauteApp .ac--v2 .ac-codes3 tbody tr.est-principal > * { background: rgba(232,184,75,.06); }
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-codes3 tbody tr.est-principal > * { background: rgba(201,151,31,.08); }
+/* 04/12, 17h11 (Manu) : boutons Copier légèrement plus petits. */
+#communauteApp .ac--v2 .ac-codes3 .ac-copy { padding: 5px 10px; font-size: 12px; gap: 5px; }
+#communauteApp .ac--v2 .ac-codes3 .ac-copy svg { width: 13px; height: 13px; }
+@media (max-width: 600px) { #communauteApp .ac--v2 .ac-codes3 .ac-copy { padding: 7px; } }
+/* 04/12, 17h11-17h13 (Manu) : noms des prop firms un peu plus gros ; date du résumé de séance lisible. */
+#communauteApp .ac--v2 .ac-codes3 tbody th { font-size: 15.5px; }
+#communauteApp .ac--v2 .ac-resume .ac-rm-top { gap: 12px; align-items: center; flex-wrap: wrap; }
+#communauteApp .ac--v2 .ac-resume .ac-rm-top .ac-pill { font-size: 14px; font-weight: 600; padding: 6px 14px; }
+#communauteApp .ac--v2 .ac-resume .ac-rm-top .ac-quiet { font-size: 13.5px; }
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-codes3 tbody th { font-size: 15.5px; }
+  #communauteApp .ac--v2 .ac-resume .ac-rm-top .ac-pill { font-size: 15px; }
+  #communauteApp .ac--v2 .ac-resume .ac-rm-top .ac-quiet { font-size: 14px; }
 }

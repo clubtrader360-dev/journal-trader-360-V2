@@ -39,8 +39,16 @@
   const nombre = (n, dec = 0) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/ /g, ' ');
   const signe = (n, dec = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + nombre(Math.abs(n), dec);
   const initiales = (n) => String(n || '?').split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
-  const RISQUE = 'Résultats passés, non représentatifs des résultats futurs. Le trading comporte un risque de perte en capital.';
+  // 04/12, 16h05 (Manu) : la mention « Résultats passés… perte en capital » est retirée de l Accueil.
 
+  // Les petites icônes des blocs de chiffres (trait or, jamais pleines).
+  const KI = {
+    ck: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
+    trades: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16V10M12 16V6M17 16v-4"/></svg>',
+    formation: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M7 10v5c2.5 2 7.5 2 10 0v-5"/></svg>',
+    journal: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>',
+    methode: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg>',
+  };
   const I = {
     check: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
     copie: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
@@ -105,7 +113,13 @@
     { nom: 'Coaching', type: 'coaching', animateur: '', duree: 120 },
     { nom: 'Webinaire', type: 'webinaire', animateur: '', duree: 120 },
     { nom: 'Événement', type: 'evenement', animateur: '', duree: 120 },
+    // 04/12, 16h32 (Manu) : la journée entière, pas de live (déposée de 8h à 20h, affichée sur tout le jour).
+    // Rangés comme un « événement » dont le titre est Vacances ou Férié : aucune modification de la base.
+    { nom: 'Vacances', type: 'evenement', titre: 'Vacances', animateur: '', duree: 720, journee: true },
+    { nom: 'Férié', type: 'evenement', titre: 'Férié', animateur: '', duree: 720, journee: true },
   ];
+  const TITRES_JOURNEE = ['Vacances', 'Férié'];
+  const estJournee = (x) => x && x.type === 'evenement' && TITRES_JOURNEE.includes(String(x.titre || '').trim());
 
   /* ── Le chargement ───────────────────────────────────────────────────────── */
   async function charger(ctx) {
@@ -194,13 +208,16 @@
     if (reponseCoach) phrases.push(`${esc(reponseCoach.auteur_nom.split(' ')[0])} a répondu à ta question.`);
     if (enDirect) phrases.push('Le live est en cours.');
     else if (liveAuj) phrases.push(`Le live commence à ${heure(live.debut)}.`);
-    const nonLus = Object.values(S.nonLus || {}).reduce((a, b) => a + (b || 0), 0);
-    if (!phrases.length && accompagne) phrases.push(nonLus ? `${nonLus} nouveau${nonLus > 1 ? 'x' : ''} message${nonLus > 1 ? 's' : ''} dans la communauté.` : 'Tu es à jour. Bonne séance.');
+    // 04/12 (Manu) : plus de « 42 nouveaux messages » (la cloche s en charge) ni de « Bonne séance ».
     if (!accompagne) phrases.push('Ta formation t’attend, à ton rythme.');
 
     // Checklist
     const ck = t.checklist;
     const ckFaits = ck ? ck.items_checked || 0 : 0, ckTotal = ck ? ck.total_items || 9 : 9, ckOk = !!(ck && ck.validated_at);
+    const pctCk = ckTotal ? Math.round((ckFaits / ckTotal) * 100) : 0;
+    // 04/12, 16h54 (Manu) : « Rempli » en vert le jour où elle est remplie. Repart à zéro chaque jour :
+    // la ligne lue est celle de la date du jour (validation_date = auj), il n y en a pas le lendemain.
+    const ckRempli = ckOk || (ckTotal > 0 && ckFaits >= ckTotal);
 
     // Trades et KPI
     const trades = t.trades || [];
@@ -259,34 +276,62 @@
     const principaux = codes.filter((p) => p.principal);
     const autres = codes.filter((p) => !p.principal);
 
-    const date = capital(dateLongue(new Date()));
     const bandeau = accompagne && (enDirect || liveAuj) ? `
       <div class="ac-live-jour"><span class="ac-pulse"></span><span><b>${enDirect ? 'Live en cours' : `Live aujourd’hui à ${heure(live.debut)}`}</b> · ${esc(live.titre || 'Séance commentée')}</span>
         <button type="button" class="ac-live-jour__btn" data-ac-rejoindre>Rejoindre</button></div>` : '';
 
-    // Téléphone (04/12, Nadir : « ça prend trop de place ») : une seule ligne repliée, qu on déroule.
-    let codesOuverts = false; try { codesOuverts = localStorage.getItem('t360.accueil.codes') === '1'; } catch (e) { /* replié */ }
+    /* CODES PROMO (04/12, Manu) : un petit bloc au même format que « Prochain live » et
+       « À surveiller aujourd hui » : une ligne par prop firm (nom, remise, code, Copier). */
     const carteCodes = !codes.length ? '' : `
-      <section class="ac-codes ${codesOuverts ? '' : 'est-replie'}">
-        <button type="button" class="ac-codes__bascule" data-ac-codes-bascule aria-expanded="${codesOuverts}"><span class="ac-codes__t">Codes promo prop firms</span><span class="ac-codes__n">${codes.length} partenaires</span><span class="ac-codes__fl" aria-hidden="true">▾</span></button>
-        ${codes.length ? `<div class="ac-card ac-promos">
-          ${principaux.concat(autres).map((p) => `
-            ${p.code ? `<div class="ac-promo ${p.principal ? 'est-principal' : ''}"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c ac-num">${esc(p.code)}</div>
-              <div class="ac-rem">${esc((p.offres || []).map((o) => `${o.remise} ${o.portee}`).join(' · '))}</div>
-              <button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}"><span>Copier</span></button></div>`
-            : /^https:\/\//.test(String(p.lien || '')) ? `<div class="ac-promo ac-promo--lien"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c">Lien partenaire Trader 360</div>
-              <div class="ac-rem">Pas de code : passe par ce lien pour t’inscrire.</div>
-              <a class="ac-copy" href="${esc(p.lien)}" target="_blank" rel="noopener sponsored"><span>Ouvrir</span></a></div>` : ''}`).join('')}
-        </div>
-        <p class="ac-promos__pied">Tous les codes partenaires des prop firms. Réductions relevées le ${esc(t.codes.releves_le)}. Une évaluation n’est pas un compte financé.</p>` : ''}
+      <section class="ac-card ac-tuile ac-codes2" aria-label="Codes promo prop firms">
+        <div class="ac-tuile__tete"><div class="ac-k">Codes promo prop firms</div><span class="ac-quiet">${codes.length} partenaires</span></div>
+        ${''/* 04/12, 16h56 (Manu) : en tableau, prop firm | remise | code | copier. */}
+        <table class="ac-codes3">
+          <thead><tr><th scope="col">Prop firm</th><th scope="col">Remise</th><th scope="col">Code</th><th scope="col"><span class="sr-only">Copier</span></th></tr></thead>
+          <tbody>
+          ${principaux.concat(autres).map((p) => {
+            const remise = (p.offres || []).map((o) => o.remise).filter(Boolean).join(' · ');
+            // 04/12, 17h04 (Manu) : « Apex » suffit, et un code trop long est raccourci à l affichage
+            // (le bouton Copier copie toujours le code entier).
+            const nom = String(p.nom || '').replace(/\s+Trader Funding$/i, '');
+            const codeVu = String(p.code || '').length > 11 ? String(p.code).slice(0, 9) + '…' : p.code;
+            if (p.code) return `<tr class="${p.principal ? 'est-principal' : ''}"><th scope="row">${esc(nom)}</th><td class="ac-codes3__rem">${esc(remise || '—')}</td><td class="ac-codes3__code" title="${esc(p.code)}">${esc(codeVu)}</td><td><button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}" aria-label="Copier le code ${esc(p.nom)}">${I.copie}<span>Copier</span></button></td></tr>`;
+            if (/^https:\/\//.test(String(p.lien || ''))) return `<tr><th scope="row">${esc(nom)}</th><td class="ac-codes3__rem">${esc(remise || '—')}</td><td class="ac-codes3__code ac-codes3__lien">lien partenaire</td><td><a class="ac-copy" href="${esc(p.lien)}" target="_blank" rel="noopener sponsored"><span>Ouvrir</span></a></td></tr>`;
+            return '';
+          }).join('')}
+          </tbody>
+        </table>
+        ${''/* 04/12, 16h47 (Manu) : plus de « Réductions relevées le… Une évaluation n est pas un compte financé. » */}
       </section>`;
 
     const kpis = accompagne ? `
-      <section class="ac-kpis">
-        <div class="ac-card ac-kpi"><div class="ac-l">Trades cette semaine</div><div class="ac-v ac-num">${semaine.length}</div><div class="ac-h">${noTradesSemaine ? `dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : 'depuis lundi'}</div></div>
-        <div class="ac-card ac-kpi"><div class="ac-l">Respect de la méthode</div>${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">aucun trade classé cette semaine</div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}</div>
-        ${formation ? `<button type="button" class="ac-card ac-kpi ac-kpi--lien" data-cm-quitter-vers="formation"><div class="ac-l">Formation</div>${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div>' : `<div class="ac-v ac-num">${pctFormation}<small>%</small></div><div class="ac-bar"><i style="width:${pctFormation}%"></i></div>`}</button>` : ''}
-        <div class="ac-card ac-kpi"><div class="ac-l">Journal rempli</div><div class="ac-v ac-num">${st.n}<small>jour${st.n > 1 ? 's' : ''} d’affilée</small></div><div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div></div>
+      <section class="ac-kpis ac-kpis--5 ac-kpis2">
+        ${''/* 04/12, 16h45 (Manu) : un vrai bouton pour la checklist, une seule écriture partout,
+             tout aligné en haut (Formation n est plus « un peu bas »), méthode tout à droite. */}
+        <div class="ac-card ac-kpi2 ac-kpi2--ck ${ckRempli ? 'est-ok' : ''}">
+          <div class="ac-kpi2__tete"><span class="ac-l">Checklist d’avant séance</span>${KI.ck}</div>
+          <div class="ac-v ac-num">${pctCk}<small>%</small></div>
+          <div class="ac-bar"><i style="width:${pctCk}%"></i></div>
+          <button type="button" class="ac-kpi2__btn" data-cm-quitter-vers="checklist">${ckRempli ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Rempli' : 'À remplir<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button>
+        </div>
+        <div class="ac-card ac-kpi2">
+          <div class="ac-kpi2__tete"><span class="ac-l">Trades cette semaine</span>${KI.trades}</div>
+          <div class="ac-v ac-num">${semaine.length}</div>
+          <div class="ac-h">${noTradesSemaine ? `dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : 'depuis lundi'}</div>
+        </div>
+        ${formation ? `<button type="button" class="ac-card ac-kpi2 ac-kpi2--lien" data-cm-quitter-vers="formation">
+          <div class="ac-kpi2__tete"><span class="ac-l">Formation</span>${KI.formation}</div>
+          ${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">ouvre ta formation</div>' : `<div class="ac-v ac-num">${pctFormation}<small>%</small></div><div class="ac-bar"><i style="width:${pctFormation}%"></i></div>`}
+        </button>` : ''}
+        <div class="ac-card ac-kpi2">
+          <div class="ac-kpi2__tete"><span class="ac-l">Journal rempli</span>${KI.journal}</div>
+          <div class="ac-v ac-num">${st.n}<small>jour${st.n > 1 ? 's' : ''} d’affilée</small></div>
+          <div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div>
+        </div>
+        <div class="ac-card ac-kpi2">
+          <div class="ac-kpi2__tete"><span class="ac-l">Respect de la méthode</span>${KI.methode}</div>
+          ${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">aucun trade classé cette semaine</div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}
+        </div>
       </section>` : '';
 
     const carteSeance = (() => {
@@ -304,7 +349,6 @@
           : '<p class="ac-quiet ac-pts-vide">Les coachs publieront ici le résumé de chaque séance.</p>'}
           <div class="ac-rm-foot">${replay ? `<button type="button" class="ac-btn-l" data-ac-replays>${I.play}Revoir le replay</button>` : '<span></span>'}
             ${s ? `<button type="button" class="ac-quiet ac-lien-sourd" data-cm-aller="resultats" data-cm-cible="${esc(s.id)}">${nbCom} commentaire${nbCom > 1 ? 's' : ''} dans Résultats des séances</button>` : ''}</div>
-          ${s ? `<p class="ac-risque">${RISQUE}</p>` : ''}
         </div></div>`;
     })();
 
@@ -324,12 +368,11 @@
         <div class="ac-ch"><h2>Tes derniers trades</h2><button type="button" class="ac-lien" data-cm-quitter-vers="journal">Ouvrir le journal</button></div>
         ${derniersTrades.length ? derniersTrades.slice(0, 3).map((x) => x.html).join('') : '<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Aucun trade ces dernières semaines.</div><div class="ac-s">Ajoute tes trades ou coche « No trade » dans ton journal.</div></div></div>'}
         <div class="ac-foot"><span class="ac-quiet">Montre un trade au groupe, avec la capture et les stats</span><button type="button" class="ac-btn-l" data-cm-aller="positions">${I.partage}Partager dans un salon</button></div>
-        ${derniersTrades.length ? `<p class="ac-risque ac-risque--pied">${RISQUE}</p>` : ''}
       </div>`;
 
     if (!enCours && prochain && prochain.planning && prochain.etat === 'direct') enCours = true;
     const carteLive = prochain ? `
-      <div class="ac-card ac-live"><div class="ac-in">
+      <div class="ac-card ac-tuile ac-live"><div class="ac-in">
         <div class="ac-k"><span class="ac-pulse"></span>${enCours ? 'En ce moment' : 'Prochain live'}</div>
         <h3>${esc(prochain.titre || 'Séance commentée')}</h3>
         <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}${prochain.fin ? ` jusqu’à ${heure(prochain.fin)}` : ''}, heure de Paris.</p>
@@ -368,7 +411,7 @@
       const minutes = (iso) => { const p = new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }).split(':'); return (+p[0]) * 60 + (+p[1]); };
       // Les coachs ont toujours la grille 8h → 21h : il faut de la place pour y déposer un bloc.
       let hMin = 8, hMax = S.coach ? 21 : 18;
-      cr.forEach((x) => { hMin = Math.min(hMin, Math.floor(minutes(x.debut) / 60)); hMax = Math.max(hMax, Math.ceil(minutes(x.fin) / 60) || 24); });
+      cr.filter((x) => !estJournee(x)).forEach((x) => { hMin = Math.min(hMin, Math.floor(minutes(x.debut) / 60)); hMax = Math.max(hMax, Math.ceil(minutes(x.fin) / 60) || 24); });
       eco.forEach((x) => { const m = minutes(x.date); hMin = Math.min(hMin, Math.floor(m / 60)); hMax = Math.max(hMax, Math.floor(m / 60) + 1); });
       const span = (hMax - hMin) * 60;
       const pct = (m) => Math.max(0, Math.min(100, ((m - hMin * 60) / span) * 100));
@@ -391,7 +434,10 @@
       })();
       const maintenant = minutes(new Date().toISOString());
       const teinte = (x) => (/manu|emmanuel/i.test(x.animateur || '') ? 'gris' : 'or');
-      const bloc = (x) => `<div class="ac-pl__cr ac-pl__cr--${teinte(x)}" data-ac-cr="${esc(x.id)}" data-debut="${esc(x.debut)}" data-fin="${esc(x.fin)}" ${S.coach ? 'draggable="true" title="Glisser pour déplacer, tirer le bas pour changer la durée, double-clic pour renommer"' : ''} style="top:${pct(minutes(x.debut))}%;height:${pct(minutes(x.fin) || 1440) - pct(minutes(x.debut))}%">
+      const bloc = (x) => estJournee(x) ? `<div class="ac-pl__cr ac-pl__journee" data-ac-cr="${esc(x.id)}" data-debut="${esc(x.debut)}" data-fin="${esc(x.fin)}" ${S.coach ? 'draggable="true" title="Glisser sur un autre jour pour déplacer"' : ''}>
+          <b>${esc(String(x.titre).toUpperCase())}</b><span class="ac-pl__titre">Pas de live</span>
+          ${S.coach ? `<button type="button" class="ac-pl__suppr" data-ac-creneau-suppr="${esc(x.id)}" aria-label="Supprimer">×</button>` : ''}</div>`
+        : `<div class="ac-pl__cr ac-pl__cr--${teinte(x)}" data-ac-cr="${esc(x.id)}" data-debut="${esc(x.debut)}" data-fin="${esc(x.fin)}" ${S.coach ? 'draggable="true" title="Glisser pour déplacer, tirer le bas pour changer la durée, double-clic pour renommer"' : ''} style="top:${pct(minutes(x.debut))}%;height:${pct(minutes(x.fin) || 1440) - pct(minutes(x.debut))}%">
           <b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b>${x.titre ? `<span class="ac-pl__titre">${esc(x.titre)}</span>` : ''}<span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span>
           ${S.coach ? `<button type="button" class="ac-pl__suppr" data-ac-creneau-suppr="${esc(x.id)}" aria-label="Supprimer ce créneau">×</button><span class="ac-pl__poignee" data-ac-cr-taille aria-hidden="true"></span>` : ''}</div>`;
       const etiquette = (g) => `<div class="ac-pl__eco ${g.items.some((i) => i.impact === 'fort') ? 'est-fort' : ''}" style="top:${pct(g.m)}%">
@@ -408,9 +454,10 @@
             </div></div>`).join('')}
         </div>`;
       const liste = `<div class="ac-pl-liste">${sem.jours.map((j) => {
-          const items = cr.filter((x) => jourParis(new Date(x.debut)) === j).map((x) => ({ m: minutes(x.debut), html: `<div class="ac-pl-liste__cr ac-pl__cr--${teinte(x)}"><b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b><span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span></div>` }))
+          const items = cr.filter((x) => jourParis(new Date(x.debut)) === j).map((x) => estJournee(x) ? { m: -1, html: `<div class="ac-pl-liste__cr ac-pl__journee"><b>${esc(String(x.titre).toUpperCase())}</b><span>Pas de live</span></div>` } : ({ m: minutes(x.debut), html: `<div class="ac-pl-liste__cr ac-pl__cr--${teinte(x)}"><b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b><span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span></div>` }))
             .concat(eco.filter((x) => x.jour === j).map((x) => ({ m: minutes(x.date), html: `<div class="ac-pl-liste__eco"><b class="ac-num">${esc(x.heure.replace('h', ':'))}</b> · ${esc(x.titre)}</div>` })))
             .sort((a, b) => a.m - b.m);
+          // (une journée de vacances ou fériée se range en tête, m = -1)
           return `<div class="ac-pl-liste__jour ${j === sem.auj ? 'est-auj' : ''} ${items.length ? '' : 'est-vide'} ${j < sem.auj ? 'est-passe' : ''}"><h3>${esc(capital(new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })))}</h3>${items.length ? items.map((i) => i.html).join('') : '<p class="ac-quiet">Rien de prévu.</p>'}</div>`;
         }).join('')}</div>`;
       return `<section class="ac-card ac-planning-sem" aria-label="Planning de la semaine">
@@ -419,16 +466,18 @@
           <div class="ac-pl-legende"><span><i class="ac-pl-pastille ac-pl__cr--or"></i>Nadir</span><span><i class="ac-pl-pastille ac-pl__cr--gris"></i>Manu</span><span><i class="ac-pl-pastille ac-pl-pastille--eco"></i>Annonce éco US</span>
           ${S.coach ? '<button type="button" class="ac-btn-l" data-ac-creneau-ouvrir>+ Créneau</button>' : ''}</div></div>
         ${S.coach ? `<div class="ac-pl-palette" data-ac-palette hidden><span class="ac-quiet">Glisse un bloc sur la grille :</span>
-          ${PRESETS.map((p, i) => `<span class="ac-pl-preset ac-pl__cr--${/manu/i.test(p.animateur) ? 'gris' : 'or'}" draggable="true" data-ac-preset="${i}"><b>${esc(p.nom)}</b><small>${p.duree / 60} h</small></span>`).join('')}
-          <button type="button" class="ac-btn-l" data-ac-form-detail>Saisie détaillée</button></div>` : ''}
+          ${PRESETS.map((p, i) => `<span class="ac-pl-preset ${p.journee ? 'ac-pl__journee' : `ac-pl__cr--${/manu/i.test(p.animateur) ? 'gris' : 'or'}`}" draggable="true" data-ac-preset="${i}"><b>${esc(p.nom)}</b><small>${p.journee ? 'journée' : p.duree / 60 + ' h'}</small></span>`).join('')}
+          <button type="button" class="ac-btn-l" data-ac-form-detail aria-expanded="false">Saisie détaillée</button>
+          <button type="button" class="ac-pl-fermer" data-ac-palette-fermer aria-label="Fermer">× Fermer</button></div>` : ''}
         ${S.coach ? `<form class="ac-pl-form" data-ac-creneau-form hidden>
           <label>Jour <select name="jour">${sem.jours.map((j) => `<option value="${j}">${esc(libelleJour(j))}</option>`).join('')}</select></label>
           <label>Début <input name="debut" type="time" value="15:00" step="900" required></label>
           <label>Fin <input name="fin" type="time" value="17:00" step="900" required></label>
-          <label>Type <select name="type"><option value="live">Live</option><option value="coaching">Coaching</option><option value="webinaire">Webinaire</option><option value="evenement">Événement</option></select></label>
+          <label>Type <select name="type"><option value="live">Live</option><option value="coaching">Coaching</option><option value="webinaire">Webinaire</option><option value="evenement">Événement</option><option value="vacances">Vacances (journée)</option><option value="ferie">Férié (journée)</option></select></label>
           <label>Animé par <input name="animateur" maxlength="40" placeholder="Manu, Nadir…"></label>
           <label>Titre (facultatif) <input name="titre" maxlength="80"></label>
           <button type="submit" class="ac-ck-go">Ajouter</button>
+          <button type="button" class="ac-btn-l" data-ac-form-fermer>Annuler</button>
           ${!cr.length ? '<button type="button" class="ac-btn-l" data-ac-creneau-copier>Recopier la semaine précédente</button>' : ''}
           <p class="ac-pl-form__erreur" data-ac-creneau-erreur hidden></p>
         </form>` : ''}
@@ -446,7 +495,7 @@
       const maintenant = Date.now();
       const prochaine = ev.find((x) => new Date(x.date).getTime() > maintenant - 60000);
       const badge = (x) => x.impact === 'fort' ? '<span class="ac-imp">Fort</span>' : x.impact === 'moyen' ? '<span class="ac-pill">Moyen</span>' : x.impact === 'ferie' ? '<span class="ac-pill">Férié</span>' : '<span class="ac-pill ac-pill--doux">Suivi</span>';
-      return `<section class="ac-card ac-eco2 ${ev.some((x) => x.impact === 'fort') ? 'a-du-fort' : ''}" aria-label="Annonces économiques du jour">
+      return `<section class="ac-card ac-tuile ac-eco2 ${ev.some((x) => x.impact === 'fort') ? 'a-du-fort' : ''}" aria-label="Annonces économiques du jour">
         <div class="ac-eco2__tete"><div class="ac-k">${ev.length ? '<span class="ac-pulse"></span>' : ''}À surveiller aujourd’hui</div>
           ${prochaine ? `<div class="ac-eco2__prochaine">Prochaine annonce <b class="ac-num" data-ac-eco-compte="${esc(prochaine.date)}">—</b></div>` : ''}</div>
         ${e.indisponible ? '<p class="ac-eco2__vide">Le calendrier économique est indisponible pour le moment.</p>'
@@ -473,7 +522,7 @@
           <div class="ac-jauge"><div class="ac-hd"><span>Solde estimé</span><span class="ac-num">${nombre(ini + pnl, 0)} $</span></div>
             <div class="ac-hd ac-hd--sous"><span>Résultat depuis l’ouverture</span><span class="ac-num ${pnl > 0 ? 'ac-pos' : pnl < 0 ? 'ac-neg' : ''}">${signe(pnl, 0)} $</span></div></div>
           ${marge != null ? `<div class="ac-jauge"><div class="ac-hd"><span>Marge avant la perte max</span><span class="ac-num">${nombre(marge, 0)} / ${nombre(perteMax, 0)}</span></div><div class="ac-bar ac-bar--dd"><i style="width:${Math.round(100 * marge / perteMax)}%"></i></div></div>` : ''}
-          <p class="ac-risque">Calcul à partir des trades saisis dans ton journal. ${RISQUE}</p>
+          <p class="ac-risque">Calcul à partir des trades saisis dans ton journal.</p>
         </div></div>`;
     })() : '';
 
@@ -500,14 +549,15 @@
     /* Le lien d affiliation, en petite carte au-dessus de la date (Nadir, 02/12). Si le lien ne se
        charge pas, la carte DIT pourquoi au coach (motif du serveur) : un « n a pas pu être chargé »
        muet ne permet pas de savoir si c est la session, le site ou une clé absente. */
-    const carteAffiliation = af && af.actif && af.lien ? `<div class="ac-aff" title="20 % de commission sur le prix HT de la formation, à chaque personne qui s’inscrit grâce à ton lien.">
+    // 04/12 (Manu) : retiré de l Accueil, il ira ailleurs (emplacement à donner par Manu).
+    void 0; const carteAffiliation = af && af.actif && af.lien ? `<div class="ac-aff" title="20 % de commission sur le prix HT de la formation, à chaque personne qui s’inscrit grâce à ton lien.">
         <div class="ac-aff__txt"><span class="ac-lab">Ton lien d’affiliation · <b>20 %</b> de commission</span><span class="ac-num ac-aff__lien">${esc(String(af.lien).replace(/^https?:\/\//, ''))}</span></div>
         <button type="button" class="ac-copy" data-ac-copier="${esc(af.lien)}">${I.copie}<span>Copier</span></button></div>`
       : `<div class="ac-aff ac-aff--vide"><span class="ac-lab">Ton lien d’affiliation</span><span class="ac-meta">${af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.'}${S.coach && t.affiliationErreur ? ` <em>(${esc(t.affiliationErreur)})</em>` : ''}</span></div>`;
 
     /* Le brief du jour : l archive publique du site (trader360.fr/brief/AAAA-MM-JJ), en semaine. */
     const jourSemaine = new Date(auj + 'T12:00:00Z').getUTCDay();
-    const carteBrief = `<div class="ac-card ac-brief"><div class="ac-in">
+    const carteBrief = `<div class="ac-card ac-tuile ac-brief"><div class="ac-in">
         <div class="ac-k">Le brief du jour</div>
         <h3>${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : esc(capital(dateLongue(new Date())))}</h3>
         <p>Les zones à surveiller sur le S&amp;P 500, l’agenda économique, la volatilité et le contexte de marché, avant l’ouverture.</p>
@@ -546,7 +596,7 @@
             <button type="button" data-ac-dispo="haut" title="Monter">↑</button><button type="button" data-ac-dispo="bas" title="Descendre">↓</button>
             <button type="button" data-ac-dispo="col" title="Changer de place">${dispo.col[id] === 'large' ? '▭ Pleine largeur' : dispo.col[id] === 'g' ? '◧ Gauche' : '◨ Droite'}</button>
             <button type="button" data-ac-dispo="masquer">${masque ? 'Afficher' : 'Masquer'}</button>
-          </span></div>` : ''}
+          </span></div>` : `<button type="button" class="ac-poignee" data-ac-poignee aria-label="Déplacer le bloc ${esc(b.titre)}" title="Glisser pour déplacer"><svg viewBox="0 0 24 10" aria-hidden="true"><circle cx="6" cy="3" r="1.4"/><circle cx="12" cy="3" r="1.4"/><circle cx="18" cy="3" r="1.4"/><circle cx="6" cy="7.5" r="1.4"/><circle cx="12" cy="7.5" r="1.4"/><circle cx="18" cy="7.5" r="1.4"/></svg></button>`}
         ${b.html || `<div class="ac-card ac-bloc__vide">${esc(b.titre)} : rien à afficher pour l’instant.</div>`}</div>`;
     };
     // Les segments : un bloc « large » seul, ou une rangée à deux colonnes jusqu au prochain large.
@@ -571,19 +621,18 @@
     const annonceNonLue = accompagne && (t.annonces || []).some((m) => m.user_id !== S.moi && (!luA || new Date(m.created_at) > luA));
 
     return `
-      <div class="ac ${edition ? 'ac--edition' : ''}">
+      <div class="ac ac--v2 ${edition ? 'ac--edition' : ''}">
         ${bandeau}
         <div class="ac-wrap">
           <section class="ac-hello">
-            <div><p class="ac-eyebrow">Ton espace</p><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1><p class="ac-sub">${phrases.join(' ')}</p></div>
+            <div><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
             <div class="ac-hello-r">
-              ${carteAffiliation}
-              <div class="ac-date">${esc(date)}</div>
+              ${''/* 04/12, 14h52 (Manu) : la date n est plus ici, elle est dans la barre du haut avec l heure de Paris. */}
               <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
               <button type="button" class="ac-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
               <div class="ac-pastilles">
               ${annonceNonLue ? `<button type="button" class="ac-ck ac-ck--annonce" data-cm-aller="annonces"><svg class="ac-i" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg><span>Annonce du jour</span><span class="ac-ck-go">Lire</span></button>` : ''}
-              ${accompagne ? `<button type="button" class="ac-ck ${ckOk ? 'est-ok' : ''}" data-cm-quitter-vers="checklist">${I.check}<span>Checklist d’avant séance</span><span class="ac-num ac-ck-n">${ckFaits}/${ckTotal}</span><span class="ac-ck-go">${ckOk ? 'Validée' : 'Remplir'}</span></button>` : ''}
+              ${''/* 04/12, 16h32 (Manu) : la checklist est devenue le premier bloc de la rangée des chiffres. */}
               </div></div>
           </section>
           ${edition ? `<div class="ac-edition-barre"><span><b>Personnaliser le dashboard</b> : glisse les blocs, change-les de colonne, masque ceux qui ne te servent pas.</span>
@@ -594,9 +643,15 @@
   }
 
   /* ── La disposition : enregistrée par membre (profils.accueil), sinon celle d origine ── */
+  /* 04/12 (Manu) : en haut quatre petits blocs au même format (Prochain live, À surveiller,
+     Le brief du jour, Codes promo), puis le planning, le résumé de la séance, tes questions.
+     Retour 14h43 : les chiffres en haut, le résumé de séance sous le brief (pas de vide),
+     questions et salons dans une colonne, derniers trades à côté.
+     v: 3 → une disposition enregistrée avant cette version n est plus reprise. */
   const ORIGINE = {
-    ordre: ['annonce', 'kpis', 'live', 'eco', 'codes', 'brief', 'formation', 'seance', 'questions', 'trades', 'planning', 'salons'],
-    col: { annonce: 'large', kpis: 'large', live: 'g', eco: 'd', codes: 'large', brief: 'g', formation: 'g', seance: 'g', questions: 'g', trades: 'g', planning: 'd', salons: 'd' },
+    v: 3,
+    ordre: ['annonce', 'kpis', 'live', 'eco', 'brief', 'codes', 'seance', 'formation', 'planning', 'questions', 'salons', 'trades'],
+    col: { annonce: 'large', kpis: 'large', live: 'g', eco: 'd', brief: 'g', codes: 'd', seance: 'g', formation: 'g', planning: 'large', questions: 'g', salons: 'g', trades: 'd' },
     masques: [],
   };
   let _dispo = null;
@@ -610,7 +665,7 @@
   async function chargerDisposition(moi) {
     if (_dispo !== null) return;
     _dispo = false;
-    try { const { data } = await window.supabaseClient.from('profils').select('accueil').eq('user_id', moi).maybeSingle(); if (data && data.accueil && Array.isArray(data.accueil.ordre)) _dispo = data.accueil; } catch (e) { /* origine */ }
+    try { const { data } = await window.supabaseClient.from('profils').select('accueil').eq('user_id', moi).maybeSingle(); if (data && data.accueil && Array.isArray(data.accueil.ordre) && (data.accueil.v || 0) >= ORIGINE.v) _dispo = data.accueil; } catch (e) { /* origine */ }
   }
   async function enregistrerDisposition(moi, d) {
     _dispo = d;
@@ -641,7 +696,7 @@
     centre.querySelectorAll('[data-ac-cr]').forEach((el) => el.addEventListener('dragstart', (e) => {
       if (e.target.closest('[data-ac-cr-taille]')) { e.preventDefault(); return; }
       const r = el.getBoundingClientRect();
-      glisse = { id: el.dataset.acCr, duree: (new Date(el.dataset.fin) - new Date(el.dataset.debut)) / 60000, decalageY: e.clientY - r.top };
+      glisse = { id: el.dataset.acCr, duree: (new Date(el.dataset.fin) - new Date(el.dataset.debut)) / 60000, decalageY: e.clientY - r.top, journee: el.classList.contains('ac-pl__journee') };
       e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'bloc');
     }));
     centre.querySelectorAll('[data-ac-jour]').forEach((corps) => {
@@ -652,11 +707,12 @@
         if (!glisse) return;
         const g = glisse; glisse = null;
         const jour = corps.dataset.acJour;
-        const debutM = minutesA(corps, e.clientY - (g.decalageY || 0));
-        const duree = g.preset ? g.preset.duree : g.duree;
+        const journee = (g.preset && g.preset.journee) || g.journee;
+        const debutM = journee ? 8 * 60 : minutesA(corps, e.clientY - (g.decalageY || 0));
+        const duree = journee ? 720 : (g.preset ? g.preset.duree : g.duree);
         const finM = Math.min(24 * 60 - 15, debutM + duree);
         const res = g.preset
-          ? await c.from('planning_creneaux').insert({ debut: versIso(jour, debutM), fin: versIso(jour, finM), type: g.preset.type, animateur: g.preset.animateur, titre: '' })
+          ? await c.from('planning_creneaux').insert({ debut: versIso(jour, debutM), fin: versIso(jour, finM), type: g.preset.type, animateur: g.preset.animateur, titre: g.preset.titre || '' })
           : await c.from('planning_creneaux').update({ debut: versIso(jour, debutM), fin: versIso(jour, finM) }).eq('id', g.id);
         if (res.error) return erreur('Le planning n’a pas été modifié : ' + res.error.message);
         afficher(centre, ctx);
@@ -694,7 +750,7 @@
     const racine = centre.querySelector('.ac--edition'); if (!racine) return;
     const ids = [...centre.querySelectorAll('[data-ac-bloc]')].map((x) => x.dataset.acBloc);
     const d = disposition(ctx, ids);
-    const sauver = (nv) => { enregistrerDisposition(ctx.S.moi, nv); afficher(centre, ctx); };
+    const sauver = (nv) => { enregistrerDisposition(ctx.S.moi, { ...nv, v: ORIGINE.v }); afficher(centre, ctx); };
     centre.querySelectorAll('[data-ac-dispo]').forEach((b) => b.addEventListener('click', () => {
       const id = b.closest('[data-ac-bloc]').dataset.acBloc; const nv = { ordre: d.ordre.slice(), col: { ...d.col }, masques: d.masques.slice() };
       const i = nv.ordre.indexOf(id);
@@ -724,9 +780,68 @@
     const fin = centre.querySelector('[data-ac-dispo-fin]'); if (fin) fin.addEventListener('click', () => { ctx.edition = false; afficher(centre, ctx); });
   }
 
+  /* ── DÉPLACER UN BLOC À TOUT MOMENT (Manu, 04/12, 16h10 : « comme avec la salle live ») ──
+     Une poignée en haut de chaque bloc : on l attrape (souris ou doigt) et on lâche le bloc
+     au-dessus ou en dessous d un autre, il en prend la colonne. Sans passer par « Personnaliser ».
+     Événements pointer (et pas le glisser-déposer HTML) : c est ce qui marche au doigt sur téléphone. */
+  function brancherGlisser(centre, ctx) {
+    const defilant = (el) => { for (let x = el; x && x !== document.body; x = x.parentElement) { const o = getComputedStyle(x).overflowY; if ((o === 'auto' || o === 'scroll') && x.scrollHeight > x.clientHeight) return x; } return document.scrollingElement || document.documentElement; };
+    centre.querySelectorAll('[data-ac-poignee]').forEach((p) => p.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      e.preventDefault();
+      const src = p.closest('[data-ac-bloc]'); if (!src) return;
+      const r = src.getBoundingClientRect();
+      const dx = e.clientX - r.left; const dy = e.clientY - r.top;
+      const fantome = src.cloneNode(true);
+      fantome.classList.add('ac-fantome'); fantome.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+      Object.assign(fantome.style, { width: r.width + 'px', left: '0px', top: '0px', transform: `translate(${r.left}px, ${r.top}px)` });
+      (centre.querySelector('.ac--v2') || centre).appendChild(fantome);
+      src.classList.add('est-glisse');
+      try { p.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
+      const sc = defilant(centre);
+      let cible = null; let avant = true; let y = e.clientY; let x = e.clientX;
+      const nettoyer = () => centre.querySelectorAll('.est-cible-avant, .est-cible-apres').forEach((z) => z.classList.remove('est-cible-avant', 'est-cible-apres'));
+      const viser = () => {
+        fantome.style.transform = `translate(${x - dx}px, ${y - dy}px)`;
+        const sous = document.elementFromPoint(x, y);
+        const el = sous && sous.closest('[data-ac-bloc]');
+        nettoyer(); cible = null;
+        if (el && el !== src && centre.contains(el)) {
+          const rr = el.getBoundingClientRect();
+          avant = y < rr.top + rr.height / 2; cible = el;
+          el.classList.add(avant ? 'est-cible-avant' : 'est-cible-apres');
+        }
+      };
+      // Défilement automatique près des bords, pour descendre un bloc tout en bas.
+      const boucle = setInterval(() => {
+        const h = window.innerHeight; const bord = 80;
+        if (y > h - bord) { sc.scrollTop += Math.ceil((y - (h - bord)) / 4); viser(); }
+        else if (y < bord + 60) { sc.scrollTop -= Math.ceil(((bord + 60) - y) / 4); viser(); }
+      }, 16);
+      const bouge = (ev) => { x = ev.clientX; y = ev.clientY; viser(); };
+      const fin = () => {
+        clearInterval(boucle);
+        p.removeEventListener('pointermove', bouge); p.removeEventListener('pointerup', fin); p.removeEventListener('pointercancel', fin);
+        fantome.remove(); src.classList.remove('est-glisse'); nettoyer();
+        if (!cible) return;
+        const ids = [...centre.querySelectorAll('[data-ac-bloc]')].map((z) => z.dataset.acBloc);
+        const d = disposition(ctx, ids);
+        const id = src.dataset.acBloc; const vers = cible.dataset.acBloc;
+        const nv = { ordre: d.ordre.filter((z) => z !== id), col: { ...d.col }, masques: d.masques.slice() };
+        nv.ordre.splice(nv.ordre.indexOf(vers) + (avant ? 0 : 1), 0, id);
+        nv.col[id] = d.col[vers] || 'g';
+        enregistrerDisposition(ctx.S.moi, { ...nv, v: ORIGINE.v });
+        afficher(centre, ctx);
+      };
+      p.addEventListener('pointermove', bouge); p.addEventListener('pointerup', fin); p.addEventListener('pointercancel', fin);
+      viser();
+    }));
+  }
+
   /* ── Les gestes propres à l Accueil ──────────────────────────────────────── */
   function brancher(centre, ctx) {
     brancherEdition(centre, ctx);
+    brancherGlisser(centre, ctx);
     centre.querySelectorAll('[data-ac-codes-bascule]').forEach((b) => b.addEventListener('click', () => {
       const sec = b.closest('.ac-codes'); const ouvert = sec.classList.toggle('est-replie') === false;
       b.setAttribute('aria-expanded', String(ouvert));
@@ -775,8 +890,21 @@
     const ouvrirF = centre.querySelector('[data-ac-creneau-ouvrir]');
     const palette = centre.querySelector('[data-ac-palette]');
     // « + Créneau » ouvre la palette de blocs ; la saisie détaillée reste à un clic.
-    if (ouvrirF && palette) ouvrirF.addEventListener('click', () => { palette.hidden = !palette.hidden; if (palette.hidden && form) form.hidden = true; });
-    const detail = centre.querySelector('[data-ac-form-detail]'); if (detail && form) detail.addEventListener('click', () => { form.hidden = !form.hidden; });
+    if (ouvrirF && palette) ouvrirF.addEventListener('click', () => { palette.hidden = !palette.hidden; if (palette.hidden && form) form.hidden = true; majDetail(); });
+    /* 04/12, 16h32 (Manu) : « je suis dans la saisie détaillée, je ne peux pas m enlever ».
+       Le bouton dit maintenant ce qu il fait (Saisie détaillée / Fermer la saisie), le formulaire
+       a son bouton Annuler, la palette son bouton Fermer, et Échap ferme tout. */
+    const detail = centre.querySelector('[data-ac-form-detail]');
+    const majDetail = () => { if (detail && form) { detail.textContent = form.hidden ? 'Saisie détaillée' : 'Fermer la saisie'; detail.setAttribute('aria-expanded', String(!form.hidden)); } };
+    const fermerTout = () => { if (form) form.hidden = true; if (palette) palette.hidden = true; majDetail(); };
+    if (detail && form) detail.addEventListener('click', () => { form.hidden = !form.hidden; majDetail(); });
+    const annuler = centre.querySelector('[data-ac-form-fermer]'); if (annuler && form) annuler.addEventListener('click', () => { form.hidden = true; majDetail(); });
+    const fermerP = centre.querySelector('[data-ac-palette-fermer]'); if (fermerP) fermerP.addEventListener('click', fermerTout);
+    if (palette) {
+      document.removeEventListener('keydown', brancher.echap || (() => {}));
+      brancher.echap = (e) => { if (e.key === 'Escape' && centre.isConnected && ((palette && !palette.hidden) || (form && !form.hidden))) fermerTout(); };
+      document.addEventListener('keydown', brancher.echap);
+    }
     brancherPlanning(centre, ctx);
     const erreur = (msg) => { const p = centre.querySelector('[data-ac-creneau-erreur]'); if (p) { p.textContent = msg; p.hidden = false; } };
     const parisVersIso = (jour, hm) => {
@@ -790,6 +918,7 @@
     if (form) form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(form));
+      if (v.type === 'vacances' || v.type === 'ferie') { v.titre = v.type === 'vacances' ? 'Vacances' : 'Férié'; v.type = 'evenement'; v.animateur = ''; v.debut = '08:00'; v.fin = '20:00'; }
       if (v.fin <= v.debut) return erreur('La fin doit être après le début.');
       const { error } = await window.supabaseClient.from('planning_creneaux').insert({
         debut: parisVersIso(v.jour, v.debut), fin: parisVersIso(v.jour, v.fin), type: v.type, animateur: String(v.animateur || '').trim(), titre: String(v.titre || '').trim(),
@@ -870,5 +999,5 @@
     afficher(_dernier.centre, _dernier.ctx);
     return true;
   }
-  window.CommunauteAccueil = { afficher, personnaliser, _serie: serie, _rendre: rendre };
+  window.CommunauteAccueil = { afficher, personnaliser, _serie: serie, _rendre: rendre, _brancher: brancher };
 })();
