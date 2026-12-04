@@ -41,6 +41,14 @@
   const initiales = (n) => String(n || '?').split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
   // 04/12, 16h05 (Manu) : la mention « Résultats passés… perte en capital » est retirée de l Accueil.
 
+  // Les petites icônes des blocs de chiffres (trait or, jamais pleines).
+  const KI = {
+    ck: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
+    trades: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16V10M12 16V6M17 16v-4"/></svg>',
+    formation: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M7 10v5c2.5 2 7.5 2 10 0v-5"/></svg>',
+    journal: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>',
+    methode: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg>',
+  };
   const I = {
     check: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
     copie: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
@@ -206,6 +214,7 @@
     // Checklist
     const ck = t.checklist;
     const ckFaits = ck ? ck.items_checked || 0 : 0, ckTotal = ck ? ck.total_items || 9 : 9, ckOk = !!(ck && ck.validated_at);
+    const pctCk = ckTotal ? Math.round((ckFaits / ckTotal) * 100) : 0;
 
     // Trades et KPI
     const trades = t.trades || [];
@@ -290,12 +299,33 @@
       </section>`;
 
     const kpis = accompagne ? `
-      <section class="ac-kpis ac-kpis--5">
-        <button type="button" class="ac-card ac-kpi ac-kpi--lien ac-kpi--ck ${ckOk ? 'est-ok' : ''}" data-cm-quitter-vers="checklist"><div class="ac-l">Checklist d’avant séance</div><div class="ac-v ac-num">${ckTotal ? Math.round((ckFaits / ckTotal) * 100) : 0}<small>%</small></div><div class="ac-bar"><i style="width:${ckTotal ? Math.round((ckFaits / ckTotal) * 100) : 0}%"></i></div><div class="ac-h">${ckOk ? 'Validée aujourd’hui' : `${ckFaits}/${ckTotal} points · Remplir`}</div></button>
-        <div class="ac-card ac-kpi"><div class="ac-l">Trades cette semaine</div><div class="ac-v ac-num">${semaine.length}</div><div class="ac-h">${noTradesSemaine ? `dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : 'depuis lundi'}</div></div>
-        <div class="ac-card ac-kpi"><div class="ac-l">Respect de la méthode</div>${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">aucun trade classé cette semaine</div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}</div>
-        ${formation ? `<button type="button" class="ac-card ac-kpi ac-kpi--lien" data-cm-quitter-vers="formation"><div class="ac-l">Formation</div>${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div>' : `<div class="ac-v ac-num">${pctFormation}<small>%</small></div><div class="ac-bar"><i style="width:${pctFormation}%"></i></div>`}</button>` : ''}
-        <div class="ac-card ac-kpi"><div class="ac-l">Journal rempli</div><div class="ac-v ac-num">${st.n}<small>jour${st.n > 1 ? 's' : ''} d’affilée</small></div><div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div></div>
+      <section class="ac-kpis ac-kpis--5 ac-kpis2">
+        ${''/* 04/12, 16h45 (Manu) : un vrai bouton pour la checklist, une seule écriture partout,
+             tout aligné en haut (Formation n est plus « un peu bas »), méthode tout à droite. */}
+        <div class="ac-card ac-kpi2 ac-kpi2--ck ${ckOk ? 'est-ok' : ''}">
+          <div class="ac-kpi2__tete"><span class="ac-l">Checklist d’avant séance</span>${KI.ck}</div>
+          <div class="ac-v ac-num">${pctCk}<small>%</small></div>
+          <div class="ac-bar"><i style="width:${pctCk}%"></i></div>
+          <button type="button" class="ac-kpi2__btn" data-cm-quitter-vers="checklist">${ckOk ? 'Checklist validée' : `Remplir <span class="ac-num">${ckFaits}/${ckTotal}</span>`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+        <div class="ac-card ac-kpi2">
+          <div class="ac-kpi2__tete"><span class="ac-l">Trades cette semaine</span>${KI.trades}</div>
+          <div class="ac-v ac-num">${semaine.length}</div>
+          <div class="ac-h">${noTradesSemaine ? `dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : 'depuis lundi'}</div>
+        </div>
+        ${formation ? `<button type="button" class="ac-card ac-kpi2 ac-kpi2--lien" data-cm-quitter-vers="formation">
+          <div class="ac-kpi2__tete"><span class="ac-l">Formation</span>${KI.formation}</div>
+          ${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">ouvre ta formation</div>' : `<div class="ac-v ac-num">${pctFormation}<small>%</small></div><div class="ac-bar"><i style="width:${pctFormation}%"></i></div>`}
+        </button>` : ''}
+        <div class="ac-card ac-kpi2">
+          <div class="ac-kpi2__tete"><span class="ac-l">Journal rempli</span>${KI.journal}</div>
+          <div class="ac-v ac-num">${st.n}<small>jour${st.n > 1 ? 's' : ''} d’affilée</small></div>
+          <div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div>
+        </div>
+        <div class="ac-card ac-kpi2">
+          <div class="ac-kpi2__tete"><span class="ac-l">Respect de la méthode</span>${KI.methode}</div>
+          ${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">aucun trade classé cette semaine</div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}
+        </div>
       </section>` : '';
 
     const carteSeance = (() => {
