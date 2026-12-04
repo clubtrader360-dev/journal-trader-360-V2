@@ -166,7 +166,13 @@
    */
   const montrer = (id, oui, mode) => {
     const el = document.getElementById(id);
-    if (el) el.style.setProperty('display', oui ? (mode || 'flex') : 'none', 'important');
+    if (!el) return;
+    el.style.setProperty('display', oui ? (mode || 'flex') : 'none', 'important');
+    // ⛔ 04/12/2026 : supabase-auth.js pose aussi `visibility:hidden` / `opacity:0` sur l'espace
+    // qu'il n'affiche pas (#coachApp au login élève, #mainApp au login coach). `display` seul
+    // laissait donc un espace « affiché » mais invisible : page blanche sur « Espace coach » et
+    // sur « Mon journal ». Montrer un espace, c'est aussi le rendre visible.
+    if (oui) { el.style.visibility = 'visible'; el.style.opacity = '1'; }
   };
 
   /** Les trois espaces, pour n'en laisser qu'un. ⛔ Aucun ne se masque tout seul. */

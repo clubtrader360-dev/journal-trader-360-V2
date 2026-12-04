@@ -871,7 +871,7 @@
     // journal ou checklist
     // ⚠️ Un coach qui regarde le journal d un élève (vue coach) en sort d abord : « Mon journal »
     // doit montrer SES trades, jamais ceux de l élève consulté.
-    if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive() && S.coach) { window.CoachView.exit('/index.html'); return; }
+    if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive() && S.coach) { window.CoachView.exit('/journal'); return; }
     if (!visible('mainApp') && A.entrer) A.entrer('journal');
     if (window.showSection) window.showSection(cible === 'checklist' ? 'checklist' : 'dashboard');
     majNav();
@@ -1002,7 +1002,49 @@
     // Le menu se cache sur les écrans de connexion et de choix.
     const surAuth = visible('authScreen') || visible('choixEspace');
     document.documentElement.classList.toggle('t360-nav', !!S.moi && !surAuth);
+    if (!surAuth) majChemin(actif);
   }
+
+  /* ── LES ADRESSES PROPRES (04/12, Nadir : « journaltrader360.fr/index.html, c est pas propre ») ──
+     Une adresse par espace : /accueil, /espace-coach, /journal, /formation, /communaute, /live.
+     Les sous-pages d un espace sont gardées (/journal/tradelog, /espace-coach/students : posées par
+     showSection et showCoachSection dans index.html). Changer d espace ajoute une entrée à
+     l historique (le bouton Retour du navigateur ramène à l espace d avant) ; le reste remplace.
+     ⚠️ /live : la page Live de l application. La salle de Manu, elle, est servie sous /live/
+     (avec la barre finale), c est l adresse que chargent les cadres (vercel.json). */
+  const CHEMINS = { accueil: '/accueil', coach: '/espace-coach', journal: '/journal', formation: '/formation', communaute: '/communaute', live: '/live' };
+  function espaceDuChemin(p) {
+    const m = String(p || '').match(/^\/(accueil|espace-coach|journal|formation|communaute|live)(\/|$)/);
+    return m ? (m[1] === 'espace-coach' ? 'coach' : m[1]) : null;
+  }
+  function majChemin(actif) {
+    const base = CHEMINS[actif]; if (!base || !S.moi) return;
+    if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive()) return; // journal d un élève : on ne touche pas
+    const p = location.pathname;
+    if (p === base || p.startsWith(base + '/')) { majChemin.dernier = actif; return; }
+    const url = base + location.search + location.hash;
+    try {
+      if (majChemin.dernier && majChemin.dernier !== actif) history.pushState({ t360: actif }, '', url);
+      else history.replaceState({ t360: actif }, '', url);
+    } catch (e) { /* rien */ }
+    majChemin.dernier = actif;
+  }
+  /** Retour / Suivant du navigateur entre espaces. */
+  function suivreChemin() {
+    const cible = espaceDuChemin(location.pathname);
+    if (!cible || !S.moi) return;
+    majChemin.dernier = cible;
+    const app = document.getElementById('communauteApp');
+    const ouvertSur = app && !app.hidden ? (S.vue === 'accueil' || S.vue === 'live' ? S.vue : S.vue === 'brief' ? 'accueil' : 'communaute') : null;
+    if (cible === ouvertSur) return;
+    if (cible === 'accueil' || cible === 'live') return ouvrir(cible);
+    if (cible === 'communaute') return ouvrir();
+    if (cible === 'coach' && !S.coach) return;
+    const sous = location.pathname; // quitterVers ne doit pas écraser la sous-page demandée
+    quitterVers(cible);
+    if (sous !== CHEMINS[cible] && typeof window.routeFromUrl === 'function') setTimeout(() => { try { history.replaceState(history.state, '', sous); window.routeFromUrl(); } catch (e) { /* rien */ } }, 50);
+  }
+  window.addEventListener('popstate', suivreChemin);
 
   /* ── L ARRIVÉE : après la connexion, on atterrit sur l Accueil (une fois par onglet) ──
      Ou sur la page que l adresse demande : /#accueil (retour du back-office), /#live, /#brief,
@@ -1014,7 +1056,27 @@
     const q = new URLSearchParams(location.search);
     const salle = q.get('retour') === 'live';
     const ancre = (location.hash.match(/^#(accueil|live|brief|communaute)$/) || [])[1] || (q.get('tuto') === '1' ? 'accueil' : null);
-    if ((deja && !ancre && !salle) || (window.CoachView && window.CoachView.isActive && window.CoachView.isActive())) return finArrivee();
+    // L adresse propre (/journal, /formation, /espace-coach…) : un rechargement reste où l on était.
+    const chemin = espaceDuChemin(location.pathname);
+    if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive()) return finArrivee();
+    if (chemin && !ancre && !salle && q.get('tuto') !== '1') {
+      for (let i = 0; i < 40; i++) {
+        if (visible('choixEspace')) return finArrivee();
+        if (visible('mainApp') || visible('formationApp') || visible('coachApp')) break;
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      try { sessionStorage.setItem('t360.accueil.vu', '1'); } catch (e) { /* rien */ }
+      majChemin.dernier = chemin;
+      if (chemin === 'accueil' || chemin === 'live') { await ouvrir(chemin); if (chemin === 'accueil' && window.T360Tuto) window.T360Tuto.peutEtre(S.moi); return finArrivee(); }
+      if (chemin === 'communaute') { await ouvrir(); return finArrivee(); }
+      const sous = location.pathname;
+      if (chemin !== 'coach' || S.coach) quitterVers(chemin);
+      if (sous !== CHEMINS[chemin] && typeof window.routeFromUrl === 'function') { try { history.replaceState(null, '', sous + location.search); window.routeFromUrl(); } catch (e) { /* rien */ } }
+      // Un élève qui n a pas encore vu la vidéo la voit aussi en arrivant directement sur un espace.
+      if (window.T360Tuto && !deja) window.T360Tuto.peutEtre(S.moi);
+      return finArrivee();
+    }
+    if ((deja && !ancre && !salle)) return finArrivee();
     // On attend que l orientation ait posé un espace (ou l écran de choix, qu on ne recouvre pas).
     for (let i = 0; i < 40; i++) {
       if (visible('choixEspace')) return finArrivee();

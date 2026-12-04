@@ -54,14 +54,14 @@
     },
     {
       "source": "/live",
-      "destination": "https://t360-live-test.vercel.app/live"
+      "destination": "/index.html"
     },
     {
       "source": "/live/",
       "destination": "https://t360-live-test.vercel.app/live/"
     },
     {
-      "source": "/live/:path*",
+      "source": "/live/:path+",
       "destination": "https://t360-live-test.vercel.app/live/:path*"
     },
     {

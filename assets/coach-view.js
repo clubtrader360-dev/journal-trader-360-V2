@@ -54,14 +54,14 @@
         sessionStorage.setItem(KEY_UUID, uuid);
         sessionStorage.setItem(KEY_NAME, name || '');
       } catch (_) {}
-      window.location.href = '/index.html';
+      window.location.href = '/journal'; // 04/12 : adresses propres (le journal de l élève consulté)
     },
 
     // Sortie (bouton du bandeau) → clear + retour au dashboard coach.
     // ⚠️ `destination` (21/10) : la vue formation revient au back-office.
     exit(destination) {
       try { sessionStorage.removeItem(KEY_UUID); sessionStorage.removeItem(KEY_NAME); sessionStorage.removeItem('t360.espaceVoulu'); } catch (_) {}
-      window.location.href = typeof destination === 'string' && destination.startsWith('/') ? destination : '/index.html';
+      window.location.href = typeof destination === 'string' && destination.startsWith('/') ? destination : '/espace-coach';
     },
 
     /**
