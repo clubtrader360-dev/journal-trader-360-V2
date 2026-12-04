@@ -84,7 +84,8 @@
         <div class="cm-voile" data-cm-voile></div>
         <main class="cm-centre" data-cm-centre tabindex="-1"></main>
       </div>
-      <button type="button" class="cm-burger" data-cm-menu aria-label="Liste des salons">☰ Salons</button>`;
+      <button type="button" class="cm-burger" data-cm-menu aria-label="Liste des salons">☰ Salons</button>
+      <button type="button" class="cm-tiroir-fermer" data-cm-menu aria-label="Fermer la liste des salons">✕</button>`;
     document.body.appendChild(el);
     el.addEventListener('click', clic);
     el.addEventListener('keydown', clavier);
@@ -506,7 +507,7 @@
     const vide = `<div class="cm-vide cm-vide--grand"><span>${esc(ongletActuel ? ongletActuel.icone || s.icone : s.icone)}</span><b>${S.onglet === 'tous' ? 'Aucun message pour l’instant.' : 'Rien dans cet onglet pour l’instant.'}</b><small>${V.videAide || (reserve ? 'Les coachs publieront ici.' : S.onglet === 'miennes' ? 'Ce que tu publies ici apparaîtra dans cet onglet.' : 'Lance la conversation.')}</small></div>`;
     const titreDe = (m) => { const l = String(m.contenu || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || (m.piece && m.piece.images && m.piece.images.length ? '📷 Image' : '…'); return l.replace(/[*_`#>]/g, '').slice(0, 90); };
     const fil = forum
-      ? `<div class="cm-forum">
+      ? `<div class="cm-forum ${S.forumDetail || S.nouvelle ? 'mob-detail' : 'mob-liste'}">
           <div class="cm-forum__liste" role="list">${visibles.length ? visibles.slice().reverse().map((m) => {
             const o = V.options ? (V.options(m) || {}) : {};
             const n = (S.reponses[m.id] || []).filter((r) => !r.supprime).length;
@@ -515,7 +516,7 @@
               <span class="cm-post__m">${esc(m.auteur_nom || 'Membre')} · ${esc(quand(m.created_at))}${n ? ` · 💬 ${n}` : ''}</span>
               ${o.badge || o.liste ? `<span class="cm-post__b">${o.liste || ''}${o.badge || ''}</span>` : ''}</button>`;
           }).join('') : '<p class="cm-vide">Aucune publication dans cet onglet.</p>'}</div>
-          <div class="cm-forum__detail">${S.nouvelle ? `<div class="cm-forum__nouvelle"><b>Nouvelle publication</b><button type="button" class="cm-lien-sourd" data-cm-nouvelle-annuler>Annuler</button></div>`
+          <div class="cm-forum__detail"><button type="button" class="cm-forum__retour" data-cm-forum-retour>← Toutes les publications</button>${S.nouvelle ? `<div class="cm-forum__nouvelle"><b>Nouvelle publication</b><button type="button" class="cm-lien-sourd" data-cm-nouvelle-annuler>Annuler</button></div>`
             : sel ? htmlMessage(sel, false, Object.assign({ classe: 'cm-msg--ouvert' }, V.options ? V.options(sel) : {})) : vide}</div>
         </div>`
       : V.corps != null ? V.corps
@@ -536,7 +537,7 @@
           <p class="cm-composer__erreur" data-cm-erreur hidden></p>
         </form>`;
     centre.innerHTML = `
-      <div class="cm-salon-vue ${forum ? 'est-forum' : ''} cm-vue--${esc(s.id)}">
+      <div class="cm-salon-vue ${forum ? 'est-forum' + (S.forumDetail || S.nouvelle ? ' forum-detail' : ' forum-liste') : ''} cm-vue--${esc(s.id)}">
        <div class="cm-salon-principal">
         <div class="cm-entete">
         <header class="cm-salon-tete">
@@ -567,7 +568,7 @@
     // Déjà dans la salle live : « Live » dans le menu n la recharge pas (on y reste).
     if (vue === 'live' && S.vue === 'live' && Salle.dedans()) { majNav(); return; }
     Salle.quitter();
-    if (S.vue !== vue) { S.onglet = 'tous'; S.selection = null; S.nouvelle = false; S.resSeance = null; S.resParent = null; S.menuAlerte = false; }
+    if (S.vue !== vue) { S.forumDetail = false; S.onglet = 'tous'; S.selection = null; S.nouvelle = false; S.resSeance = null; S.resParent = null; S.menuAlerte = false; }
     S.vue = vue;
     S.repondreA = null;
     S.ouverts = new Set();
@@ -678,7 +679,8 @@
       return;
     }
     if (d.cmPhotoRetirer !== undefined) { S.photos.splice(Number(d.cmPhotoRetirer), 1); majApercus(); return; }
-    if (d.cmSel) { S.selection = d.cmSel; S.nouvelle = false; S.repondreA = null; rendreSalon(); const det = document.querySelector('#communauteApp .cm-forum__detail'); if (det) det.scrollIntoView({ block: 'start' }); return; }
+    if (d.cmForumRetour !== undefined) { S.forumDetail = false; S.nouvelle = false; rendreSalon(); const c = document.querySelector('#communauteApp [data-cm-centre]'); if (c) c.scrollTop = 0; return; }
+    if (d.cmSel) { S.forumDetail = true; S.selection = d.cmSel; S.nouvelle = false; S.repondreA = null; rendreSalon(); const det = document.querySelector('#communauteApp .cm-forum__detail'); if (det) det.scrollIntoView({ block: 'start' }); return; }
     if (d.cmNouvelle !== undefined) { S.nouvelle = true; S.repondreA = null; rendreSalon(); return; }
     if (d.cmNouvelleAnnuler !== undefined) { S.nouvelle = false; rendreSalon(); return; }
     if (d.cmOnglet) { S.onglet = d.cmOnglet; S.selection = null; S.nouvelle = false; S.resSeance = null; rendreSalon(); return; }
@@ -824,8 +826,15 @@
     let v = vue;
     if (!v) { try { v = localStorage.getItem('t360.communaute.vue'); } catch (e) { v = null; } }
     if (!v || (!['accueil', 'live', 'brief', 'messages'].includes(v) && !(v === 'admin' && S.admin) && !S.salons.some((s) => s.id === v))) v = ['accueil', 'live', 'brief'].includes(vue) ? vue : 'annonces';
-    await aller(v);
-    finArrivee();
+    // ⛔ 04/12 (appli de Manu, ouverture à froid) : l Accueil restait sur l écran noir « TRADER 360 ».
+    // L appli l ouvre 600 ms après la connexion, avant que tout soit chargé ; une erreur dans le rendu
+    // sortait d ici sans retirer le voile de l arrivée. Le voile tombe maintenant QUOI QU IL ARRIVE,
+    // et une page qui a échoué est redemandée une fois, un peu plus tard.
+    try { await aller(v); }
+    catch (e) {
+      console.warn('[COMMUNAUTÉ] rendu de', v, 'en échec, nouvel essai :', e && e.message);
+      setTimeout(() => { if (S.vue === v && !app.hidden) aller(v).catch((x) => console.error('[COMMUNAUTÉ] second essai', x)); }, 1500);
+    } finally { finArrivee(); }
     centre.focus({ preventScroll: true });
   }
   /** Le voile de l arrivée (html[data-arrivee], posé dans le <head>) tombe : la page est prête. */
@@ -871,7 +880,7 @@
     // journal ou checklist
     // ⚠️ Un coach qui regarde le journal d un élève (vue coach) en sort d abord : « Mon journal »
     // doit montrer SES trades, jamais ceux de l élève consulté.
-    if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive() && S.coach) { window.CoachView.exit('/index.html'); return; }
+    if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive() && S.coach) { window.CoachView.exit('/journal'); return; }
     if (!visible('mainApp') && A.entrer) A.entrer('journal');
     if (window.showSection) window.showSection(cible === 'checklist' ? 'checklist' : 'dashboard');
     majNav();
@@ -1002,7 +1011,49 @@
     // Le menu se cache sur les écrans de connexion et de choix.
     const surAuth = visible('authScreen') || visible('choixEspace');
     document.documentElement.classList.toggle('t360-nav', !!S.moi && !surAuth);
+    if (!surAuth) majChemin(actif);
   }
+
+  /* ── LES ADRESSES PROPRES (04/12, Nadir : « journaltrader360.fr/index.html, c est pas propre ») ──
+     Une adresse par espace : /accueil, /espace-coach, /journal, /formation, /communaute, /live.
+     Les sous-pages d un espace sont gardées (/journal/tradelog, /espace-coach/students : posées par
+     showSection et showCoachSection dans index.html). Changer d espace ajoute une entrée à
+     l historique (le bouton Retour du navigateur ramène à l espace d avant) ; le reste remplace.
+     ⚠️ /live : la page Live de l application. La salle de Manu, elle, est servie sous /live/
+     (avec la barre finale), c est l adresse que chargent les cadres (vercel.json). */
+  const CHEMINS = { accueil: '/accueil', coach: '/espace-coach', journal: '/journal', formation: '/formation', communaute: '/communaute', live: '/live' };
+  function espaceDuChemin(p) {
+    const m = String(p || '').match(/^\/(accueil|espace-coach|journal|formation|communaute|live)(\/|$)/);
+    return m ? (m[1] === 'espace-coach' ? 'coach' : m[1]) : null;
+  }
+  function majChemin(actif) {
+    const base = CHEMINS[actif]; if (!base || !S.moi) return;
+    if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive()) return; // journal d un élève : on ne touche pas
+    const p = location.pathname;
+    if (p === base || p.startsWith(base + '/')) { majChemin.dernier = actif; return; }
+    const url = base + location.search + location.hash;
+    try {
+      if (majChemin.dernier && majChemin.dernier !== actif) history.pushState({ t360: actif }, '', url);
+      else history.replaceState({ t360: actif }, '', url);
+    } catch (e) { /* rien */ }
+    majChemin.dernier = actif;
+  }
+  /** Retour / Suivant du navigateur entre espaces. */
+  function suivreChemin() {
+    const cible = espaceDuChemin(location.pathname);
+    if (!cible || !S.moi) return;
+    majChemin.dernier = cible;
+    const app = document.getElementById('communauteApp');
+    const ouvertSur = app && !app.hidden ? (S.vue === 'accueil' || S.vue === 'live' ? S.vue : S.vue === 'brief' ? 'accueil' : 'communaute') : null;
+    if (cible === ouvertSur) return;
+    if (cible === 'accueil' || cible === 'live') return ouvrir(cible);
+    if (cible === 'communaute') return ouvrir();
+    if (cible === 'coach' && !S.coach) return;
+    const sous = location.pathname; // quitterVers ne doit pas écraser la sous-page demandée
+    quitterVers(cible);
+    if (sous !== CHEMINS[cible] && typeof window.routeFromUrl === 'function') setTimeout(() => { try { history.replaceState(history.state, '', sous); window.routeFromUrl(); } catch (e) { /* rien */ } }, 50);
+  }
+  window.addEventListener('popstate', suivreChemin);
 
   /* ── L ARRIVÉE : après la connexion, on atterrit sur l Accueil (une fois par onglet) ──
      Ou sur la page que l adresse demande : /#accueil (retour du back-office), /#live, /#brief,
@@ -1014,7 +1065,27 @@
     const q = new URLSearchParams(location.search);
     const salle = q.get('retour') === 'live';
     const ancre = (location.hash.match(/^#(accueil|live|brief|communaute)$/) || [])[1] || (q.get('tuto') === '1' ? 'accueil' : null);
-    if ((deja && !ancre && !salle) || (window.CoachView && window.CoachView.isActive && window.CoachView.isActive())) return finArrivee();
+    // L adresse propre (/journal, /formation, /espace-coach…) : un rechargement reste où l on était.
+    const chemin = espaceDuChemin(location.pathname);
+    if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive()) return finArrivee();
+    if (chemin && !ancre && !salle && q.get('tuto') !== '1') {
+      for (let i = 0; i < 40; i++) {
+        if (visible('choixEspace')) return finArrivee();
+        if (visible('mainApp') || visible('formationApp') || visible('coachApp')) break;
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      try { sessionStorage.setItem('t360.accueil.vu', '1'); } catch (e) { /* rien */ }
+      majChemin.dernier = chemin;
+      if (chemin === 'accueil' || chemin === 'live') { await ouvrir(chemin); if (chemin === 'accueil' && window.T360Tuto) window.T360Tuto.peutEtre(S.moi); return finArrivee(); }
+      if (chemin === 'communaute') { await ouvrir(); return finArrivee(); }
+      const sous = location.pathname;
+      if (chemin !== 'coach' || S.coach) quitterVers(chemin);
+      if (sous !== CHEMINS[chemin] && typeof window.routeFromUrl === 'function') { try { history.replaceState(null, '', sous + location.search); window.routeFromUrl(); } catch (e) { /* rien */ } }
+      // Un élève qui n a pas encore vu la vidéo la voit aussi en arrivant directement sur un espace.
+      if (window.T360Tuto && !deja) window.T360Tuto.peutEtre(S.moi);
+      return finArrivee();
+    }
+    if ((deja && !ancre && !salle)) return finArrivee();
     // On attend que l orientation ait posé un espace (ou l écran de choix, qu on ne recouvre pas).
     for (let i = 0; i < 40; i++) {
       if (visible('choixEspace')) return finArrivee();
@@ -1218,6 +1289,14 @@
   window.Communaute = { ouvrir, fermer, aller, quitterVers };
 
   function demarrer() {
+    // Filet du voile de l arrivée (04/12) : hors écran de connexion, il ne reste jamais plus de 10 s.
+    let voileDepuis = 0;
+    setInterval(() => {
+      const h = document.documentElement;
+      if (!h.hasAttribute('data-arrivee') || visible('authScreen') || visible('choixEspace')) { voileDepuis = 0; return; }
+      voileDepuis += 1;
+      if (voileDepuis >= 10) { console.warn('[COMMUNAUTÉ] voile de l arrivée retiré par le filet'); finArrivee(); voileDepuis = 0; }
+    }, 1000);
     setTimeout(apresSession, 1200);
     if (sb() && sb().auth && sb().auth.onAuthStateChange) {
       sb().auth.onAuthStateChange((ev) => {

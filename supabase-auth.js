@@ -102,6 +102,27 @@
 
             window.currentUser = userData;
             window.currentUserUuid = userData && userData.uuid ? userData.uuid : window.currentUserAuthId;
+
+            // ⛔ 04/12/2026 : UN SEUL BOUTON DE CONNEXION POUR TOUT LE MONDE (03/12). Un coach passe donc
+            // par ici, et cette fonction ne savait faire que l'élève : elle affichait le journal et
+            // posait `visibility:hidden` sur #coachApp. Au clic sur « Espace coach », l'espace était
+            // bien mis en `display:flex`… mais restait invisible : page blanche, sans aucune erreur.
+            // Un coach arrive maintenant dans SON interface, exactement comme restoreSession().
+            if (['coach', 'admin'].includes(userData.role)) {
+                console.log('[OK] Connexion coach par le formulaire commun:', userData.email);
+                const coachAppC = document.getElementById('coachApp');
+                const mainAppC = document.getElementById('mainApp');
+                afficherSeul('coachApp');
+                if (coachAppC) { coachAppC.style.visibility = 'visible'; coachAppC.style.opacity = '1'; }
+                if (mainAppC) { mainAppC.style.visibility = 'visible'; mainAppC.style.opacity = '1'; }
+                try {
+                    const routedFromUrl = typeof window.routeFromHash === 'function' && window.routeFromHash();
+                    if (!routedFromUrl && typeof window.showCoachSection === 'function') await window.showCoachSection('coachDashboard');
+                } catch (e) { console.warn('[AUTH] showCoachSection a échoué:', e); }
+                try { if (typeof loadCoachRegistrationsFromSupabase === 'function') await loadCoachRegistrationsFromSupabase(); }
+                catch (e) { console.warn('[AUTH] loadCoachRegistrations a échoué:', e); }
+                return;
+            }
             console.log('[OK] Connexion élève réussie:', userData.email);
             // #19 — vérifier l'acceptation légale (modal bloquant si périmée / jamais acceptée).
             setTimeout(() => window.maybePromptLegalConsent && window.maybePromptLegalConsent(), 500);
