@@ -291,8 +291,12 @@
           <tbody>
           ${principaux.concat(autres).map((p) => {
             const remise = (p.offres || []).map((o) => o.remise).filter(Boolean).join(' · ');
-            if (p.code) return `<tr class="${p.principal ? 'est-principal' : ''}"><th scope="row">${esc(p.nom)}</th><td class="ac-codes3__rem">${esc(remise || '—')}</td><td class="ac-codes3__code">${esc(p.code)}</td><td><button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}" aria-label="Copier le code ${esc(p.nom)}">${I.copie}<span>Copier</span></button></td></tr>`;
-            if (/^https:\/\//.test(String(p.lien || ''))) return `<tr><th scope="row">${esc(p.nom)}</th><td class="ac-codes3__rem">${esc(remise || '—')}</td><td class="ac-codes3__code ac-codes3__lien">lien partenaire</td><td><a class="ac-copy" href="${esc(p.lien)}" target="_blank" rel="noopener sponsored"><span>Ouvrir</span></a></td></tr>`;
+            // 04/12, 17h04 (Manu) : « Apex » suffit, et un code trop long est raccourci à l affichage
+            // (le bouton Copier copie toujours le code entier).
+            const nom = String(p.nom || '').replace(/\s+Trader Funding$/i, '');
+            const codeVu = String(p.code || '').length > 11 ? String(p.code).slice(0, 9) + '…' : p.code;
+            if (p.code) return `<tr class="${p.principal ? 'est-principal' : ''}"><th scope="row">${esc(nom)}</th><td class="ac-codes3__rem">${esc(remise || '—')}</td><td class="ac-codes3__code" title="${esc(p.code)}">${esc(codeVu)}</td><td><button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}" aria-label="Copier le code ${esc(p.nom)}">${I.copie}<span>Copier</span></button></td></tr>`;
+            if (/^https:\/\//.test(String(p.lien || ''))) return `<tr><th scope="row">${esc(nom)}</th><td class="ac-codes3__rem">${esc(remise || '—')}</td><td class="ac-codes3__code ac-codes3__lien">lien partenaire</td><td><a class="ac-copy" href="${esc(p.lien)}" target="_blank" rel="noopener sponsored"><span>Ouvrir</span></a></td></tr>`;
             return '';
           }).join('')}
           </tbody>

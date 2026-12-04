@@ -1898,3 +1898,20 @@ body:not(.dark-mode) #communauteApp .ac--v2 .ac-eco2__item.est-fort { background
   #communauteApp .ac--v2 .ac-codes3__code { font-size: 12.5px; }
   #communauteApp .ac--v2 .ac-codes2 { padding-left: 12px !important; padding-right: 12px !important; }
 }
+/* 04/12, 17h04 (Manu) : le tableau des codes, un liseré tout autour et entre les lignes,
+   colonnes proportionnées (nom court, remise, code, bouton). */
+#communauteApp .ac--v2 .ac-codes3 { border: 1px solid var(--v2-ligne); border-radius: 12px; overflow: hidden; table-layout: auto; background: var(--v2-carte-2); }
+#communauteApp .ac--v2 .ac-codes3 thead th { padding: 10px 12px; border-bottom: 1px solid var(--v2-ligne); background: rgba(255,255,255,.02); }
+#communauteApp .ac--v2 .ac-codes3 tbody th, #communauteApp .ac--v2 .ac-codes3 td { padding: 10px 12px; border-bottom: 1px solid var(--v2-ligne); }
+#communauteApp .ac--v2 .ac-codes3 tbody tr:last-child > * { border-bottom: 0; }
+#communauteApp .ac--v2 .ac-codes3 th:first-child { width: 30%; }
+#communauteApp .ac--v2 .ac-codes3 tr.est-principal th { box-shadow: inset 3px 0 0 var(--v2-or); }
+#communauteApp .ac--v2 .ac-codes3 thead th:last-child { width: 1%; }
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-codes3 thead th { background: rgba(0,0,0,.025); }
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-codes3 thead th, #communauteApp .ac--v2 .ac-codes3 tbody th, #communauteApp .ac--v2 .ac-codes3 td { padding: 10px 8px; }
+  #communauteApp .ac--v2 .ac-codes3 th:first-child { width: auto; }
+}
+/* 04/12, 17h04 (Manu) : Apex et Tradeify (partenaires principaux) sur le même fond léger que les annonces fortes. */
+#communauteApp .ac--v2 .ac-codes3 tbody tr.est-principal > * { background: rgba(232,184,75,.06); }
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-codes3 tbody tr.est-principal > * { background: rgba(201,151,31,.08); }
