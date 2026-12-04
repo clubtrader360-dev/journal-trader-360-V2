@@ -506,7 +506,7 @@
     const vide = `<div class="cm-vide cm-vide--grand"><span>${esc(ongletActuel ? ongletActuel.icone || s.icone : s.icone)}</span><b>${S.onglet === 'tous' ? 'Aucun message pour l’instant.' : 'Rien dans cet onglet pour l’instant.'}</b><small>${V.videAide || (reserve ? 'Les coachs publieront ici.' : S.onglet === 'miennes' ? 'Ce que tu publies ici apparaîtra dans cet onglet.' : 'Lance la conversation.')}</small></div>`;
     const titreDe = (m) => { const l = String(m.contenu || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || (m.piece && m.piece.images && m.piece.images.length ? '📷 Image' : '…'); return l.replace(/[*_`#>]/g, '').slice(0, 90); };
     const fil = forum
-      ? `<div class="cm-forum">
+      ? `<div class="cm-forum ${S.forumDetail || S.nouvelle ? 'mob-detail' : 'mob-liste'}">
           <div class="cm-forum__liste" role="list">${visibles.length ? visibles.slice().reverse().map((m) => {
             const o = V.options ? (V.options(m) || {}) : {};
             const n = (S.reponses[m.id] || []).filter((r) => !r.supprime).length;
@@ -515,7 +515,7 @@
               <span class="cm-post__m">${esc(m.auteur_nom || 'Membre')} · ${esc(quand(m.created_at))}${n ? ` · 💬 ${n}` : ''}</span>
               ${o.badge || o.liste ? `<span class="cm-post__b">${o.liste || ''}${o.badge || ''}</span>` : ''}</button>`;
           }).join('') : '<p class="cm-vide">Aucune publication dans cet onglet.</p>'}</div>
-          <div class="cm-forum__detail">${S.nouvelle ? `<div class="cm-forum__nouvelle"><b>Nouvelle publication</b><button type="button" class="cm-lien-sourd" data-cm-nouvelle-annuler>Annuler</button></div>`
+          <div class="cm-forum__detail"><button type="button" class="cm-forum__retour" data-cm-forum-retour>← Toutes les publications</button>${S.nouvelle ? `<div class="cm-forum__nouvelle"><b>Nouvelle publication</b><button type="button" class="cm-lien-sourd" data-cm-nouvelle-annuler>Annuler</button></div>`
             : sel ? htmlMessage(sel, false, Object.assign({ classe: 'cm-msg--ouvert' }, V.options ? V.options(sel) : {})) : vide}</div>
         </div>`
       : V.corps != null ? V.corps
@@ -536,7 +536,7 @@
           <p class="cm-composer__erreur" data-cm-erreur hidden></p>
         </form>`;
     centre.innerHTML = `
-      <div class="cm-salon-vue ${forum ? 'est-forum' : ''} cm-vue--${esc(s.id)}">
+      <div class="cm-salon-vue ${forum ? 'est-forum' + (S.forumDetail || S.nouvelle ? ' forum-detail' : ' forum-liste') : ''} cm-vue--${esc(s.id)}">
        <div class="cm-salon-principal">
         <div class="cm-entete">
         <header class="cm-salon-tete">
@@ -567,7 +567,7 @@
     // Déjà dans la salle live : « Live » dans le menu n la recharge pas (on y reste).
     if (vue === 'live' && S.vue === 'live' && Salle.dedans()) { majNav(); return; }
     Salle.quitter();
-    if (S.vue !== vue) { S.onglet = 'tous'; S.selection = null; S.nouvelle = false; S.resSeance = null; S.resParent = null; S.menuAlerte = false; }
+    if (S.vue !== vue) { S.forumDetail = false; S.onglet = 'tous'; S.selection = null; S.nouvelle = false; S.resSeance = null; S.resParent = null; S.menuAlerte = false; }
     S.vue = vue;
     S.repondreA = null;
     S.ouverts = new Set();
@@ -678,7 +678,8 @@
       return;
     }
     if (d.cmPhotoRetirer !== undefined) { S.photos.splice(Number(d.cmPhotoRetirer), 1); majApercus(); return; }
-    if (d.cmSel) { S.selection = d.cmSel; S.nouvelle = false; S.repondreA = null; rendreSalon(); const det = document.querySelector('#communauteApp .cm-forum__detail'); if (det) det.scrollIntoView({ block: 'start' }); return; }
+    if (d.cmForumRetour !== undefined) { S.forumDetail = false; S.nouvelle = false; rendreSalon(); const c = document.querySelector('#communauteApp [data-cm-centre]'); if (c) c.scrollTop = 0; return; }
+    if (d.cmSel) { S.forumDetail = true; S.selection = d.cmSel; S.nouvelle = false; S.repondreA = null; rendreSalon(); const det = document.querySelector('#communauteApp .cm-forum__detail'); if (det) det.scrollIntoView({ block: 'start' }); return; }
     if (d.cmNouvelle !== undefined) { S.nouvelle = true; S.repondreA = null; rendreSalon(); return; }
     if (d.cmNouvelleAnnuler !== undefined) { S.nouvelle = false; rendreSalon(); return; }
     if (d.cmOnglet) { S.onglet = d.cmOnglet; S.selection = null; S.nouvelle = false; S.resSeance = null; rendreSalon(); return; }
