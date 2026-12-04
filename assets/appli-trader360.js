@@ -234,8 +234,12 @@
     if ($('t360Admin')) $('t360Admin').classList.remove('ouvert');
     if (o === 'formation') { if (window.Acces) window.Acces.entrer('formation'); }
     else if (o === 'journal') {
-      if (estCoach() && window.Acces && window.Acces.retourCoach) window.Acces.retourCoach();
-      else if (window.Acces) window.Acces.entrer('journal');
+      // 04/12, 17h47 (Manu) : pour un coach, l onglet Journal ouvre SON journal perso, plus le
+      // back-office (qui a son propre bouton sur l Accueil). S il regardait le journal d un élève,
+      // il en sort d abord : jamais les trades de l élève à la place des siens.
+      if (estCoach() && window.CoachView && window.CoachView.isActive && window.CoachView.isActive()) { window.CoachView.exit('/journal'); return; }
+      if (window.Acces) window.Acces.entrer('journal');
+      if (estCoach() && window.showSection) { try { window.showSection('dashboard'); } catch {} }
     } else if (o === 'live') { ouvrirLive(); marquerVues(estLive); }
     else if (o === 'notifs') { rendreNotifs(); }
     else if (o === 'communaute' && commu()) { try { commu().ouvrir(); } catch {} }
@@ -506,7 +510,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '237';
+  const VERSION = '239';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
