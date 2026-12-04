@@ -2431,7 +2431,7 @@
 <script src="/supabase-formation.js"></script>
 <script src="/assets/formation-live.js"></script>
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
-<script src="/assets/appli-trader360.js?v=222"></script>
+<script src="/assets/appli-trader360.js?v=223"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -3331,7 +3331,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <link rel="stylesheet" href="/assets/aube.css">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
-    <link rel="stylesheet" href="/assets/connexion.css?v=20261204q">
+    <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
     <!-- Espace formation. ⛔ Aucune valeur de couleur propre : il ne nomme que les
          jetons du journal, pour suivre les modes clair et sombre sans les redire. -->
     <link rel="stylesheet" href="/assets/formation.css">
@@ -3379,11 +3379,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                          journal. « Journal de Trading Professionnel » n en decrivait qu un, et
                          aurait laisse croire a qui n a que la formation qu il s est trompe de porte.
                          Libelle arrete par Nadir le 10/10/2026. Tache #27 close. -->
-                    <div style="color: #666; font-size: 0.875rem; margin-top: 15px;">Espace membre Trader 360</div>
+                    <div class="cx-espace" style="color: #666; font-size: 0.875rem; margin-top: 15px;">Espace membre</div>
             </div>
             
             <div id="loginForm" role="region" aria-label="Connexion">
-                <h2 class="text-2xl font-bold text-center mb-6" style="color: #000B25;">Connexion</h2>
+                <!-- 04/12, 16h43 (Manu) : plus de titre « Connexion », il reste « Espace membre » sous le logo. --><h2 class="sr-only">Connexion</h2>
                 <form onsubmit="event.preventDefault(); window.login && window.login(); return false;" autocomplete="on" novalidate>
                     <div class="form-group">
                         <label for="loginEmail">Email</label>
@@ -3410,7 +3410,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             </div>
 
             <div id="coachLoginForm" style="display: none;" role="region" aria-label="Connexion Coach">
-                <h2 class="text-2xl font-bold text-center mb-6" style="color: #000B25;">Connexion Coach</h2>
+                <h2 class="text-2xl font-bold text-center mb-6" style="color: #000B25;">Coach</h2>
                 <form onsubmit="event.preventDefault(); window.coachLogin && window.coachLogin(); return false;" autocomplete="on" novalidate>
                     <div class="form-group">
                         <label for="coachEmail">Email Coach</label>
