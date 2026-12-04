@@ -115,13 +115,9 @@
   #t360Demande .in{max-width:380px}
   #t360Demande h2{color:${OR};font-size:22px;margin:0 0 10px}
   #t360Demande p{color:#c9c9cc;font-size:15px;line-height:1.5;margin:0 0 22px}
-  #t360Splash{position:fixed;inset:0;z-index:2147483647;background:#050506;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s ease}
+  #t360Splash{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(232,184,75,.14),transparent 62%),radial-gradient(ellipse 120% 90% at 50% 50%,#101014,#0a0a0d 70%);transition:opacity .35s ease}
   #t360Splash.fin{opacity:0;pointer-events:none}
-  #t360Splash i{display:block;width:min(70vw,300px);aspect-ratio:1211/224;background:${OR};-webkit-mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain;mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain}
-  #t360Splash b{display:block;position:relative;animation:t360Allume 1.9s cubic-bezier(.22,1,.36,1) both}
-  #t360Splash::before{content:'';position:absolute;left:50%;top:50%;width:120vmax;height:120vmax;transform:translate(-50%,-50%) scale(0);background:radial-gradient(circle,rgba(201,162,78,.22) 0,rgba(201,162,78,.06) 18%,transparent 45%);animation:t360Halo 1.9s ease-out both}
-  @keyframes t360Allume{0%{transform:scale(.12,.012);opacity:0;filter:brightness(2) saturate(.5) drop-shadow(0 0 0 rgba(201,162,78,0))}18%{transform:scale(.55,.012);opacity:1;filter:brightness(2.2) saturate(.4) drop-shadow(0 0 14px rgba(240,215,160,.9))}42%{transform:scale(.82,1.06);filter:brightness(1.6) saturate(.75) drop-shadow(0 0 26px rgba(201,162,78,.85))}68%{transform:scale(1.03,1);filter:brightness(1.2) saturate(.95) drop-shadow(0 0 14px rgba(201,162,78,.5))}100%{transform:scale(1);opacity:1;filter:brightness(1.1) saturate(.95) drop-shadow(0 0 16px rgba(201,162,78,.55))}}
-  @keyframes t360Halo{0%{transform:translate(-50%,-50%) scale(0);opacity:0}40%{transform:translate(-50%,-50%) scale(.42);opacity:1}100%{transform:translate(-50%,-50%) scale(.5);opacity:1}}
+  #t360Splash i{display:block;width:180px;aspect-ratio:1211/224;background:#e8b84b;opacity:.9;-webkit-mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain;mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain}
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
@@ -139,9 +135,9 @@
   try {
     {
       const sp = document.createElement('div'); sp.id = 't360Splash';
-      sp.innerHTML = '<b><i role="img" aria-label="TRADER 360"></i></b>';
+      sp.innerHTML = '<i role="img" aria-label="TRADER 360"></i>';
       document.documentElement.appendChild(sp);
-      setTimeout(() => { sp.classList.add('fin'); setTimeout(() => sp.remove(), 450); }, 2300);
+      setTimeout(() => { sp.classList.add('fin'); setTimeout(() => sp.remove(), 350); }, 700);
     }
   } catch {}
 
@@ -464,6 +460,10 @@
       // L'Accueil d'abord (03/12) ; sans la communauté (formation seule), l'espace formation.
       marquer('accueil');
       setTimeout(() => { if (E.onglet === 'accueil') aller(commu() ? 'accueil' : 'formation'); }, 600);
+      // 04/12 (Manu) : à l'ouverture, l'Accueil restait vide tant qu'on ne passait pas par un autre onglet.
+      // Filet : s'il n'est toujours pas à l'écran, on le redemande (2 s puis 4,5 s).
+      const accueilVisible = () => { const a = document.getElementById('communauteApp'); return a && !a.hidden && !a.querySelector('.cm-attente, .cm-vide'); };
+      [2000, 4500].forEach((ms) => setTimeout(() => { if (E.onglet === 'accueil' && commu() && !accueilVisible()) { try { commu().ouvrir('accueil'); } catch {} } }, ms));
     }
     etatLive(); setInterval(() => { if (!document.hidden) etatLive(); }, 30000);
     poserBoutonAdmin(); setTimeout(poserBoutonAdmin, 2500);
@@ -484,7 +484,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '214';
+  const VERSION = '215';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
