@@ -100,7 +100,7 @@
 
     const { data, error } = await cli()
       .from('acces_membre')
-      .select('formation_actif, journal_actif, journal_demande_le, journal_retire_le, niveau')
+      .select('formation_actif, journal_actif, communaute_actif, journal_demande_le, journal_retire_le, niveau')
       .eq('user_id', uid)
       .maybeSingle();
 
@@ -123,6 +123,7 @@
     _droits = {
       formation: !!(data && data.formation_actif),
       journal: !!(data && data.journal_actif),
+      communaute: !data || data.communaute_actif !== false,
       demandeLe: (data && data.journal_demande_le) || null,
       retireLe: (data && data.journal_retire_le) || null,
       // ⚠️ Le niveau pose par le coach (#54). NULL : le niveau LearnyBox fait foi.
@@ -553,7 +554,8 @@
     // ⚠️ Les deux droits : l espace demande sur l ecran de connexion, sinon le
     // dernier ouvert, sinon seulement l ecran de choix. Demande de Nadir du
     // 14/10 : « c est direct, il n y a pas d ecran intermediaire ».
-    const direct = espaceVoulu() || dernierEspace();
+    // 03/12/2026 : une seule porte d entree (Accueil par-dessus) : plus d ecran de choix, le journal par defaut.
+    const direct = espaceVoulu() || dernierEspace() || 'journal';
     if (direct) { entrer(direct); return; }
 
     masquerTout();
@@ -657,6 +659,7 @@
     droits: () => _droits,
     aFormation: () => !!(_droits && _droits.formation),
     aJournal: () => !!(_droits && _droits.journal),
+    aCommunaute: () => !!(_droits && _droits.journal && _droits.communaute !== false),
     /** Pour la sonde uniquement. ⛔ Ne pas appeler depuis l'interface. */
     _poser: (d) => { _droits = Object.assign({ connu: true, motif: 'sonde' }, d); },
   };

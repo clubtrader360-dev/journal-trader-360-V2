@@ -40,10 +40,11 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') return res.status(405).json({ error: 'GET uniquement' });
   try { await requireUser(req); } catch (e) { return res.status(e.status || 401).json({ error: 'Connexion requise' }); }
-  return res.status(200).json(await lireEtat());
+  return res.status(200).json(await lireEtat(req));
 }
 
-export async function lireEtat() {
+// ⛔ 04/12 : `req` doit être PASSÉ. Sans lui, la version de main levait « req is not defined » à chaque appel (500).
+export async function lireEtat(req) {
   const base = { salle_url: SALLE_URL(req), en_direct: false, sujet: '', connectes: 0, depuis: null, disponible: false };
   if (!process.env.T360_LIVE_URL || !process.env.T360_LIVE_API_KEY || !process.env.T360_LIVE_API_SECRET) return base;
   try {

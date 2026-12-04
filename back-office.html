@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="/assets/back-office.css">
+<link rel="stylesheet" href="/assets/back-office.css?v=20261203o">
 <link rel="stylesheet" href="/assets/back-office-lives.css">
 <link rel="stylesheet" href="/assets/coach-membres.css">
 <!--
@@ -81,6 +81,8 @@
   <main class="bo-contenu" id="boContenu">
     <header class="bo-haut">
       <button type="button" class="bo-burger" id="boBurger" aria-label="Menu"><i class="fas fa-bars"></i></button>
+      <!-- 03/12 (Nadir) : le back-office n avait aucun chemin de retour vers l application. -->
+      <a class="bo-btn bo-btn--fantome bo-retour-appli" href="/#accueil" title="Revenir à l’accueil de l’application"><i class="fas fa-arrow-left"></i><span>Accueil de l’application</span></a>
       <div class="bo-fil" id="boFil">Accueil</div>
       <button type="button" class="bo-btn bo-btn--fantome bo-recharger" id="boRecharger" title="Relire les données"><i class="fas fa-sync-alt"></i></button>
     </header>

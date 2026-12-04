@@ -14,11 +14,14 @@
 // Auth commune : requireUser (jamais un autre compte que l'authentifié).
 // ========================================
 
+import crypto from 'node:crypto';
 import { requireUser, getServiceClient, readJson, httpError } from '../tradovate/_lib/auth.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default async function handler(req, res) {
+  // Le retour de Discord arrive en GET, sans jeton : l identité vient du « state » à usage unique.
+  if (req.method === 'GET' && String(req.query?.action || '') === 'discord-retour') return discordRetour(req, res);
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'method not allowed' });
@@ -29,6 +32,7 @@ export default async function handler(req, res) {
     // await OBLIGATOIRE : sans lui, le rejet du sous-handler échappe à ce try/catch
     // et un httpError(409/400) ressort en 500 générique.
     if (action === 'check-and-release') return await handleCheckAndRelease(req, res, user_id, currentEmail);
+    if (action === 'discord-debut') return await discordDebut(req, res, user_id);
     return res.status(400).json({ error: 'action inconnue' });
   } catch (err) {
     const status = err.status || 500;
@@ -111,4 +115,74 @@ async function handleCheckAndRelease(req, res, user_id, currentEmail) {
   }
 
   return res.status(200).json({ ok: true, cleared: true, holder_status: holderStatus });
+}
+
+// ========================================
+// « Relier mon Discord » (lot 5, 03/12/2026)
+//   POST ?action=discord-debut  (Bearer)  → { url } : la page d autorisation Discord (scope identify seul)
+//   GET  /api/discord/retour?code&state   → rattache l historique importé (jamais la photo : c est celle de la présentation), puis revient dans l app
+// Le secret ne quitte jamais le serveur ; le « state » est aléatoire, lié au compte, valable 10 min et
+// effacé dès son premier usage. On ne demande à Discord que l identité : ni e-mail, ni serveurs, ni messages.
+// Variables : DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET (Preview ET Production).
+// Adresse de retour à déclarer dans le portail Discord : https://<domaine>/api/discord/retour
+// ========================================
+
+function origine(req) {
+  const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0];
+  return `${proto}://${req.headers['x-forwarded-host'] || req.headers.host}`;
+}
+
+async function discordDebut(req, res, user_id) {
+  const id = process.env.DISCORD_CLIENT_ID;
+  if (!id || !process.env.DISCORD_CLIENT_SECRET) throw httpError(503, 'La liaison Discord n’est pas encore configurée (DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET).');
+  const body = await readJson(req).catch(() => ({}));
+  const retour = typeof body?.retour === 'string' && body.retour.startsWith('/') && !body.retour.startsWith('//') ? body.retour.slice(0, 200) : '/';
+  const etat = crypto.randomBytes(24).toString('base64url');
+  const sb = getServiceClient();
+  await sb.from('discord_liaisons').delete().lt('expire', new Date().toISOString());
+  const { error } = await sb.from('discord_liaisons').insert({ etat, user_id, retour });
+  if (error) throw httpError(500, 'Impossible de préparer la liaison.');
+  const url = new URL('https://discord.com/oauth2/authorize');
+  url.search = new URLSearchParams({ client_id: id, response_type: 'code', scope: 'identify', state: etat, prompt: 'none',
+    redirect_uri: `${origine(req)}/api/discord/retour` }).toString();
+  return res.status(200).json({ url: url.toString() });
+}
+
+async function discordRetour(req, res) {
+  const revenir = (chemin, params) => {
+    const u = new URL(chemin || '/', origine(req));
+    Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, String(v)));
+    res.setHeader('Cache-Control', 'no-store');
+    res.writeHead(302, { Location: u.pathname + u.search }); return res.end();
+  };
+  const { code, state, error: refus } = req.query || {};
+  if (!state) return revenir('/', { discord: 'erreur', motif: 'state' });
+  const sb = getServiceClient();
+  // usage unique : on lit ET on efface
+  const { data: lien } = await sb.from('discord_liaisons').delete().eq('etat', String(state)).select('user_id, retour, expire').maybeSingle();
+  if (!lien) return revenir('/', { discord: 'erreur', motif: 'expire' });
+  if (refus || !code) return revenir(lien.retour, { discord: 'annule' });
+  if (new Date(lien.expire) < new Date()) return revenir(lien.retour, { discord: 'erreur', motif: 'expire' });
+  try {
+    const jeton = await fetch('https://discord.com/api/oauth2/token', {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: process.env.DISCORD_CLIENT_ID, client_secret: process.env.DISCORD_CLIENT_SECRET, grant_type: 'authorization_code',
+        code: String(code), redirect_uri: `${origine(req)}/api/discord/retour` }),
+    });
+    if (!jeton.ok) throw new Error('jeton ' + jeton.status);
+    const { access_token } = await jeton.json();
+    const moi = await fetch('https://discord.com/api/users/@me', { headers: { Authorization: `Bearer ${access_token}` } });
+    if (!moi.ok) throw new Error('identite ' + moi.status);
+    const d = await moi.json();
+    const avatar = d.avatar ? `https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.${String(d.avatar).startsWith('a_') ? 'gif' : 'png'}?size=256` : null;
+    const { data: r, error } = await sb.rpc('relier_discord', { p_user: lien.user_id, p_discord: String(d.id), p_pseudo: d.global_name || d.username || '', p_avatar: avatar });
+    if (error) return revenir(lien.retour, { discord: 'erreur', motif: /déjà relié/.test(error.message) ? 'pris' : 'base' });
+    // on rend le jeton Discord inutilisable : on n en a plus besoin
+    fetch('https://discord.com/api/oauth2/token/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ token: access_token, client_id: process.env.DISCORD_CLIENT_ID, client_secret: process.env.DISCORD_CLIENT_SECRET }) }).catch(() => null);
+    return revenir(lien.retour, { discord: 'ok', messages: r?.messages ?? 0 });
+  } catch (e) {
+    console.error('[DISCORD] liaison :', e?.message);
+    return revenir(lien.retour, { discord: 'erreur', motif: 'discord' });
+  }
 }

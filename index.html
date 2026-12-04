@@ -2,6 +2,12 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
+    <!-- ⛔ LE JOURNAL NE S AFFICHE JAMAIS DANS UN CADRE (03/12, Nadir : « les menus se superposent »).
+         Le lien « Retour au journal » de la salle live, affichée dans un cadre (appli de Manu, page
+         Live sur ordinateur), chargeait le journal DANS le cadre : une deuxième application, avec sa
+         barre du bas, sous la première. Ici, chargé dans un cadre, le journal s arrête tout de suite
+         et demande à l application parente d aller au journal ; il n y a donc jamais deux applications. -->
+    <script>(function(){if(window.self===window.top)return;document.documentElement.style.setProperty('display','none','important');try{var p=window.top;if(p.location.origin===location.origin){if(p.T360Appli&&p.document.documentElement.classList.contains('t360-appli')){if(p.T360Appli.rechargerLive)p.T360Appli.rechargerLive();p.T360Appli.aller('journal');}else if(p.Communaute&&p.Communaute.quitterVers){p.Communaute.quitterVers('journal');}else{p.location.href='/';}}else{window.top.location.href=location.href;}}catch(e){try{window.top.location.href=location.href;}catch(x){}}try{window.stop();}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Club Trader 360 - Journal de Trading Professionnel</title>
     <!-- ⚠️ Un lien de mot de passe qui atterrit ICI au lieu de /reset-password.html
@@ -2424,8 +2430,8 @@
 <script src="/assets/formation-diplome.js"></script>
 <script src="/supabase-formation.js"></script>
 <script src="/assets/formation-live.js"></script>
-<script src="/assets/salle-live-bloc.js"></script>
-<script src="/assets/appli-trader360.js?v=209"></script>
+<script src="/assets/salle-live-bloc.js?v=20261204d"></script>
+<script src="/assets/appli-trader360.js?v=212"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -3334,6 +3340,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261204d">
+    <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
+         ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
+         reste en place tant que l Accueil (ou la page visée par l adresse) n est pas affiché.
+         assets/communaute.js retire l attribut ; un filet de 8 s le retire quoi qu il arrive. -->
+    <script>try{var q=new URLSearchParams(location.search);if(!sessionStorage.getItem('t360.accueil.vu')||/^#(accueil|live|brief|communaute)$/.test(location.hash)||q.get('retour')==='live')document.documentElement.setAttribute('data-arrivee','1')}catch(e){}</script>
 </head>
 <body>
     <!-- ⚠️ LE VOILE DE CHARGEMENT. Demande de Nadir du 14/10 : « il ne faut plus de
@@ -3389,10 +3401,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                          ⚠️ Les deux soumettent le meme formulaire : `Acces.vouloir()` retient
                          l espace demande, `login()` ouvre la session, `Acces.orienter()` y entre.
                          `#loginBtn` garde son identifiant : les sondes et `aube.js` le lisent. -->
-                    <button type="submit" id="loginBtn" class="trader-btn w-full" data-espace="journal"
-                            onclick="window.Acces && Acces.vouloir('journal')">Entrer dans le journal</button>
-                    <button type="submit" id="loginBtnFormation" class="trader-btn cx-btn-formation w-full" data-espace="formation"
-                            onclick="window.Acces && Acces.vouloir('formation')">Entrer dans la formation</button>
+                    <!-- 03/12/2026 (Nadir et Manu) : UNE seule porte. On se connecte et on arrive sur l'Accueil,
+                         posé par-dessus l'espace auquel on a droit (le dernier ouvert, sinon le journal). -->
+                    <button type="submit" id="loginBtn" class="trader-btn w-full">Se connecter</button>
                 </form>
                 <!-- 30/11/2026 : inscription libre fermée (Supabase « Allow new users to sign up » = OFF). Les comptes se créent uniquement depuis le back-office après paiement : plus de bouton ni de formulaire d'inscription. -->
                 <div id="loginError" class="text-red-500 text-sm mt-4 hidden" role="alert" aria-live="assertive"></div>
@@ -17039,5 +17050,17 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <!-- 30/11/2026 : la checklist avant séance (9 points du PDF de la formation). Chargée en DERNIER :
          elle remplace updateChecklistKPIs / checkTodayChecklistValidation / validateChecklist de l ancienne. -->
     <script src="/assets/checklist-seance.js?v=20261130"></script>
+    <!-- 01/12/2026 : LA COMMUNAUTÉ (remplacera Discord). Espace plein écran ouvert depuis la barre
+         latérale du journal et de l espace coach, et depuis l en-tête de la formation. -->
+    <script src="/assets/communaute-emoji.js?v=20261204d"></script>
+    <script src="/assets/communaute-profil.js?v=20261204d"></script>
+    <script src="/assets/communaute-accueil.js?v=20261204d"></script>
+    <script src="/assets/carte-france.js?v=20261204d"></script>
+    <script src="/assets/communaute-salons.js?v=20261204d"></script>
+    <script src="/assets/communaute-admin.js?v=20261204d"></script>
+    <script src="/assets/communaute-notifs.js?v=20261204d"></script>
+    <script src="/assets/communaute-mp.js?v=20261204d"></script>
+    <script src="/assets/communaute-tuto.js?v=20261204d"></script>
+    <script src="/assets/communaute.js?v=20261204d"></script>
 </body>
 </html>

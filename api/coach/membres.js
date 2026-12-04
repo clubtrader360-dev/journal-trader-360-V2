@@ -47,6 +47,7 @@ import { statutsResend, questionnaireTableur } from '../_lib/fiche-complements.j
 import { tableurParEmail } from '../_lib/tableur-par-email.js';
 import { retirerMembresDesProspects } from '../_lib/prospects-membres.js';
 import crypto from 'node:crypto';
+import { PARTENAIRES, REMISES_RELEVEES_LE } from '../_lib/partenaires.js';
 import { xpTotal, xpDetail, xpMaximum, parcoursParUtilisateur } from '../_lib/formation-xp.js';
 import { mailResultatQuiz, donneesQuiz } from '../_lib/mail-quiz.js';
 import { MODELES as MODELES_CAMPAGNE, CHAMPS as CHAMPS_CAMPAGNE, manquants as manquantsCampagne, rendreCampagne, EXPEDITEUR_ID, PREFIXE_NOM } from '../_lib/campagnes.js';
@@ -93,7 +94,7 @@ async function lister(sb) {
    */
   const [pub, acces, lb, prog, vus, sig] = await Promise.all([
     sb.from('users').select('uuid, name, email, role, status, created_at'),
-    sb.from('acces_membre').select('user_id, formation_actif, journal_actif, journal_demande_le, journal_retire_le, niveau'),
+    sb.from('acces_membre').select('user_id, formation_actif, journal_actif, communaute_actif, journal_demande_le, journal_retire_le, niveau'),
     sb.from('formation_niveau_learnybox').select('learnybox_id, email, prenom, nom, niveau, progression_pct, actif, inscrit_le, derniere_activite'),
     sb.rpc('coach_progression_resume'),
     sb.from('formation_parcours_vu').select('user_id, vue_le'),
@@ -139,6 +140,7 @@ async function lister(sb) {
       derniere_activite: derniere,
       formation: !!(a && a.formation_actif),
       journal: !!(a && a.journal_actif),
+      communaute: !a || a.communaute_actif !== false,
       journal_demande_le: (a && a.journal_demande_le) || null,
       journal_retire_le: (a && a.journal_retire_le) || null,
       niveau_coach: (a && a.niveau) || null,
@@ -244,6 +246,7 @@ async function droits(sb, corps, coach) {
   if (!UUID.test(cible)) throw httpError(400, 'user_id absent ou mal forme');
   const champs = { updated_at: new Date().toISOString() };
   if (typeof corps.formation === 'boolean') champs.formation_actif = corps.formation;
+  if (typeof corps.communaute === 'boolean') champs.communaute_actif = corps.communaute;
   if (typeof corps.journal === 'boolean') {
     champs.journal_actif = corps.journal;
     // ⚠️ Fermer le journal pose la date de retrait, et efface une demande en
@@ -729,6 +732,178 @@ async function monAffiliation(sb, req) {
   const u = data.user;
   const { data: pub } = await sb.from('users').select('name').eq('uuid', u.id).maybeSingle();
   return appelSite('membre', { user_id: u.id, email: u.email, ...decouperNom(pub && pub.name, u.email) }, { email: 'membre' }, '/api/affiliation');
+}
+
+
+
+/* ══ LE PODIUM DU TABLEUR (03/12/2026) ══════════════════════════════════════
+ * La colonne « Score/20 » de l onglet Parcours Membre est la note de Manu : journal (32 pts),
+ * progression formation (20), implication Discord (16), ambassadeur (8), témoignage (4), ramenée
+ * sur 20. C est elle qui fait son podium Instagram du samedi : on la lit, on ne la recalcule pas.
+ * Lecture seule. La colonne est retrouvée par son titre (« score… »), jamais par sa position.
+ * Chaque samedi (heure de Paris), le classement est photographié dans podium_hebdo : c est
+ * l historique « Semaines passées ».
+ */
+let _podium = null, _podiumAt = 0;
+async function podiumTableur(sb, req) {
+  const auth = req.headers?.authorization || '';
+  const jeton = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!jeton) throw httpError(401, 'jeton manquant');
+  const { data: qui, error: e0 } = await sb.auth.getUser(jeton);
+  if (e0 || !qui?.user?.id) throw httpError(401, 'jeton invalide');
+  const [{ data: u }, { data: am }] = await Promise.all([
+    sb.from('users').select('role, status').eq('uuid', qui.user.id).maybeSingle(),
+    sb.from('acces_membre').select('journal_actif, communaute_actif').eq('user_id', qui.user.id).maybeSingle(),
+  ]);
+  const coach = u && ['coach', 'admin'].includes(u.role);
+  if (!coach && !(u && ['active', 'approved'].includes(u.status || 'active') && am && am.journal_actif && am.communaute_actif !== false)) throw httpError(403, 'réservé aux membres de la communauté');
+
+  if (_podium && Date.now() - _podiumAt < 10 * 60_000) return _podium;
+  const t = await tableurParEmail();
+  const colScore = t.colonnes.find((c) => /^score/.test(normHeaderTitleLocal(c)));
+  if (!colScore) throw new Error('tableur : colonne « Score/20 » introuvable');
+  const colPrenom = t.colonnes.find((c) => normHeaderTitleLocal(c) === 'prenom');
+  const colNom = t.colonnes.find((c) => normHeaderTitleLocal(c) === 'nom');
+  // Une fiche par ligne (la Map est indexée par chaque adresse)
+  const fiches = new Map();
+  for (const [email, f] of t.parEmail) { const x = fiches.get(f.row) || { ...f, emails: [] }; x.emails.push(email); fiches.set(f.row, x); }
+  const lignes = [...fiches.values()].map((f) => ({ f, score: parseFloat(String(f.cellules[colScore] || '').replace(',', '.').replace(/[^\d.\-]/g, '')) }))
+    .filter((x) => Number.isFinite(x.score) && x.score > 0).sort((a, b) => b.score - a.score).slice(0, 10);
+  // Le compte de l application, par l adresse (pour la photo et « toi »)
+  const emails = lignes.flatMap((x) => x.f.emails);
+  const { data: comptes } = emails.length ? await sb.from('users').select('uuid, email').in('email', emails) : { data: [] };
+  const parMail = new Map((comptes || []).map((c) => [String(c.email).toLowerCase(), c.uuid]));
+  const ids = lignes.map((x) => x.f.emails.map((e) => parMail.get(e)).find(Boolean) || null);
+  const noms = new Map();
+  if (ids.some(Boolean)) { const { data: n } = await sb.rpc('noms_affiches', { ids: ids.filter(Boolean) }); (n || []).forEach((r) => noms.set(r.id, r.nom)); }
+  const classement = lignes.map((x, i) => {
+    const prenom = String(x.f.cellules[colPrenom] || '').trim(); const nom = String(x.f.cellules[colNom] || '').trim();
+    return { rang: i + 1, score: Math.round(x.score * 10) / 10, user_id: ids[i], nom: (ids[i] && noms.get(ids[i])) || [prenom, nom ? nom[0].toUpperCase() + '.' : ''].filter(Boolean).join(' ') || 'Membre' };
+  });
+  // La photo du samedi
+  const paris = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' }));
+  const samedi = new Date(paris); samedi.setDate(paris.getDate() - ((paris.getDay() + 1) % 7));
+  const cle = `${samedi.getFullYear()}-${String(samedi.getMonth() + 1).padStart(2, '0')}-${String(samedi.getDate()).padStart(2, '0')}`;
+  if (classement.length) await sb.from('podium_hebdo').upsert({ semaine: cle, classement: classement.slice(0, 5), source: 'tableur' }, { onConflict: 'semaine', ignoreDuplicates: true });
+  _podium = { classement, colonne: colScore, maj: new Date().toISOString(), semaine: cle };
+  _podiumAt = Date.now();
+  return _podium;
+}
+function normHeaderTitleLocal(raw) {
+  return String(raw ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\u20E3]/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/* ══ LE BRIEF DU JOUR DANS L APPLICATION (02/12/2026) ══════════════════════
+ * La source est l archive publique du site : chaque brief y est rendu tel qu il est parti,
+ * dans <div id="courriel">. On extrait ce bloc (en équilibrant les <div>, jamais par une
+ * expression régulière gourmande qui couperait au premier </div>), et l application
+ * l affiche dans une iframe isolée : le CSS de l application ne peut pas le déformer.
+ * Sans date valable, ou si le brief du jour n est pas (encore) archivé : le plus récent.
+ */
+const BRIEF_SITE = 'https://www.trader360.fr';
+let _briefCache = { le: 0, cle: '', val: null };
+function extraireCourriel(html) {
+  // ⛔ 02/12 : la balise réelle est <div id="courriel" data-astro-cid-…> (attribut ajouté par Astro).
+  // Chercher la chaîne exacte '<div id="courriel">' échouait SANS ERREUR : on lit la balise par motif.
+  const ouv = /<div\b[^>]*\bid="courriel"[^>]*>/i.exec(html);
+  if (!ouv) return null;
+  const debut = ouv.index;
+  let prof = 0;
+  const re = /<\/?div\b[^>]*>/gi;
+  re.lastIndex = debut;
+  let m;
+  while ((m = re.exec(html))) {
+    prof += m[0][1] === '/' ? -1 : 1;
+    if (prof === 0) return html.slice(debut + ouv[0].length, m.index);
+  }
+  return null;
+}
+async function briefDuJour(jour) {
+  const valide = /^\d{4}-\d{2}-\d{2}$/.test(jour) ? jour : '';
+  const cle = valide || 'dernier';
+  if (_briefCache.cle === cle && Date.now() - _briefCache.le < 10 * 60 * 1000) return _briefCache.val;
+  const lire = async (u) => { const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); return r.ok ? r.text() : null; };
+  let date = valide, page = valide ? await lire(`${BRIEF_SITE}/brief/${valide}/`) : null;
+  if (!page) {
+    // Le plus récent : premier lien /brief/AAAA-MM-JJ/ de l index de l archive.
+    const index = await lire(`${BRIEF_SITE}/brief/`);
+    const m = index && index.match(/\/brief\/(\d{4}-\d{2}-\d{2})\//);
+    if (!m) throw new Error('index des briefs illisible');
+    date = m[1]; page = await lire(`${BRIEF_SITE}/brief/${date}/`);
+  }
+  const courriel = page && extraireCourriel(page);
+  if (!courriel) throw new Error('bloc #courriel introuvable');
+  const val = { jour: date, demande: valide || null, html: courriel, url: `${BRIEF_SITE}/brief/${date}/` };
+  _briefCache = { le: Date.now(), cle, val };
+  return val;
+}
+
+/* ══ CALENDRIER ÉCONOMIQUE DU JOUR (Accueil de l application, 01/12/2026) ══ */
+const FF_URL = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
+let _ffCache = { le: 0, donnees: null };
+// Les intitulés les plus fréquents en français ; un intitulé inconnu reste en anglais plutôt
+// que d être mal traduit.
+const FF_FR = [
+  [/^Non-Farm Employment Change$/i, 'Emplois non agricoles (NFP)'], [/^ADP Non-Farm Employment Change$/i, 'Emplois privés ADP'],
+  [/^Unemployment Rate$/i, 'Taux de chômage'], [/^Unemployment Claims$/i, 'Inscriptions hebdomadaires au chômage'],
+  [/^Average Hourly Earnings m\/m$/i, 'Salaire horaire moyen (mensuel)'], [/^Core CPI m\/m$/i, 'Inflation sous-jacente (CPI, mensuel)'],
+  [/^CPI m\/m$/i, 'Inflation (CPI, mensuel)'], [/^CPI y\/y$/i, 'Inflation (CPI, annuel)'], [/^Core PCE Price Index m\/m$/i, 'Inflation PCE sous-jacente (mensuel)'],
+  [/^Core PPI m\/m$/i, 'Prix à la production sous-jacents (mensuel)'], [/^PPI m\/m$/i, 'Prix à la production (mensuel)'],
+  [/^Retail Sales m\/m$/i, 'Ventes au détail (mensuel)'], [/^Core Retail Sales m\/m$/i, 'Ventes au détail hors auto (mensuel)'],
+  [/^ISM Manufacturing PMI$/i, 'ISM manufacturier'], [/^ISM Services PMI$/i, 'ISM des services'], [/^ISM Manufacturing Prices$/i, 'ISM manufacturier, prix'],
+  [/^JOLTS Job Openings$/i, 'Offres d’emploi JOLTS'], [/^Crude Oil Inventories$/i, 'Stocks de pétrole brut'], [/^Natural Gas Storage$/i, 'Stocks de gaz naturel'],
+  [/^Federal Funds Rate$/i, 'Taux directeur de la Fed'], [/^FOMC Statement$/i, 'Communiqué de la Fed (FOMC)'], [/^FOMC Press Conference$/i, 'Conférence de presse de la Fed'],
+  [/^FOMC Meeting Minutes$/i, 'Compte rendu de la Fed (FOMC)'], [/^Fed Chair (\w+) Speaks$/i, 'Discours du président de la Fed ($1)'],
+  [/^FOMC Member (\w+) Speaks$/i, 'Discours de $1 (Fed)'], [/^Advance GDP q\/q$/i, 'PIB, première estimation (trimestriel)'],
+  [/^Prelim GDP q\/q$/i, 'PIB, deuxième estimation (trimestriel)'], [/^Final GDP q\/q$/i, 'PIB, estimation finale (trimestriel)'],
+  [/^Prelim UoM Consumer Sentiment$/i, 'Confiance des consommateurs (Michigan)'], [/^Prelim UoM Inflation Expectations$/i, 'Anticipations d’inflation (Michigan)'],
+  [/^CB Consumer Confidence$/i, 'Confiance des consommateurs (Conference Board)'], [/^Durable Goods Orders m\/m$/i, 'Commandes de biens durables (mensuel)'],
+  [/^Core Durable Goods Orders m\/m$/i, 'Biens durables hors transport (mensuel)'], [/^Empire State Manufacturing Index$/i, 'Indice manufacturier Empire State'],
+  [/^Philly Fed Manufacturing Index$/i, 'Indice manufacturier de Philadelphie'], [/^Building Permits$/i, 'Permis de construire'], [/^Housing Starts$/i, 'Mises en chantier'],
+  [/^New Home Sales$/i, 'Ventes de logements neufs'], [/^Existing Home Sales$/i, 'Ventes de logements anciens'], [/^Pending Home Sales m\/m$/i, 'Promesses de ventes de logements'],
+  [/^Factory Orders m\/m$/i, 'Commandes à l’industrie (mensuel)'], [/^Trade Balance$/i, 'Balance commerciale'], [/^Final Services PMI$/i, 'PMI des services, final'],
+  [/^Final Manufacturing PMI$/i, 'PMI manufacturier, final'], [/^Flash Manufacturing PMI$/i, 'PMI manufacturier, flash'], [/^Flash Services PMI$/i, 'PMI des services, flash'],
+  [/^Industrial Production m\/m$/i, 'Production industrielle (mensuel)'], [/^Challenger Job Cuts y\/y$/i, 'Suppressions d’emplois Challenger'],
+  [/^Chicago PMI$/i, 'PMI de Chicago'], [/^Bank Holiday$/i, 'Jour férié (marché fermé ou réduit)'],
+];
+const ffFr = (t) => { for (const [re, fr] of FF_FR) if (re.test(t)) return t.replace(re, fr); return t; };
+// Annonces à impact « faible » chez Forex Factory que l équipe met quand même au planning du
+// dimanche (image du 30/11 : ADP, PMI, inscriptions au chômage, stocks de pétrole).
+const FF_SUIVIS = /^(ADP Non-Farm Employment Change|Unemployment Claims|Crude Oil Inventories|(Final |Flash )?(Services|Manufacturing) PMI|ISM (Manufacturing|Services) PMI)$/i;
+async function calendrierEco(periode = 'jour') {
+  if (!_ffCache.donnees || Date.now() - _ffCache.le > 30 * 60 * 1000) {
+    const ctrl = new AbortController();
+    const minuteur = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const r = await fetch(FF_URL, { signal: ctrl.signal, headers: { 'User-Agent': 'Trader360-Journal/1.0' } });
+      if (!r.ok) throw new Error(`flux ${r.status}`);
+      const d = await r.json();
+      if (!Array.isArray(d)) throw new Error('flux illisible');
+      _ffCache = { le: Date.now(), donnees: d };
+    } catch (e) {
+      if (!_ffCache.donnees) throw e; // on garde l ancienne copie si le flux tombe
+    } finally { clearTimeout(minuteur); }
+  }
+  const jourParis = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const auj = jourParis(Date.now());
+  // La semaine : du lundi au dimanche de la semaine en cours (heure de Paris).
+  // ⚠️ Le samedi et le dimanche, c est la semaine QUI VIENT (le planning se partage le dimanche).
+  const d0 = new Date(auj + 'T12:00:00Z'); const lundi = new Date(d0); const jd = d0.getUTCDay();
+  lundi.setUTCDate(d0.getUTCDate() + (jd === 0 ? 1 : jd === 6 ? 2 : 1 - jd));
+  const dimanche = new Date(lundi); dimanche.setUTCDate(lundi.getUTCDate() + 6);
+  const [deb, fin] = [lundi.toISOString().slice(0, 10), dimanche.toISOString().slice(0, 10)];
+  const dansPeriode = (e) => { const j = jourParis(e.date); return periode === 'semaine' ? j >= deb && j <= fin : j === auj; };
+  const retenu = (e) => e.impact === 'High' || e.impact === 'Medium' || /Holiday/i.test(e.impact || '') || FF_SUIVIS.test(String(e.title || ''));
+  const evenements = _ffCache.donnees
+    .filter((e) => e && e.country === 'USD' && retenu(e) && dansPeriode(e))
+    .map((e) => ({
+      heure: new Date(e.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', 'h'),
+      date: e.date, jour: jourParis(e.date), titre: ffFr(String(e.title || '')), titre_origine: e.title,
+      impact: e.impact === 'High' ? 'fort' : e.impact === 'Medium' ? 'moyen' : /Holiday/i.test(e.impact || '') ? 'ferie' : 'faible',
+      prevision: e.forecast || '', precedent: e.previous || '',
+    }))
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
+  return { jour: auj, periode, du: deb, au: fin, source: 'Forex Factory', evenements };
 }
 
 /* ══ CRM DES LEADS (27/10) ══════════════════════════════════════════════════
@@ -1585,6 +1760,55 @@ export default async function handler(req, res) {
         console.error('[AFFILIATION] mon_affiliation :', e.message);
         return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
       }
+    }
+    // Les codes partenaires des prop firms, pour l Accueil de l application (01/12/2026).
+    // ⚠️ Lus dans api/_lib/partenaires.js, la liste du brief : aucune troisième copie côté client.
+    // Information publique (elle part dans le brief des prospects), d où l absence de contrôle.
+    // Le calendrier économique du jour (01/12/2026, demande de Nadir), pour l Accueil.
+    // Source : le flux public de Forex Factory (nfs.faireconomy.media), la semaine en cours.
+    // ⚠️ Gardé 30 min en mémoire : le flux limite les appels répétés, et cent membres qui ouvrent
+    // l Accueil à 15 h ne doivent pas faire cent requêtes. USD seul (les élèves tradent le NQ),
+    // impact fort et moyen. Une panne du flux rend une liste vide marquée `indisponible`.
+    if (c0.action === 'calendrier_eco') {
+      try {
+        const r = await calendrierEco(c0.periode === 'semaine' ? 'semaine' : 'jour');
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, action: 'calendrier_eco', resultat: r });
+      } catch (e) {
+        console.error('[CALENDRIER ÉCO] :', e.message);
+        return res.status(200).json({ ok: true, action: 'calendrier_eco', resultat: { indisponible: true, evenements: [] } });
+      }
+    }
+    // Le brief du jour LU DANS L APPLICATION (Nadir, 02/12) : on reprend le courriel archivé sur le
+    // site (trader360.fr/brief/AAAA-MM-JJ, bloc #courriel), sans l habillage du site. Public, comme l archive.
+    if (c0.action === 'brief_du_jour') {
+      try {
+        const r = await briefDuJour(String(c0.jour || ''));
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, action: 'brief_du_jour', resultat: r });
+      } catch (e) {
+        console.error('[BRIEF APP] :', e.message);
+        return res.status(200).json({ ok: true, action: 'brief_du_jour', resultat: { indisponible: true } });
+      }
+    }
+    // Le podium de Manu (03/12, Nadir : « reprends ce que fait Manu ») : la note sur 20 du tableur,
+    // la même qui fait son podium Instagram du samedi. Réservé aux membres de la communauté.
+    if (c0.action === 'podium_tableur') {
+      try {
+        const r = await podiumTableur(getServiceClient(), req);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, action: 'podium_tableur', resultat: r });
+      } catch (e) {
+        console.error('[PODIUM] tableur :', e.message);
+        return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
+      }
+    }
+    if (c0.action === 'codes_partenaires') {
+      res.setHeader('Cache-Control', 'public, max-age=600');
+      return res.status(200).json({ ok: true, action: 'codes_partenaires', resultat: {
+        releves_le: REMISES_RELEVEES_LE,
+        partenaires: PARTENAIRES.filter((p) => p.code || p.lien).map((p) => ({ nom: p.nom, code: p.code, lien: p.lien || null, url: p.url, principal: !!p.principal, offres: p.offres })),
+      } });
     }
     if (c0.action === 'mail_quiz') {
       try {

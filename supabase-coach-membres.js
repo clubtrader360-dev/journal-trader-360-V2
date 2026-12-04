@@ -273,6 +273,7 @@
       <td class="am-droit">
         <label class="am-switch"><input type="checkbox" data-droit="formation" ${m.formation ? 'checked' : ''}><i></i><span>Formation</span></label>
         <label class="am-switch"><input type="checkbox" data-droit="journal" ${m.journal ? 'checked' : ''}><i></i><span>Journal</span></label>
+        <label class="am-switch" title="Salons, messages privés, carte et podium"><input type="checkbox" data-droit="communaute" ${m.communaute !== false ? 'checked' : ''}><i></i><span>Communauté</span></label>
         ${m.journal_demande_le ? `<small class="am-demande">demande ${txt(depuis(m.journal_demande_le).t)}</small>` : ''}
         ${!m.journal && m.journal_retire_le ? `<small>retiré ${txt(depuis(m.journal_retire_le).t)}</small>` : ''}
       </td>
@@ -331,7 +332,7 @@
     const quoi = input.dataset.droit;
     const oui = input.checked;
     if (!oui) {
-      const ok = window.confirm(`Fermer ${quoi === 'journal' ? 'le journal' : 'la formation'} à ${m.nom || m.email} ? Cette personne ne pourra plus y entrer.`);
+      const ok = window.confirm(`Fermer ${quoi === 'journal' ? 'le journal' : quoi === 'communaute' ? 'la communauté' : 'la formation'} à ${m.nom || m.email} ? Cette personne ne pourra plus y entrer.`);
       if (!ok) { input.checked = true; return; }
     }
     input.disabled = true;
@@ -339,9 +340,9 @@
       await appeler('droits', { user_id: m.user_id, [quoi]: oui });
       m[quoi] = oui;
       if (quoi === 'journal') { m.journal_demande_le = null; m.journal_retire_le = oui ? null : new Date().toISOString(); }
-      dire(`${quoi === 'journal' ? 'Journal' : 'Formation'} ${oui ? 'ouvert' : 'fermé'}${quoi === 'formation' ? 'e' : ''} pour ${m.nom || m.email}.`);
+      dire(`${quoi === 'journal' ? 'Journal' : quoi === 'communaute' ? 'Communauté' : 'Formation'} ${oui ? 'ouvert' : 'fermé'}${quoi !== 'journal' ? 'e' : ''} pour ${m.nom || m.email}.`);
       rendre();
-      if (_fiche && _fiche.acces) { _fiche.acces[quoi === 'journal' ? 'journal_actif' : 'formation_actif'] = oui; rendreFiche(); }
+      if (_fiche && _fiche.acces) { _fiche.acces[quoi === 'journal' ? 'journal_actif' : quoi === 'communaute' ? 'communaute_actif' : 'formation_actif'] = oui; rendreFiche(); }
       if (window.DemandesJournal) window.DemandesJournal.majCompteur();
     } catch (e) {
       input.checked = !oui;
@@ -705,6 +706,7 @@
         <div class="am-fiche__droits">
           <label class="am-switch"><input type="checkbox" data-droit="formation" ${m.formation ? 'checked' : ''}><i></i><span>Formation</span></label>
           <label class="am-switch"><input type="checkbox" data-droit="journal" ${m.journal ? 'checked' : ''}><i></i><span>Journal</span></label>
+        <label class="am-switch" title="Salons, messages privés, carte et podium"><input type="checkbox" data-droit="communaute" ${m.communaute !== false ? 'checked' : ''}><i></i><span>Communauté</span></label>
         </div>` : ''}
         <dl class="am-fiche__stats">
           ${lp.telephone ? `<div><dt>Téléphone</dt><dd>${txt(lp.telephone)}</dd></div>` : ''}

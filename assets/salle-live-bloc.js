@@ -120,6 +120,9 @@
 
   // Ouverture PENDANT le clic (aucune attente) : jeton et adresse sont déjà prêts.
   function entrer() {
+    // 03/12 (Nadir) : sur ordinateur, la salle s affiche dans la page Live de l application,
+    // sous le menu du haut (assets/communaute.js). L ancien onglet séparé reste en secours.
+    if (window.T360Salle && window.Communaute && !document.documentElement.classList.contains('t360-appli')) { window.T360Salle.ouvrir(); return; }
     if (!etat.jeton || !etat.salle) return;
     window.open(etat.salle + '/#at=' + encodeURIComponent(etat.jeton), '_blank', 'noopener');
     rafraichirJeton();
@@ -135,6 +138,9 @@
   async function retourLive() {
     const q = new URLSearchParams(location.search);
     if (q.get('retour') !== 'live' || retourEnCours) return;
+    // 03/12 : hors de l appli installée, c est assets/communaute.js (atterrir) qui ramène dans la
+    // salle, affichée DANS la page Live, sous le menu. Ici on ne fait rien, sinon double départ.
+    if (window.Communaute && !document.documentElement.classList.contains('t360-appli')) return;
     if (!(await rafraichirJeton())) return; // pas encore connecté : on attend la connexion
     retourEnCours = true;
     q.delete('retour');

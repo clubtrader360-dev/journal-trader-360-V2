@@ -1,0 +1,866 @@
+/* L ACCUEIL DE L APPLICATION TRADER 360 (01/12/2026).
+ *
+ * Reprise de la maquette `maquettes/app-accueil-ordinateur.html` (27/11), carte par carte,
+ * branchée sur les VRAIES données. Une carte sans source réelle n est pas affichée avec des
+ * chiffres inventés : elle est retirée (et listée dans le compte rendu à Nadir).
+ *
+ *   Maquette                         Source réelle
+ *   ─────────────────────────────    ───────────────────────────────────────────────
+ *   Bandeau « Live aujourd hui »     rpc live_courant (la même que la page Live)
+ *   Bonjour + phrase du jour         réponses des coachs à mes questions, live du jour
+ *   Checklist d avant séance         checklist_validations du jour (9 points)
+ *   Code d affiliation               /api/coach/membres  action mon_affiliation
+ *   Codes promo prop firms           /api/coach/membres  action codes_partenaires (liste du brief)
+ *   4 chiffres                       trades (semaine), is_methode, formation_progression, journal_entries
+ *   Résumé de la dernière séance     dernier fil du salon Résultats + dernier replay
+ *   Tes questions                    communaute_messages (salon questions, les miennes)
+ *   Tes derniers trades              trades + jours « no trade » du journal
+ *   Prochain live + compte à rebours rpc live_courant ; rappel = fichier agenda (.ics)
+ *   Mon compte prop firm             accounts actifs + somme des trades
+ *   Salons                           communaute_messages (dernier message par salon) + non-lus
+ *   À surveiller aujourd hui         /api/coach/membres  action calendrier_eco (Forex Factory, USD, fort et moyen)
+ *   Planning de la semaine           lives programmés (back-office Lives) + salon Planning et événements
+ *
+ * ⚠️ PROFILS : l accompagnement (journal, communauté, live) et la formation sont deux
+ * droits distincts (acces_membre). Un membre « formation seule » (accompagnement terminé)
+ * voit un Accueil réduit à la formation et à son lien. Inspirations : Linear (densité
+ * calme), Stripe Dashboard (chiffres en mono, un seul accent), Apple Fitness (anneaux de
+ * progression lisibles d un coup d œil).
+ */
+(function () {
+  'use strict';
+
+  const PARIS = 'Europe/Paris';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const jourParis = (d) => (d || new Date()).toLocaleDateString('sv-SE', { timeZone: PARIS }); // AAAA-MM-JJ
+  const heure = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }).replace(':', 'h');
+  const dateLongue = (d) => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS });
+  const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const nombre = (n, dec = 0) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/ /g, ' ');
+  const signe = (n, dec = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + nombre(Math.abs(n), dec);
+  const initiales = (n) => String(n || '?').split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
+  const RISQUE = 'Résultats passés, non représentatifs des résultats futurs. Le trading comporte un risque de perte en capital.';
+
+  const I = {
+    check: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
+    copie: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+    play: '<svg class="ac-i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+    cloche: '<svg class="ac-i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+    partage: '<svg class="ac-i" viewBox="0 0 24 24"><path d="M4 12v7h16v-7"/><path d="M12 15V3M7 8l5-5 5 5"/></svg>',
+    fleche: '<svg class="ac-i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  };
+
+  /** Un appel qui ne casse jamais la page : une carte vide vaut mieux qu un Accueil blanc. */
+  const sur = async (p) => { try { const r = await p; return r && r.error ? null : (r && 'data' in r ? r.data : r); } catch (e) { return null; } };
+
+  async function api(action, extra) {
+    const c = window.supabaseClient;
+    const { data } = await c.auth.getSession();
+    const jeton = data && data.session && data.session.access_token;
+    const r = await fetch('/api/coach/membres', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}) }, body: JSON.stringify({ action, ...(extra || {}) }) });
+    const corps = await r.json().catch(() => ({}));
+    // ⛔ `r.ok` ET `corps.ok` : un refus du serveur arrive en 4xx sans lever.
+    if (!r.ok || !corps.ok) throw new Error(corps.motif || `réponse ${r.status}`);
+    return corps.resultat;
+  }
+
+  /* ── Les calculs ─────────────────────────────────────────────────────────── */
+  function lundi(d) { const x = new Date(d + 'T12:00:00'); const j = (x.getDay() + 6) % 7; x.setDate(x.getDate() - j); return x.toISOString().slice(0, 10); }
+  /** Jours ouvrés d affilée avec le journal rempli, en partant d aujourd hui (ou du dernier jour ouvré). */
+  function serie(jours) {
+    const set = new Set(jours);
+    const ouvre = (d) => { const j = d.getDay(); return j !== 0 && j !== 6; };
+    const iso = (d) => d.toISOString().slice(0, 10);
+    const precedent = (j) => { const d = new Date(j + 'T12:00:00'); do { d.setDate(d.getDate() - 1); } while (!ouvre(d)); return iso(d); };
+    // Départ : aujourd hui s il est rempli, sinon le dernier jour ouvré (la journée n est pas finie).
+    const d = new Date(jourParis() + 'T12:00:00');
+    while (!ouvre(d)) d.setDate(d.getDate() - 1);
+    let j = iso(d);
+    if (!set.has(j)) j = precedent(j);
+    let n = 0;
+    while (set.has(j)) { n++; j = precedent(j); }
+    // Record : la plus longue suite de jours ouvrés consécutifs dans l historique chargé.
+    let rec = 0, cour = 0, prec = null;
+    [...set].filter((x) => ouvre(new Date(x + 'T12:00:00'))).sort().forEach((x) => {
+      cour = prec && precedent(x) === prec ? cour + 1 : 1;
+      prec = x; rec = Math.max(rec, cour);
+    });
+    return { n, record: Math.max(rec, n) };
+  }
+
+  /** La semaine du planning : lundi → vendredi ; le samedi et le dimanche, la semaine qui vient. */
+  function semaineAffichee(decalage) {
+    const auj = jourParis();
+    const d0 = new Date(auj + 'T12:00:00Z'); const jd = d0.getUTCDay();
+    const lun = new Date(d0); lun.setUTCDate(d0.getUTCDate() + (jd === 0 ? 1 : jd === 6 ? 2 : 1 - jd) + 7 * (decalage || 0));
+    const jours = [0, 1, 2, 3, 4].map((i) => { const x = new Date(lun); x.setUTCDate(lun.getUTCDate() + i); return x.toISOString().slice(0, 10); });
+    const sam = new Date(lun); sam.setUTCDate(lun.getUTCDate() + 6);
+    return { jours, apres: sam.toISOString().slice(0, 10), auj };
+  }
+
+  /** Les blocs prêts à glisser (réunion du 02/12) : 2 h par défaut, la durée s étire ensuite. */
+  const PRESETS = [
+    { nom: 'Live Nadir', type: 'live', animateur: 'Nadir', duree: 120 },
+    { nom: 'Live Manu', type: 'live', animateur: 'Manu', duree: 120 },
+    { nom: 'Coaching', type: 'coaching', animateur: '', duree: 120 },
+    { nom: 'Webinaire', type: 'webinaire', animateur: '', duree: 120 },
+    { nom: 'Événement', type: 'evenement', animateur: '', duree: 120 },
+  ];
+
+  /* ── Le chargement ───────────────────────────────────────────────────────── */
+  async function charger(ctx) {
+    const c = window.supabaseClient;
+    const moi = ctx.S.moi;
+    const A = window.Acces || {};
+    const droitsConnus = !!(A.droits && A.droits());
+    const accompagne = ctx.S.coach || !droitsConnus || !!(A.aJournal && A.aJournal());
+    const formation = ctx.S.coach || !droitsConnus || !!(A.aFormation && A.aFormation());
+    const auj = jourParis();
+    const il = (n) => { const d = new Date(auj + 'T12:00:00'); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+
+    const t = {};
+    const taches = [];
+    const prendre = (cle, p) => taches.push(p.then((v) => { t[cle] = v; }, () => { t[cle] = null; }));
+
+    prendre('affiliation', api('mon_affiliation').catch((e) => { t.affiliationErreur = e.message; return null; }));
+    prendre('codes', api('codes_partenaires'));
+    prendre('eco', api('calendrier_eco', { periode: 'semaine' }));
+    if (formation) {
+      prendre('progression', sur(c.from('formation_progression').select('lecon_id, vue, last_watched_at').eq('user_id', moi).order('last_watched_at', { ascending: false, nullsFirst: false }).limit(2000)));
+    }
+    if (accompagne) {
+      prendre('live', sur(c.rpc('live_courant')));
+      prendre('checklist', sur(c.from('checklist_validations').select('items_checked, total_items, validated_at').eq('user_id', moi).eq('validation_date', auj).maybeSingle()));
+      prendre('trades', sur(c.from('trades').select('id, account_id, trade_date, entry_time, direction, trade_type, type, symbol, instrument, setup, notes, pnl, is_methode, is_hors_methode').eq('user_id', moi).gte('trade_date', il(45)).order('trade_date', { ascending: false }).order('entry_time', { ascending: false }).limit(300)));
+      prendre('journal', sur(c.from('journal_entries').select('entry_date, no_trade, content').eq('user_id', moi).gte('entry_date', il(370)).order('entry_date', { ascending: false }).limit(400)));
+      prendre('comptes', sur(c.from('accounts').select('id, name, type, initial_balance, max_total_loss, risk_per_trade, active').eq('user_id', moi).eq('active', true)));
+      prendre('questions', sur(c.from('communaute_messages').select('id, contenu, created_at').eq('salon_id', 'questions').eq('user_id', moi).is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(3)));
+      prendre('seance', sur(c.from('communaute_messages').select('id, auteur_nom, contenu, created_at, onglet').eq('salon_id', 'resultats').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(1)));
+      const sem = semaineAffichee();
+      prendre('creneaux', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').gte('debut', new Date(Date.parse(sem.jours[0] + 'T00:00:00Z') - 86400000).toISOString()).lt('debut', new Date(Date.parse(sem.apres + 'T00:00:00Z') + 7 * 86400000).toISOString()).order('debut')));
+      prendre('annonces', sur(c.from('communaute_messages').select('id, user_id, auteur_nom, contenu, created_at, epingle').eq('salon_id', 'annonces').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(5)));
+      prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(1)));
+      prendre('recents', sur(c.from('communaute_messages').select('salon_id, auteur_nom, contenu, created_at').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(80)));
+    }
+    // La semaine regardée dans le planning (‹ › du planning), si ce n est pas la semaine courante.
+    if (accompagne && ctx.semaine) {
+      const sv = semaineAffichee(ctx.semaine);
+      prendre('creneauxSemaine', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').gte('debut', new Date(Date.parse(sv.jours[0] + 'T00:00:00Z') - 86400000).toISOString()).lt('debut', sv.apres + 'T00:00:00Z').order('debut')));
+    }
+    await Promise.all(taches);
+
+    // Deuxième vague : ce qui dépend de la première.
+    const suite = [];
+    const qs = t.questions || [];
+    const seance = (t.seance || [])[0] || null;
+    const parents = qs.map((q) => q.id).concat(seance ? [seance.id] : []);
+    if (parents.length) suite.push(sur(c.from('communaute_messages').select('parent_id, auteur_nom, auteur_role, created_at').in('parent_id', parents).eq('supprime', false).order('created_at', { ascending: true })).then((v) => { t.reponses = v || []; }));
+    const comptes = t.comptes || [];
+    if (comptes.length) suite.push(sur(c.from('trades').select('account_id, pnl').eq('user_id', moi).in('account_id', comptes.map((x) => x.id)).limit(10000)).then((v) => { t.tradesComptes = v || []; }));
+    await Promise.all(suite);
+    return { t, accompagne, formation, auj };
+  }
+
+  /* ── Le rendu ────────────────────────────────────────────────────────────── */
+  function rendre(ctx, d) {
+    const { t, accompagne, formation, auj } = d;
+    const S = ctx.S;
+    const live = t.live && (t.live.live || null);
+    const liveAuj = live && jourParis(new Date(live.debut)) === auj && live.etat !== 'termine';
+    const salle = window.T360Salle || {};
+    const enDirect = (live && live.etat === 'direct') || !!salle.enDirect;
+    let enCours = enDirect;
+    // ⚠️ Le prochain live vient d abord de la programmation technique (table lives : flux,
+    // Rejoindre), sinon du PLANNING de la semaine (créneaux saisis par les coachs, 02/12).
+    const nomType0 = { live: 'Live', coaching: 'Coaching', webinaire: 'Webinaire', evenement: 'Événement' };
+    // ⚠️ Quand l état de la salle est connu, c est LUI qui dit s il y a un live : un créneau du
+    // planning en cours alors que la salle est fermée n affiche pas « Rejoindre », mais le suivant.
+    const salleConnue = !!(window.T360Salle && window.T360Salle.url);
+    const creneauSuivant = (t.creneaux || []).filter((x) => (salleConnue && !window.T360Salle.enDirect ? new Date(x.debut).getTime() > Date.now() : new Date(x.fin).getTime() > Date.now())).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
+    const depuisPlanning = creneauSuivant ? {
+      titre: `${nomType0[creneauSuivant.type] || 'Live'}${creneauSuivant.animateur ? ' avec ' + creneauSuivant.animateur : ''}${creneauSuivant.titre ? ' · ' + creneauSuivant.titre : ''}`,
+      debut: creneauSuivant.debut, fin: creneauSuivant.fin,
+      etat: new Date(creneauSuivant.debut).getTime() <= Date.now() ? 'direct' : 'bientot', planning: true,
+    } : null;
+    const prochain = (live && live.etat !== 'termine' ? live : null) || ((t.live && t.live.prochains) || [])[0] || depuisPlanning;
+
+    // Réponses des coachs à mes questions
+    const reps = t.reponses || [];
+    const repsDe = (id) => reps.filter((r) => r.parent_id === id);
+    const reponseCoach = (t.questions || []).map((q) => repsDe(q.id).filter((r) => r.auteur_role === 'coach').pop()).find(Boolean);
+
+    // Phrase du jour
+    const phrases = [];
+    if (reponseCoach) phrases.push(`${esc(reponseCoach.auteur_nom.split(' ')[0])} a répondu à ta question.`);
+    if (enDirect) phrases.push('Le live est en cours.');
+    else if (liveAuj) phrases.push(`Le live commence à ${heure(live.debut)}.`);
+    const nonLus = Object.values(S.nonLus || {}).reduce((a, b) => a + (b || 0), 0);
+    if (!phrases.length && accompagne) phrases.push(nonLus ? `${nonLus} nouveau${nonLus > 1 ? 'x' : ''} message${nonLus > 1 ? 's' : ''} dans la communauté.` : 'Tu es à jour. Bonne séance.');
+    if (!accompagne) phrases.push('Ta formation t’attend, à ton rythme.');
+
+    // Checklist
+    const ck = t.checklist;
+    const ckFaits = ck ? ck.items_checked || 0 : 0, ckTotal = ck ? ck.total_items || 9 : 9, ckOk = !!(ck && ck.validated_at);
+
+    // Trades et KPI
+    const trades = t.trades || [];
+    const debutSemaine = lundi(auj);
+    const semaine = trades.filter((x) => x.trade_date >= debutSemaine);
+    const journal = t.journal || [];
+    const noTradesSemaine = journal.filter((j) => j.no_trade && j.entry_date >= debutSemaine).length;
+    const classes = semaine.filter((x) => x.is_methode || x.is_hors_methode);
+    const pctMethode = classes.length ? Math.round(100 * classes.filter((x) => x.is_methode).length / classes.length) : null;
+    const joursRemplis = new Set(journal.filter((j) => j.no_trade || (j.content && String(j.content).trim())).map((j) => j.entry_date));
+    trades.forEach((x) => joursRemplis.add(x.trade_date));
+    const st = serie([...joursRemplis]);
+
+    // Formation
+    const FD = window.FormationDonnees;
+    const total = FD && FD.total ? FD.total() : 0;
+    const prog = t.progression || [];
+    const vues = new Set(prog.filter((p) => p.vue).map((p) => p.lecon_id));
+    const pctFormation = total ? Math.min(100, Math.round(100 * vues.size / total)) : null;
+    const derniere = prog.find((p) => p.last_watched_at) || null;
+    const leconReprise = derniere && FD && FD.lecon ? (vues.has(derniere.lecon_id) && FD.suivante ? (FD.suivante(derniere.lecon_id) || FD.lecon(derniere.lecon_id)) : FD.lecon(derniere.lecon_id)) : null;
+
+    // R d un trade
+    const comptes = t.comptes || [];
+    const risqueDe = (id) => { const a = comptes.find((x) => String(x.id) === String(id)); const r = a ? parseFloat(a.risk_per_trade) : NaN; return isFinite(r) && r > 0 ? r : null; };
+    const resultat = (x) => {
+      const p = parseFloat(x.pnl) || 0; const r = risqueDe(x.account_id);
+      const v = r ? p / r : p;
+      const cls = v > 0 ? 'ac-pos' : v < 0 ? 'ac-neg' : 'ac-sourd';
+      return `<span class="ac-r ac-num ${cls}">${r ? signe(v, 1) + ' R' : signe(v, 0) + ' $'}</span>`;
+    };
+    const sens = (x) => { const s = String(x.direction || x.trade_type || x.type || '').toUpperCase(); return s.includes('LONG') ? 'Long' : s.includes('SHORT') ? 'Short' : ''; };
+    const derniersTrades = trades.slice(0, 3).map((x) => ({ quand: x.trade_date + (x.entry_time ? String(x.entry_time).slice(11, 16) : ''), html: `
+      <div class="ac-row"><div class="ac-x"><div class="ac-t">${esc([x.symbol || x.instrument, sens(x), x.entry_time ? String(x.entry_time).slice(11, 16).replace(':', 'h') : capital(new Date(x.trade_date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }))].filter(Boolean).join(' · '))}</div>
+        <div class="ac-s">${esc(x.setup || (x.notes ? String(x.notes).slice(0, 70) : '') || 'Sans setup noté')}</div></div>
+        ${x.is_methode ? '<span class="ac-tag ac-tag--meth">Méthode</span>' : x.is_hors_methode ? '<span class="ac-tag">Hors méthode</span>' : ''}${resultat(x)}</div>` }));
+    journal.filter((j) => j.no_trade).slice(0, 3).forEach((j) => derniersTrades.push({ quand: j.entry_date + '99', html: `
+      <div class="ac-row"><div class="ac-x"><div class="ac-t">${esc(capital(new Date(j.entry_date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })))}</div>
+        <div class="ac-s">${esc(j.content ? String(j.content).replace(/<[^>]+>/g, ' ').trim().slice(0, 70) : 'Journée sans trade')}</div></div>
+        <span class="ac-tag">No trade</span><span class="ac-r ac-num ac-sourd">0 R</span></div>` }));
+    derniersTrades.sort((a, b) => (a.quand < b.quand ? 1 : -1));
+
+    // Compte prop firm : le compte actif qui a le plus de trades
+    const tc = t.tradesComptes || [];
+    const compte = comptes.slice().sort((a, b) => tc.filter((x) => x.account_id === b.id).length - tc.filter((x) => x.account_id === a.id).length)[0] || null;
+
+    // Salons : dernier message par salon, non-lus d abord
+    const parSalon = {};
+    (t.recents || []).forEach((m) => { if (!parSalon[m.salon_id]) parSalon[m.salon_id] = m; });
+    const salons = (S.salons || []).filter((s) => !s.lien && (parSalon[s.id] || S.nonLus[s.id]))
+      .sort((a, b) => (S.nonLus[b.id] || 0) - (S.nonLus[a.id] || 0) || String((parSalon[b.id] || {}).created_at || '').localeCompare(String((parSalon[a.id] || {}).created_at || ''))).slice(0, 4);
+
+    // Affiliation et codes
+    const af = t.affiliation;
+    const codes = (t.codes && t.codes.partenaires) || [];
+    const principaux = codes.filter((p) => p.principal);
+    const autres = codes.filter((p) => !p.principal);
+
+    const date = capital(dateLongue(new Date()));
+    const bandeau = accompagne && (enDirect || liveAuj) ? `
+      <div class="ac-live-jour"><span class="ac-pulse"></span><span><b>${enDirect ? 'Live en cours' : `Live aujourd’hui à ${heure(live.debut)}`}</b> · ${esc(live.titre || 'Séance commentée')}</span>
+        <button type="button" class="ac-live-jour__btn" data-ac-rejoindre>Rejoindre</button></div>` : '';
+
+    const carteCodes = !codes.length ? '' : `
+      <section class="ac-codes">
+        ${codes.length ? `<div class="ac-card ac-promos">
+          ${principaux.concat(autres).map((p) => `
+            ${p.code ? `<div class="ac-promo ${p.principal ? 'est-principal' : ''}"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c ac-num">${esc(p.code)}</div>
+              <div class="ac-rem">${esc((p.offres || []).map((o) => `${o.remise} ${o.portee}`).join(' · '))}</div>
+              <button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}"><span>Copier</span></button></div>`
+            : /^https:\/\//.test(String(p.lien || '')) ? `<div class="ac-promo ac-promo--lien"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c">Lien partenaire Trader 360</div>
+              <div class="ac-rem">Pas de code : passe par ce lien pour t’inscrire.</div>
+              <a class="ac-copy" href="${esc(p.lien)}" target="_blank" rel="noopener sponsored"><span>Ouvrir</span></a></div>` : ''}`).join('')}
+        </div>
+        <p class="ac-promos__pied">Tous les codes partenaires des prop firms. Réductions relevées le ${esc(t.codes.releves_le)}. Une évaluation n’est pas un compte financé.</p>` : ''}
+      </section>`;
+
+    const kpis = accompagne ? `
+      <section class="ac-kpis">
+        <div class="ac-card ac-kpi"><div class="ac-l">Trades cette semaine</div><div class="ac-v ac-num">${semaine.length}</div><div class="ac-h">${noTradesSemaine ? `dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : 'depuis lundi'}</div></div>
+        <div class="ac-card ac-kpi"><div class="ac-l">Respect de la méthode</div>${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">aucun trade classé cette semaine</div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}</div>
+        ${formation ? `<button type="button" class="ac-card ac-kpi ac-kpi--lien" data-cm-quitter-vers="formation"><div class="ac-l">Formation</div>${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div>' : `<div class="ac-v ac-num">${pctFormation}<small>%</small></div><div class="ac-bar"><i style="width:${pctFormation}%"></i></div>`}</button>` : ''}
+        <div class="ac-card ac-kpi"><div class="ac-l">Journal rempli</div><div class="ac-v ac-num">${st.n}<small>jour${st.n > 1 ? 's' : ''} d’affilée</small></div><div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div></div>
+      </section>` : '';
+
+    const carteSeance = (() => {
+      const s = (t.seance || [])[0];
+      const rp = t.replay;
+      const replay = rp && rp[0];
+      if (!s && !replay) return '';
+      const nbCom = s ? repsDe(s.id).length : 0;
+      const lignes = s ? String(s.contenu).split(/\n+/).map((x) => x.trim()).filter(Boolean) : [];
+      return `<div class="ac-card ac-resume">
+        <div class="ac-ch"><h2>Résumé de la dernière séance</h2>${s ? `<button type="button" class="ac-lien" data-cm-aller="resultats" data-cm-cible="${esc(s.id)}">Lire en entier</button>` : ''}</div>
+        <div class="ac-in">
+          ${s ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(capital(new Date(s.created_at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))}</span><span class="ac-quiet">publié par ${esc(s.auteur_nom)} à ${heure(s.created_at)}</span></div>
+            <ul class="ac-pts">${lignes.slice(0, 3).map((l) => `<li>${esc(l.length > 180 ? l.slice(0, 180) + '…' : l)}</li>`).join('')}</ul>`
+          : '<p class="ac-quiet ac-pts-vide">Les coachs publieront ici le résumé de chaque séance.</p>'}
+          <div class="ac-rm-foot">${replay ? `<button type="button" class="ac-btn-l" data-ac-replays>${I.play}Revoir le replay</button>` : '<span></span>'}
+            ${s ? `<button type="button" class="ac-quiet ac-lien-sourd" data-cm-aller="resultats" data-cm-cible="${esc(s.id)}">${nbCom} commentaire${nbCom > 1 ? 's' : ''} dans Résultats des séances</button>` : ''}</div>
+          ${s ? `<p class="ac-risque">${RISQUE}</p>` : ''}
+        </div></div>`;
+    })();
+
+    const carteQuestions = `
+      <div class="ac-card">
+        <div class="ac-ch"><h2>Tes questions</h2><button type="button" class="ac-lien" data-cm-aller="questions">Tout voir</button></div>
+        ${(t.questions || []).length ? (t.questions || []).map((q) => {
+          const r = repsDe(q.id); const c = r.filter((x) => x.auteur_role === 'coach').pop();
+          return `<button type="button" class="ac-row" data-cm-aller="questions" data-cm-cible="${esc(q.id)}"><div class="ac-mav">${esc(initiales(c ? c.auteur_nom : S.prenom))}</div>
+            <div class="ac-x"><div class="ac-t">${esc(String(q.contenu).slice(0, 90))}</div><div class="ac-s"><span class="ac-hash">#</span>questions · ${c ? `${esc(c.auteur_nom.split(' ')[0])} a répondu ${esc(ctx.quand(c.created_at))}` : `posée ${esc(ctx.quand(q.created_at))}`}</div></div>
+            ${c ? '<span class="ac-pill ac-pill--ok">Répondu</span>' : r.length ? `<span class="ac-pill ac-pill--or">${r.length} réponse${r.length > 1 ? 's' : ''}</span>` : '<span class="ac-pill">En attente</span>'}</button>`;
+        }).join('') : `<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Tu n’as pas encore posé de question.</div><div class="ac-s">Un coach ou un membre te répond dans le salon Questions.</div></div><button type="button" class="ac-btn-l" data-cm-aller="questions">Poser une question</button></div>`}
+      </div>`;
+
+    const carteTrades = `
+      <div class="ac-card">
+        <div class="ac-ch"><h2>Tes derniers trades</h2><button type="button" class="ac-lien" data-cm-quitter-vers="journal">Ouvrir le journal</button></div>
+        ${derniersTrades.length ? derniersTrades.slice(0, 3).map((x) => x.html).join('') : '<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Aucun trade ces dernières semaines.</div><div class="ac-s">Ajoute tes trades ou coche « No trade » dans ton journal.</div></div></div>'}
+        <div class="ac-foot"><span class="ac-quiet">Montre un trade au groupe, avec la capture et les stats</span><button type="button" class="ac-btn-l" data-cm-aller="positions">${I.partage}Partager dans un salon</button></div>
+        ${derniersTrades.length ? `<p class="ac-risque ac-risque--pied">${RISQUE}</p>` : ''}
+      </div>`;
+
+    if (!enCours && prochain && prochain.planning && prochain.etat === 'direct') enCours = true;
+    const carteLive = prochain ? `
+      <div class="ac-card ac-live"><div class="ac-in">
+        <div class="ac-k"><span class="ac-pulse"></span>${enCours ? 'En ce moment' : 'Prochain live'}</div>
+        <h3>${esc(prochain.titre || 'Séance commentée')}</h3>
+        <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}${prochain.fin ? ` jusqu’à ${heure(prochain.fin)}` : ''}, heure de Paris.</p>
+        ${enCours ? '' : `<div class="ac-count" data-ac-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>`}
+        ${enCours ? `<button type="button" class="ac-btn-g" data-ac-rejoindre>${I.play}Rejoindre le live</button>`
+          : `<button type="button" class="ac-btn-g" data-ac-agenda="${esc(prochain.debut)}" data-titre="${esc(prochain.titre || 'Live Trader 360')}">${I.cloche}Me rappeler 10 min avant</button>
+             <p class="ac-live__aide">Ajoute le live à ton agenda (téléphone ou ordinateur), avec une alerte 10 minutes avant.</p>`}
+      </div></div>` : (accompagne ? `
+      <div class="ac-card ac-live"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Les prochains lives s’afficheront ici, avec leur date et leur heure.</p></div></div>` : '');
+
+    /* ANNONCE IMPORTANTE : la ou les annonces des coachs que le membre n a pas encore lues.
+       Lue = le salon Annonces ouvert, ou « J ai lu » ici (communaute_lectures). */
+    const carteAnnonce = accompagne ? (() => {
+      const lu = S.lectures && S.lectures.annonces ? new Date(S.lectures.annonces) : null;
+      const nonLues = (t.annonces || []).filter((m) => m.user_id !== S.moi && (!lu || new Date(m.created_at) > lu)).slice(0, 2);
+      if (!nonLues.length) return '';
+      return `<section class="ac-card ac-annonce" aria-label="Annonce importante">
+        <div class="ac-annonce__tete"><span class="ac-k"><span class="ac-pulse"></span>Annonce importante</span>
+          ${nonLues.length > 1 ? `<span class="ac-quiet">${nonLues.length} annonces non lues</span>` : ''}</div>
+        ${nonLues.map((m) => `<article class="ac-annonce__item">
+          <div class="ac-annonce__auteur"><span class="ac-mav">${esc(initiales(m.auteur_nom))}</span><b>${esc(m.auteur_nom)}</b><span class="ac-quiet">${esc(ctx.quand(m.created_at))}</span></div>
+          <div class="ac-annonce__texte">${esc(String(m.contenu).slice(0, 900)).replace(/\n/g, '<br>')}${String(m.contenu).length > 900 ? '…' : ''}</div>
+        </article>`).join('')}
+        <div class="ac-annonce__pied"><button type="button" class="ac-btn-l" data-cm-aller="annonces" data-cm-cible="${esc(nonLues[0].id)}">Voir dans Annonces</button><button type="button" class="ac-ck-go ac-annonce__lu" data-ac-annonce-lue>J’ai lu</button></div>
+      </section>`;
+    })() : '';
+
+    /* LE PLANNING DE LA SEMAINE : la grille partagée chaque dimanche (image du 30/11), lundi →
+       vendredi, créneaux des coachs + annonces économiques américaines, heure de Paris.
+       Sur téléphone, la même semaine en liste par jour (une grille de 5 colonnes y serait illisible). */
+    const cartePlanningSemaine = accompagne ? (() => {
+      const decal = ctx.semaine || 0;
+      const sem = semaineAffichee(decal);
+      const cr = ((decal ? t.creneauxSemaine : t.creneaux) || []).filter((x) => sem.jours.includes(jourParis(new Date(x.debut))));
+      const eco = ((t.eco && t.eco.evenements) || []).filter((x) => sem.jours.includes(x.jour));
+      const minutes = (iso) => { const p = new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }).split(':'); return (+p[0]) * 60 + (+p[1]); };
+      // Les coachs ont toujours la grille 8h → 21h : il faut de la place pour y déposer un bloc.
+      let hMin = 8, hMax = S.coach ? 21 : 18;
+      cr.forEach((x) => { hMin = Math.min(hMin, Math.floor(minutes(x.debut) / 60)); hMax = Math.max(hMax, Math.ceil(minutes(x.fin) / 60) || 24); });
+      eco.forEach((x) => { const m = minutes(x.date); hMin = Math.min(hMin, Math.floor(m / 60)); hMax = Math.max(hMax, Math.floor(m / 60) + 1); });
+      const span = (hMax - hMin) * 60;
+      const pct = (m) => Math.max(0, Math.min(100, ((m - hMin * 60) / span) * 100));
+      const hhmm = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS });
+      const nomType = { live: 'LIVE', coaching: 'COACHING', webinaire: 'WEBINAIRE', evenement: 'ÉVÉNEMENT' };
+      // Les annonces proches (moins de 30 min d écart) forment une seule étiquette, comme sur l image.
+      const grappes = (jour) => {
+        const out = [];
+        eco.filter((x) => x.jour === jour).forEach((x) => {
+          const m = minutes(x.date); const g = out[out.length - 1];
+          if (g && m - g.m <= 30) g.items.push(x); else out.push({ m, items: [x] });
+        });
+        return out;
+      };
+      const libelleJour = (j) => capital(new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })).replace('.', '');
+      const titreSemaine = (() => {
+        const f = (j, o) => new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { ...o, timeZone: 'UTC' });
+        const a = sem.jours[0], b = sem.jours[4];
+        return `${f(a, { day: 'numeric', month: a.slice(5, 7) === b.slice(5, 7) ? undefined : 'long' })} au ${f(b, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+      })();
+      const maintenant = minutes(new Date().toISOString());
+      const teinte = (x) => (/manu|emmanuel/i.test(x.animateur || '') ? 'gris' : 'or');
+      const bloc = (x) => `<div class="ac-pl__cr ac-pl__cr--${teinte(x)}" data-ac-cr="${esc(x.id)}" data-debut="${esc(x.debut)}" data-fin="${esc(x.fin)}" ${S.coach ? 'draggable="true" title="Glisser pour déplacer, tirer le bas pour changer la durée, double-clic pour renommer"' : ''} style="top:${pct(minutes(x.debut))}%;height:${pct(minutes(x.fin) || 1440) - pct(minutes(x.debut))}%">
+          <b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b>${x.titre ? `<span class="ac-pl__titre">${esc(x.titre)}</span>` : ''}<span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span>
+          ${S.coach ? `<button type="button" class="ac-pl__suppr" data-ac-creneau-suppr="${esc(x.id)}" aria-label="Supprimer ce créneau">×</button><span class="ac-pl__poignee" data-ac-cr-taille aria-hidden="true"></span>` : ''}</div>`;
+      const etiquette = (g) => `<div class="ac-pl__eco ${g.items.some((i) => i.impact === 'fort') ? 'est-fort' : ''}" style="top:${pct(g.m)}%">
+          ${g.items.map((i) => `<span><b class="ac-num">${esc(i.heure.replace('h', ':'))}</b> · ${esc(i.titre)}</span>`).join('')}</div>`;
+      const grille = `<div class="ac-pl ${S.coach ? 'est-editable' : ''}" data-hmin="${hMin}" data-hmax="${hMax}" style="--ac-pl-h:${(hMax - hMin) * 38}px">
+          <div class="ac-pl__heures">${Array.from({ length: hMax - hMin + 1 }, (_, i) => `<span style="top:${(i / (hMax - hMin)) * 100}%">${String(hMin + i).padStart(2, '0')}:00</span>`).join('')}</div>
+          ${sem.jours.map((j) => `<div class="ac-pl__col ${j === sem.auj ? 'est-auj' : ''}">
+            <div class="ac-pl__jour">${esc(libelleJour(j)).toUpperCase()}</div>
+            <div class="ac-pl__corps" data-ac-jour="${j}">
+              ${Array.from({ length: (hMax - hMin) * 2 }, (_, i) => `<i class="ac-pl__ligne ${i % 2 ? 'est-demi' : ''}" style="top:${(i / ((hMax - hMin) * 2)) * 100}%"></i>`).join('')}
+              ${cr.filter((x) => jourParis(new Date(x.debut)) === j).map(bloc).join('')}
+              ${grappes(j).map(etiquette).join('')}
+              ${j === sem.auj && maintenant > hMin * 60 && maintenant < hMax * 60 ? `<i class="ac-pl__maintenant" style="top:${pct(maintenant)}%"></i>` : ''}
+            </div></div>`).join('')}
+        </div>`;
+      const liste = `<div class="ac-pl-liste">${sem.jours.map((j) => {
+          const items = cr.filter((x) => jourParis(new Date(x.debut)) === j).map((x) => ({ m: minutes(x.debut), html: `<div class="ac-pl-liste__cr ac-pl__cr--${teinte(x)}"><b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b><span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span></div>` }))
+            .concat(eco.filter((x) => x.jour === j).map((x) => ({ m: minutes(x.date), html: `<div class="ac-pl-liste__eco"><b class="ac-num">${esc(x.heure.replace('h', ':'))}</b> · ${esc(x.titre)}</div>` })))
+            .sort((a, b) => a.m - b.m);
+          return `<div class="ac-pl-liste__jour ${j === sem.auj ? 'est-auj' : ''} ${items.length ? '' : 'est-vide'} ${j < sem.auj ? 'est-passe' : ''}"><h3>${esc(capital(new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })))}</h3>${items.length ? items.map((i) => i.html).join('') : '<p class="ac-quiet">Rien de prévu.</p>'}</div>`;
+        }).join('')}</div>`;
+      return `<section class="ac-card ac-planning-sem" aria-label="Planning de la semaine">
+        <div class="ac-ch ac-pl-tete"><div><h2>Planning ${decal === 0 ? 'de la semaine' : decal === 1 ? 'de la semaine prochaine' : decal === -1 ? 'de la semaine dernière' : ''}</h2>
+            <div class="ac-pl-nav"><button type="button" data-ac-sem="-1" aria-label="Semaine précédente">‹</button><span class="ac-quiet">${esc(titreSemaine)} · heure de Paris</span><button type="button" data-ac-sem="1" aria-label="Semaine suivante">›</button>${decal ? '<button type="button" class="ac-pl-nav__auj" data-ac-sem="0">Cette semaine</button>' : ''}</div></div>
+          <div class="ac-pl-legende"><span><i class="ac-pl-pastille ac-pl__cr--or"></i>Nadir</span><span><i class="ac-pl-pastille ac-pl__cr--gris"></i>Manu</span><span><i class="ac-pl-pastille ac-pl-pastille--eco"></i>Annonce éco US</span>
+          ${S.coach ? '<button type="button" class="ac-btn-l" data-ac-creneau-ouvrir>+ Créneau</button>' : ''}</div></div>
+        ${S.coach ? `<div class="ac-pl-palette" data-ac-palette hidden><span class="ac-quiet">Glisse un bloc sur la grille :</span>
+          ${PRESETS.map((p, i) => `<span class="ac-pl-preset ac-pl__cr--${/manu/i.test(p.animateur) ? 'gris' : 'or'}" draggable="true" data-ac-preset="${i}"><b>${esc(p.nom)}</b><small>${p.duree / 60} h</small></span>`).join('')}
+          <button type="button" class="ac-btn-l" data-ac-form-detail>Saisie détaillée</button></div>` : ''}
+        ${S.coach ? `<form class="ac-pl-form" data-ac-creneau-form hidden>
+          <label>Jour <select name="jour">${sem.jours.map((j) => `<option value="${j}">${esc(libelleJour(j))}</option>`).join('')}</select></label>
+          <label>Début <input name="debut" type="time" value="15:00" step="900" required></label>
+          <label>Fin <input name="fin" type="time" value="17:00" step="900" required></label>
+          <label>Type <select name="type"><option value="live">Live</option><option value="coaching">Coaching</option><option value="webinaire">Webinaire</option><option value="evenement">Événement</option></select></label>
+          <label>Animé par <input name="animateur" maxlength="40" placeholder="Manu, Nadir…"></label>
+          <label>Titre (facultatif) <input name="titre" maxlength="80"></label>
+          <button type="submit" class="ac-ck-go">Ajouter</button>
+          ${!cr.length ? '<button type="button" class="ac-btn-l" data-ac-creneau-copier>Recopier la semaine précédente</button>' : ''}
+          <p class="ac-pl-form__erreur" data-ac-creneau-erreur hidden></p>
+        </form>` : ''}
+        ${!cr.length && !eco.length && !S.coach ? `<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Le planning ${decal > 0 ? 'de cette semaine' : 'de la semaine'} n’est pas encore publié.</div><div class="ac-s">Il arrive le dimanche.</div></div></div>` : grille + liste}
+      </section>`;
+    })() : '';
+
+    /* À SURVEILLER AUJOURD HUI (rendu plus visible, 02/12) : un bandeau en haut de l Accueil.
+       Chaque annonce du jour en tuile ; la PROCHAINE est mise en avant avec un compte à rebours,
+       celles déjà passées s estompent. Les annonces fortes portent un liseré or plein. */
+    const carteEco = (() => {
+      const e = t.eco;
+      if (!e) return '';
+      const ev = (e.evenements || []).filter((x) => x.jour === auj);
+      const maintenant = Date.now();
+      const prochaine = ev.find((x) => new Date(x.date).getTime() > maintenant - 60000);
+      const badge = (x) => x.impact === 'fort' ? '<span class="ac-imp">Fort</span>' : x.impact === 'moyen' ? '<span class="ac-pill">Moyen</span>' : x.impact === 'ferie' ? '<span class="ac-pill">Férié</span>' : '<span class="ac-pill ac-pill--doux">Suivi</span>';
+      return `<section class="ac-card ac-eco2 ${ev.some((x) => x.impact === 'fort') ? 'a-du-fort' : ''}" aria-label="Annonces économiques du jour">
+        <div class="ac-eco2__tete"><div class="ac-k">${ev.length ? '<span class="ac-pulse"></span>' : ''}À surveiller aujourd’hui</div>
+          ${prochaine ? `<div class="ac-eco2__prochaine">Prochaine annonce <b class="ac-num" data-ac-eco-compte="${esc(prochaine.date)}">—</b></div>` : ''}</div>
+        ${e.indisponible ? '<p class="ac-eco2__vide">Le calendrier économique est indisponible pour le moment.</p>'
+          : ev.length ? `<div class="ac-eco2__liste">${ev.map((x) => {
+              const passee = new Date(x.date).getTime() < maintenant - 60000;
+              return `<div class="ac-eco2__item ${x.impact === 'fort' ? 'est-fort' : ''} ${passee ? 'est-passee' : ''} ${x === prochaine ? 'est-prochaine' : ''}" title="${esc(x.titre_origine)}">
+                <div class="ac-eco2__h ac-num">${esc(x.heure)}</div>
+                <div class="ac-eco2__t">${esc(x.titre)}</div>
+                <div class="ac-eco2__bas">${badge(x)}${x.prevision ? `<span class="ac-num ac-quiet">prévu ${esc(x.prevision)}</span>` : ''}${x.precedent ? `<span class="ac-num ac-quiet">préc. ${esc(x.precedent)}</span>` : ''}</div>
+              </div>`; }).join('')}</div>`
+          : '<p class="ac-eco2__vide">Aucune annonce américaine suivie aujourd’hui. Journée calme côté calendrier.</p>'}
+        <p class="ac-eco2__pied">Heure de Paris · annonces américaines · source Forex Factory</p>
+      </section>`;
+    })();
+
+    const cartePropFirm = compte ? (() => {
+      const pnl = tc.filter((x) => x.account_id === compte.id).reduce((a, x) => a + (parseFloat(x.pnl) || 0), 0);
+      const ini = parseFloat(compte.initial_balance) || 0;
+      const perteMax = parseFloat(compte.max_total_loss);
+      const marge = isFinite(perteMax) && perteMax > 0 ? Math.max(0, perteMax + Math.min(0, pnl)) : null;
+      return `<div class="ac-card ac-pf">
+        <div class="ac-ch"><h2>Mon compte prop firm</h2><button type="button" class="ac-lien" data-cm-quitter-vers="journal">Détail</button></div>
+        <div class="ac-in"><div class="ac-s ac-quiet">${esc([compte.name, compte.type].filter(Boolean).join(' · '))}</div>
+          <div class="ac-jauge"><div class="ac-hd"><span>Solde estimé</span><span class="ac-num">${nombre(ini + pnl, 0)} $</span></div>
+            <div class="ac-hd ac-hd--sous"><span>Résultat depuis l’ouverture</span><span class="ac-num ${pnl > 0 ? 'ac-pos' : pnl < 0 ? 'ac-neg' : ''}">${signe(pnl, 0)} $</span></div></div>
+          ${marge != null ? `<div class="ac-jauge"><div class="ac-hd"><span>Marge avant la perte max</span><span class="ac-num">${nombre(marge, 0)} / ${nombre(perteMax, 0)}</span></div><div class="ac-bar ac-bar--dd"><i style="width:${Math.round(100 * marge / perteMax)}%"></i></div></div>` : ''}
+          <p class="ac-risque">Calcul à partir des trades saisis dans ton journal. ${RISQUE}</p>
+        </div></div>`;
+    })() : '';
+
+    const carteSalons = accompagne ? `
+      <div class="ac-card">
+        <div class="ac-ch"><h2>Salons</h2><button type="button" class="ac-lien" data-cm-aller="annonces">Communauté</button></div>
+        ${salons.length ? salons.map((s) => {
+          const m = parSalon[s.id]; const n = S.nonLus[s.id] || 0;
+          return `<button type="button" class="ac-row" data-cm-aller="${esc(s.id)}"><div class="ac-x"><div class="ac-t ${n ? 'ac-gras' : ''}"><span class="ac-hash">${esc(s.icone)}</span> ${esc(s.nom)}</div>
+            <div class="ac-s">${m ? `${esc(m.auteur_nom)} : ${esc(String(m.contenu).slice(0, 60))}` : ''}</div></div>${n ? `<span class="ac-cnt ac-num">${n}</span>` : '<span class="ac-quiet">à jour</span>'}</button>`;
+        }).join('') : `<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">La communauté démarre.</div><div class="ac-s">Présente-toi pour lancer les échanges.</div></div><button type="button" class="ac-btn-l" data-cm-aller="presentations">Me présenter</button></div>`}
+      </div>` : '';
+
+    const carteFormation = formation ? `
+      <div class="ac-card ac-reprise">
+        <div class="ac-ch"><h2>Ta formation</h2><button type="button" class="ac-lien" data-cm-quitter-vers="formation">Ouvrir</button></div>
+        <div class="ac-in">
+          <div class="ac-reprise__haut"><div class="ac-v ac-num">${pctFormation == null ? '—' : pctFormation}<small>%</small></div><div class="ac-s ac-quiet">${vues.size} leçon${vues.size > 1 ? 's' : ''} vue${vues.size > 1 ? 's' : ''} sur ${total || '—'}</div></div>
+          ${pctFormation != null ? `<div class="ac-bar"><i style="width:${pctFormation}%"></i></div>` : ''}
+          ${leconReprise ? `<button type="button" class="ac-btn-g" data-ac-lecon="${esc(leconReprise.id)}">${I.play}Reprendre : ${esc(leconReprise.titre || 'la leçon suivante')}</button>`
+            : `<button type="button" class="ac-btn-g" data-cm-quitter-vers="formation">${I.play}Commencer la formation</button>`}
+        </div></div>` : '';
+
+    /* Le lien d affiliation, en petite carte au-dessus de la date (Nadir, 02/12). Si le lien ne se
+       charge pas, la carte DIT pourquoi au coach (motif du serveur) : un « n a pas pu être chargé »
+       muet ne permet pas de savoir si c est la session, le site ou une clé absente. */
+    const carteAffiliation = af && af.actif && af.lien ? `<div class="ac-aff" title="20 % de commission sur le prix HT de la formation, à chaque personne qui s’inscrit grâce à ton lien.">
+        <div class="ac-aff__txt"><span class="ac-lab">Ton lien d’affiliation · <b>20 %</b> de commission</span><span class="ac-num ac-aff__lien">${esc(String(af.lien).replace(/^https?:\/\//, ''))}</span></div>
+        <button type="button" class="ac-copy" data-ac-copier="${esc(af.lien)}">${I.copie}<span>Copier</span></button></div>`
+      : `<div class="ac-aff ac-aff--vide"><span class="ac-lab">Ton lien d’affiliation</span><span class="ac-meta">${af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.'}${S.coach && t.affiliationErreur ? ` <em>(${esc(t.affiliationErreur)})</em>` : ''}</span></div>`;
+
+    /* Le brief du jour : l archive publique du site (trader360.fr/brief/AAAA-MM-JJ), en semaine. */
+    const jourSemaine = new Date(auj + 'T12:00:00Z').getUTCDay();
+    const carteBrief = `<div class="ac-card ac-brief"><div class="ac-in">
+        <div class="ac-k">Le brief du jour</div>
+        <h3>${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : esc(capital(dateLongue(new Date())))}</h3>
+        <p>Les zones à surveiller sur le S&amp;P 500, l’agenda économique, la volatilité et le contexte de marché, avant l’ouverture.</p>
+        <button type="button" class="ac-btn-l" data-cm-aller="brief">Lire le brief</button>
+      </div></div>`;
+
+    /* ══ LES BLOCS, ET LEUR DISPOSITION PERSONNALISABLE (Nadir, 02/12) ══════════════
+       Chaque bloc a une place : « large » (toute la largeur) ou une colonne (g / d).
+       La disposition (ordre, colonne, masqués) est enregistrée dans profils.accueil. */
+    const blocs = accompagne ? {
+      annonce: { titre: 'Annonce importante', html: carteAnnonce },
+      kpis: { titre: 'Mes chiffres', html: kpis },
+      live: { titre: 'Prochain live', html: carteLive },
+      eco: { titre: 'À surveiller aujourd’hui', html: carteEco },
+      codes: { titre: 'Codes promo prop firms', html: carteCodes },
+      brief: { titre: 'Le brief du jour', html: carteBrief },
+      seance: { titre: 'Résumé de la dernière séance', html: carteSeance },
+      questions: { titre: 'Tes questions', html: carteQuestions },
+      trades: { titre: 'Tes derniers trades', html: carteTrades },
+      planning: { titre: 'Planning de la semaine', html: cartePlanningSemaine },
+      salons: { titre: 'Salons', html: carteSalons },
+    } : {
+      eco: { titre: 'À surveiller aujourd’hui', html: carteEco },
+      codes: { titre: 'Codes promo prop firms', html: carteCodes },
+      formation: { titre: 'Ta formation', html: carteFormation },
+      brief: { titre: 'Le brief du jour', html: carteBrief },
+    };
+    const dispo = disposition(ctx, Object.keys(blocs));
+    const edition = !!ctx.edition;
+    const enveloppe = (id) => {
+      const b = blocs[id]; const masque = dispo.masques.includes(id);
+      if ((!b.html || masque) && !edition) return '';
+      return `<div class="ac-bloc ${masque ? 'est-masque' : ''}" data-ac-bloc="${id}" ${edition ? 'draggable="true"' : ''}>
+        ${edition ? `<div class="ac-bloc__barre"><span class="ac-bloc__poignee" aria-hidden="true">⠿</span><b>${esc(b.titre)}</b>
+          <span class="ac-bloc__outils">
+            <button type="button" data-ac-dispo="haut" title="Monter">↑</button><button type="button" data-ac-dispo="bas" title="Descendre">↓</button>
+            <button type="button" data-ac-dispo="col" title="Changer de place">${dispo.col[id] === 'large' ? '▭ Pleine largeur' : dispo.col[id] === 'g' ? '◧ Gauche' : '◨ Droite'}</button>
+            <button type="button" data-ac-dispo="masquer">${masque ? 'Afficher' : 'Masquer'}</button>
+          </span></div>` : ''}
+        ${b.html || `<div class="ac-card ac-bloc__vide">${esc(b.titre)} : rien à afficher pour l’instant.</div>`}</div>`;
+    };
+    // Les segments : un bloc « large » seul, ou une rangée à deux colonnes jusqu au prochain large.
+    const segments = [];
+    dispo.ordre.forEach((id) => {
+      if (!blocs[id]) return;
+      const c = dispo.col[id] || 'g';
+      if (c === 'large') { segments.push({ large: id }); return; }
+      let dernier = segments[segments.length - 1];
+      if (!dernier || dernier.large) { dernier = { g: [], d: [] }; segments.push(dernier); }
+      dernier[c === 'd' ? 'd' : 'g'].push(id);
+    });
+    const corps = segments.map((sg) => {
+      if (sg.large) return enveloppe(sg.large);
+      const g = sg.g.map(enveloppe).join(''), d = sg.d.map(enveloppe).join('');
+      if (!g && !d) return '';
+      return `<section class="ac-grid ${!g || !d ? 'ac-grid--une' : ''}">${g ? `<div class="ac-col" data-ac-col="g">${g}</div>` : ''}${d ? `<div class="ac-col" data-ac-col="d">${d}</div>` : ''}</section>`;
+    }).join('');
+
+    // La pastille « Annonce du jour », à côté de la checklist, seulement s il y a une annonce non lue.
+    const luA = S.lectures && S.lectures.annonces ? new Date(S.lectures.annonces) : null;
+    const annonceNonLue = accompagne && (t.annonces || []).some((m) => m.user_id !== S.moi && (!luA || new Date(m.created_at) > luA));
+
+    return `
+      <div class="ac ${edition ? 'ac--edition' : ''}">
+        ${bandeau}
+        <div class="ac-wrap">
+          <section class="ac-hello">
+            <div><p class="ac-eyebrow">Ton espace</p><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1><p class="ac-sub">${phrases.join(' ')}</p></div>
+            <div class="ac-hello-r">
+              ${carteAffiliation}
+              <div class="ac-date">${esc(date)}</div>
+              <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
+              <button type="button" class="ac-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
+              <div class="ac-pastilles">
+              ${annonceNonLue ? `<button type="button" class="ac-ck ac-ck--annonce" data-cm-aller="annonces"><svg class="ac-i" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg><span>Annonce du jour</span><span class="ac-ck-go">Lire</span></button>` : ''}
+              ${accompagne ? `<button type="button" class="ac-ck ${ckOk ? 'est-ok' : ''}" data-cm-quitter-vers="checklist">${I.check}<span>Checklist d’avant séance</span><span class="ac-num ac-ck-n">${ckFaits}/${ckTotal}</span><span class="ac-ck-go">${ckOk ? 'Validée' : 'Remplir'}</span></button>` : ''}
+              </div></div>
+          </section>
+          ${edition ? `<div class="ac-edition-barre"><span><b>Personnaliser le dashboard</b> : glisse les blocs, change-les de colonne, masque ceux qui ne te servent pas.</span>
+            <span><button type="button" class="ac-btn-l" data-ac-dispo-reset>Disposition d’origine</button> <button type="button" class="ac-ck-go ac-edition-fin" data-ac-dispo-fin>Terminé</button></span></div>` : ''}
+          ${corps}
+        </div>
+      </div>`;
+  }
+
+  /* ── La disposition : enregistrée par membre (profils.accueil), sinon celle d origine ── */
+  const ORIGINE = {
+    ordre: ['annonce', 'kpis', 'live', 'eco', 'codes', 'brief', 'formation', 'seance', 'questions', 'trades', 'planning', 'salons'],
+    col: { annonce: 'large', kpis: 'large', live: 'g', eco: 'd', codes: 'large', brief: 'g', formation: 'g', seance: 'g', questions: 'g', trades: 'g', planning: 'd', salons: 'd' },
+    masques: [],
+  };
+  let _dispo = null;
+  function disposition(ctx, ids) {
+    const d = _dispo || ORIGINE;
+    // Un bloc nouveau (absent de la disposition enregistrée) prend sa place d origine.
+    const ordre = d.ordre.filter((x) => ids.includes(x));
+    ids.forEach((x) => { if (!ordre.includes(x)) ordre.splice(Math.max(0, ORIGINE.ordre.indexOf(x)), 0, x); });
+    return { ordre, col: { ...ORIGINE.col, ...(d.col || {}) }, masques: (d.masques || []).filter((x) => ids.includes(x)) };
+  }
+  async function chargerDisposition(moi) {
+    if (_dispo !== null) return;
+    _dispo = false;
+    try { const { data } = await window.supabaseClient.from('profils').select('accueil').eq('user_id', moi).maybeSingle(); if (data && data.accueil && Array.isArray(data.accueil.ordre)) _dispo = data.accueil; } catch (e) { /* origine */ }
+  }
+  async function enregistrerDisposition(moi, d) {
+    _dispo = d;
+    try { await window.supabaseClient.from('profils').upsert({ user_id: moi, accueil: d }, { onConflict: 'user_id' }); } catch (e) { console.warn('[ACCUEIL] disposition non enregistrée', e && e.message); }
+  }
+
+  /* ── LE PLANNING ÉDITABLE (lot 2, 02/12) ─────────────────────────────────────
+     Navigation de semaine pour tous ; pour les coachs : déposer un bloc prêt, déplacer un
+     bloc (jour et heure), étirer son bas pour la durée, double-clic pour l animateur / le titre.
+     Pas de 15 min, durée minimale 30 min, tout à l heure de Paris. */
+  function brancherPlanning(centre, ctx) {
+    centre.querySelectorAll('[data-ac-sem]').forEach((b) => b.addEventListener('click', () => {
+      const v = +b.dataset.acSem; ctx.semaine = v === 0 ? 0 : (ctx.semaine || 0) + v; afficher(centre, ctx);
+    }));
+    const pl = centre.querySelector('.ac-pl.est-editable'); if (!pl) return;
+    const hMin = +pl.dataset.hmin, hMax = +pl.dataset.hmax, span = (hMax - hMin) * 60;
+    const c = window.supabaseClient;
+    const versIso = (jour, minutes) => {
+      const hm = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+      for (const dec of ['+01:00', '+02:00']) { const d = new Date(`${jour}T${hm}:00${dec}`); if (d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }) === hm) return d.toISOString(); }
+      return new Date(`${jour}T${hm}:00+01:00`).toISOString();
+    };
+    const minutesA = (corps, y) => { const r = corps.getBoundingClientRect(); const m = hMin * 60 + ((y - r.top) / r.height) * span; return Math.max(hMin * 60, Math.min(hMax * 60 - 30, Math.round(m / 15) * 15)); };
+    const minutesDe = (iso) => { const p = new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }).split(':'); return (+p[0]) * 60 + (+p[1]); };
+    const erreur = (msg) => { alert(msg); };
+    let glisse = null;
+    centre.querySelectorAll('[data-ac-preset]').forEach((el) => el.addEventListener('dragstart', (e) => { glisse = { preset: PRESETS[+el.dataset.acPreset] }; e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', 'preset'); }));
+    centre.querySelectorAll('[data-ac-cr]').forEach((el) => el.addEventListener('dragstart', (e) => {
+      if (e.target.closest('[data-ac-cr-taille]')) { e.preventDefault(); return; }
+      const r = el.getBoundingClientRect();
+      glisse = { id: el.dataset.acCr, duree: (new Date(el.dataset.fin) - new Date(el.dataset.debut)) / 60000, decalageY: e.clientY - r.top };
+      e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'bloc');
+    }));
+    centre.querySelectorAll('[data-ac-jour]').forEach((corps) => {
+      corps.addEventListener('dragover', (e) => { if (glisse) { e.preventDefault(); corps.classList.add('est-depot'); } });
+      corps.addEventListener('dragleave', () => corps.classList.remove('est-depot'));
+      corps.addEventListener('drop', async (e) => {
+        e.preventDefault(); corps.classList.remove('est-depot');
+        if (!glisse) return;
+        const g = glisse; glisse = null;
+        const jour = corps.dataset.acJour;
+        const debutM = minutesA(corps, e.clientY - (g.decalageY || 0));
+        const duree = g.preset ? g.preset.duree : g.duree;
+        const finM = Math.min(24 * 60 - 15, debutM + duree);
+        const res = g.preset
+          ? await c.from('planning_creneaux').insert({ debut: versIso(jour, debutM), fin: versIso(jour, finM), type: g.preset.type, animateur: g.preset.animateur, titre: '' })
+          : await c.from('planning_creneaux').update({ debut: versIso(jour, debutM), fin: versIso(jour, finM) }).eq('id', g.id);
+        if (res.error) return erreur('Le planning n’a pas été modifié : ' + res.error.message);
+        afficher(centre, ctx);
+      });
+    });
+    // Étirer le bas d un bloc : la durée suit la souris, enregistrée au relâchement.
+    centre.querySelectorAll('[data-ac-cr-taille]').forEach((h) => h.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const bloc = h.closest('[data-ac-cr]'); const corps = bloc.closest('[data-ac-jour]');
+      const debutM = minutesDe(bloc.dataset.debut);
+      let finM = minutesDe(bloc.dataset.fin);
+      const bouger = (ev) => { finM = Math.max(debutM + 30, minutesA(corps, ev.clientY)); bloc.style.height = ((finM - debutM) / span) * 100 + '%'; };
+      const lacher = async () => {
+        window.removeEventListener('pointermove', bouger); window.removeEventListener('pointerup', lacher);
+        const { error } = await c.from('planning_creneaux').update({ fin: versIso(corps.dataset.acJour, finM) }).eq('id', bloc.dataset.acCr);
+        if (error) erreur('La durée n’a pas été enregistrée : ' + error.message);
+        afficher(centre, ctx);
+      };
+      window.addEventListener('pointermove', bouger); window.addEventListener('pointerup', lacher);
+    }));
+    // Double-clic : l animateur et le titre.
+    centre.querySelectorAll('[data-ac-cr]').forEach((el) => el.addEventListener('dblclick', async () => {
+      const qui = prompt('Animé par (Nadir, Manu… ou vide) :', (el.querySelector('b').textContent.split('·')[1] || '').trim());
+      if (qui === null) return;
+      const titre = prompt('Titre (facultatif) :', (el.querySelector('.ac-pl__titre') || {}).textContent || '');
+      if (titre === null) return;
+      const { error } = await c.from('planning_creneaux').update({ animateur: qui.trim().slice(0, 40), titre: titre.trim().slice(0, 80) }).eq('id', el.dataset.acCr);
+      if (error) return erreur('Non enregistré : ' + error.message);
+      afficher(centre, ctx);
+    }));
+  }
+
+  /* ── L édition de la disposition ──────────────────────────────────────────── */
+  function brancherEdition(centre, ctx) {
+    const racine = centre.querySelector('.ac--edition'); if (!racine) return;
+    const ids = [...centre.querySelectorAll('[data-ac-bloc]')].map((x) => x.dataset.acBloc);
+    const d = disposition(ctx, ids);
+    const sauver = (nv) => { enregistrerDisposition(ctx.S.moi, nv); afficher(centre, ctx); };
+    centre.querySelectorAll('[data-ac-dispo]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.closest('[data-ac-bloc]').dataset.acBloc; const nv = { ordre: d.ordre.slice(), col: { ...d.col }, masques: d.masques.slice() };
+      const i = nv.ordre.indexOf(id);
+      if (b.dataset.acDispo === 'haut' && i > 0) { nv.ordre.splice(i, 1); nv.ordre.splice(i - 1, 0, id); }
+      if (b.dataset.acDispo === 'bas' && i < nv.ordre.length - 1) { nv.ordre.splice(i, 1); nv.ordre.splice(i + 1, 0, id); }
+      if (b.dataset.acDispo === 'col') nv.col[id] = { g: 'd', d: 'large', large: 'g' }[nv.col[id] || 'g'];
+      if (b.dataset.acDispo === 'masquer') nv.masques = nv.masques.includes(id) ? nv.masques.filter((x) => x !== id) : nv.masques.concat(id);
+      sauver(nv);
+    }));
+    // Glisser-déposer : le bloc lâché prend la place (et la colonne) du bloc visé.
+    let glisse = null;
+    centre.querySelectorAll('[data-ac-bloc]').forEach((el) => {
+      el.addEventListener('dragstart', (e) => { glisse = el.dataset.acBloc; el.classList.add('est-glisse'); e.dataTransfer.effectAllowed = 'move'; });
+      el.addEventListener('dragend', () => el.classList.remove('est-glisse'));
+      el.addEventListener('dragover', (e) => { if (glisse && glisse !== el.dataset.acBloc) { e.preventDefault(); el.classList.add('est-cible-depot'); } });
+      el.addEventListener('dragleave', () => el.classList.remove('est-cible-depot'));
+      el.addEventListener('drop', (e) => {
+        e.preventDefault(); el.classList.remove('est-cible-depot');
+        const cible = el.dataset.acBloc; if (!glisse || glisse === cible) return;
+        const nv = { ordre: d.ordre.filter((x) => x !== glisse), col: { ...d.col }, masques: d.masques.slice() };
+        nv.ordre.splice(nv.ordre.indexOf(cible), 0, glisse);
+        nv.col[glisse] = d.col[cible] || 'g';
+        sauver(nv);
+      });
+    });
+    const reset = centre.querySelector('[data-ac-dispo-reset]'); if (reset) reset.addEventListener('click', () => sauver(JSON.parse(JSON.stringify(ORIGINE))));
+    const fin = centre.querySelector('[data-ac-dispo-fin]'); if (fin) fin.addEventListener('click', () => { ctx.edition = false; afficher(centre, ctx); });
+  }
+
+  /* ── Les gestes propres à l Accueil ──────────────────────────────────────── */
+  function brancher(centre, ctx) {
+    brancherEdition(centre, ctx);
+    centre.querySelectorAll('[data-ac-copier]').forEach((b) => b.addEventListener('click', async () => {
+      const v = b.dataset.acCopier;
+      try { await navigator.clipboard.writeText(v); } catch (e) { const ta = document.createElement('textarea'); ta.value = v; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) { /* rien */ } ta.remove(); }
+      const s = b.querySelector('span'); const avant = s.textContent; s.textContent = 'Copié'; b.classList.add('est-copie');
+      setTimeout(() => { s.textContent = avant; b.classList.remove('est-copie'); }, 2000);
+    }));
+    centre.querySelectorAll('[data-ac-agenda]').forEach((b) => b.addEventListener('click', () => {
+      // Un fichier agenda (.ics) avec une alerte 10 min avant : fiable sur téléphone et ordinateur,
+      // même navigateur fermé (une notification du navigateur, elle, meurt avec l onglet).
+      const debut = new Date(b.dataset.acAgenda);
+      const fmt = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+      const fin = new Date(debut.getTime() + 90 * 60000);
+      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Trader 360//Live//FR', 'BEGIN:VEVENT',
+        `UID:live-${fmt(debut)}@journaltrader360.fr`, `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(debut)}`, `DTEND:${fmt(fin)}`,
+        `SUMMARY:${String(b.dataset.titre).replace(/[,;]/g, ' ')}`, `URL:${location.origin}/#accueil`,
+        'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', 'DESCRIPTION:Le live Trader 360 commence dans 10 minutes', 'END:VALARM',
+        'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+      a.download = 'live-trader-360.ics';
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }));
+    centre.querySelectorAll('[data-ac-lecon]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.acLecon;
+      if (window.Communaute) window.Communaute.quitterVers('formation');
+      setTimeout(() => { if (window.Formation && window.Formation.ouvrirLecon) window.Formation.ouvrirLecon(id); }, 60);
+    }));
+    centre.querySelectorAll('[data-ac-replays]').forEach((b) => b.addEventListener('click', () => {
+      if (window.Communaute) window.Communaute.quitterVers('journal');
+      setTimeout(() => { if (window.showSection) window.showSection('replays'); }, 60);
+    }));
+    const lue = centre.querySelector('[data-ac-annonce-lue]');
+    if (lue) lue.addEventListener('click', async () => {
+      const carte = lue.closest('.ac-annonce');
+      if (carte) { carte.style.transition = 'opacity .4s cubic-bezier(0.16, 1, 0.3, 1)'; carte.style.opacity = '0'; }
+      if (ctx.marquerLu) await ctx.marquerLu('annonces');
+      setTimeout(() => { if (carte) carte.remove(); }, 400);
+    });
+    // Les créneaux (coachs)
+    const form = centre.querySelector('[data-ac-creneau-form]');
+    const ouvrirF = centre.querySelector('[data-ac-creneau-ouvrir]');
+    const palette = centre.querySelector('[data-ac-palette]');
+    // « + Créneau » ouvre la palette de blocs ; la saisie détaillée reste à un clic.
+    if (ouvrirF && palette) ouvrirF.addEventListener('click', () => { palette.hidden = !palette.hidden; if (palette.hidden && form) form.hidden = true; });
+    const detail = centre.querySelector('[data-ac-form-detail]'); if (detail && form) detail.addEventListener('click', () => { form.hidden = !form.hidden; });
+    brancherPlanning(centre, ctx);
+    const erreur = (msg) => { const p = centre.querySelector('[data-ac-creneau-erreur]'); if (p) { p.textContent = msg; p.hidden = false; } };
+    const parisVersIso = (jour, hm) => {
+      // L heure saisie est l heure de Paris : on cherche le décalage du jour (hiver +1, été +2).
+      for (const dec of ['+01:00', '+02:00']) {
+        const d = new Date(`${jour}T${hm}:00${dec}`);
+        if (d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }) === hm) return d.toISOString();
+      }
+      return new Date(`${jour}T${hm}:00+01:00`).toISOString();
+    };
+    if (form) form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(form));
+      if (v.fin <= v.debut) return erreur('La fin doit être après le début.');
+      const { error } = await window.supabaseClient.from('planning_creneaux').insert({
+        debut: parisVersIso(v.jour, v.debut), fin: parisVersIso(v.jour, v.fin), type: v.type, animateur: String(v.animateur || '').trim(), titre: String(v.titre || '').trim(),
+      });
+      if (error) return erreur('Créneau non enregistré : ' + error.message);
+      afficher(centre, ctx);
+    });
+    const copier = centre.querySelector('[data-ac-creneau-copier]');
+    if (copier) copier.addEventListener('click', async () => {
+      const sem = semaineAffichee(ctx.semaine || 0);
+      const debPrec = new Date(sem.jours[0] + 'T00:00:00Z'); debPrec.setUTCDate(debPrec.getUTCDate() - 7);
+      const c = window.supabaseClient;
+      const { data, error } = await c.from('planning_creneaux').select('debut, fin, type, titre, animateur').gte('debut', debPrec.toISOString()).lt('debut', sem.jours[0] + 'T00:00:00Z');
+      if (error) return erreur('Lecture impossible : ' + error.message);
+      if (!data || !data.length) return erreur('La semaine précédente est vide.');
+      // + 7 jours à l heure de Paris (le changement d heure garde 15:00 à 15:00).
+      const plus7 = (iso) => { const j = new Date(iso); const jour = jourParis(j); const hm = j.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }); const d = new Date(jour + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 7); return parisVersIso(d.toISOString().slice(0, 10), hm); };
+      const { error: e2 } = await c.from('planning_creneaux').insert(data.map((x) => ({ ...x, debut: plus7(x.debut), fin: plus7(x.fin) })));
+      if (e2) return erreur('Copie refusée : ' + e2.message);
+      afficher(centre, ctx);
+    });
+    centre.querySelectorAll('[data-ac-creneau-suppr]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Supprimer ce créneau du planning ?')) return;
+      const { error } = await window.supabaseClient.from('planning_creneaux').delete().eq('id', b.dataset.acCreneauSuppr);
+      if (error) return alert('Suppression refusée : ' + error.message);
+      afficher(centre, ctx);
+    }));
+    const ecoC = centre.querySelector('[data-ac-eco-compte]');
+    if (ecoC) {
+      const cible = new Date(ecoC.dataset.acEcoCompte).getTime();
+      const tic2 = () => {
+        if (!document.contains(ecoC)) return clearInterval(id2);
+        const s = Math.round((cible - Date.now()) / 1000);
+        if (s <= 60) { ecoC.textContent = s > -60 ? 'maintenant' : 'passée'; return; }
+        const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+        ecoC.textContent = 'dans ' + (h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`);
+      };
+      const id2 = setInterval(tic2, 15000); tic2();
+    }
+    // « Rejoindre » : la salle de Manu directement (nouvel onglet) ; sinon la page Live de l app.
+    centre.querySelectorAll('[data-ac-rejoindre]').forEach((b) => b.addEventListener('click', () => {
+      if (!(window.T360Salle && window.T360Salle.ouvrir()) && window.Communaute) window.Communaute.ouvrir('live');
+    }));
+    // Le compte à rebours
+    const box = centre.querySelector('[data-ac-compte]');
+    if (box) {
+      const cible = new Date(box.dataset.acCompte).getTime();
+      const b = box.querySelectorAll('b');
+      const tic = () => {
+        if (!document.contains(box)) return clearInterval(id);
+        let s = Math.max(0, Math.floor((cible - Date.now()) / 1000));
+        const j = Math.floor(s / 86400); s -= j * 86400; const h = Math.floor(s / 3600); s -= h * 3600; const m = Math.floor(s / 60); s -= m * 60;
+        [j, h, m, s].forEach((v, i) => { b[i].textContent = String(v).padStart(2, '0'); });
+        box.classList.toggle('sans-jours', j === 0);
+      };
+      const id = setInterval(tic, 1000); tic();
+    }
+  }
+
+  let _gen = 0;
+  async function afficher(centre, ctx) {
+    const gen = ++_gen;
+    _dernier = { centre, ctx };
+    await chargerDisposition(ctx.S.moi);
+    if (!centre.querySelector('.ac')) centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement de ton accueil…</p></div></div>';
+    const d = await charger(ctx);
+    if (gen !== _gen || !document.contains(centre)) return;
+    centre.innerHTML = rendre(ctx, d);
+    if (window.T360Profil) window.T360Profil.majRonds();
+    brancher(centre, ctx);
+  }
+
+  let _dernier = null;
+  /** Le mode « Personnaliser le dashboard » (engrenage du menu). */
+  function personnaliser(oui) {
+    if (!_dernier) return false;
+    _dernier.ctx.edition = oui !== false;
+    afficher(_dernier.centre, _dernier.ctx);
+    return true;
+  }
+  window.CommunauteAccueil = { afficher, personnaliser, _serie: serie, _rendre: rendre };
+})();

@@ -1,0 +1,1250 @@
+/**
+ * LA COMMUNAUTÉ TRADER 360, v1 (01/12/2026). Elle remplacera Discord.
+ *
+ * Dossier : maquettes/DOSSIER-APP-TRADER360.md et maquettes/app-communaute-ordinateur.html.
+ *
+ * ── CE QUI EST LÀ ───────────────────────────────────────────────────────────
+ *   · Un espace plein écran, au-dessus du journal, de la formation ou de l espace coach :
+ *     on l ouvre depuis la barre latérale (« Communauté ») ou l en-tête de la formation,
+ *     on le referme et on retrouve exactement l écran d où l on venait.
+ *   · L ACCUEIL : la vue d ensemble (annonces, questions sans réponse, derniers échanges,
+ *     raccourcis, salons et leurs messages non lus).
+ *   · Les SALONS du dossier, rangés par groupe, chacun avec son fil : messages, réponses
+ *     en fil, réactions, épingles (coachs), modification et suppression.
+ *   · Le TEMPS RÉEL : un message posté apparaît chez tout le monde sans recharger.
+ *
+ * ── LES DROITS SONT EN BASE, PAS ICI ────────────────────────────────────────
+ *   RLS (migration communaute_v1) : seuls les membres actifs lisent ; les salons « coachs »
+ *   n acceptent que des RÉPONSES des membres ; l auteur, son rôle et l épingle sont posés par
+ *   la base (déclencheur), jamais par ce fichier. Ce fichier ne fait qu afficher ce que la base
+ *   accepte, et masque les boutons qu elle refuserait.
+ *
+ * ⛔ Jamais `style.display` pour masquer : l attribut `hidden`, tenu par une règle `!important`
+ *    dans communaute.css (CLAUDE.md, quatre fois rencontré).
+ */
+(function () {
+  'use strict';
+
+  const EMOJIS = ['👍', '🔥', '🙏', '💡', '🎉', '❤️'];
+  const PAGE = 60;
+  const STOCKAGE_PHOTOS = 'https://zgihbpgoorymomtsbxpz.supabase.co/storage/v1/object/public/communaute-fichiers/';
+  /* Les salons en FORUM (réunion du 02/12) : la liste des publications à gauche, la publication
+     ouverte à droite avec ses réponses, comme les salons forum de Discord. Ils chargent plus de
+     publications (le calendrier des résultats remonte sur plusieurs mois). */
+  const FORUMS = ['annonces', 'positions', 'questions', 'succes', 'faq']; // Résultats a sa propre vue (mois → séances)
+  const PAGE_FORUM = { resultats: 600, annonces: 200, positions: 200, questions: 200, succes: 300, faq: 300 };
+  const SALONS_RISQUE = ['resultats', 'succes', 'podiums', 'positions'];
+
+  const sb = () => window.supabaseClient || null;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /** Texte d un message : échappé, liens cliquables, retours à la ligne. */
+  const texte = (s) => esc(s)
+    .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
+    // Les mentions (« @Prénom N. », « @trader360 ») ressortent, en or quand c est moi qui suis cité
+    .replace(/(^|[\s(>])@(trader360|[A-Za-zÀ-ÖØ-öø-ÿ'-]{2,30}(?:\s[A-ZÀ-Ö]\.)?)/g, (t, av, nom) => `${av}<span class="cm-mention ${S.prenom && nom.toLowerCase().startsWith(S.prenom.toLowerCase()) || /^(trader360|tous)$/i.test(nom) ? 'est-moi' : ''}">@${nom}</span>`)
+    .replace(/\n/g, '<br>');
+  const initiales = (nom) => String(nom || '?').replace(/\./g, '').split(/\s+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  const quand = (iso) => {
+    const d = new Date(iso), maintenant = new Date();
+    const memeJour = d.toDateString() === maintenant.toDateString();
+    const hier = new Date(maintenant); hier.setDate(hier.getDate() - 1);
+    const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    if (memeJour) return 'aujourd’hui à ' + h;
+    if (d.toDateString() === hier.toDateString()) return 'hier à ' + h;
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' + h;
+  };
+
+  /* ── L état ─────────────────────────────────────────────────────────────── */
+  const S = {
+    pret: false, moi: null, coach: false, prenom: '',
+    salons: [], lectures: {}, nonLus: {},
+    vue: 'accueil',            // 'accueil' ou l id d un salon
+    messages: [], reponses: {}, reactions: {}, ouverts: new Set(),
+    repondreA: null, canal: null, chargement: null,
+    onglet: 'tous',            // l onglet ouvert dans le salon courant
+    selection: null,           // forum : la publication ouverte
+    photos: [],                // les photos jointes au message en cours d écriture (URL publiques)
+    nouvelle: false,           // forum : le formulaire de nouvelle publication est ouvert
+    enLigne: [],               // présence temps réel (prénoms), pour le panneau Questions / FAQ
+    faq: [],                   // les dernières réponses de la FAQ, pour le panneau de droite
+  };
+
+  /* ── Le squelette, créé une fois ───────────────────────────────────────── */
+  function squelette() {
+    if (document.getElementById('communauteApp')) return;
+    const el = document.createElement('div');
+    el.id = 'communauteApp';
+    el.setAttribute('role', 'region');
+    el.setAttribute('aria-label', 'Accueil et communauté Trader 360');
+    el.hidden = true;
+    el.innerHTML = `
+      <div class="cm-corps">
+        <aside class="cm-salons" data-cm-salons aria-label="Salons"></aside>
+        <div class="cm-poignee" data-cm-poignee role="separator" aria-orientation="vertical" aria-label="Largeur de la liste des salons" tabindex="0"></div>
+        <div class="cm-voile" data-cm-voile></div>
+        <main class="cm-centre" data-cm-centre tabindex="-1"></main>
+      </div>
+      <button type="button" class="cm-burger" data-cm-menu aria-label="Liste des salons">☰ Salons</button>`;
+    document.body.appendChild(el);
+    el.addEventListener('click', clic);
+    el.addEventListener('keydown', clavier);
+    el.addEventListener('submit', (e) => { e.preventDefault(); envoyer(); });
+    brancherPoignee(el);
+    el.addEventListener('change', (e) => { if (e.target.matches('[data-cm-photos]')) { joindrePhotos(e.target.files || []); e.target.value = ''; } });
+    // Coller une capture d écran directement dans le champ
+    el.addEventListener('paste', (e) => {
+      if (!e.target.matches('[data-cm-saisie]')) return;
+      const imgs = [...((e.clipboardData && e.clipboardData.files) || [])].filter((f) => /^image\//.test(f.type));
+      if (imgs.length) { e.preventDefault(); joindrePhotos(imgs); }
+    });
+  }
+
+  /* ── Les photos jointes à un message (réunion du 02/12) ──
+     Réduites dans le navigateur à 1600 px au plus, en WebP, puis déposées dans
+     communaute-fichiers/membres/<id>/ : la politique de stockage n accepte que ce dossier. */
+  function htmlApercus() {
+    return S.photos.map((u, i) => `<span class="cm-apercu"><img src="${esc(u)}" alt=""><button type="button" data-cm-photo-retirer="${i}" aria-label="Retirer la photo">✕</button></span>`).join('')
+      + (S.photosEnCours ? '<span class="cm-apercu cm-apercu--charge" aria-label="Envoi en cours">…</span>' : '');
+  }
+  function majApercus() { const a = document.querySelector('#communauteApp [data-cm-apercus]'); if (a) a.innerHTML = htmlApercus(); }
+  function reduire(fichier) {
+    return new Promise((ok, ko) => {
+      const img = new Image(); const url = URL.createObjectURL(fichier);
+      img.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+        cv.toBlob((b) => (b && b.type === 'image/webp' ? ok({ b, ext: 'webp', type: 'image/webp' })
+          : cv.toBlob((j) => (j ? ok({ b: j, ext: 'jpg', type: 'image/jpeg' }) : ko(new Error('image illisible'))), 'image/jpeg', 0.85)), 'image/webp', 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('ce fichier n’est pas une image lisible')); };
+      img.src = url;
+    });
+  }
+  async function joindrePhotos(fichiers) {
+    const err = document.querySelector('#communauteApp [data-cm-erreur]');
+    const liste = [...fichiers].filter((f) => /^image\//.test(f.type)).slice(0, 4 - S.photos.length);
+    if (!liste.length) return;
+    S.photosEnCours = true; majApercus();
+    try {
+      for (const f of liste) {
+        if (f.size > 20 * 1024 * 1024) throw new Error('photo trop lourde (20 Mo au plus)');
+        const { b, ext, type } = await reduire(f);
+        const chemin = `membres/${S.moi}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const { error } = await sb().storage.from('communaute-fichiers').upload(chemin, b, { contentType: type, upsert: false, cacheControl: '31536000' });
+        if (error) throw error;
+        S.photos.push(sb().storage.from('communaute-fichiers').getPublicUrl(chemin).data.publicUrl);
+      }
+      if (err) err.hidden = true;
+    } catch (e) {
+      console.warn('[COMMUNAUTÉ] photo :', e && e.message);
+      if (err) { err.textContent = 'Photo non envoyée : ' + ((e && e.message) || 'réessaie'); err.hidden = false; }
+    }
+    S.photosEnCours = false; majApercus();
+  }
+
+  /** Réduit et dépose des photos ; rend leurs adresses. Le nom de fichier est aléatoire (UUID) :
+      introuvable sans le lien, ce qui compte pour les photos envoyées en message privé. */
+  async function televerserPhotos(fichiers, max) {
+    const urls = [];
+    for (const f of [...fichiers].filter((x) => /^image\//.test(x.type)).slice(0, max || 4)) {
+      if (f.size > 20 * 1024 * 1024) throw new Error('photo trop lourde (20 Mo au plus)');
+      const { b, ext, type } = await reduire(f);
+      const chemin = `membres/${S.moi}/${(crypto.randomUUID && crypto.randomUUID()) || Date.now() + '-' + Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await sb().storage.from('communaute-fichiers').upload(chemin, b, { contentType: type, upsert: false, cacheControl: '31536000' });
+      if (error) throw error;
+      urls.push(sb().storage.from('communaute-fichiers').getPublicUrl(chemin).data.publicUrl);
+    }
+    return urls;
+  }
+
+  /* La messagerie privée : ce dont elle a besoin du reste de la communauté */
+  function ctxMP() { return { sb, moi: S.moi, televerserPhotos, majNonLus: (n) => { S.nonLus = S.nonLus || {}; S.nonLus.messages = n; majBadges(); } }; }
+
+  /* La colonne des salons se redimensionne à la souris, comme sur Discord et Slack.
+     La largeur est retenue sur ce navigateur (une préférence d affichage, rien en base). */
+  function brancherPoignee(el) {
+    const CLE = 't360.salonsLargeur';
+    const borne = (x) => Math.max(200, Math.min(420, Math.round(x)));
+    const poser = (x) => el.style.setProperty('--cm-salons-l', borne(x) + 'px');
+    try { const v = parseInt(localStorage.getItem(CLE), 10); if (v) poser(v); } catch (e) { /* rien */ }
+    const p = el.querySelector('[data-cm-poignee]');
+    const garder = () => { try { localStorage.setItem(CLE, parseInt(el.style.getPropertyValue('--cm-salons-l'), 10) || 264); } catch (e) { /* rien */ } };
+    p.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); p.setPointerCapture(e.pointerId);
+      const x0 = e.clientX; const l0 = el.querySelector('[data-cm-salons]').getBoundingClientRect().width;
+      el.classList.add('en-redimension');
+      const bouge = (ev) => poser(l0 + ev.clientX - x0);
+      const fin = () => { p.removeEventListener('pointermove', bouge); el.classList.remove('en-redimension'); garder(); };
+      p.addEventListener('pointermove', bouge);
+      p.addEventListener('pointerup', fin, { once: true });
+      p.addEventListener('pointercancel', fin, { once: true });
+    });
+    p.addEventListener('dblclick', () => { poser(264); garder(); });
+    p.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const l = el.querySelector('[data-cm-salons]').getBoundingClientRect().width;
+      poser(l + (e.key === 'ArrowRight' ? 16 : -16)); garder();
+    });
+  }
+
+  /* ── Identité : la session réelle (jamais currentUser, qui est l élève en vue coach) ── */
+  async function identifier() {
+    const c = sb();
+    if (!c) return false;
+    const { data } = await c.auth.getUser();
+    const u = data && data.user;
+    if (!u) return false;
+    S.moi = u.id;
+    try { const r = await c.rpc('is_coach'); S.coach = r.data === true; } catch (e) { S.coach = false; }
+    try { const r = await c.rpc('est_admin_communaute'); S.admin = r.data === true; } catch (e) { S.admin = false; }
+    try { const r = await c.rpc('est_moderateur'); S.modo = r.data === true; } catch (e) { S.modo = false; }
+    try {
+      const { data: me } = await c.from('users').select('name').eq('uuid', u.id).maybeSingle();
+      S.prenom = String((me && me.name) || '').trim().split(/\s+/)[0] || '';
+      const { data: pf } = await c.from('profils').select('prenom').eq('user_id', u.id).maybeSingle();
+      if (pf && pf.prenom) S.prenom = pf.prenom;
+    } catch (e) { /* rien */ }
+    return true;
+  }
+
+  async function chargerSalons() {
+    const c = sb();
+    const { data: salons, error } = await c.from('communaute_salons').select('*').eq('actif', true).order('ordre');
+    if (error) throw error;
+    S.salons = salons || [];
+    // Mes droits de publication, salon par salon (rôles, catégorie ou salon : calculés en base)
+    const { data: droits } = await c.rpc('communaute_mes_droits');
+    S.ecrire = {}; (droits || []).forEach((d) => { S.ecrire[d.salon_id] = d.ecrire === true; });
+    // Les rôles (Modérateur, Ambassadeur…) : une pastille de couleur à côté du nom, comme sur Discord
+    const [{ data: roles }, { data: rm }] = await Promise.all([c.from('communaute_roles').select('id, nom, couleur, ordre'), c.from('communaute_roles_membres').select('user_id, role_id')]);
+    S.roles = {}; (roles || []).forEach((r) => { S.roles[r.id] = r; });
+    S.rolesDe = {}; (rm || []).forEach((x) => { (S.rolesDe[x.user_id] = S.rolesDe[x.user_id] || []).push(x.role_id); });
+    const { data: al } = await c.from('communaute_alertes').select('salon_id, niveau');
+    S.alertes = {}; (al || []).forEach((a) => { S.alertes[a.salon_id] = a.niveau; });
+    const { data: lect } = await c.from('communaute_lectures').select('salon_id, lu_a');
+    S.lectures = {};
+    (lect || []).forEach((l) => { S.lectures[l.salon_id] = l.lu_a; });
+    await compterNonLus();
+  }
+
+  async function compterNonLus() {
+    const c = sb();
+    const { data } = await c.from('communaute_messages').select('salon_id, created_at, user_id')
+      .is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(400);
+    const n = {};
+    (data || []).forEach((m) => {
+      if (m.user_id === S.moi) return;
+      const lu = S.lectures[m.salon_id];
+      if (!lu || new Date(m.created_at) > new Date(lu)) n[m.salon_id] = (n[m.salon_id] || 0) + 1;
+    });
+    n.messages = (S.nonLus && S.nonLus.messages) || 0; // les messages privés se comptent à part
+    S.nonLus = n;
+    majBadges();
+  }
+
+  async function marquerLu(salonId) {
+    const c = sb();
+    S.lectures[salonId] = new Date().toISOString();
+    S.nonLus[salonId] = 0;
+    majBadges();
+    try { await c.from('communaute_lectures').upsert({ user_id: S.moi, salon_id: salonId, lu_a: S.lectures[salonId] }, { onConflict: 'user_id,salon_id' }); } catch (e) { /* rien */ }
+  }
+
+  /* ── Les badges : dans la liste des salons ET sur les entrées « Communauté » de l application ── */
+  function majBadges() {
+    const total = Object.values(S.nonLus).reduce((a, b) => a + (b || 0), 0);
+    document.querySelectorAll('[data-communaute-badge]').forEach((b) => { b.textContent = total > 99 ? '99+' : String(total); b.hidden = !total; });
+    document.querySelectorAll('#communauteApp [data-cm-salon]').forEach((a) => {
+      const k = S.nonLus[a.dataset.cmSalon] || 0;
+      const b = a.querySelector('.cm-salon__nb');
+      if (b) { b.textContent = k; b.hidden = !k; }
+    });
+  }
+
+  /* ── La liste des salons ──────────────────────────────────────────────── */
+  function rendreSalons() {
+    const box = document.querySelector('#communauteApp [data-cm-salons]');
+    if (!box) return;
+    const groupes = [];
+    S.salons.forEach((s) => { let g = groupes.find((x) => x.nom === s.groupe); if (!g) groupes.push(g = { nom: s.groupe, salons: [] }); g.salons.push(s); });
+    const saisie = box.querySelector('[data-cm-recherche]');
+    const valeur = saisie ? saisie.value : '';
+    box.innerHTML = `
+      <label class="cm-recherche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" data-cm-recherche placeholder="Rechercher dans la communauté" aria-label="Rechercher dans la communauté" value="${esc(valeur)}"><kbd>⌘K</kbd></label>
+      <button type="button" class="cm-salon cm-salon--mp ${S.vue === 'messages' ? 'est-actif' : ''}" data-cm-salon="messages" data-cm-aller="messages">
+        <span class="cm-salon__ic">💬</span><span class="cm-salon__nom">Messages privés</span><span class="cm-salon__nb" hidden>0</span></button>
+      ${groupes.map((g) => `
+        <div class="cm-groupe">${esc(g.nom)}</div>
+        ${g.salons.map((s) => s.lien ? `
+          <a class="cm-salon" href="${esc(s.lien)}" target="_blank" rel="noopener"><span class="cm-salon__ic">${esc(s.icone)}</span><span class="cm-salon__nom">${esc(s.nom)}</span><span class="cm-salon__ext" aria-hidden="true">↗</span></a>` : `
+          <button type="button" class="cm-salon ${S.vue === s.id ? 'est-actif' : ''}" data-cm-salon="${esc(s.id)}" data-cm-aller="${esc(s.id)}">
+            <span class="cm-salon__ic">${esc(s.icone)}</span><span class="cm-salon__nom">${esc(s.nom)}</span>
+            ${S.coach && !s.herite && !(s.lecture_roles || []).includes('trader360') ? '<span class="cm-salon__cadenas" title="Réservé à certains rôles">🔒</span>' : ''}
+            <span class="cm-salon__nb" hidden>0</span>
+          </button>`).join('')}
+      `).join('')}
+      ${S.coach ? `<div class="cm-groupe">Coachs</div>
+        ${S.admin ? `<button type="button" class="cm-salon ${S.vue === 'admin' ? 'est-actif' : ''}" data-cm-aller="admin"><span class="cm-salon__ic">⚙️</span><span class="cm-salon__nom">Administration</span></button>` : ''}
+        <a class="cm-salon" href="/back-office.html#/academie/membres" target="_blank" rel="noopener"><span class="cm-salon__ic">👥</span><span class="cm-salon__nom">Accès des membres</span><span class="cm-salon__ext" aria-hidden="true">↗</span></a>` : ''}`;
+    const champ = box.querySelector('[data-cm-recherche]');
+    let att = null;
+    champ.addEventListener('input', () => { clearTimeout(att); att = setTimeout(() => { if (champ.value.trim().length >= 2) rechercher(champ.value.trim()); else if (S.vue === 'recherche') aller('annonces'); }, 280); });
+    majBadges();
+  }
+
+  /** La recherche dans toute la communauté (messages et réponses), comme ⌘K dans Slack ou Linear. */
+  async function rechercher(q) {
+    const centre = document.querySelector('#communauteApp [data-cm-centre]');
+    const app = document.getElementById('communauteApp');
+    S.vue = 'recherche';
+    app.classList.remove('mode-accueil');
+    document.querySelectorAll('#communauteApp .cm-salon.est-actif').forEach((b) => b.classList.remove('est-actif'));
+    fermerTiroir();
+    const motif = '%' + q.replace(/[%_\\]/g, (c) => '\\' + c) + '%';
+    const { data, error } = await sb().from('communaute_messages').select('id, salon_id, parent_id, auteur_nom, auteur_role, contenu, created_at')
+      .ilike('contenu', motif).eq('supprime', false).order('created_at', { ascending: false }).limit(40);
+    if (S.vue !== 'recherche') return;
+    const nom = (id) => { const x = S.salons.find((y) => y.id === id); return x ? x.icone + ' ' + x.nom : id; };
+    const motCle = q.replace(/[&<>"']/g, '');
+    const surligner = (t) => (motCle.length < 2 ? esc(t) : esc(t).replace(new RegExp(motCle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), (m) => `<mark>${m}</mark>`));
+    centre.innerHTML = `<div class="cm-salon-vue"><header class="cm-salon-tete"><div><h1>🔎 Recherche</h1><p>${error ? 'La recherche a échoué. Réessaie.' : `${(data || []).length} résultat${(data || []).length > 1 ? 's' : ''} pour « ${esc(q)} »`}</p></div></header>
+      <div class="cm-resultats">${(data || []).map((m) => `
+        <button type="button" class="cm-ligne" data-cm-aller="${esc(m.salon_id)}" data-cm-cible="${esc(m.id)}">
+          ${window.T360Profil ? window.T360Profil.avatar(m.user_id, m.auteur_nom, 'cm-av' + (m.auteur_role === 'coach' ? ' cm-av--coach' : '')) : `<span class="cm-av ${m.auteur_role === 'coach' ? 'cm-av--coach' : ''}">${esc(initiales(m.auteur_nom))}</span>`}
+          <span class="cm-ligne__txt"><b>${esc(m.auteur_nom)}${m.parent_id ? ' <small>a répondu</small>' : ''}</b><span>${surligner(String(m.contenu).slice(0, 220))}</span><small>${esc(nom(m.salon_id))} · ${esc(quand(m.created_at))}</small></span>
+        </button>`).join('') || '<p class="cm-vide">Rien trouvé. Essaie un autre mot.</p>'}</div></div>`;
+  }
+
+  /* ── L ACCUEIL : la vue d ensemble ─────────────────────────────────────── */
+  async function rendreAccueil() {
+    const centre = document.querySelector('#communauteApp [data-cm-centre]');
+    if (!window.CommunauteAccueil) { centre.innerHTML = '<p class="cm-vide">L’accueil n’a pas pu se charger. Recharge la page.</p>'; return; }
+    await window.CommunauteAccueil.afficher(centre, { S, quand, marquerLu });
+  }
+
+  /* ── Un SALON ──────────────────────────────────────────────────────────── */
+  async function chargerSalon(id) {
+    const c = sb();
+    const jeton = Symbol('chargement');
+    S.chargement = jeton;
+    const { data: msgs, error } = await c.from('communaute_messages')
+      .select('id, salon_id, user_id, auteur_nom, auteur_role, contenu, epingle, supprime, created_at, edited_at, parent_id, onglet, piece, source')
+      .eq('salon_id', id).is('parent_id', null).order('created_at', { ascending: false }).limit(PAGE_FORUM[id] || PAGE);
+    if (S.chargement !== jeton) return false;
+    if (error) throw error;
+    S.messages = (msgs || []).reverse();
+    const ids = S.messages.map((m) => m.id);
+    S.reponses = {}; S.reactions = {};
+    if (ids.length) {
+      // Par paquets de 120 identifiants : une liste .in() trop longue dépasse la taille d URL
+      // acceptée et la requête échoue en silence (Résultats compte ~300 fils et ~1 500 réponses).
+      const parPaquets = async (liste, f) => {
+        const lots = []; for (let i = 0; i < liste.length; i += 120) lots.push(liste.slice(i, i + 120));
+        const rs = await Promise.all(lots.map(f));
+        const err = rs.find((r) => r.error); if (err) throw err.error;
+        return { data: rs.flatMap((r) => r.data || []) };
+      };
+      const CHAMPS = 'id, salon_id, user_id, auteur_nom, auteur_role, contenu, supprime, created_at, edited_at, parent_id, piece, source';
+      const [rep, reac] = await Promise.all([
+        parPaquets(ids, (p) => c.from('communaute_messages').select(CHAMPS).in('parent_id', p).order('created_at', { ascending: true })),
+        parPaquets(ids, (p) => c.from('communaute_reactions').select('message_id, user_id, emoji').in('message_id', p)),
+      ]);
+      (rep.data || []).forEach((r) => { (S.reponses[r.parent_id] = S.reponses[r.parent_id] || []).push(r); });
+      // Un second niveau : les commentaires posés sur une réponse (une séance de Résultats, qui était une réponse dans le fil Discord du mois).
+      if ((rep.data || []).length) {
+        const { data: rep2 } = await parPaquets(rep.data.map((r) => r.id), (p) => c.from('communaute_messages').select(CHAMPS).in('parent_id', p).order('created_at', { ascending: true }));
+        (rep2 || []).forEach((r) => { (S.reponses[r.parent_id] = S.reponses[r.parent_id] || []).push(r); });
+      }
+      (reac.data || []).forEach((r) => { (S.reactions[r.message_id] = S.reactions[r.message_id] || []).push(r); });
+      if ((rep.data || []).length) {
+        const { data: reac2 } = await parPaquets((rep.data || []).map((r) => r.id), (p) => c.from('communaute_reactions').select('message_id, user_id, emoji').in('message_id', p));
+        (reac2 || []).forEach((r) => { (S.reactions[r.message_id] = S.reactions[r.message_id] || []).push(r); });
+      }
+    }
+    if (window.T360Profil) await window.T360Profil.chargerPhotos(S.messages.map((m) => m.user_id).concat(Object.values(S.reponses).flat().map((r) => r.user_id)));
+    return true;
+  }
+
+  function salonCourant() { return S.salons.find((s) => s.id === S.vue) || null; }
+
+  function htmlReactions(m) {
+    const liste = S.reactions[m.id] || [];
+    const par = {};
+    liste.forEach((r) => { (par[r.emoji] = par[r.emoji] || []).push(r.user_id); });
+    const posees = Object.keys(par).map((e) => `<button type="button" class="cm-reac ${par[e].includes(S.moi) ? 'est-mien' : ''}" data-cm-reac="${esc(m.id)}" data-emoji="${e}">${e} <b>${par[e].length}</b></button>`).join('');
+    return `<div class="cm-reacs">${posees}<span class="cm-reac-choix">${EMOJIS.map((e) => `<button type="button" class="cm-reac cm-reac--ajout" data-cm-reac="${esc(m.id)}" data-emoji="${e}" aria-label="Réagir ${e}">${e}</button>`).join('')}</span></div>`;
+  }
+
+  /** Les pièces jointes reprises de Discord : images (galerie), fichiers, liens. */
+  function htmlPieces(m) {
+    const p = m.piece;
+    if (!p || !(p.discord || p.app)) return '';
+    // Une photo envoyée depuis l application ne peut venir que de notre stockage.
+    const imgs = (p.images || []).filter((u) => (p.app ? String(u).startsWith(STOCKAGE_PHOTOS) : /^https:\/\//.test(u)));
+    const fic = (p.fichiers || []).filter((f) => f && f.nom);
+    const liens = (p.liens || []).filter((l) => l && /^https?:\/\//.test(l.url));
+    return `${imgs.length ? `<div class="cm-images cm-images--${Math.min(imgs.length, 3)}">${imgs.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></a>`).join('')}</div>` : ''}
+      ${fic.length ? `<div class="cm-fichiers">${fic.map((f) => (f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.nom)}</a>` : `<span>📎 ${esc(f.nom)} (non repris)</span>`)).join('')}</div>` : ''}
+      ${liens.length ? `<div class="cm-fichiers">${liens.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(l.titre || l.url)}</a>`).join('')}</div>` : ''}`;
+  }
+
+  function htmlMessage(m, estReponse, opt) {
+    opt = opt || {};
+    if (m.supprime) return `<article class="cm-msg cm-msg--supprime ${estReponse ? 'cm-msg--reponse' : ''}" id="cm-m-${esc(m.id)}"><p>Message supprimé.</p></article>`;
+    const mien = m.user_id === S.moi;
+    const reps = S.reponses[m.id] || [];
+    const ouvert = S.ouverts.has(m.id);
+    const visibles = estReponse ? [] : (ouvert ? reps : reps.slice(-2));
+    return `
+      <article class="cm-msg ${estReponse ? 'cm-msg--reponse' : ''} ${m.epingle ? 'est-epingle' : ''} ${m.auteur_role === 'coach' ? 'cm-msg--coach' : ''} ${opt.classe || ''}" id="cm-m-${esc(m.id)}" data-id="${esc(m.id)}">
+        ${window.T360Profil ? window.T360Profil.avatar(m.user_id, m.auteur_nom, 'cm-av' + (m.auteur_role === 'coach' ? ' cm-av--coach' : '')) : `<span class="cm-av ${m.auteur_role === 'coach' ? 'cm-av--coach' : ''}">${esc(initiales(m.auteur_nom))}</span>`}
+        <div class="cm-msg__corps">
+          <div class="cm-msg__tete"><b>${esc(m.auteur_nom || 'Membre')}</b>${m.auteur_role === 'coach' ? '<em class="cm-coach">Coach</em>' : ''}${htmlRoles(m.user_id)}
+            <time datetime="${esc(m.created_at)}">${esc(quand(m.created_at))}</time>${m.source === 'discord' ? '<small class="cm-src" title="Repris du Discord Trader 360">Discord</small>' : ''}${m.edited_at ? '<small>(modifié)</small>' : ''}${m.epingle ? '<span class="cm-epingle">📌 Épinglé</span>' : ''}${opt.badge || ''}</div>
+          ${opt.decor || ''}
+          ${opt.sansTexte || !String(m.contenu || '').trim() ? '' : `<div class="cm-msg__texte" data-cm-texte>${texte(m.contenu)}</div>`}
+          ${htmlPieces(m)}
+          ${opt.apres || ''}
+          ${htmlReactions(m)}
+          <div class="cm-actions">
+            ${estReponse ? '' : `<button type="button" data-cm-repondre="${esc(m.id)}">Répondre${reps.length ? ' · ' + reps.length : ''}</button>`}
+            ${mien ? `<button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button>` : ''}
+            ${mien || S.coach || S.modo ? `<button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}
+            ${(S.coach || S.modo) && !estReponse ? `<button type="button" data-cm-epingler="${esc(m.id)}">${m.epingle ? 'Désépingler' : 'Épingler'}</button>` : ''}
+            ${opt.actions || ''}
+          </div>
+          ${estReponse ? '' : `<div class="cm-fil">
+            ${!ouvert && reps.length > 2 ? `<button type="button" class="cm-fil__plus" data-cm-deplier="${esc(m.id)}">Voir les ${reps.length} réponses</button>` : ''}
+            ${visibles.map((r) => htmlMessage(r, true)).join('')}
+          </div>`}
+        </div>
+      </article>`;
+  }
+
+  /** Les onglets d un salon : « Tous » + ceux de la base. Les onglets « statut » se calculent. */
+  function ongletsDe(s) { return Array.isArray(s.onglets) ? s.onglets : []; }
+  /** Un fil est « résolu » quand un coach y a répondu (questions, positions à corriger). */
+  const resolu = (m) => (S.reponses[m.id] || []).some((r) => r.auteur_role === 'coach' && !r.supprime);
+  function dansOnglet(m, o) {
+    if (!o || o === 'tous') return true;
+    if (o === 'sans' || o === 'attente') return !resolu(m);
+    if (o === 'resolues' || o === 'corrigees') return resolu(m);
+    if (o === 'miennes') return m.user_id === S.moi;
+    return m.onglet === o;
+  }
+  function htmlRoles(uid) {
+    const ids = ((S.rolesDe || {})[uid] || []).filter((id) => S.roles && S.roles[id]).sort((a, b) => S.roles[a].ordre - S.roles[b].ordre);
+    return ids.map((id) => `<em class="cm-role" style="--role:${esc(S.roles[id].couleur)}">${esc(S.roles[id].nom)}</em>`).join('');
+  }
+  /* La cloche d un salon : ce que ce salon m envoie comme notifications (lot 4). Par défaut :
+     les mentions et les réponses seulement, comme Discord pour un serveur actif. */
+  const NIVEAUX = [['tout', 'Toutes les publications', 'Chaque nouvelle publication du salon'], ['mentions', 'Mentions et réponses', 'Quand on te cite ou te répond (par défaut)'], ['rien', 'Rien', 'Plus de « @trader360 » ici, seulement si on te cite']];
+  function htmlAlerte(s) {
+    const n = (S.alertes || {})[s.id] || 'mentions';
+    return `<div class="cm-alerte"><button type="button" class="cm-alerte__b ${n === 'tout' ? 'est-tout' : n === 'rien' ? 'est-rien' : ''}" data-cm-alertes aria-haspopup="menu" aria-expanded="${S.menuAlerte ? 'true' : 'false'}" title="Notifications de ce salon">${n === 'rien' ? '🔕' : '🔔'}<span>${n === 'tout' ? 'Tout' : n === 'rien' ? 'Coupé' : 'Mentions'}</span></button>
+      ${S.menuAlerte ? `<div class="cm-alerte__menu" role="menu">${NIVEAUX.map(([k, l, d]) => `<button type="button" role="menuitemradio" aria-checked="${k === n}" data-cm-alerte-niveau="${k}"><b>${k === n ? '✓ ' : ''}${l}</b><small>${d}</small></button>`).join('')}</div>` : ''}</div>`;
+  }
+  function htmlOnglets(s) {
+    const ong = ongletsDe(s);
+    if (!ong.length) return '';
+    const vivants = S.messages.filter((m) => !m.supprime);
+    const compte = (id) => vivants.filter((m) => dansOnglet(m, id)).length;
+    return `<nav class="cm-onglets" role="tablist" aria-label="Onglets du salon">
+      <button type="button" role="tab" class="cm-onglet ${S.onglet === 'tous' ? 'est-actif' : ''}" aria-selected="${S.onglet === 'tous'}" data-cm-onglet="tous">${s.id === 'pieges' ? 'Tous' : 'Toutes'}<b class="cm-onglet__n">${vivants.length}</b></button>
+      ${ong.map((o) => { const n = compte(o.id); return `<button type="button" role="tab" class="cm-onglet ${S.onglet === o.id ? 'est-actif' : ''}" aria-selected="${S.onglet === o.id}" data-cm-onglet="${esc(o.id)}"><span aria-hidden="true">${esc(o.icone || '')}</span> ${esc(o.nom)}${n ? `<b class="cm-onglet__n">${n}</b>` : ''}</button>`; }).join('')}
+    </nav>`;
+  }
+  /** Le panneau de droite, seulement dans Questions et FAQ (dossier du 27/11). */
+  function htmlPanneau(s) {
+    if (s.id !== 'questions' && s.id !== 'faq') return '';
+    const faq = S.faq.filter((m) => !m.supprime).slice(0, 6);
+    const enLigne = S.enLigne.slice(0, 12);
+    return `<aside class="cm-panneau" aria-label="FAQ et membres en ligne">
+      ${s.id === 'questions' ? `<section class="cm-panneau__bloc"><h2>💡 Déjà répondu dans la FAQ</h2>
+        ${faq.length ? faq.map((m) => `<button type="button" class="cm-panneau__faq" data-cm-aller="faq" data-cm-cible="${esc(m.id)}">${esc(String(m.contenu).split('\n')[0].slice(0, 90))}</button>`).join('') : '<p class="cm-panneau__vide">La FAQ se remplit avec les meilleures réponses des coachs.</p>'}
+      </section>` : ''}
+      <section class="cm-panneau__bloc"><h2><span class="cm-point"></span>En ligne · ${enLigne.length}</h2>
+        ${enLigne.length ? `<ul class="cm-enligne">${enLigne.map((p) => `<li><span class="cm-av cm-av--xs ${p.coach ? 'cm-av--coach' : ''}">${esc(initiales(p.nom))}</span>${esc(p.nom)}${p.coach ? ' <em class="cm-coach">Coach</em>' : ''}</li>`).join('')}</ul>` : '<p class="cm-panneau__vide">Personne d’autre pour le moment.</p>'}
+      </section>
+    </aside>`;
+  }
+
+  /** Les outils prêtés aux vues de salon (assets/communaute-salons.js). */
+  function outils() {
+    return { S, esc, texte, quand, initiales, sb, htmlMessage, dansOnglet, resolu, ongletsDe,
+      recharger: async () => { await chargerSalon(S.vue); rendreSalon(); },
+      aller, quitterVers: (c) => quitterVers(c), rendreSalon };
+  }
+
+  function rendreSalon() {
+    const centre = document.querySelector('#communauteApp [data-cm-centre]');
+    const s = salonCourant();
+    if (!s) { centre.innerHTML = '<p class="cm-vide">Ce salon n’existe pas, ou tu n’y as pas accès.</p>'; return; }
+    const reserve = !S.coach && S.ecrire && S.ecrire[s.id] === false;
+    const reponse = S.repondreA ? (S.messages.find((m) => m.id === S.repondreA) || null) : null;
+    const epingles = S.messages.filter((m) => m.epingle && !m.supprime);
+    const visibles = S.messages.filter((m) => dansOnglet(m, S.onglet));
+    const rubriques = ongletsDe(s).filter((o) => o.type !== 'statut');
+    const ongletActuel = ongletsDe(s).find((o) => o.id === S.onglet);
+    const panneau = ''; // le panneau « en ligne » est retiré (réunion du 02/12)
+    const forum = FORUMS.includes(s.id);
+    // La vue propre au salon (maquette du 27/11) ; sans vue, le fil de discussion classique.
+    const V = (window.CommunauteSalons && window.CommunauteSalons.vue(s, outils(), visibles)) || {};
+    // Un salon publié par les coachs : un membre n y voit pas de bouton « Publier » (il commente par « Répondre »).
+    // Forum : la publication ouverte (par défaut la plus récente de l onglet).
+    let sel = null;
+    if (forum) {
+      sel = visibles.find((m) => m.id === S.selection) || (S.nouvelle ? null : visibles[visibles.length - 1]) || null;
+      if (sel && !S.nouvelle) { S.selection = sel.id; S.ouverts.add(sel.id); }
+    }
+    const reponseForum = forum && sel && !S.nouvelle ? sel
+      : (s.id === 'resultats' && S.resParent ? (S.messages.concat(...Object.values(S.reponses)).find((m) => m.id === S.resParent) || null) : null);
+    const composer = forum ? (S.nouvelle ? (reserve ? 'aucun' : 'bas') : (sel ? 'bas' : 'aucun')) : (reponse ? 'bas' : (V.composer === 'replie' && reserve ? 'aucun' : (V.composer || 'bas')));
+    const vide = `<div class="cm-vide cm-vide--grand"><span>${esc(ongletActuel ? ongletActuel.icone || s.icone : s.icone)}</span><b>${S.onglet === 'tous' ? 'Aucun message pour l’instant.' : 'Rien dans cet onglet pour l’instant.'}</b><small>${V.videAide || (reserve ? 'Les coachs publieront ici.' : S.onglet === 'miennes' ? 'Ce que tu publies ici apparaîtra dans cet onglet.' : 'Lance la conversation.')}</small></div>`;
+    const titreDe = (m) => { const l = String(m.contenu || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || (m.piece && m.piece.images && m.piece.images.length ? '📷 Image' : '…'); return l.replace(/[*_`#>]/g, '').slice(0, 90); };
+    const fil = forum
+      ? `<div class="cm-forum">
+          <div class="cm-forum__liste" role="list">${visibles.length ? visibles.slice().reverse().map((m) => {
+            const o = V.options ? (V.options(m) || {}) : {};
+            const n = (S.reponses[m.id] || []).filter((r) => !r.supprime).length;
+            return `<button type="button" role="listitem" class="cm-post ${sel && sel.id === m.id && !S.nouvelle ? 'est-actif' : ''}" data-cm-sel="${esc(m.id)}" data-cm-texte="${esc(String(m.contenu || '').toLowerCase().slice(0, 600))}">
+              <span class="cm-post__t">${m.epingle ? '📌 ' : ''}${esc(titreDe(m))}</span>
+              <span class="cm-post__m">${esc(m.auteur_nom || 'Membre')} · ${esc(quand(m.created_at))}${n ? ` · 💬 ${n}` : ''}</span>
+              ${o.badge || o.liste ? `<span class="cm-post__b">${o.liste || ''}${o.badge || ''}</span>` : ''}</button>`;
+          }).join('') : '<p class="cm-vide">Aucune publication dans cet onglet.</p>'}</div>
+          <div class="cm-forum__detail">${S.nouvelle ? `<div class="cm-forum__nouvelle"><b>Nouvelle publication</b><button type="button" class="cm-lien-sourd" data-cm-nouvelle-annuler>Annuler</button></div>`
+            : sel ? htmlMessage(sel, false, Object.assign({ classe: 'cm-msg--ouvert' }, V.options ? V.options(sel) : {})) : vide}</div>
+        </div>`
+      : V.corps != null ? V.corps
+      : (visibles.length ? visibles.map((m) => htmlMessage(m, false, V.options ? V.options(m) : null)).join('') : vide);
+    const formulaire = composer === 'aucun' ? '' : `
+        <form class="cm-composer ${reserve && !reponse ? 'est-reserve' : ''} ${composer === 'replie' ? 'est-replie' : ''}" data-cm-composer>
+          ${composer === 'replie' ? `<button type="button" class="cm-composer__ouvrir" data-cm-composer-ouvrir>✎ ${esc(V.publier || 'Publier dans ce salon')}</button>` : ''}
+          ${reponseForum ? `<div class="cm-composer__reponse">Répondre à <b>${esc(reponseForum.auteur_nom)}</b> dans cette publication</div>` : ''}
+          ${reponse && !reponseForum ? `<div class="cm-composer__reponse">Réponse à <b>${esc(reponse.auteur_nom)}</b> : ${esc(String(reponse.contenu).slice(0, 80))}… <button type="button" data-cm-annuler-reponse aria-label="Annuler la réponse">✕</button></div>` : ''}
+          ${reserve && !reponse && !reponseForum
+            ? '<p class="cm-composer__info">Seuls les coachs publient dans ce salon. Clique sur « Répondre » sous un message pour le commenter.</p>'
+            : `${!reponse && !reponseForum && rubriques.length ? `<label class="cm-rubrique">Rubrique <select data-cm-rubrique><option value="">Aucune</option>${rubriques.map((o) => `<option value="${esc(o.id)}" ${S.onglet === o.id ? 'selected' : ''}>${esc(o.icone || '')} ${esc(o.nom)}</option>`).join('')}</select></label>` : ''}
+               ${!reponse && !reponseForum && V.aide ? `<p class="cm-composer__aide">${V.aide}</p>` : ''}
+               <div class="cm-apercus" data-cm-apercus>${htmlApercus()}</div>
+               <div class="cm-outils"><label class="cm-photo-btn" title="Joindre des photos (4 au plus)" aria-label="Joindre des photos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><input type="file" accept="image/*" multiple data-cm-photos hidden></label>${window.T360Emoji ? window.T360Emoji.bouton('[data-cm-saisie]') : ''}</div>
+               <textarea data-cm-saisie rows="1" maxlength="4000" placeholder="${esc(reponse || reponseForum ? 'Ta réponse…' : (V.placeholder || 'Écris dans ' + s.nom + '…'))}" aria-label="Message"></textarea>
+               <button type="submit" class="cm-envoyer" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>`}
+          <p class="cm-composer__erreur" data-cm-erreur hidden></p>
+        </form>`;
+    centre.innerHTML = `
+      <div class="cm-salon-vue ${forum ? 'est-forum' : ''} cm-vue--${esc(s.id)}">
+       <div class="cm-salon-principal">
+        <div class="cm-entete">
+        <header class="cm-salon-tete">
+          <div><h1>${esc(s.icone)} ${esc(s.nom)}</h1>${s.description ? `<p>${esc(s.description)}</p>` : ''}</div>
+          <div class="cm-salon-tete__actions">${htmlAlerte(s)}${forum && !reserve && !V.sansNouvelle ? '<button type="button" class="cs-btn-l" data-cm-nouvelle>✎ Nouvelle publication</button>' : ''}${V.action || (reserve ? '<span class="cm-officiel">Publié par l’équipe</span>' : '')}</div>
+        </header>
+        ${htmlOnglets(s)}
+        </div>
+        ${V.avant || ''}
+        ${!forum && !V.sansEpingles && epingles.length && S.onglet === 'tous' ? `<div class="cm-epingles">${epingles.map((m) => `<button type="button" class="cm-epingles__item" data-cm-cible="${esc(m.id)}">📌 Épinglé · ${esc(String(m.contenu).slice(0, 90))}${String(m.contenu).length > 90 ? '…' : ''}</button>`).join('')}</div>` : ''}
+        <div class="cm-fil-principal ${V.classeFil || ''}" data-cm-fil>${fil}</div>
+        ${SALONS_RISQUE.includes(s.id) ? '<p class="cm-risque">Résultats passés, non représentatifs des résultats futurs. Le trading comporte un risque de perte en capital.</p>' : ''}
+        ${formulaire}
+       </div>
+       ${panneau}
+      </div>`;
+    const ent = centre.querySelector('.cm-entete');
+    if (ent) centre.style.setProperty('--cm-entete-h', ent.offsetHeight + 'px');
+    if (!forum && !V.hautDePage && centre.querySelector('[data-cm-fil]')) requestAnimationFrame(() => { centre.scrollTop = centre.scrollHeight; });
+    else centre.scrollTop = 0;
+    const t = centre.querySelector('[data-cm-saisie]');
+    if (t) { t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 220) + 'px'; }); if (reponse || S.nouvelle) t.focus(); }
+    if (window.CommunauteSalons && window.CommunauteSalons.brancher) window.CommunauteSalons.brancher(centre, s, outils());
+  }
+
+  /* ── La navigation ─────────────────────────────────────────────────────── */
+  async function aller(vue, cible) {
+    // Déjà dans la salle live : « Live » dans le menu n la recharge pas (on y reste).
+    if (vue === 'live' && S.vue === 'live' && Salle.dedans()) { majNav(); return; }
+    Salle.quitter();
+    if (S.vue !== vue) { S.onglet = 'tous'; S.selection = null; S.nouvelle = false; S.resSeance = null; S.resParent = null; S.menuAlerte = false; }
+    S.vue = vue;
+    S.repondreA = null;
+    S.ouverts = new Set();
+    fermerTiroir();
+    rendreSalons();
+    const app = document.getElementById('communauteApp');
+    if (app) app.classList.toggle('mode-accueil', (vue === 'accueil' || vue === 'live' || vue === 'brief'));
+    if (!['accueil', 'live', 'brief'].includes(vue)) { try { localStorage.setItem('t360.communaute.vue', vue); } catch (e) { /* rien */ } }
+    majNav();
+    if (vue === 'accueil') { await rendreAccueil(); return; }
+    if (vue === 'live') { await rendreLive(); return; }
+    if (vue === 'brief') { await rendreBrief(); return; }
+    const centre = document.querySelector('#communauteApp [data-cm-centre]');
+    if (vue === 'messages') {
+      if (!window.CommunauteMP) { centre.innerHTML = '<p class="cm-vide">La messagerie n’a pas pu se charger.</p>'; return; }
+      await window.CommunauteMP.rendre(centre, ctxMP(), cible || null);
+      return;
+    }
+    if (vue === 'admin') {
+      if (!S.admin || !window.CommunauteAdmin) { centre.innerHTML = '<p class="cm-vide">Cette page est réservée aux administrateurs de la communauté.</p>'; return; }
+      await window.CommunauteAdmin.rendre(centre, { sb, apresEnregistrement: async () => { await chargerSalons(); rendreSalons(); } });
+      return;
+    }
+    centre.innerHTML = '<p class="cm-attente">Chargement…</p>';
+    try {
+      if (!(await chargerSalon(vue))) return;
+      if (vue === 'questions' || vue === 'faq') {
+        const { data: faq } = await sb().from('communaute_messages').select('id, contenu, supprime').eq('salon_id', 'faq').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(8);
+        S.faq = faq || [];
+      }
+      S.luAvant = S.lectures[vue] || null; // « Nouveau » sous les annonces : lu AVANT cette ouverture
+      if (cible && vue === 'resultats') S.resSeance = cible;
+      if (cible && FORUMS.includes(vue)) {
+        const racine = S.messages.find((m) => m.id === cible) ? cible : Object.keys(S.reponses).find((p) => (S.reponses[p] || []).some((r) => r.id === cible));
+        if (racine) { S.selection = racine; S.onglet = 'tous'; }
+      }
+      rendreSalon();
+      marquerLu(vue);
+      if (cible) {
+        const parent = S.messages.find((m) => m.id === cible) ? cible : Object.keys(S.reponses).find((p) => (S.reponses[p] || []).some((r) => r.id === cible));
+        if (parent && parent !== cible) { S.ouverts.add(parent); rendreSalon(); }
+        const el = document.getElementById('cm-m-' + cible);
+        if (el && el.tagName === 'DETAILS') el.open = true;
+        if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('est-cible'); setTimeout(() => el.classList.remove('est-cible'), 2200); }
+      }
+    } catch (e) {
+      console.error('[COMMUNAUTÉ] salon', vue, e);
+      centre.innerHTML = '<p class="cm-vide">Ce salon n’a pas pu être chargé. Vérifie ta connexion et réessaie.</p>';
+    }
+  }
+
+  async function envoyer() {
+    const app = document.getElementById('communauteApp');
+    const t = app.querySelector('[data-cm-saisie]');
+    const err = app.querySelector('[data-cm-erreur]');
+    if (!t) return;
+    const contenu = t.value.trim();
+    if (!contenu && !S.photos.length) return;
+    if (S.photosEnCours) { if (err) { err.textContent = 'Attends la fin de l’envoi des photos.'; err.hidden = false; } return; }
+    t.disabled = true;
+    const ligne = { salon_id: S.vue, contenu };
+    if (S.photos.length) ligne.piece = { app: true, images: S.photos.slice(0, 4) };
+    const enForum = FORUMS.includes(S.vue);
+    if (enForum && !S.nouvelle && S.selection) ligne.parent_id = S.selection;
+    else if (S.vue === 'resultats' && S.resParent && !S.repondreA) ligne.parent_id = S.resParent;
+    else if (S.repondreA) ligne.parent_id = S.repondreA;
+    const rub = app.querySelector('[data-cm-rubrique]');
+    if (!S.repondreA && rub && rub.value) ligne.onglet = rub.value;
+    const { data: cree, error } = await sb().from('communaute_messages').insert(ligne).select('id').maybeSingle();
+    t.disabled = false;
+    if (error) {
+      console.warn('[COMMUNAUTÉ] envoi refusé :', error.message);
+      if (err) { err.textContent = 'Message non envoyé : ' + (/row-level|policy/i.test(error.message) ? 'tu ne peux pas écrire ici.' : 'vérifie ta connexion et réessaie.'); err.hidden = false; }
+      return;
+    }
+    const parent = S.repondreA;
+    S.repondreA = null;
+    S.photos = [];
+    if (enForum && S.nouvelle) { S.nouvelle = false; if (cree) S.selection = cree.id; }
+    if (parent) S.ouverts.add(parent);
+    await chargerSalon(S.vue);
+    rendreSalon();
+    marquerLu(S.vue);
+    const champ = document.querySelector('#communauteApp [data-cm-saisie]');
+    if (champ) champ.focus();
+  }
+
+  /* ── Les gestes ────────────────────────────────────────────────────────── */
+  async function clic(e) {
+    const b = e.target.closest('button, a');
+    if (!b) { if (e.target.closest('[data-cm-voile]')) fermerTiroir(); return; }
+    const d = b.dataset;
+    if (d.cmMenu !== undefined) return document.getElementById('communauteApp').classList.toggle('tiroir-ouvert');
+    if (d.cmQuitterVers) return quitterVers(d.cmQuitterVers);
+    if (d.cmAller) return aller(d.cmAller, d.cmCible);
+    if (d.cmCible) {
+      const el = document.getElementById('cm-m-' + d.cmCible);
+      if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('est-cible'); setTimeout(() => el.classList.remove('est-cible'), 2200); }
+      return;
+    }
+    if (d.cmComposerOuvrir !== undefined) { const f = b.closest('[data-cm-composer]'); f.classList.remove('est-replie'); const t = f.querySelector('[data-cm-saisie]'); if (t) t.focus(); return; }
+    if (d.cmMp) { aller('messages', d.cmMp); return; }
+    if (d.cmAlertes !== undefined) { S.menuAlerte = !S.menuAlerte; rendreSalon(); return; }
+    if (d.cmAlerteNiveau) {
+      const niveau = d.cmAlerteNiveau; S.alertes = S.alertes || {}; S.alertes[S.vue] = niveau; S.menuAlerte = false; rendreSalon();
+      const { error } = await sb().from('communaute_alertes').upsert({ user_id: S.moi, salon_id: S.vue, niveau }, { onConflict: 'user_id,salon_id' });
+      if (error) console.warn('[COMMUNAUTÉ] alertes :', error.message);
+      return;
+    }
+    if (d.cmPhotoRetirer !== undefined) { S.photos.splice(Number(d.cmPhotoRetirer), 1); majApercus(); return; }
+    if (d.cmSel) { S.selection = d.cmSel; S.nouvelle = false; S.repondreA = null; rendreSalon(); const det = document.querySelector('#communauteApp .cm-forum__detail'); if (det) det.scrollIntoView({ block: 'start' }); return; }
+    if (d.cmNouvelle !== undefined) { S.nouvelle = true; S.repondreA = null; rendreSalon(); return; }
+    if (d.cmNouvelleAnnuler !== undefined) { S.nouvelle = false; rendreSalon(); return; }
+    if (d.cmOnglet) { S.onglet = d.cmOnglet; S.selection = null; S.nouvelle = false; S.resSeance = null; rendreSalon(); return; }
+    if (d.cmRepondre) { S.repondreA = d.cmRepondre; S.ouverts.add(d.cmRepondre); rendreSalon(); return; }
+    if (d.cmAnnulerReponse !== undefined) { S.repondreA = null; rendreSalon(); return; }
+    if (d.cmDeplier) { S.ouverts.add(d.cmDeplier); rendreSalon(); return; }
+    if (d.cmReac) return reagir(d.cmReac, d.emoji);
+    if (d.cmSupprimer) {
+      if (!confirm('Supprimer ce message ?')) return;
+      await sb().from('communaute_messages').update({ supprime: true }).eq('id', d.cmSupprimer);
+      await chargerSalon(S.vue); rendreSalon(); return;
+    }
+    if (d.cmEpingler) {
+      const m = S.messages.find((x) => x.id === d.cmEpingler);
+      await sb().from('communaute_messages').update({ epingle: !(m && m.epingle) }).eq('id', d.cmEpingler);
+      await chargerSalon(S.vue); rendreSalon(); return;
+    }
+    if (d.cmModifier) return modifier(d.cmModifier);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const app = document.getElementById('communauteApp');
+    if (!app || app.hidden || S.vue === 'accueil') return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); const r = app.querySelector('[data-cm-recherche]'); if (r) { app.classList.add('tiroir-ouvert'); r.focus(); r.select(); } }
+  });
+
+  function clavier(e) {
+    if (e.key === 'Escape') {
+      if (document.getElementById('communauteApp').classList.contains('tiroir-ouvert')) return fermerTiroir();
+      if (S.repondreA) { S.repondreA = null; return rendreSalon(); }
+      return;
+    }
+    // Entrée envoie, Maj + Entrée va à la ligne (comme Discord et Slack).
+    if (e.key === 'Enter' && !e.shiftKey && e.target.matches('[data-cm-saisie]')) { e.preventDefault(); envoyer(); }
+  }
+
+  async function reagir(id, emoji) {
+    const mien = (S.reactions[id] || []).some((r) => r.user_id === S.moi && r.emoji === emoji);
+    const c = sb();
+    if (mien) await c.from('communaute_reactions').delete().eq('message_id', id).eq('user_id', S.moi).eq('emoji', emoji);
+    else await c.from('communaute_reactions').insert({ message_id: id, emoji });
+    const { data } = await c.from('communaute_reactions').select('message_id, user_id, emoji').eq('message_id', id);
+    S.reactions[id] = data || [];
+    const el = document.querySelector(`#cm-m-${CSS.escape(id)} .cm-reacs`);
+    const m = S.messages.find((x) => x.id === id) || Object.values(S.reponses).flat().find((x) => x.id === id);
+    if (el && m) el.outerHTML = htmlReactions(m);
+  }
+
+  async function modifier(id) {
+    const m = S.messages.find((x) => x.id === id) || Object.values(S.reponses).flat().find((x) => x.id === id);
+    if (!m) return;
+    const nouveau = prompt('Modifier ton message :', m.contenu);
+    if (nouveau == null || !nouveau.trim() || nouveau.trim() === m.contenu) return;
+    await sb().from('communaute_messages').update({ contenu: nouveau.trim().slice(0, 4000) }).eq('id', id);
+    await chargerSalon(S.vue); rendreSalon();
+  }
+
+  function fermerTiroir() { const a = document.getElementById('communauteApp'); if (a) a.classList.remove('tiroir-ouvert'); }
+
+  /* ── Le temps réel ─────────────────────────────────────────────────────── */
+  function brancherTempsReel() {
+    const c = sb();
+    if (!c || S.canal || !c.channel) return;
+    let attente = null;
+    const rafraichir = (salon) => {
+      clearTimeout(attente);
+      attente = setTimeout(async () => {
+        const app = document.getElementById('communauteApp');
+        const ouvert = app && !app.hidden;
+        if (ouvert && salon && salon === S.vue) {
+          const centre = app.querySelector('[data-cm-centre]');
+          const enBas = centre.scrollHeight - centre.scrollTop - centre.clientHeight < 140;
+          const position = centre.scrollTop;
+          const saisie = app.querySelector('[data-cm-saisie]');
+          const brouillon = saisie ? saisie.value : '';
+          await chargerSalon(S.vue); rendreSalon();
+          const t = app.querySelector('[data-cm-saisie]');
+          if (t && brouillon) t.value = brouillon;   // ⚠️ un message entrant n efface pas ce qu on écrivait
+          if (!enBas) centre.scrollTop = position; // ⚠️ on garde la position de lecture
+          marquerLu(S.vue);
+        } else {
+          await compterNonLus();
+          if (ouvert && S.vue === 'accueil') rendreAccueil();
+        }
+      }, 250);
+    };
+    S.canal = c.channel('communaute')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'communaute_messages' }, (p) => rafraichir((p.new && p.new.salon_id) || (p.old && p.old.salon_id)))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'communaute_reactions' }, () => { if (S.vue !== 'accueil') rafraichir(S.vue); })
+      // Les membres en ligne (présence Supabase) : prénom et rôle seulement, jamais l email.
+      .on('presence', { event: 'sync' }, () => {
+        const etat = S.canal.presenceState();
+        const vus = new Map();
+        Object.values(etat).flat().forEach((p) => { if (p && p.id && p.id !== S.moi && !vus.has(p.id)) vus.set(p.id, { nom: p.nom, coach: !!p.coach }); });
+        S.enLigne = [...vus.values()].sort((a, b) => (b.coach - a.coach) || String(a.nom).localeCompare(String(b.nom)));
+        const app = document.getElementById('communauteApp');
+        if (app && !app.hidden && (S.vue === 'questions' || S.vue === 'faq')) {
+          const p = app.querySelector('.cm-panneau'); const s = salonCourant();
+          if (p && s) p.outerHTML = htmlPanneau(s);
+        }
+      })
+      .subscribe((statut) => {
+        if (statut === 'SUBSCRIBED') S.canal.track({ id: S.moi, nom: S.prenom || 'Membre', coach: S.coach }).catch(() => null);
+      });
+  }
+
+  /* ── Ouvrir, fermer, quitter vers un autre espace ──────────────────────── */
+  let dejaInitialise = null;
+  async function initialiser() {
+    if (dejaInitialise) return dejaInitialise;
+    dejaInitialise = (async () => {
+      squelette();
+      if (!(await identifier())) throw new Error('session absente');
+      await chargerSalons();
+      brancherTempsReel();
+      if (window.CommunauteMP) window.CommunauteMP.compter(ctxMP()).then((n) => { S.nonLus.messages = n; majBadges(); }).catch(() => null);
+      S.pret = true;
+    })();
+    try { await dejaInitialise; } catch (e) { dejaInitialise = null; throw e; }
+  }
+
+  /** Ouvre la page Accueil ou Communauté (au-dessus de l espace courant, sous le menu). */
+  /* Dans l'appli installée de Manu (html.t360-appli) : sa barre du bas fait le menu. Le Live passe
+     par son onglet (la salle intégrée) ; Journal et Formation aussi, pour que l'onglet allumé suive. */
+  const appli = () => document.documentElement.classList.contains('t360-appli') && window.T360Appli;
+  async function ouvrir(vue) {
+    if (vue === 'live' && appli()) { window.T360Appli.aller('live'); finArrivee(); return; }
+    squelette();
+    const app = document.getElementById('communauteApp');
+    app.hidden = false;
+    document.documentElement.classList.add('cm-ouverte');
+    const centre = app.querySelector('[data-cm-centre]');
+    if (!S.pret) centre.innerHTML = '<p class="cm-attente">Chargement…</p>';
+    majNav(vue === 'accueil' || vue === 'live' ? vue : vue === 'brief' ? 'accueil' : 'communaute');
+    try {
+      await initialiser();
+    } catch (e) {
+      console.error('[COMMUNAUTÉ] ouverture', e);
+      centre.innerHTML = '<p class="cm-vide">La page n’a pas pu s’ouvrir. Reconnecte-toi, ou réessaie dans un instant.</p>';
+      finArrivee();
+      return;
+    }
+    let v = vue;
+    if (!v) { try { v = localStorage.getItem('t360.communaute.vue'); } catch (e) { v = null; } }
+    if (!v || (!['accueil', 'live', 'brief', 'messages'].includes(v) && !(v === 'admin' && S.admin) && !S.salons.some((s) => s.id === v))) v = ['accueil', 'live', 'brief'].includes(vue) ? vue : 'annonces';
+    await aller(v);
+    finArrivee();
+    centre.focus({ preventScroll: true });
+  }
+  /** Le voile de l arrivée (html[data-arrivee], posé dans le <head>) tombe : la page est prête. */
+  function finArrivee() { document.documentElement.removeAttribute('data-arrivee'); }
+
+  function fermer() {
+    const app = document.getElementById('communauteApp');
+    if (!app) return;
+    app.hidden = true;
+    app.classList.remove('tiroir-ouvert');
+    Salle.quitter(); // la salle se coupe (caméra, micro, son) dès qu on la quitte
+    document.documentElement.classList.remove('cm-ouverte');
+    majNav();
+  }
+
+  const visible = (id) => { const el = document.getElementById(id); return !!el && getComputedStyle(el).display !== 'none'; };
+
+  /** Va vers un espace de l application (journal, formation, live, espace coach). */
+  function quitterVers(cible) {
+    if (appli() && ['journal', 'formation', 'live'].includes(cible)) { fermer(); window.T360Appli.aller(cible); return; }
+    fermer();
+    const A = window.Acces || {};
+    if (cible === 'coach') {
+      if (A.retourCoach) A.retourCoach();
+      // ⛔ 02/12 : « Espace coach » affichait une page blanche. L espace était bien rendu visible,
+      // mais aucune de ses sections ne l était encore. On ouvre le tableau de bord coach s il
+      // n y a aucune section visible (et on ne touche à rien sinon).
+      setTimeout(() => {
+        const ouverte = [...document.querySelectorAll('#coachApp .section')].some((x) => getComputedStyle(x).display !== 'none');
+        if (!ouverte && typeof window.showCoachSection === 'function') window.showCoachSection('coachDashboard');
+      }, 0);
+      return majNav();
+    }
+    // LIVE = LA SALLE LIVE TRADER 360 de Manu (LiveKit, PR #192), ouverte dans un nouvel onglet,
+    // exactement comme le bouton « Entrer › » du bloc du tableau de bord. Sans salle joignable,
+    // on retombe sur l ancienne page Live de la formation.
+    if (cible === 'live') return ouvrir('live');
+    if (cible === 'formation' || cible === 'live') {
+      if (!visible('formationApp') && A.entrer) A.entrer('formation');
+      if (cible === 'live' && window.Formation && window.Formation.ouvrir) window.Formation.ouvrir('live');
+      return majNav();
+    }
+    // journal ou checklist
+    // ⚠️ Un coach qui regarde le journal d un élève (vue coach) en sort d abord : « Mon journal »
+    // doit montrer SES trades, jamais ceux de l élève consulté.
+    if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive() && S.coach) { window.CoachView.exit('/index.html'); return; }
+    if (!visible('mainApp') && A.entrer) A.entrer('journal');
+    if (window.showSection) window.showSection(cible === 'checklist' ? 'checklist' : 'dashboard');
+    majNav();
+  }
+
+  /* ── LE MENU PRINCIPAL : Accueil · Journal · Formation · Communauté · Live ──
+     En haut sur ordinateur, en bas de l écran sur téléphone (comme une application).
+     Il n apparaît qu une fois la personne connectée (classe html.t360-nav). */
+  const ICONES = {
+    accueil: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>',
+    journal: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+    coach: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    formation: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+    communaute: '<path d="M4 5h12v9H8l-4 3z"/><path d="M16 9h4v9l-3-2h-7v-2"/>',
+    live: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+  };
+  /**
+   * Les entrées du menu selon les droits (Nadir, 01/12/2026) : l accompagnement (journal,
+   * communauté, live) et la formation sont deux droits séparés. Quand l accompagnement se
+   * termine, le membre garde la formation seule : Accueil · Formation.
+   * ⚠️ La communauté refuse aussi côté base (est_membre_actif exige a_acces_journal) :
+   * le menu n est qu un confort, la sécurité est dans la RLS.
+   */
+  function entreesNav() {
+    const A = window.Acces || {};
+    const droitsConnus = !!(A.droits && A.droits());
+    const accompagne = S.coach || !droitsConnus || !!(A.aJournal && A.aJournal());
+    const formation = S.coach || !droitsConnus || !!(A.aFormation && A.aFormation());
+    const e = [['accueil', 'Accueil']];
+    // Coachs : l espace coach ET leur propre journal (« mode perso », Nadir 02/12).
+    if (S.coach) { e.push(['coach', 'Espace coach']); e.push(['journal', 'Mon journal']); }
+    else if (accompagne) e.push(['journal', 'Journal']);
+    if (formation) e.push(['formation', 'Formation']);
+    // Le droit Communauté du back-office (03/12) : décoché, l onglet disparaît (la base refuse de toute façon)
+    const communaute = S.coach || !droitsConnus || !A.aCommunaute || A.aCommunaute();
+    if (accompagne && communaute) e.push(['communaute', 'Communauté']);
+    if (accompagne) e.push(['live', 'Live']);
+    return e;
+  }
+  function poserNav() {
+    if (!S.moi) return;
+    let nav = document.getElementById('t360Nav');
+    const entrees = entreesNav();
+    const cle = entrees.map((x) => x[0]).join(',');
+    if (!nav) {
+      nav = document.createElement('nav');
+      nav.id = 't360Nav';
+      nav.setAttribute('aria-label', 'Menu principal');
+      nav.addEventListener('click', (e) => {
+        if (e.target.closest('[data-nav-theme]')) { basculerTheme(); return; }
+        if (e.target.closest('[data-nav-perso]')) { personnaliserAccueil(); return; }
+        const b = e.target.closest('[data-nav]');
+        if (!b) return;
+        const v = b.dataset.nav;
+        if (v === 'accueil' || v === 'live') return ouvrir(v);
+        if (v === 'communaute') return ouvrir();
+        quitterVers(v);
+      });
+      document.body.appendChild(nav);
+    }
+    if (nav.dataset.cle !== cle) {
+      nav.dataset.cle = cle;
+      nav.innerHTML = `<span class="t360-nav__marque marque marque--verrou" role="img" aria-label="Trader 360"></span>
+        <div class="t360-nav__liens">${entrees.map(([k, l]) => `
+          <button type="button" data-nav="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
+        <div class="t360-nav__droite">
+          <span class="t360-nav__heure" data-nav-heure aria-hidden="true"></span>
+          <button type="button" class="t360-nav__ib" data-nav-perso title="Personnaliser le dashboard" aria-label="Personnaliser le dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+          <button type="button" class="t360-nav__theme" data-nav-theme role="switch" aria-label="Thème clair"><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}</span><span class="t360-nav__piste"><i></i></span><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'}</span></button>
+          ${entrees.some((x) => x[0] === 'communaute') ? '<button type="button" class="t360-nav__ib t360-nav__cloche" data-notif-ouvrir aria-haspopup="dialog" aria-expanded="false" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>' : ''}
+          <button type="button" class="t360-nav__av" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-expanded="false" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
+        </div>`;
+    }
+    document.documentElement.classList.add('t360-nav');
+    majTheme(); horloge();
+    if (window.T360Profil && !poserNav.photo) { poserNav.photo = true; window.T360Profil.preparerRonds(); }
+    else if (window.T360Profil) window.T360Profil.majRonds();
+    majBadges();
+    majNav();
+    if (window.T360Notifs && entrees.some((x) => x[0] === 'communaute')) window.T360Notifs.demarrer(S.moi, S.coach);
+  }
+  /** L heure de Paris dans le menu, au format de l horloge du journal (« 15:42:07 Paris »). */
+  function horloge() {
+    if (horloge.minuteur) return;
+    const tic = () => { const el = document.querySelector('#t360Nav [data-nav-heure]'); if (el) el.textContent = new Date().toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour12: false }) + ' Paris'; };
+    tic(); horloge.minuteur = setInterval(tic, 1000);
+  }
+
+  /* ── UN SEUL THÈME pour toute l application (Nadir, 02/12) ──────────────────
+     L interrupteur du menu pilote le journal (body.dark-mode, toggleTheme du dépôt) ET l espace
+     membre (son attribut data-theme et sa clé formationTheme), qui avaient chacun le leur. */
+  function majTheme() {
+    const sombre = document.body.classList.contains('dark-mode');
+    const f = document.getElementById('formationApp');
+    if (f) { if (sombre) f.removeAttribute('data-theme'); else f.setAttribute('data-theme', 'clair'); }
+    try { localStorage.setItem('formationTheme', sombre ? 'sombre' : 'clair'); } catch (e) { /* rien */ }
+    const b = document.querySelector('#t360Nav [data-nav-theme]');
+    if (b) { b.setAttribute('aria-checked', sombre ? 'false' : 'true'); b.title = sombre ? 'Thème sombre (cliquer pour le clair)' : 'Thème clair (cliquer pour le sombre)'; }
+  }
+  function basculerTheme() { if (typeof window.toggleTheme === 'function') window.toggleTheme(); majTheme(); }
+  /* Le zoom reste dans le journal (Nadir, 02/12) : l Accueil, la Communauté et l espace membre
+     sont à taille réelle, le zoom ne sert qu au journal. */
+
+  async function personnaliserAccueil() {
+    // Sur le journal, l engrenage ouvre la personnalisation du tableau de bord du journal.
+    if (document.getElementById('communauteApp').hidden !== false && visible('mainApp') && typeof window.personnaliserDashboard === 'function') { window.personnaliserDashboard(); return; }
+    if (S.vue !== 'accueil' || document.getElementById('communauteApp').hidden) await ouvrir('accueil');
+    if (window.CommunauteAccueil && window.CommunauteAccueil.personnaliser) window.CommunauteAccueil.personnaliser(true);
+  }
+
+  /** Le bouton actif du menu, d après ce qui est réellement à l écran. */
+  function majNav(force) {
+    if (appli()) {
+      const app = document.getElementById('communauteApp');
+      if (app && !app.hidden) window.T360Appli.marquer(S.vue === 'accueil' || S.vue === 'brief' ? 'accueil' : 'communaute');
+    }
+    const nav = document.getElementById('t360Nav');
+    if (!nav) return;
+    const app = document.getElementById('communauteApp');
+    let actif = force;
+    if (!actif) {
+      if (app && !app.hidden) actif = S.vue === 'accueil' || S.vue === 'live' ? S.vue : S.vue === 'brief' ? 'accueil' : 'communaute';
+      else if (visible('formationApp')) actif = 'formation';
+      else if (visible('coachApp')) actif = 'coach';
+      else if (visible('mainApp')) actif = 'journal';
+    }
+    nav.querySelectorAll('[data-nav]').forEach((b) => { b.classList.toggle('est-actif', b.dataset.nav === actif); b.setAttribute('aria-current', b.dataset.nav === actif ? 'page' : 'false'); });
+    // Le menu se cache sur les écrans de connexion et de choix.
+    const surAuth = visible('authScreen') || visible('choixEspace');
+    document.documentElement.classList.toggle('t360-nav', !!S.moi && !surAuth);
+  }
+
+  /* ── L ARRIVÉE : après la connexion, on atterrit sur l Accueil (une fois par onglet) ──
+     Ou sur la page que l adresse demande : /#accueil (retour du back-office), /#live, /#brief,
+     /#communaute, et ?retour=live (la salle renvoie ici pour la connexion, puis on y retourne).
+     Tant que ce n est pas fait, le voile de chargement cache le journal (html[data-arrivee]). */
+  async function atterrir() {
+    let deja = null;
+    try { deja = sessionStorage.getItem('t360.accueil.vu'); } catch (e) { /* rien */ }
+    const q = new URLSearchParams(location.search);
+    const salle = q.get('retour') === 'live';
+    const ancre = (location.hash.match(/^#(accueil|live|brief|communaute)$/) || [])[1] || (q.get('tuto') === '1' ? 'accueil' : null);
+    if ((deja && !ancre && !salle) || (window.CoachView && window.CoachView.isActive && window.CoachView.isActive())) return finArrivee();
+    // On attend que l orientation ait posé un espace (ou l écran de choix, qu on ne recouvre pas).
+    for (let i = 0; i < 40; i++) {
+      if (visible('choixEspace')) return finArrivee();
+      if (visible('mainApp') || visible('formationApp') || visible('coachApp')) break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    try { sessionStorage.setItem('t360.accueil.vu', '1'); } catch (e) { /* rien */ }
+    if (salle) q.delete('retour');
+    if (salle || ancre) history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+    if (salle) { await ouvrir('live'); Salle.integrer(); return; }
+    if (ancre === 'communaute') return ouvrir();
+    await ouvrir(ancre || 'accueil');
+    // Lot 6 : la vidéo du tour de l espace, une fois, à la première arrivée (assets/communaute-tuto.js).
+    if (window.T360Tuto && (!ancre || ancre === 'accueil')) window.T360Tuto.peutEtre(S.moi);
+  }
+
+  /** Après la session : menu, badges, et l arrivée sur l Accueil. */
+  async function apresSession() {
+    try {
+      const c = sb();
+      if (!c) return;
+      const { data } = await c.auth.getSession();
+      if (!data || !data.session) return;
+      await initialiser();
+      poserNav();
+      Salle.demarrer();
+      setTimeout(finArrivee, 8000); // filet : un voile qui ne tomberait jamais serait pire qu un flash
+      atterrir();
+    } catch (e) { /* silencieux : le reste de l application fonctionne sans */ }
+  }
+
+  /* ── LA PAGE LIVE (02/12/2026, demande de Nadir) ────────────────────────────
+     En direct → « Rejoindre » (la salle de Manu, nouvel onglet). Sinon → le prochain live du
+     planning, avec le compte à rebours et le rappel agenda, puis le reste de la semaine. */
+  async function rendreLive() {
+    const centre = document.querySelector('#communauteApp [data-cm-centre]');
+    centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement du live…</p></div></div>';
+    const maintenant = Date.now();
+    const [, cr] = await Promise.all([
+      Salle.lire(),
+      sb().from('planning_creneaux').select('id, debut, fin, type, titre, animateur').gte('fin', new Date(maintenant).toISOString()).lt('debut', new Date(maintenant + 14 * 86400000).toISOString()).order('debut').then((r) => r.data || [], () => []),
+    ]);
+    if (S.vue !== 'live') return;
+    const P = 'Europe/Paris';
+    const nom = { live: 'Live', coaching: 'Coaching', webinaire: 'Webinaire', evenement: 'Événement' };
+    const titreDe = (x) => `${nom[x.type] || 'Live'}${x.animateur ? ' avec ' + x.animateur : ''}${x.titre ? ' · ' + x.titre : ''}`;
+    const jour = (iso) => { const t = new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: P }); return t.charAt(0).toUpperCase() + t.slice(1); };
+    const h = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: P }).replace(':', 'h');
+    const enCours = cr.find((x) => new Date(x.debut) <= maintenant && new Date(x.fin) > maintenant);
+    const prochain = cr.find((x) => new Date(x.debut) > maintenant);
+    const direct = Salle.enDirect;
+    const carte = direct ? `
+      <section class="ac-card ac-live lv-carte lv-carte--direct"><div class="ac-in">
+        <div class="ac-k"><span class="lv-point"></span>En direct maintenant</div>
+        <h3>${esc(Salle.sujet || (enCours ? titreDe(enCours) : 'La salle live est ouverte'))}</h3>
+        <p>${Salle.connectes ? `${Salle.connectes} connecté${Salle.connectes > 1 ? 's' : ''} · ` : ''}${enCours ? `jusqu’à ${h(enCours.fin)}, heure de Paris` : 'rejoins la séance en cours'}</p>
+        <button type="button" class="ac-btn-g lv-rejoindre" data-lv-rejoindre>Rejoindre le live</button>
+        <p class="ac-live__aide">La salle s’ouvre ici, sous le menu. Tu y es déjà connecté.</p>
+      </div></section>`
+      : prochain ? `
+      <section class="ac-card ac-live lv-carte"><div class="ac-in">
+        <div class="ac-k">Prochain live</div>
+        <h3>${esc(titreDe(prochain))}</h3>
+        <p>${esc(jour(prochain.debut))} de ${h(prochain.debut)} à ${h(prochain.fin)}, heure de Paris.</p>
+        <div class="ac-count" data-lv-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>
+        <button type="button" class="ac-btn-g" data-lv-rappel="${esc(prochain.debut)}" data-fin="${esc(prochain.fin)}" data-titre="${esc(titreDe(prochain) + ' · Trader 360')}">Me rappeler 10 min avant</button>
+        <p class="ac-live__aide">Ajoute le live à ton agenda, avec une alerte 10 minutes avant. Le bouton « Rejoindre » apparaît ici dès que le live commence.</p>
+        ${Salle.url ? '<button type="button" class="ac-btn-l lv-entrer" data-lv-rejoindre>Entrer dans la salle</button>' : ''}
+      </div></section>`
+      : `<section class="ac-card ac-live lv-carte"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Le planning de la semaine arrive le dimanche.</p>${Salle.url ? '<button type="button" class="ac-btn-l lv-entrer" data-lv-rejoindre>Entrer dans la salle</button>' : ''}</div></section>`;
+    const suite = cr.filter((x) => x !== prochain && x !== enCours).slice(0, 6);
+    centre.innerHTML = `<div class="ac"><div class="ac-wrap lv">
+      <section class="ac-hello"><div><p class="ac-eyebrow">Salle live Trader 360</p><h1>Live</h1><p class="ac-sub">Les séances commentées en direct avec les coachs.</p></div></section>
+      ${carte}
+      ${suite.length ? `<section class="ac-card lv-suite"><div class="ac-ch"><h2>Les prochains lives</h2><span class="ac-quiet">Heure de Paris</span></div>
+        ${suite.map((x) => `<div class="ac-row"><span class="ac-jour ac-num">${esc(jour(x.debut).split(' ').slice(0, 2).join(' '))}</span><div class="ac-x"><div class="ac-t">${esc(titreDe(x))}</div><div class="ac-s">${h(x.debut)} → ${h(x.fin)}</div></div>
+          <button type="button" class="ac-btn-l" data-lv-rappel="${esc(x.debut)}" data-fin="${esc(x.fin)}" data-titre="${esc(titreDe(x) + ' · Trader 360')}">Me rappeler</button></div>`).join('')}</section>` : ''}
+    </div></div>`;
+    centre.querySelectorAll('[data-lv-rejoindre]').forEach((b) => b.addEventListener('click', async () => { b.disabled = true; if (!(await Salle.integrer())) { b.disabled = false; b.textContent = 'Salle injoignable, réessaie dans un instant'; } }));
+    centre.querySelectorAll('[data-lv-rappel]').forEach((b) => b.addEventListener('click', () => agenda(b.dataset.lvRappel, b.dataset.fin, b.dataset.titre)));
+    const box = centre.querySelector('[data-lv-compte]');
+    if (box) {
+      const cible = new Date(box.dataset.lvCompte).getTime(); const bs = box.querySelectorAll('b');
+      const tic = () => {
+        if (!document.contains(box) || S.vue !== 'live') return clearInterval(id);
+        let x = Math.max(0, Math.floor((cible - Date.now()) / 1000));
+        const j = Math.floor(x / 86400); x -= j * 86400; const hh = Math.floor(x / 3600); x -= hh * 3600; const m = Math.floor(x / 60); x -= m * 60;
+        [j, hh, m, x].forEach((v, i) => { bs[i].textContent = String(v).padStart(2, '0'); });
+        box.classList.toggle('sans-jours', j === 0);
+        if (cible - Date.now() <= 0) { clearInterval(id); if (!Salle.dedans()) rendreLive(); } // l heure est venue : on relit l état de la salle
+      };
+      const id = setInterval(tic, 1000); tic();
+    }
+    // Pendant qu on regarde la page, la salle peut s ouvrir : on relit toutes les 30 s.
+    clearTimeout(rendreLive.relire);
+    rendreLive.relire = setTimeout(() => { const app = document.getElementById('communauteApp'); if (S.vue === 'live' && app && !app.hidden && !Salle.dedans()) rendreLive(); }, 30000);
+  }
+  /* ── LE BRIEF DU JOUR, LU DANS L APPLICATION (Nadir, 02/12) ──────────────────
+     Le courriel tel qu il est parti, repris de l archive du site par le serveur, affiché dans
+     une iframe ISOLÉE (srcdoc, sans script) : ni le CSS de l application ne le déforme, ni
+     lui ne touche à l application. Les liens s ouvrent dans un nouvel onglet. */
+  async function rendreBrief() {
+    const centre = document.querySelector('#communauteApp [data-cm-centre]');
+    centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement du brief…</p></div></div>';
+    let b = null;
+    try {
+      const r = await fetch('/api/coach/membres', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'brief_du_jour' }) });
+      const j = await r.json(); if (r.ok && j.ok) b = j.resultat;
+    } catch (e) { /* plus bas */ }
+    if (S.vue !== 'brief') return;
+    if (!b || b.indisponible || !b.html) { centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="cm-vide">Le brief n’a pas pu être chargé. <a href="https://www.trader360.fr/brief/" target="_blank" rel="noopener">Le lire sur le site</a>.</p></div></div>'; return; }
+    const quandB = new Date(b.jour + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const aujB = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+    centre.innerHTML = `<div class="ac"><div class="ac-wrap bf">
+      <section class="bf-tete"><div><p class="ac-eyebrow">Le brief${b.jour === aujB ? ' du jour' : ''}</p><h1>${esc(quandB.charAt(0).toUpperCase() + quandB.slice(1))}</h1>
+        ${b.jour !== aujB ? '<p class="ac-sub">Le brief d’aujourd’hui n’est pas encore paru : voici le plus récent.</p>' : ''}</div>
+        <div class="bf-actions"><button type="button" class="ac-btn-l" data-cm-aller="accueil">← Accueil</button><a class="ac-btn-l" href="https://www.trader360.fr/brief/" target="_blank" rel="noopener">Tous les briefs</a></div></section>
+      <iframe class="bf-cadre" title="Le brief marché" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
+      <p class="bf-risque">Le brief est informatif et ne constitue pas un conseil en investissement. Le trading comporte un risque de perte en capital.</p>
+    </div></div>`;
+    const fr = centre.querySelector('.bf-cadre');
+    fr.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>html,body{margin:0;padding:0;background:transparent}body{display:flex;justify-content:center;font-family:Arial,Helvetica,sans-serif;color:#1a1208}img{max-width:100%;height:auto}</style></head><body><div id="c">${b.html}</div></body></html>`;
+    // La hauteur suit le contenu ; sous 640 px, le courriel (600 px) est réduit comme dans un client mail.
+    const ajuster = () => {
+      try {
+        const d = fr.contentDocument; if (!d || !d.body) return;
+        const larg = fr.clientWidth; const z = larg < 620 ? Math.max(0.5, (larg - 8) / 610) : 1;
+        d.body.style.zoom = z;
+        fr.style.height = Math.ceil(d.documentElement.scrollHeight * (CSS.supports('zoom', '1') ? 1 : z)) + 20 + 'px';
+      } catch (e) { fr.style.height = '2400px'; }
+    };
+    fr.addEventListener('load', () => { ajuster(); setTimeout(ajuster, 600); setTimeout(ajuster, 2000); });
+  }
+
+  function agenda(debut, fin, titre) {
+    const fmt = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const corps = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Trader 360//Live//FR', 'BEGIN:VEVENT', `UID:live-${fmt(debut)}@journaltrader360.fr`, `DTSTAMP:${fmt(Date.now())}`,
+      `DTSTART:${fmt(debut)}`, `DTEND:${fmt(fin || new Date(new Date(debut).getTime() + 7200000))}`, `SUMMARY:${String(titre).replace(/[,;]/g, ' ')}`, `URL:${location.origin}/#live`,
+      'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', 'DESCRIPTION:Le live Trader 360 commence dans 10 minutes', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([corps], { type: 'text/calendar' })); a.download = 'live-trader-360.ics';
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  /* ── LA SALLE LIVE (02/12/2026) ───────────────────────────────────────────
+     Même mécanique que assets/salle-live-bloc.js (Manu) : l adresse vient de /api/live/etat
+     (variable T360_SALLE_URL, jamais une adresse libre), le jeton de session part APRÈS le #
+     (jamais envoyé au serveur ; la salle l efface dès l arrivée).
+     ⚠️ Le jeton et l adresse sont préparés À L AVANCE : l onglet s ouvre pendant le clic, sans
+     attente, sinon Safari le bloque comme une fenêtre surgissante. */
+  const Salle = {
+    url: '', jeton: '', enDirect: false, sujet: '', minuteur: null,
+    async lire() {
+      try {
+        const c = sb(); if (!c) return;
+        const { data } = await c.auth.getSession();
+        const jeton = data && data.session && data.session.access_token;
+        if (!jeton) return;
+        const r = await fetch('/api/live/etat', { headers: { Authorization: 'Bearer ' + jeton }, cache: 'no-store' });
+        if (!r.ok) return;
+        const d = await r.json();
+        this.jeton = jeton;
+        this.url = /^https:\/\/[a-z0-9.-]+(\/live)?$/i.test(String(d.salle_url || '')) ? d.salle_url : ''; // 04/12 (Manu) : la salle est servie sous /live par le journal
+        this.enDirect = !!d.en_direct; this.sujet = d.sujet || ''; this.connectes = d.connectes || 0;
+        const b = document.querySelector('#t360Nav [data-nav="live"]');
+        if (b) { b.classList.toggle('est-direct', this.enDirect); b.title = this.enDirect ? 'En direct' + (this.sujet ? ' : ' + this.sujet : '') : 'Salle live'; }
+      } catch (e) { /* la salle est injoignable : le menu retombe sur la page Live de la formation */ }
+    },
+    demarrer() { if (this.minuteur) return; this.lire(); this.minuteur = setInterval(() => this.lire(), 60000); },
+    /* 03/12 (Nadir) : la salle ne s ouvre plus dans un nouvel onglet. Elle s affiche DANS la page
+       Live, sous le menu du haut, comme dans l appli de Manu (même cadre, mêmes autorisations).
+       Ses boutons « Journal » / « Formation » arrivent par message et passent par quitterVers :
+       on revient au journal AVEC le menu. */
+    ouvrir() {
+      if (appli()) { fermer(); window.T360Appli.aller('live'); return true; }
+      ouvrir('live').then(() => this.integrer());
+      return true;
+    },
+    dedans() { return !!document.querySelector('#communauteApp .lv-salle iframe'); },
+    async integrer() {
+      if (appli()) { fermer(); window.T360Appli.aller('live'); return true; }
+      await this.lire(); // un jeton frais à chaque entrée
+      const centre = document.querySelector('#communauteApp [data-cm-centre]');
+      if (!centre || S.vue !== 'live') return false;
+      if (!this.url || !this.jeton) return false;
+      centre.innerHTML = '<div class="lv-salle"><iframe title="Salle live Trader 360" allow="camera; microphone; display-capture; autoplay; fullscreen; clipboard-write; picture-in-picture; screen-wake-lock" allowfullscreen></iframe></div>';
+      centre.querySelector('.lv-salle iframe').src = this.url + '/#at=' + encodeURIComponent(this.jeton);
+      return true;
+    },
+    quitter() { const z = document.querySelector('#communauteApp .lv-salle'); if (z) z.remove(); },
+  };
+  // Messages de la salle intégrée (même protocole que l appli de Manu) : changer d espace, ou
+  // redonner une session fraîche. Seule l adresse exacte de la salle est écoutée.
+  window.addEventListener('message', (e) => {
+    let o = ''; try { o = new URL(Salle.url).origin; } catch (x) { /* rien */ }
+    if (appli() || !o || e.origin !== o || !e.data || e.data.t360 !== 'salle') return;
+    if (e.data.onglet === 'journal' || e.data.onglet === 'formation') quitterVers(e.data.onglet);
+    if (e.data.connexion && Salle.dedans()) Salle.integrer();
+  });
+  window.T360Salle = Salle;
+
+  window.Communaute = { ouvrir, fermer, aller, quitterVers };
+
+  function demarrer() {
+    setTimeout(apresSession, 1200);
+    if (sb() && sb().auth && sb().auth.onAuthStateChange) {
+      sb().auth.onAuthStateChange((ev) => {
+        if (ev === 'SIGNED_IN') setTimeout(apresSession, 800);
+        if (ev === 'SIGNED_OUT') {
+          fermer();
+          document.documentElement.classList.remove('t360-nav');
+          // Une autre personne peut se connecter sur ce navigateur : on repart de zéro.
+          try { sessionStorage.removeItem('t360.accueil.vu'); } catch (e) { /* rien */ }
+          document.documentElement.setAttribute('data-arrivee', '1'); // la prochaine connexion arrive aussi sur l Accueil
+          if (S.canal && sb()) { try { sb().removeChannel(S.canal); } catch (e) { /* rien */ } }
+          Object.assign(S, { pret: false, moi: null, coach: false, prenom: '', salons: [], lectures: {}, nonLus: {}, canal: null });
+          dejaInitialise = null;
+        }
+      });
+    }
+    // Le menu suit les changements d espace faits ailleurs (boutons du journal, de la formation…).
+    if (window.MutationObserver) {
+      let t = null;
+      const suivre = () => { clearTimeout(t); t = setTimeout(() => { poserNav(); }, 120); };
+      ['mainApp', 'formationApp', 'coachApp', 'authScreen', 'choixEspace'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) new MutationObserver(suivre).observe(el, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+      });
+    }
+    // Liens directs (/#accueil, /#live, /#brief, /#communaute) et ?retour=live : voir atterrir().
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
+  else demarrer();
+})();
