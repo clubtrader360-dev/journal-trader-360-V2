@@ -1929,3 +1929,12 @@ body:not(.dark-mode) #communauteApp .ac--v2 .ac-codes3 tbody tr.est-principal > 
   #communauteApp .ac--v2 .ac-resume .ac-rm-top .ac-pill { font-size: 15px; }
   #communauteApp .ac--v2 .ac-resume .ac-rm-top .ac-quiet { font-size: 14px; }
 }
+/* 04/12, 17h20 (Manu), téléphone et appli : la checklist sous les quatre chiffres, en pleine
+   largeur ; « Bonjour Emmanuel » plus petit pour que la cloche et le profil tiennent à droite. */
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-kpis--5 .ac-kpi2--ck { order: 5; }
+  #communauteApp .ac--v2 .ac-hello { display: flex !important; flex-direction: row !important; align-items: flex-start !important; justify-content: space-between; gap: 12px; }
+  #communauteApp .ac--v2 .ac-hello > div:first-child { min-width: 0; flex: 1; }
+  #communauteApp .ac--v2 .ac-hello h1 { font-size: 26px; }
+  #communauteApp .ac--v2 .ac-hello-r { display: flex !important; flex-direction: row !important; align-items: center; justify-content: flex-end; gap: 10px; flex-shrink: 0; margin: 0 !important; width: auto !important; }
+}
