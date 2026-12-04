@@ -1226,12 +1226,13 @@ html.t360-nav .sidebar .formation-acces { display: none !important; }
 /* ══ Notifications, mentions, alertes par salon (lot 4) ══ */
 #t360Nav .t360-nav__cloche { position: relative; }
 #t360Nav .t360-nav__cloche .t360-nav__nb { position: absolute; top: -5px; right: -6px; }
-#t360Cloche { position: fixed; inset: 0; z-index: 9990; }
+#t360Cloche { position: fixed; inset: 0; z-index: 2147482999; }
 #t360Cloche[hidden] { display: none !important; }
 #t360Cloche .nt-voile { position: absolute; inset: 0; }
 #t360Cloche .nt-carte { position: absolute; top: calc(var(--t360-nav-haut, 56px) + 6px); right: 16px; width: min(400px, calc(100vw - 24px)); max-height: min(70vh, 560px); display: flex; flex-direction: column; background: #17181c; color: #f4f1ea; border: 1px solid #2a2c31; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.5); overflow: hidden; font-family: Inter, system-ui, sans-serif; }
 body:not(.dark-mode) #t360Cloche .nt-carte { background: #fffdf8; color: #1c1a16; border-color: #e7e1d4; }
 #t360Cloche .nt-tete { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid rgba(128,128,128,.2); }
+#t360Cloche .nt-tete .nt-fermer { margin-left: 10px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(128,128,128,.35) !important; color: inherit !important; font-size: 18px !important; line-height: 1; }
 #t360Cloche .nt-tete button { appearance: none; border: 0; background: none; color: #e8b84b; font: inherit; font-size: 12.5px; cursor: pointer; }
 #t360Cloche .nt-liste { overflow-y: auto; }
 #t360Cloche .nt-item { appearance: none; width: 100%; display: flex; gap: 12px; text-align: left; padding: 12px 16px; border: 0; border-bottom: 1px solid rgba(128,128,128,.12); background: none; color: inherit; font: inherit; cursor: pointer; transition: background .3s cubic-bezier(0.16, 1, 0.3, 1); }
