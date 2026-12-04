@@ -964,7 +964,7 @@ html.t360-nav .sidebar .formation-acces { display: none !important; }
 #communauteApp .ac-aff--vide { flex-direction: column; align-items: flex-start; gap: 2px; }
 #communauteApp .ac-aff--vide .ac-meta { font-size: 11.5px; }
 /* L heure de Paris dans le menu, au format de l horloge du journal (qui disparaît alors du coin) */
-#t360Nav .t360-nav__heure { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 12px; letter-spacing: .04em; color: var(--n-doux); display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; }
+#t360Nav .t360-nav__heure { font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 13px; letter-spacing: .01em; white-space: nowrap; color: var(--n-doux); display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; }
 #t360Nav .t360-nav__heure::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981; }
 @media (min-width: 1024px) { html.t360-nav .aube-clock { display: none !important; } }
 
