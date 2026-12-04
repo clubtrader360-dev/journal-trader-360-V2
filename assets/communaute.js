@@ -962,10 +962,16 @@
     majNav();
     if (window.T360Notifs && entrees.some((x) => x[0] === 'communaute')) window.T360Notifs.demarrer(S.moi, S.coach);
   }
-  /** L heure de Paris dans le menu, au format de l horloge du journal (« 15:42:07 Paris »). */
+  /** La date du jour et l heure de Paris dans la barre du haut (« Vendredi 4 décembre · 15:42:07 Paris »).
+      04/12, 14h52 (Manu) : la date est ici, plus dans l en-tête de l Accueil. */
   function horloge() {
     if (horloge.minuteur) return;
-    const tic = () => { const el = document.querySelector('#t360Nav [data-nav-heure]'); if (el) el.textContent = new Date().toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour12: false }) + ' Paris'; };
+    const tic = () => {
+      const el = document.querySelector('#t360Nav [data-nav-heure]'); if (!el) return;
+      const d = new Date();
+      const jour = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+      el.textContent = jour.charAt(0).toUpperCase() + jour.slice(1) + ' · ' + d.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour12: false }) + ' Paris';
+    };
     tic(); horloge.minuteur = setInterval(tic, 1000);
   }
 
