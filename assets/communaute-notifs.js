@@ -56,7 +56,7 @@
     const el = panneau();
     const nonLues = N.liste.filter((x) => !x.lu).length;
     el.innerHTML = `<div class="nt-voile" data-notif-fermer></div><div class="nt-carte">
-      <div class="nt-tete"><b>Notifications</b>${nonLues ? '<button type="button" data-notif-tout-lu>Tout marquer comme lu</button>' : ''}</div>
+      <div class="nt-tete"><b>Notifications</b><span>${nonLues ? '<button type="button" data-notif-tout-lu>Tout marquer comme lu</button>' : ''}<button type="button" class="nt-fermer" data-notif-fermer aria-label="Fermer">×</button></span></div>
       <div class="nt-liste">${N.liste.length ? N.liste.map((x) => `<button type="button" class="nt-item ${x.lu ? '' : 'est-nouveau'}" data-notif="${esc(x.id)}">
         <span class="nt-ic" aria-hidden="true">${x.type === 'mention' ? '@' : x.type === 'tous' ? '📣' : x.type === 'reponse' ? '↩' : '#'}</span>
         <span class="nt-txt"><span><b>${esc(x.auteur_nom)}</b> ${LIBELLE[x.type] || ''} <span class="nt-salon">dans ${esc(nomSalon(x.salon_id))}</span></span>
