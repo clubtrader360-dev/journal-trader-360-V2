@@ -224,3 +224,6 @@ body:has(#choixEspace[style*="display: flex"]) .aube-clock { color: var(--cx-ink
 @media (max-width: 640px) {
   #authScreen .cx-admin { left: 10px; bottom: 8px; }
 }
+/* 04/12, 16h33 (Manu) : plus de bougies derrière la carte de connexion. Le fond reste celui
+   de l Accueil et de la Formation (halo or en haut, noir profond). */
+#authScreen .cx-chart { display: none !important; }
