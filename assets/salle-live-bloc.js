@@ -10,7 +10,7 @@
      de l'adresse dès l'arrivée et ne l'envoie que dans un en-tête.
      Le jeton est préparé à l'avance : l'ouverture se fait pendant le clic, sans
      attente, sinon Safari bloque l'onglet.
-   - Retour après connexion : SEULEMENT « ?retour=live » (aucune adresse libre).
+   - Retour après connexion : SEULEMENT « ?retour=live » ou « ?retour=essai » (adresse d'aperçu fixe, aucune adresse libre).
      L'adresse de la salle vient du serveur du journal (T360_SALLE_URL).
    ⛔ Ne touche pas à l'ancien « Live membres » (assets/formation-live.js).
    ========================================================================== */
@@ -133,20 +133,24 @@
     etat.timer = setInterval(() => { if (!document.hidden && $('dashboard') && !$('dashboard').classList.contains('hidden')) rendre(); }, 30000);
   }
 
-  // Retour après connexion : uniquement ?retour=live. On retire le paramètre AVANT de partir (pas de boucle).
+  // Retour après connexion : uniquement ?retour=live (la salle) ou ?retour=essai (l'aperçu de test, adresse fixe ci-dessous,
+  // décision de Manu du 04/12 : on teste sur Vercel, le public passe par le journal). On retire le paramètre AVANT de partir.
+  const ESSAI = 'https://t360-live-test-git-essai-trader-360s-projects.vercel.app';
   let retourEnCours = false;
   async function retourLive() {
     const q = new URLSearchParams(location.search);
-    if (q.get('retour') !== 'live' || retourEnCours) return;
+    const r = q.get('retour');
+    if ((r !== 'live' && r !== 'essai') || retourEnCours) return;
     // 03/12 : hors de l appli installée, c est assets/communaute.js (atterrir) qui ramène dans la
     // salle, affichée DANS la page Live, sous le menu. Ici on ne fait rien, sinon double départ.
-    if (window.Communaute && !document.documentElement.classList.contains('t360-appli')) return;
+    if (r === 'live' && window.Communaute && !document.documentElement.classList.contains('t360-appli')) return;
     if (!(await rafraichirJeton())) return; // pas encore connecté : on attend la connexion
     retourEnCours = true;
     q.delete('retour');
     history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
     await lireEtat();
-    if (etat.salle && etat.jeton) location.assign(etat.salle + '/#at=' + encodeURIComponent(etat.jeton));
+    const cible = r === 'essai' ? ESSAI : etat.salle;
+    if (cible && etat.jeton) location.assign(cible + '/#at=' + encodeURIComponent(etat.jeton));
     else retourEnCours = false;
   }
 
