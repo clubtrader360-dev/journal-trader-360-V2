@@ -268,7 +268,7 @@
   // Messages de la salle (cadre) : changer d'onglet, ou redonner une session fraîche.
   window.addEventListener('message', (e) => {
     if (!E.salle || !e.data || e.data.t360 !== 'salle') return; let o = ''; try { o = new URL(E.salle).origin; } catch {} if (e.origin !== o) return; // 04/12 : la salle peut être sur le même domaine (/live)
-    if (e.data.onglet === 'journal' || e.data.onglet === 'formation') aller(e.data.onglet);
+    if (['journal', 'formation', 'accueil'].includes(e.data.onglet)) aller(e.data.onglet); // 04/12 (Manu) : quitter la salle ramène sur l'Accueil
     if (e.data.connexion) { E.liveCharge = false; chargerLive(true); }
   });
 
