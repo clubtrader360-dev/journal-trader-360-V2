@@ -1783,3 +1783,19 @@ body:not(.dark-mode) #communauteApp .ac--v2 {
 #communauteApp .ac--v2 .ac-moi.a-photo { background: var(--v2-carte-2); }
 #communauteApp .ac--v2 .ac-moi.a-photo img { transform: scale(.84); }
 @media (max-width: 600px) { #communauteApp .ac--v2 .ac-hello-r .ac-date { white-space: normal; line-height: 1.35; } }
+/* 04/12, 16h10 (Manu) : déplacer un bloc à tout moment, par sa poignée, comme dans la salle live. */
+#communauteApp .ac--v2 .ac-bloc { position: relative; }
+#communauteApp .ac--v2 .ac-poignee { position: absolute; z-index: 3; top: 3px; left: 50%; transform: translateX(-50%); width: 44px; height: 18px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--cm-sourd); cursor: grab; touch-action: none; opacity: 0; transition: opacity .2s cubic-bezier(0.16, 1, 0.3, 1), color .2s cubic-bezier(0.16, 1, 0.3, 1), background-color .2s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac--v2 .ac-poignee svg { width: 22px; height: 10px; fill: currentColor; }
+#communauteApp .ac--v2 .ac-bloc:hover > .ac-poignee, #communauteApp .ac--v2 .ac-poignee:focus-visible { opacity: 1; }
+#communauteApp .ac--v2 .ac-poignee:hover { color: var(--v2-or); background: var(--v2-or-fond); }
+#communauteApp .ac--v2 .ac-poignee:active { cursor: grabbing; }
+@media (hover: none) { #communauteApp .ac--v2 .ac-poignee { opacity: .55; } }
+#communauteApp .ac--v2 .ac-bloc.est-glisse { opacity: .3; }
+#communauteApp .ac--v2 .ac-fantome { position: fixed; z-index: 2147483000; pointer-events: none; opacity: .94; box-shadow: 0 30px 80px -20px rgba(0,0,0,.7); border-radius: 18px; will-change: transform; }
+#communauteApp .ac--v2 .ac-fantome .ac-card { border-color: var(--v2-or-ligne); }
+#communauteApp .ac--v2 .ac-bloc.est-cible-avant::before, #communauteApp .ac--v2 .ac-bloc.est-cible-apres::after { content: ""; position: absolute; left: 8px; right: 8px; height: 3px; border-radius: 3px; background: var(--v2-or); box-shadow: 0 0 12px var(--v2-or); z-index: 4; }
+#communauteApp .ac--v2 .ac-bloc.est-cible-avant::before { top: -10px; }
+#communauteApp .ac--v2 .ac-bloc.est-cible-apres::after { bottom: -10px; }
+#communauteApp .ac--v2 .ac-fantome .ac-card { background: #121418; }
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-fantome .ac-card { background: #FFFDF8; }
