@@ -2430,7 +2430,7 @@
 <script src="/assets/formation-diplome.js"></script>
 <script src="/supabase-formation.js"></script>
 <script src="/assets/formation-live.js"></script>
-<script src="/assets/salle-live-bloc.js?v=20261204d"></script>
+<script src="/assets/salle-live-bloc.js?v=20261204e"></script>
 <script src="/assets/appli-trader360.js?v=212"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
@@ -3340,12 +3340,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261204d">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261204e">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
          reste en place tant que l Accueil (ou la page visée par l adresse) n est pas affiché.
          assets/communaute.js retire l attribut ; un filet de 8 s le retire quoi qu il arrive. -->
-    <script>try{var q=new URLSearchParams(location.search);if(!sessionStorage.getItem('t360.accueil.vu')||/^#(accueil|live|brief|communaute)$/.test(location.hash)||q.get('retour')==='live')document.documentElement.setAttribute('data-arrivee','1')}catch(e){}</script>
+    <script>try{var q=new URLSearchParams(location.search);if(!sessionStorage.getItem('t360.accueil.vu')||/^#(accueil|live|brief|communaute)$/.test(location.hash)||/^\/(accueil|communaute|live)\/?$/.test(location.pathname)||q.get('retour')==='live')document.documentElement.setAttribute('data-arrivee','1')}catch(e){}</script>
 </head>
 <body>
     <!-- ⚠️ LE VOILE DE CHARGEMENT. Demande de Nadir du 14/10 : « il ne faut plus de
@@ -10314,7 +10314,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             }
 
             // Update URL (push history entry so back/forward + bookmark + refresh fonctionnent)
-            const newPath = '/' + sectionName;
+            // 04/12 (Nadir) : adresses propres par espace. Le journal vit sous /journal
+            // (/journal pour le tableau de bord, /journal/tradelog, /journal/calendar…).
+            const newPath = sectionName === 'dashboard' ? '/journal' : '/journal/' + sectionName;
             if (window.location.pathname !== newPath) {
                 history.pushState(null, '', newPath);
             }
@@ -10593,8 +10595,16 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // Nécessite un rewrite serveur (toute requête non-statique → index.html).
         // Cf. vercel.json (prod) et dev-server.py (local).
         window.routeFromUrl = function () {
-            const path = (window.location.pathname || '/').replace(/^\/+/, '').replace(/\/+$/, '');
-            if (!path) return false; // racine '/' → laisser la section par défaut
+            let path = (window.location.pathname || '/').replace(/^\/+/, '').replace(/\/+$/, '');
+            if (!path || path === 'index.html') return false; // racine → laisser la section par défaut
+            // 04/12 (Nadir) : adresses propres. /accueil, /communaute et /live sont des pages de
+            // assets/communaute.js (pas des sections du journal) : on ne s en occupe pas ici.
+            if (/^(accueil|communaute|live)(\/|$)/.test(path)) return false;
+            // /journal → dashboard, /journal/tradelog → tradelog ; /espace-coach[/x] → coach/x
+            if (path === 'journal') path = 'dashboard';
+            else if (path.startsWith('journal/')) path = path.slice(8);
+            if (path === 'espace-coach') path = 'coach/dashboard';
+            else if (path.startsWith('espace-coach/')) path = 'coach/' + path.slice(13);
 
             const coachApp = document.getElementById('coachApp');
             const mainApp = document.getElementById('mainApp');
@@ -14985,9 +14995,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 return;
             }
 
-            // Update URL : coachDashboard → /coach/dashboard
+            // Update URL : coachDashboard → /espace-coach, coachStudents → /espace-coach/students (04/12, Nadir)
             const subpath = sectionName.replace(/^coach/, '').toLowerCase();
-            const newPath = '/coach/' + subpath;
+            const newPath = subpath === 'dashboard' ? '/espace-coach' : '/espace-coach/' + subpath;
             if (window.location.pathname !== newPath) {
                 history.pushState(null, '', newPath);
             }
@@ -17052,15 +17062,15 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/checklist-seance.js?v=20261130"></script>
     <!-- 01/12/2026 : LA COMMUNAUTÉ (remplacera Discord). Espace plein écran ouvert depuis la barre
          latérale du journal et de l espace coach, et depuis l en-tête de la formation. -->
-    <script src="/assets/communaute-emoji.js?v=20261204d"></script>
-    <script src="/assets/communaute-profil.js?v=20261204d"></script>
-    <script src="/assets/communaute-accueil.js?v=20261204d"></script>
-    <script src="/assets/carte-france.js?v=20261204d"></script>
-    <script src="/assets/communaute-salons.js?v=20261204d"></script>
-    <script src="/assets/communaute-admin.js?v=20261204d"></script>
-    <script src="/assets/communaute-notifs.js?v=20261204d"></script>
-    <script src="/assets/communaute-mp.js?v=20261204d"></script>
-    <script src="/assets/communaute-tuto.js?v=20261204d"></script>
-    <script src="/assets/communaute.js?v=20261204d"></script>
+    <script src="/assets/communaute-emoji.js?v=20261204e"></script>
+    <script src="/assets/communaute-profil.js?v=20261204e"></script>
+    <script src="/assets/communaute-accueil.js?v=20261204e"></script>
+    <script src="/assets/carte-france.js?v=20261204e"></script>
+    <script src="/assets/communaute-salons.js?v=20261204e"></script>
+    <script src="/assets/communaute-admin.js?v=20261204e"></script>
+    <script src="/assets/communaute-notifs.js?v=20261204e"></script>
+    <script src="/assets/communaute-mp.js?v=20261204e"></script>
+    <script src="/assets/communaute-tuto.js?v=20261204e"></script>
+    <script src="/assets/communaute.js?v=20261204e"></script>
 </body>
 </html>

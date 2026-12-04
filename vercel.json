@@ -53,10 +53,6 @@
       "destination": "/api/user/profile?action=discord-retour"
     },
     {
-      "source": "/live",
-      "destination": "https://t360-live-test.vercel.app/live"
-    },
-    {
       "source": "/live/",
       "destination": "https://t360-live-test.vercel.app/live/"
     },
