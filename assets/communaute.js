@@ -799,7 +799,11 @@
       if (window.CommunauteMP) window.CommunauteMP.compter(ctxMP()).then((n) => { S.nonLus.messages = n; majBadges(); }).catch(() => null);
       S.pret = true;
     })();
-    try { await dejaInitialise; } catch (e) { dejaInitialise = null; throw e; }
+    // 04/12 : une initialisation bloquée (session en cours de rafraîchissement à l ouverture de l appli)
+    // ne doit plus figer l Accueil ; après 10 s on abandonne et le prochain essai repart de zéro.
+    const enCours = dejaInitialise;
+    try { await Promise.race([enCours, new Promise((_, ko) => setTimeout(() => ko(new Error('initialisation trop longue')), 10000))]); }
+    catch (e) { if (dejaInitialise === enCours && !S.pret) dejaInitialise = null; throw e; }
   }
 
   /** Ouvre la page Accueil ou Communauté (au-dessus de l espace courant, sous le menu). */
