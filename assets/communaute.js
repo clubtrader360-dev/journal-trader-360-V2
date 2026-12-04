@@ -84,7 +84,8 @@
         <div class="cm-voile" data-cm-voile></div>
         <main class="cm-centre" data-cm-centre tabindex="-1"></main>
       </div>
-      <button type="button" class="cm-burger" data-cm-menu aria-label="Liste des salons">☰ Salons</button>`;
+      <button type="button" class="cm-burger" data-cm-menu aria-label="Liste des salons">☰ Salons</button>
+      <button type="button" class="cm-tiroir-fermer" data-cm-menu aria-label="Fermer la liste des salons">✕</button>`;
     document.body.appendChild(el);
     el.addEventListener('click', clic);
     el.addEventListener('keydown', clavier);
@@ -825,8 +826,15 @@
     let v = vue;
     if (!v) { try { v = localStorage.getItem('t360.communaute.vue'); } catch (e) { v = null; } }
     if (!v || (!['accueil', 'live', 'brief', 'messages'].includes(v) && !(v === 'admin' && S.admin) && !S.salons.some((s) => s.id === v))) v = ['accueil', 'live', 'brief'].includes(vue) ? vue : 'annonces';
-    await aller(v);
-    finArrivee();
+    // ⛔ 04/12 (appli de Manu, ouverture à froid) : l Accueil restait sur l écran noir « TRADER 360 ».
+    // L appli l ouvre 600 ms après la connexion, avant que tout soit chargé ; une erreur dans le rendu
+    // sortait d ici sans retirer le voile de l arrivée. Le voile tombe maintenant QUOI QU IL ARRIVE,
+    // et une page qui a échoué est redemandée une fois, un peu plus tard.
+    try { await aller(v); }
+    catch (e) {
+      console.warn('[COMMUNAUTÉ] rendu de', v, 'en échec, nouvel essai :', e && e.message);
+      setTimeout(() => { if (S.vue === v && !app.hidden) aller(v).catch((x) => console.error('[COMMUNAUTÉ] second essai', x)); }, 1500);
+    } finally { finArrivee(); }
     centre.focus({ preventScroll: true });
   }
   /** Le voile de l arrivée (html[data-arrivee], posé dans le <head>) tombe : la page est prête. */
@@ -1281,6 +1289,14 @@
   window.Communaute = { ouvrir, fermer, aller, quitterVers };
 
   function demarrer() {
+    // Filet du voile de l arrivée (04/12) : hors écran de connexion, il ne reste jamais plus de 10 s.
+    let voileDepuis = 0;
+    setInterval(() => {
+      const h = document.documentElement;
+      if (!h.hasAttribute('data-arrivee') || visible('authScreen') || visible('choixEspace')) { voileDepuis = 0; return; }
+      voileDepuis += 1;
+      if (voileDepuis >= 10) { console.warn('[COMMUNAUTÉ] voile de l arrivée retiré par le filet'); finArrivee(); voileDepuis = 0; }
+    }, 1000);
     setTimeout(apresSession, 1200);
     if (sb() && sb().auth && sb().auth.onAuthStateChange) {
       sb().auth.onAuthStateChange((ev) => {
