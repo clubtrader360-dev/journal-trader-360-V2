@@ -1853,3 +1853,11 @@ body:not(.dark-mode) #communauteApp .ac--v2 .ac-kpi2 .ac-bar { background: rgba(
 /* 04/12, 16h46 (Manu) : une annonce à impact fort a un fond légèrement plus clair. */
 #communauteApp .ac--v2 .ac-eco2__item.est-fort { background: linear-gradient(90deg, rgba(232,184,75,.09), rgba(232,184,75,.03)), var(--v2-carte-2); }
 body:not(.dark-mode) #communauteApp .ac--v2 .ac-eco2__item.est-fort { background: linear-gradient(90deg, rgba(201,151,31,.12), rgba(201,151,31,.04)), var(--v2-carte-2); }
+/* 04/12, 16h54 (Manu) : le bouton de la checklist centré ; « À remplir », puis « Rempli » en vert
+   le jour où elle est remplie (le vert est réservé aux indicateurs de résultat : c en est un). */
+#communauteApp .ac--v2 .ac-kpi2__btn { align-self: center; }
+#communauteApp .ac--v2 .ac-kpi2--ck.est-ok { border-color: rgba(16,185,129,.45); background: linear-gradient(180deg, rgba(16,185,129,.10), transparent 60%), var(--v2-carte); }
+#communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-l { color: #10b981; }
+#communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-kpi2__ic { background: rgba(16,185,129,.12); stroke: #10b981; }
+#communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-bar i { background: #10b981; }
+#communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-kpi2__btn { background: #10b981; color: #04140d; box-shadow: 0 6px 20px -8px rgba(16,185,129,.6); }
