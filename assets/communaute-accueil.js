@@ -134,7 +134,12 @@
 
     const t = {};
     const taches = [];
-    const prendre = (cle, p) => taches.push(p.then((v) => { t[cle] = v; }, () => { t[cle] = null; }));
+    // 04/12, 17h48 (Manu) : l Accueil restait sur « Chargement » à l ouverture de l appli. Une seule
+    // requête sans réponse (session encore en cours de rafraîchissement) bloquait toute la page.
+    // Chaque requête a maintenant 6 s ; passé ce délai le bloc reste vide et la page s affiche,
+    // puis elle se recharge d elle-même (voir afficher).
+    const limite = (p) => Promise.race([p, new Promise((_, ko) => setTimeout(() => { t._expire = (t._expire || 0) + 1; ko(new Error('délai')); }, 6000))]);
+    const prendre = (cle, p) => taches.push(limite(Promise.resolve(p)).then((v) => { t[cle] = v; }, () => { t[cle] = null; }));
 
     prendre('affiliation', api('mon_affiliation').catch((e) => { t.affiliationErreur = e.message; return null; }));
     prendre('codes', api('codes_partenaires'));
@@ -171,7 +176,7 @@
     if (parents.length) suite.push(sur(c.from('communaute_messages').select('parent_id, auteur_nom, auteur_role, created_at').in('parent_id', parents).eq('supprime', false).order('created_at', { ascending: true })).then((v) => { t.reponses = v || []; }));
     const comptes = t.comptes || [];
     if (comptes.length) suite.push(sur(c.from('trades').select('account_id, pnl').eq('user_id', moi).in('account_id', comptes.map((x) => x.id)).limit(10000)).then((v) => { t.tradesComptes = v || []; }));
-    await Promise.all(suite);
+    await Promise.all(suite.map((x) => limite(x).catch(() => null)));
     return { t, accompagne, formation, auj };
   }
 
@@ -671,7 +676,7 @@
   async function chargerDisposition(moi) {
     if (_dispo !== null) return;
     _dispo = false;
-    try { const { data } = await window.supabaseClient.from('profils').select('accueil').eq('user_id', moi).maybeSingle(); if (data && data.accueil && Array.isArray(data.accueil.ordre) && (data.accueil.v || 0) >= ORIGINE.v) _dispo = data.accueil; } catch (e) { /* origine */ }
+    try { const { data } = await Promise.race([window.supabaseClient.from('profils').select('accueil').eq('user_id', moi).maybeSingle(), new Promise((_, ko) => setTimeout(() => ko(new Error('délai')), 4000))]); if (data && data.accueil && Array.isArray(data.accueil.ordre) && (data.accueil.v || 0) >= ORIGINE.v) _dispo = data.accueil; } catch (e) { /* origine */ }
   }
   async function enregistrerDisposition(moi, d) {
     _dispo = d;
@@ -997,6 +1002,9 @@
     centre.innerHTML = rendre(ctx, d);
     if (window.T360Profil) window.T360Profil.majRonds();
     brancher(centre, ctx);
+    // Des blocs n ont pas répondu à temps : on recharge en silence, 3 fois au plus.
+    if (d && d.t && d.t._expire) { ctx._reprises = (ctx._reprises || 0) + 1; if (ctx._reprises <= 3) setTimeout(() => { if (gen === _gen && document.contains(centre)) afficher(centre, ctx); }, 3000); }
+    else ctx._reprises = 0;
   }
 
   let _dernier = null;
