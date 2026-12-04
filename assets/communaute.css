@@ -1799,3 +1799,23 @@ body:not(.dark-mode) #communauteApp .ac--v2 {
 #communauteApp .ac--v2 .ac-bloc.est-cible-apres::after { bottom: -10px; }
 #communauteApp .ac--v2 .ac-fantome .ac-card { background: #121418; }
 body:not(.dark-mode) #communauteApp .ac--v2 .ac-fantome .ac-card { background: #FFFDF8; }
+/* 04/12, 16h32 (Manu) : la checklist d avant séance devient le premier bloc de la rangée des
+   chiffres, en pourcentage ; journal rempli au bout, à droite. */
+#communauteApp .ac--v2 .ac-kpis--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#communauteApp .ac--v2 .ac-kpi--ck { text-align: left; border-color: var(--v2-or-ligne); }
+#communauteApp .ac--v2 .ac-kpi--ck .ac-l { color: var(--v2-or); }
+#communauteApp .ac--v2 .ac-kpi--ck .ac-h { margin-top: 8px; }
+#communauteApp .ac--v2 .ac-kpi--ck.est-ok .ac-h { color: var(--v2-or); }
+@media (max-width: 1100px) { #communauteApp .ac--v2 .ac-kpis--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-kpis--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #communauteApp .ac--v2 .ac-kpis--5 .ac-kpi--ck { grid-column: 1 / -1; }
+}
+/* Planning : vacances et férié, une journée entière, et les boutons pour sortir de la saisie. */
+#communauteApp .ac--v2 .ac-pl__journee { background: repeating-linear-gradient(135deg, rgba(232,184,75,.10) 0 10px, rgba(232,184,75,.04) 10px 20px); border: 1px dashed var(--v2-or-ligne); border-left: 3px solid var(--v2-or); color: var(--cm-encre); }
+#communauteApp .ac--v2 .ac-pl__corps > .ac-pl__journee { top: 0 !important; bottom: 0; height: auto !important; left: 3px; right: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; z-index: 1; border-radius: 10px; }
+#communauteApp .ac--v2 .ac-pl__journee b { letter-spacing: .14em; color: var(--v2-or); }
+#communauteApp .ac--v2 .ac-pl-liste__cr.ac-pl__journee { display: flex; gap: 10px; align-items: center; }
+#communauteApp .ac--v2 .ac-pl-preset.ac-pl__journee { border-left: 3px solid var(--v2-or); }
+#communauteApp .ac--v2 .ac-pl-fermer { margin-left: auto; appearance: none; background: none; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; color: var(--cm-doux); padding: 8px 12px; border-radius: 40px; }
+#communauteApp .ac--v2 .ac-pl-fermer:hover { color: var(--cm-encre); background: rgba(255,255,255,.05); }

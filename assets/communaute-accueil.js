@@ -105,7 +105,13 @@
     { nom: 'Coaching', type: 'coaching', animateur: '', duree: 120 },
     { nom: 'Webinaire', type: 'webinaire', animateur: '', duree: 120 },
     { nom: 'Événement', type: 'evenement', animateur: '', duree: 120 },
+    // 04/12, 16h32 (Manu) : la journée entière, pas de live (déposée de 8h à 20h, affichée sur tout le jour).
+    // Rangés comme un « événement » dont le titre est Vacances ou Férié : aucune modification de la base.
+    { nom: 'Vacances', type: 'evenement', titre: 'Vacances', animateur: '', duree: 720, journee: true },
+    { nom: 'Férié', type: 'evenement', titre: 'Férié', animateur: '', duree: 720, journee: true },
   ];
+  const TITRES_JOURNEE = ['Vacances', 'Férié'];
+  const estJournee = (x) => x && x.type === 'evenement' && TITRES_JOURNEE.includes(String(x.titre || '').trim());
 
   /* ── Le chargement ───────────────────────────────────────────────────────── */
   async function charger(ctx) {
@@ -284,7 +290,8 @@
       </section>`;
 
     const kpis = accompagne ? `
-      <section class="ac-kpis">
+      <section class="ac-kpis ac-kpis--5">
+        <button type="button" class="ac-card ac-kpi ac-kpi--lien ac-kpi--ck ${ckOk ? 'est-ok' : ''}" data-cm-quitter-vers="checklist"><div class="ac-l">Checklist d’avant séance</div><div class="ac-v ac-num">${ckTotal ? Math.round((ckFaits / ckTotal) * 100) : 0}<small>%</small></div><div class="ac-bar"><i style="width:${ckTotal ? Math.round((ckFaits / ckTotal) * 100) : 0}%"></i></div><div class="ac-h">${ckOk ? 'Validée aujourd’hui' : `${ckFaits}/${ckTotal} points · Remplir`}</div></button>
         <div class="ac-card ac-kpi"><div class="ac-l">Trades cette semaine</div><div class="ac-v ac-num">${semaine.length}</div><div class="ac-h">${noTradesSemaine ? `dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : 'depuis lundi'}</div></div>
         <div class="ac-card ac-kpi"><div class="ac-l">Respect de la méthode</div>${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">aucun trade classé cette semaine</div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}</div>
         ${formation ? `<button type="button" class="ac-card ac-kpi ac-kpi--lien" data-cm-quitter-vers="formation"><div class="ac-l">Formation</div>${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div>' : `<div class="ac-v ac-num">${pctFormation}<small>%</small></div><div class="ac-bar"><i style="width:${pctFormation}%"></i></div>`}</button>` : ''}
@@ -368,7 +375,7 @@
       const minutes = (iso) => { const p = new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }).split(':'); return (+p[0]) * 60 + (+p[1]); };
       // Les coachs ont toujours la grille 8h → 21h : il faut de la place pour y déposer un bloc.
       let hMin = 8, hMax = S.coach ? 21 : 18;
-      cr.forEach((x) => { hMin = Math.min(hMin, Math.floor(minutes(x.debut) / 60)); hMax = Math.max(hMax, Math.ceil(minutes(x.fin) / 60) || 24); });
+      cr.filter((x) => !estJournee(x)).forEach((x) => { hMin = Math.min(hMin, Math.floor(minutes(x.debut) / 60)); hMax = Math.max(hMax, Math.ceil(minutes(x.fin) / 60) || 24); });
       eco.forEach((x) => { const m = minutes(x.date); hMin = Math.min(hMin, Math.floor(m / 60)); hMax = Math.max(hMax, Math.floor(m / 60) + 1); });
       const span = (hMax - hMin) * 60;
       const pct = (m) => Math.max(0, Math.min(100, ((m - hMin * 60) / span) * 100));
@@ -391,7 +398,10 @@
       })();
       const maintenant = minutes(new Date().toISOString());
       const teinte = (x) => (/manu|emmanuel/i.test(x.animateur || '') ? 'gris' : 'or');
-      const bloc = (x) => `<div class="ac-pl__cr ac-pl__cr--${teinte(x)}" data-ac-cr="${esc(x.id)}" data-debut="${esc(x.debut)}" data-fin="${esc(x.fin)}" ${S.coach ? 'draggable="true" title="Glisser pour déplacer, tirer le bas pour changer la durée, double-clic pour renommer"' : ''} style="top:${pct(minutes(x.debut))}%;height:${pct(minutes(x.fin) || 1440) - pct(minutes(x.debut))}%">
+      const bloc = (x) => estJournee(x) ? `<div class="ac-pl__cr ac-pl__journee" data-ac-cr="${esc(x.id)}" data-debut="${esc(x.debut)}" data-fin="${esc(x.fin)}" ${S.coach ? 'draggable="true" title="Glisser sur un autre jour pour déplacer"' : ''}>
+          <b>${esc(String(x.titre).toUpperCase())}</b><span class="ac-pl__titre">Pas de live</span>
+          ${S.coach ? `<button type="button" class="ac-pl__suppr" data-ac-creneau-suppr="${esc(x.id)}" aria-label="Supprimer">×</button>` : ''}</div>`
+        : `<div class="ac-pl__cr ac-pl__cr--${teinte(x)}" data-ac-cr="${esc(x.id)}" data-debut="${esc(x.debut)}" data-fin="${esc(x.fin)}" ${S.coach ? 'draggable="true" title="Glisser pour déplacer, tirer le bas pour changer la durée, double-clic pour renommer"' : ''} style="top:${pct(minutes(x.debut))}%;height:${pct(minutes(x.fin) || 1440) - pct(minutes(x.debut))}%">
           <b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b>${x.titre ? `<span class="ac-pl__titre">${esc(x.titre)}</span>` : ''}<span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span>
           ${S.coach ? `<button type="button" class="ac-pl__suppr" data-ac-creneau-suppr="${esc(x.id)}" aria-label="Supprimer ce créneau">×</button><span class="ac-pl__poignee" data-ac-cr-taille aria-hidden="true"></span>` : ''}</div>`;
       const etiquette = (g) => `<div class="ac-pl__eco ${g.items.some((i) => i.impact === 'fort') ? 'est-fort' : ''}" style="top:${pct(g.m)}%">
@@ -408,9 +418,10 @@
             </div></div>`).join('')}
         </div>`;
       const liste = `<div class="ac-pl-liste">${sem.jours.map((j) => {
-          const items = cr.filter((x) => jourParis(new Date(x.debut)) === j).map((x) => ({ m: minutes(x.debut), html: `<div class="ac-pl-liste__cr ac-pl__cr--${teinte(x)}"><b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b><span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span></div>` }))
+          const items = cr.filter((x) => jourParis(new Date(x.debut)) === j).map((x) => estJournee(x) ? { m: -1, html: `<div class="ac-pl-liste__cr ac-pl__journee"><b>${esc(String(x.titre).toUpperCase())}</b><span>Pas de live</span></div>` } : ({ m: minutes(x.debut), html: `<div class="ac-pl-liste__cr ac-pl__cr--${teinte(x)}"><b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b><span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span></div>` }))
             .concat(eco.filter((x) => x.jour === j).map((x) => ({ m: minutes(x.date), html: `<div class="ac-pl-liste__eco"><b class="ac-num">${esc(x.heure.replace('h', ':'))}</b> · ${esc(x.titre)}</div>` })))
             .sort((a, b) => a.m - b.m);
+          // (une journée de vacances ou fériée se range en tête, m = -1)
           return `<div class="ac-pl-liste__jour ${j === sem.auj ? 'est-auj' : ''} ${items.length ? '' : 'est-vide'} ${j < sem.auj ? 'est-passe' : ''}"><h3>${esc(capital(new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })))}</h3>${items.length ? items.map((i) => i.html).join('') : '<p class="ac-quiet">Rien de prévu.</p>'}</div>`;
         }).join('')}</div>`;
       return `<section class="ac-card ac-planning-sem" aria-label="Planning de la semaine">
@@ -419,16 +430,18 @@
           <div class="ac-pl-legende"><span><i class="ac-pl-pastille ac-pl__cr--or"></i>Nadir</span><span><i class="ac-pl-pastille ac-pl__cr--gris"></i>Manu</span><span><i class="ac-pl-pastille ac-pl-pastille--eco"></i>Annonce éco US</span>
           ${S.coach ? '<button type="button" class="ac-btn-l" data-ac-creneau-ouvrir>+ Créneau</button>' : ''}</div></div>
         ${S.coach ? `<div class="ac-pl-palette" data-ac-palette hidden><span class="ac-quiet">Glisse un bloc sur la grille :</span>
-          ${PRESETS.map((p, i) => `<span class="ac-pl-preset ac-pl__cr--${/manu/i.test(p.animateur) ? 'gris' : 'or'}" draggable="true" data-ac-preset="${i}"><b>${esc(p.nom)}</b><small>${p.duree / 60} h</small></span>`).join('')}
-          <button type="button" class="ac-btn-l" data-ac-form-detail>Saisie détaillée</button></div>` : ''}
+          ${PRESETS.map((p, i) => `<span class="ac-pl-preset ${p.journee ? 'ac-pl__journee' : `ac-pl__cr--${/manu/i.test(p.animateur) ? 'gris' : 'or'}`}" draggable="true" data-ac-preset="${i}"><b>${esc(p.nom)}</b><small>${p.journee ? 'journée' : p.duree / 60 + ' h'}</small></span>`).join('')}
+          <button type="button" class="ac-btn-l" data-ac-form-detail aria-expanded="false">Saisie détaillée</button>
+          <button type="button" class="ac-pl-fermer" data-ac-palette-fermer aria-label="Fermer">× Fermer</button></div>` : ''}
         ${S.coach ? `<form class="ac-pl-form" data-ac-creneau-form hidden>
           <label>Jour <select name="jour">${sem.jours.map((j) => `<option value="${j}">${esc(libelleJour(j))}</option>`).join('')}</select></label>
           <label>Début <input name="debut" type="time" value="15:00" step="900" required></label>
           <label>Fin <input name="fin" type="time" value="17:00" step="900" required></label>
-          <label>Type <select name="type"><option value="live">Live</option><option value="coaching">Coaching</option><option value="webinaire">Webinaire</option><option value="evenement">Événement</option></select></label>
+          <label>Type <select name="type"><option value="live">Live</option><option value="coaching">Coaching</option><option value="webinaire">Webinaire</option><option value="evenement">Événement</option><option value="vacances">Vacances (journée)</option><option value="ferie">Férié (journée)</option></select></label>
           <label>Animé par <input name="animateur" maxlength="40" placeholder="Manu, Nadir…"></label>
           <label>Titre (facultatif) <input name="titre" maxlength="80"></label>
           <button type="submit" class="ac-ck-go">Ajouter</button>
+          <button type="button" class="ac-btn-l" data-ac-form-fermer>Annuler</button>
           ${!cr.length ? '<button type="button" class="ac-btn-l" data-ac-creneau-copier>Recopier la semaine précédente</button>' : ''}
           <p class="ac-pl-form__erreur" data-ac-creneau-erreur hidden></p>
         </form>` : ''}
@@ -583,7 +596,7 @@
               <button type="button" class="ac-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
               <div class="ac-pastilles">
               ${annonceNonLue ? `<button type="button" class="ac-ck ac-ck--annonce" data-cm-aller="annonces"><svg class="ac-i" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg><span>Annonce du jour</span><span class="ac-ck-go">Lire</span></button>` : ''}
-              ${accompagne ? `<button type="button" class="ac-ck ${ckOk ? 'est-ok' : ''}" data-cm-quitter-vers="checklist">${I.check}<span>Checklist d’avant séance</span><span class="ac-num ac-ck-n">${ckFaits}/${ckTotal}</span><span class="ac-ck-go">${ckOk ? 'Validée' : 'Remplir'}</span></button>` : ''}
+              ${''/* 04/12, 16h32 (Manu) : la checklist est devenue le premier bloc de la rangée des chiffres. */}
               </div></div>
           </section>
           ${edition ? `<div class="ac-edition-barre"><span><b>Personnaliser le dashboard</b> : glisse les blocs, change-les de colonne, masque ceux qui ne te servent pas.</span>
@@ -647,7 +660,7 @@
     centre.querySelectorAll('[data-ac-cr]').forEach((el) => el.addEventListener('dragstart', (e) => {
       if (e.target.closest('[data-ac-cr-taille]')) { e.preventDefault(); return; }
       const r = el.getBoundingClientRect();
-      glisse = { id: el.dataset.acCr, duree: (new Date(el.dataset.fin) - new Date(el.dataset.debut)) / 60000, decalageY: e.clientY - r.top };
+      glisse = { id: el.dataset.acCr, duree: (new Date(el.dataset.fin) - new Date(el.dataset.debut)) / 60000, decalageY: e.clientY - r.top, journee: el.classList.contains('ac-pl__journee') };
       e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'bloc');
     }));
     centre.querySelectorAll('[data-ac-jour]').forEach((corps) => {
@@ -658,11 +671,12 @@
         if (!glisse) return;
         const g = glisse; glisse = null;
         const jour = corps.dataset.acJour;
-        const debutM = minutesA(corps, e.clientY - (g.decalageY || 0));
-        const duree = g.preset ? g.preset.duree : g.duree;
+        const journee = (g.preset && g.preset.journee) || g.journee;
+        const debutM = journee ? 8 * 60 : minutesA(corps, e.clientY - (g.decalageY || 0));
+        const duree = journee ? 720 : (g.preset ? g.preset.duree : g.duree);
         const finM = Math.min(24 * 60 - 15, debutM + duree);
         const res = g.preset
-          ? await c.from('planning_creneaux').insert({ debut: versIso(jour, debutM), fin: versIso(jour, finM), type: g.preset.type, animateur: g.preset.animateur, titre: '' })
+          ? await c.from('planning_creneaux').insert({ debut: versIso(jour, debutM), fin: versIso(jour, finM), type: g.preset.type, animateur: g.preset.animateur, titre: g.preset.titre || '' })
           : await c.from('planning_creneaux').update({ debut: versIso(jour, debutM), fin: versIso(jour, finM) }).eq('id', g.id);
         if (res.error) return erreur('Le planning n’a pas été modifié : ' + res.error.message);
         afficher(centre, ctx);
@@ -840,8 +854,21 @@
     const ouvrirF = centre.querySelector('[data-ac-creneau-ouvrir]');
     const palette = centre.querySelector('[data-ac-palette]');
     // « + Créneau » ouvre la palette de blocs ; la saisie détaillée reste à un clic.
-    if (ouvrirF && palette) ouvrirF.addEventListener('click', () => { palette.hidden = !palette.hidden; if (palette.hidden && form) form.hidden = true; });
-    const detail = centre.querySelector('[data-ac-form-detail]'); if (detail && form) detail.addEventListener('click', () => { form.hidden = !form.hidden; });
+    if (ouvrirF && palette) ouvrirF.addEventListener('click', () => { palette.hidden = !palette.hidden; if (palette.hidden && form) form.hidden = true; majDetail(); });
+    /* 04/12, 16h32 (Manu) : « je suis dans la saisie détaillée, je ne peux pas m enlever ».
+       Le bouton dit maintenant ce qu il fait (Saisie détaillée / Fermer la saisie), le formulaire
+       a son bouton Annuler, la palette son bouton Fermer, et Échap ferme tout. */
+    const detail = centre.querySelector('[data-ac-form-detail]');
+    const majDetail = () => { if (detail && form) { detail.textContent = form.hidden ? 'Saisie détaillée' : 'Fermer la saisie'; detail.setAttribute('aria-expanded', String(!form.hidden)); } };
+    const fermerTout = () => { if (form) form.hidden = true; if (palette) palette.hidden = true; majDetail(); };
+    if (detail && form) detail.addEventListener('click', () => { form.hidden = !form.hidden; majDetail(); });
+    const annuler = centre.querySelector('[data-ac-form-fermer]'); if (annuler && form) annuler.addEventListener('click', () => { form.hidden = true; majDetail(); });
+    const fermerP = centre.querySelector('[data-ac-palette-fermer]'); if (fermerP) fermerP.addEventListener('click', fermerTout);
+    if (palette) {
+      document.removeEventListener('keydown', brancher.echap || (() => {}));
+      brancher.echap = (e) => { if (e.key === 'Escape' && centre.isConnected && ((palette && !palette.hidden) || (form && !form.hidden))) fermerTout(); };
+      document.addEventListener('keydown', brancher.echap);
+    }
     brancherPlanning(centre, ctx);
     const erreur = (msg) => { const p = centre.querySelector('[data-ac-creneau-erreur]'); if (p) { p.textContent = msg; p.hidden = false; } };
     const parisVersIso = (jour, hm) => {
@@ -855,6 +882,7 @@
     if (form) form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(form));
+      if (v.type === 'vacances' || v.type === 'ferie') { v.titre = v.type === 'vacances' ? 'Vacances' : 'Férié'; v.type = 'evenement'; v.animateur = ''; v.debut = '08:00'; v.fin = '20:00'; }
       if (v.fin <= v.debut) return erreur('La fin doit être après le début.');
       const { error } = await window.supabaseClient.from('planning_creneaux').insert({
         debut: parisVersIso(v.jour, v.debut), fin: parisVersIso(v.jour, v.fin), type: v.type, animateur: String(v.animateur || '').trim(), titre: String(v.titre || '').trim(),
