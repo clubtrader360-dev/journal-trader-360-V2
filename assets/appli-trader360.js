@@ -239,7 +239,22 @@
     } else if (o === 'live') { ouvrirLive(); marquerVues(estLive); }
     else if (o === 'notifs') { rendreNotifs(); }
     else if (o === 'communaute' && commu()) { try { commu().ouvrir(); } catch {} }
-    else if (o === 'accueil') { if (commu()) { try { commu().ouvrir('accueil'); } catch {} } else aller('formation'); }
+    else if (o === 'accueil') { if (commu()) { try { commu().ouvrir('accueil'); } catch {} veillerAccueil(); } else aller('formation'); }
+  }
+  /* 04/12, 17h39 (Manu) : en touchant Accueil, la page ne s affichait pas ; il fallait passer par un
+     autre onglet et revenir. Cause : à l ouverture de l appli, le premier chargement peut rester bloqué
+     (session encore en cours de rafraîchissement) et l ancien filet le prenait pour un succès
+     (« Chargement de ton accueil… » n était pas reconnu). Le guetteur vérifie que l Accueil est VRAIMENT
+     rendu (.ac--v2) et le redemande toutes les 3 s, 20 s au plus. */
+  let guetAccueil = null;
+  function accueilRendu() { const a = $('communauteApp'); return !!(a && !a.hidden && a.querySelector('.ac--v2')); }
+  function veillerAccueil() {
+    clearInterval(guetAccueil); let n = 0;
+    guetAccueil = setInterval(() => {
+      n++;
+      if (E.onglet !== 'accueil' || !commu() || accueilRendu() || n > 13) { clearInterval(guetAccueil); return; }
+      if (n % 2 === 0) { try { commu().ouvrir('accueil'); } catch {} }
+    }, 1500);
   }
 
   /* ---------- Onglet Live : la salle dans un cadre, avec la session du journal ---------- */
@@ -470,8 +485,7 @@
       setTimeout(() => { if (E.onglet === 'accueil') aller(commu() ? 'accueil' : 'formation'); }, 600);
       // 04/12 (Manu) : à l'ouverture, l'Accueil restait vide tant qu'on ne passait pas par un autre onglet.
       // Filet : s'il n'est toujours pas à l'écran, on le redemande (2 s puis 4,5 s).
-      const accueilVisible = () => { const a = document.getElementById('communauteApp'); return a && !a.hidden && !a.querySelector('.cm-attente, .cm-vide'); };
-      [2000, 4500].forEach((ms) => setTimeout(() => { if (E.onglet === 'accueil' && commu() && !accueilVisible()) { try { commu().ouvrir('accueil'); } catch {} } }, ms));
+      // Le guetteur de l Accueil (veillerAccueil) remplace l ancien filet à 2 s et 4,5 s.
     }
     etatLive(); setInterval(() => { if (!document.hidden) etatLive(); }, 30000);
     poserBoutonAdmin(); setTimeout(poserBoutonAdmin, 2500);
@@ -492,7 +506,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '235';
+  const VERSION = '236';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
