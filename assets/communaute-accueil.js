@@ -39,7 +39,7 @@
   const nombre = (n, dec = 0) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/ /g, ' ');
   const signe = (n, dec = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + nombre(Math.abs(n), dec);
   const initiales = (n) => String(n || '?').split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
-  const RISQUE = 'Résultats passés, non représentatifs des résultats futurs. Le trading comporte un risque de perte en capital.';
+  // 04/12, 16h05 (Manu) : la mention « Résultats passés… perte en capital » est retirée de l Accueil.
 
   const I = {
     check: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
@@ -306,7 +306,6 @@
           : '<p class="ac-quiet ac-pts-vide">Les coachs publieront ici le résumé de chaque séance.</p>'}
           <div class="ac-rm-foot">${replay ? `<button type="button" class="ac-btn-l" data-ac-replays>${I.play}Revoir le replay</button>` : '<span></span>'}
             ${s ? `<button type="button" class="ac-quiet ac-lien-sourd" data-cm-aller="resultats" data-cm-cible="${esc(s.id)}">${nbCom} commentaire${nbCom > 1 ? 's' : ''} dans Résultats des séances</button>` : ''}</div>
-          ${s ? `<p class="ac-risque">${RISQUE}</p>` : ''}
         </div></div>`;
     })();
 
@@ -326,7 +325,6 @@
         <div class="ac-ch"><h2>Tes derniers trades</h2><button type="button" class="ac-lien" data-cm-quitter-vers="journal">Ouvrir le journal</button></div>
         ${derniersTrades.length ? derniersTrades.slice(0, 3).map((x) => x.html).join('') : '<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Aucun trade ces dernières semaines.</div><div class="ac-s">Ajoute tes trades ou coche « No trade » dans ton journal.</div></div></div>'}
         <div class="ac-foot"><span class="ac-quiet">Montre un trade au groupe, avec la capture et les stats</span><button type="button" class="ac-btn-l" data-cm-aller="positions">${I.partage}Partager dans un salon</button></div>
-        ${derniersTrades.length ? `<p class="ac-risque ac-risque--pied">${RISQUE}</p>` : ''}
       </div>`;
 
     if (!enCours && prochain && prochain.planning && prochain.etat === 'direct') enCours = true;
@@ -475,7 +473,7 @@
           <div class="ac-jauge"><div class="ac-hd"><span>Solde estimé</span><span class="ac-num">${nombre(ini + pnl, 0)} $</span></div>
             <div class="ac-hd ac-hd--sous"><span>Résultat depuis l’ouverture</span><span class="ac-num ${pnl > 0 ? 'ac-pos' : pnl < 0 ? 'ac-neg' : ''}">${signe(pnl, 0)} $</span></div></div>
           ${marge != null ? `<div class="ac-jauge"><div class="ac-hd"><span>Marge avant la perte max</span><span class="ac-num">${nombre(marge, 0)} / ${nombre(perteMax, 0)}</span></div><div class="ac-bar ac-bar--dd"><i style="width:${Math.round(100 * marge / perteMax)}%"></i></div></div>` : ''}
-          <p class="ac-risque">Calcul à partir des trades saisis dans ton journal. ${RISQUE}</p>
+          <p class="ac-risque">Calcul à partir des trades saisis dans ton journal.</p>
         </div></div>`;
     })() : '';
 
