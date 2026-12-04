@@ -295,7 +295,7 @@
               <a class="ac-copy" href="${esc(p.lien)}" target="_blank" rel="noopener sponsored"><span>Ouvrir</span></a>
             </div>` : '').join('')}
         </div>
-        <p class="ac-tuile__pied">Réductions relevées le ${esc(t.codes.releves_le)}. Une évaluation n’est pas un compte financé.</p>
+        ${''/* 04/12, 16h47 (Manu) : plus de « Réductions relevées le… Une évaluation n est pas un compte financé. » */}
       </section>`;
 
     const kpis = accompagne ? `
