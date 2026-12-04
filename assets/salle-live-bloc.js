@@ -135,7 +135,7 @@
 
   // Retour après connexion : uniquement ?retour=live (la salle) ou ?retour=essai (l'aperçu de test, adresse fixe ci-dessous,
   // décision de Manu du 04/12 : on teste sur Vercel, le public passe par le journal). On retire le paramètre AVANT de partir.
-  const ESSAI = 'https://t360-live-test-git-essai-trader-360s-projects.vercel.app';
+  const ESSAI = 'https://t360-live-test-git-preview-trader-360s-projects.vercel.app';
   let retourEnCours = false;
   async function retourLive() {
     const q = new URLSearchParams(location.search);
