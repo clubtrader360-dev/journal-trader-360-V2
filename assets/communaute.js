@@ -1176,7 +1176,7 @@
         if (!r.ok) return;
         const d = await r.json();
         this.jeton = jeton;
-        this.url = /^https:\/\/[a-z0-9.-]+$/i.test(String(d.salle_url || '')) ? d.salle_url : '';
+        this.url = /^https:\/\/[a-z0-9.-]+(\/live)?$/i.test(String(d.salle_url || '')) ? d.salle_url : ''; // 04/12 (Manu) : la salle est servie sous /live par le journal
         this.enDirect = !!d.en_direct; this.sujet = d.sujet || ''; this.connectes = d.connectes || 0;
         const b = document.querySelector('#t360Nav [data-nav="live"]');
         if (b) { b.classList.toggle('est-direct', this.enDirect); b.title = this.enDirect ? 'En direct' + (this.sujet ? ' : ' + this.sujet : '') : 'Salle live'; }
@@ -1208,7 +1208,8 @@
   // Messages de la salle intégrée (même protocole que l appli de Manu) : changer d espace, ou
   // redonner une session fraîche. Seule l adresse exacte de la salle est écoutée.
   window.addEventListener('message', (e) => {
-    if (appli() || !Salle.url || e.origin !== Salle.url || !e.data || e.data.t360 !== 'salle') return;
+    let o = ''; try { o = new URL(Salle.url).origin; } catch (x) { /* rien */ }
+    if (appli() || !o || e.origin !== o || !e.data || e.data.t360 !== 'salle') return;
     if (e.data.onglet === 'journal' || e.data.onglet === 'formation') quitterVers(e.data.onglet);
     if (e.data.connexion && Salle.dedans()) Salle.integrer();
   });

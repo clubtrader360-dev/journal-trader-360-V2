@@ -246,7 +246,7 @@
   async function etatLive() {
     const t = await jeton(); if (!t) return null;
     try { const r = await fetch('/api/live/etat', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }); if (!r.ok) return null; const d = await r.json();
-      if (d && /^https:\/\/[a-z0-9.-]+$/i.test(String(d.salle_url || ''))) E.salle = d.salle_url;
+      if (d && /^https:\/\/[a-z0-9.-]+(\/live)?$/i.test(String(d.salle_url || ''))) E.salle = d.salle_url;
       E.direct = !!(d && d.en_direct); majCompteurs(); return d; } catch { return null; }
   }
   async function chargerLive(force) {
@@ -267,7 +267,7 @@
   function ouvrirLive() { chargerLive(false); }
   // Messages de la salle (cadre) : changer d'onglet, ou redonner une session fraîche.
   window.addEventListener('message', (e) => {
-    if (!E.salle || e.origin !== E.salle || !e.data || e.data.t360 !== 'salle') return;
+    if (!E.salle || !e.data || e.data.t360 !== 'salle') return; let o = ''; try { o = new URL(E.salle).origin; } catch {} if (e.origin !== o) return; // 04/12 : la salle peut être sur le même domaine (/live)
     if (e.data.onglet === 'journal' || e.data.onglet === 'formation') aller(e.data.onglet);
     if (e.data.connexion) { E.liveCharge = false; chargerLive(true); }
   });
@@ -480,7 +480,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '211';
+  const VERSION = '212';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }

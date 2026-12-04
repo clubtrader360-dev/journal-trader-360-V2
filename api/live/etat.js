@@ -12,7 +12,10 @@
 import crypto from 'crypto';
 import { requireUser } from '../tradovate/_lib/auth.js';
 
-const SALLE_URL = () => String(process.env.T360_SALLE_URL || 'https://t360-live-test.vercel.app').replace(/\/+$/, '');
+// 04/12/2026 (Manu) : la salle passe par l'adresse du journal (journaltrader360.fr/live), jamais par une adresse vercel.app.
+// Le journal la sert lui-même (réécriture /live dans vercel.json) ; l'adresse suit le domaine sur lequel le membre est connecté.
+const SALLE_URL = (req) => { const h = String((req && (req.headers['x-forwarded-host'] || req.headers.host)) || '').split(',')[0].trim().toLowerCase();
+  return /^[a-z0-9.-]+$/.test(h) ? 'https://' + h + '/live' : String(process.env.T360_SALLE_URL || 'https://app.journaltrader360.fr/live').replace(/\/+$/, ''); };
 const ROOM = () => String(process.env.T360_LIVE_ROOM || '').trim() || 't360-salle-live-test';
 const b64u = (x) => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');
 
@@ -37,11 +40,12 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') return res.status(405).json({ error: 'GET uniquement' });
   try { await requireUser(req); } catch (e) { return res.status(e.status || 401).json({ error: 'Connexion requise' }); }
-  return res.status(200).json(await lireEtat());
+  return res.status(200).json(await lireEtat(req));
 }
 
-export async function lireEtat() {
-  const base = { salle_url: SALLE_URL(), en_direct: false, sujet: '', connectes: 0, depuis: null, disponible: false };
+// ⛔ 04/12 : `req` doit être PASSÉ. Sans lui, la version de main levait « req is not defined » à chaque appel (500).
+export async function lireEtat(req) {
+  const base = { salle_url: SALLE_URL(req), en_direct: false, sujet: '', connectes: 0, depuis: null, disponible: false };
   if (!process.env.T360_LIVE_URL || !process.env.T360_LIVE_API_KEY || !process.env.T360_LIVE_API_SECRET) return base;
   try {
     const { rooms = [] } = await twirp('ListRooms', { names: [ROOM()] });
