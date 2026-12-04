@@ -388,14 +388,21 @@
   const vusAdmin = () => { try { return JSON.parse(localStorage.getItem('t360.admin.vu')) || {}; } catch { return {}; } };
   const plusRecent = (a, b) => a.length !== b.length ? a.length > b.length : a > b;
   function nonVus(sec, vus) { const v = vus[sec.cle]; if (!v) return 0; return sec.messages.filter((m) => plusRecent(m.id, v)).length; }
+  /* 04/12, 17h33 (Manu) : la rubrique Admin doit aussi s ouvrir depuis l Accueil (bouton des coachs),
+     plus seulement depuis l en-tête de la Formation. Le panneau existe donc dès qu un coach est
+     connecté ; le bouton de la Formation reste en plus. Jamais pour un élève (estCoach). */
   function poserBoutonAdmin() {
-    if (!estCoach() || document.querySelector('.t360-admin-btn')) return;
+    if (!estCoach()) return;
+    if (!$('t360Admin')) {
+      const ov = document.createElement('div'); ov.id = 't360Admin'; ov.innerHTML = '<div class="in"></div>'; document.body.appendChild(ov);
+      chargerAdmin(); setInterval(() => { if (!document.hidden) chargerAdmin(); }, 60000);
+    }
+    if (document.querySelector('.t360-admin-btn')) return;
     const droite = document.querySelector('#formationApp .top-right'); if (!droite) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 't360-admin-btn'; b.title = 'Admin';
     b.setAttribute('aria-label', 'Admin'); b.innerHTML = ICONE_ADMIN + '<i class="t360-pastille" id="t360PAdmin" hidden></i>';
     b.addEventListener('click', ouvrirAdmin); droite.insertBefore(b, droite.firstChild);
-    const ov = document.createElement('div'); ov.id = 't360Admin'; ov.innerHTML = '<div class="in"></div>'; document.body.appendChild(ov);
-    chargerAdmin(); setInterval(() => { if (!document.hidden) chargerAdmin(); }, 60000);
+    majAdmin();
   }
   async function chargerAdmin() {
     const t = await jeton(); if (!t) return;
@@ -412,6 +419,7 @@
   function majAdmin() {
     const vus = vusAdmin(); const total = ADMIN.sections.reduce((n, sec) => n + nonVus(sec, vus), 0);
     const p = $('t360PAdmin'); if (p) { p.hidden = !total; p.textContent = total > 9 ? '9+' : String(total); }
+    document.querySelectorAll('[data-ac-admin-nb]').forEach((x) => { x.hidden = !total; x.textContent = total > 9 ? '9+' : String(total); });
     if ($('t360Admin') && $('t360Admin').classList.contains('ouvert')) rendreAdmin();
   }
   // Le texte Discord à la police de la DA : Inter, blocs de code en JetBrains Mono, titres « # » en or, **gras**.
@@ -425,7 +433,7 @@
       }).join('');
     }).join('');
   }
-  function ouvrirAdmin() { $('t360Admin').classList.add('ouvert'); rendreAdmin(); chargerAdmin(); }
+  function ouvrirAdmin() { if (!estCoach()) return; poserBoutonAdmin(); if (!$('t360Admin')) return; $('t360Admin').classList.add('ouvert'); rendreAdmin(); chargerAdmin(); }
   function rendreAdmin() {
     const zone = $('t360Admin').firstElementChild; const vus = vusAdmin();
     const sec = ADMIN.sections.find((x) => x.cle === ADMIN.onglet) || ADMIN.sections[0];
@@ -484,12 +492,12 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '234';
+  const VERSION = '235';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
   // La communauté prévient la barre quand on change d'espace depuis l'Accueil (cartes, liens).
-  window.T360Appli = { aller, marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; } };
+  window.T360Appli = { aller, marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; }, ouvrirAdmin, majAdmin: () => { try { majAdmin(); } catch {} }, estCoach };
   function go() { construire(); veiller(); verifierVersion(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
