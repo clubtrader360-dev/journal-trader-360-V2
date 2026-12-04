@@ -1915,3 +1915,7 @@ body:not(.dark-mode) #communauteApp .ac--v2 .ac-codes3 thead th { background: rg
 /* 04/12, 17h04 (Manu) : Apex et Tradeify (partenaires principaux) sur le même fond léger que les annonces fortes. */
 #communauteApp .ac--v2 .ac-codes3 tbody tr.est-principal > * { background: rgba(232,184,75,.06); }
 body:not(.dark-mode) #communauteApp .ac--v2 .ac-codes3 tbody tr.est-principal > * { background: rgba(201,151,31,.08); }
+/* 04/12, 17h11 (Manu) : boutons Copier légèrement plus petits. */
+#communauteApp .ac--v2 .ac-codes3 .ac-copy { padding: 5px 10px; font-size: 12px; gap: 5px; }
+#communauteApp .ac--v2 .ac-codes3 .ac-copy svg { width: 13px; height: 13px; }
+@media (max-width: 600px) { #communauteApp .ac--v2 .ac-codes3 .ac-copy { padding: 7px; } }
