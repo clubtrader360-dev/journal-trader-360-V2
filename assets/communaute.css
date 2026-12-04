@@ -1717,6 +1717,7 @@ body:not(.dark-mode) #communauteApp .ac--v2 {
 #communauteApp .ac--v2 .ac-bloc { min-width: 0; }
 #communauteApp .ac--v2 > .ac-wrap > .ac-bloc { margin-bottom: 16px; }
 #communauteApp .ac--v2 .ac-kpis { margin-bottom: 0; gap: 16px; }
+#communauteApp .ac--v2 .ac-kpi { margin: 0; }
 #communauteApp .ac--v2 .ac-kpi { padding: 18px 20px; }
 #communauteApp .ac--v2 .ac-v { font-size: 30px; font-weight: 700; }
 
@@ -1761,3 +1762,9 @@ body:not(.dark-mode) #communauteApp .ac--v2 {
   #communauteApp .ac--v2 .ac-pl__eco { font-size: 10px; }
   #communauteApp .ac--v2 .ac-pl-legende { font-size: 12.5px; }
 }
+/* 04/12, 14h43 (Manu) : « il ne faut pas qu il y ait de vide ». Deux colonnes côte à côte
+   finissent à la même hauteur : le dernier bloc de la colonne la plus courte s étire. */
+#communauteApp .ac--v2 .ac-grid { align-items: stretch; }
+#communauteApp .ac--v2 .ac-col > .ac-bloc:last-child { flex: 1; display: flex; flex-direction: column; }
+#communauteApp .ac--v2 .ac-col > .ac-bloc:last-child > .ac-card { flex: 1; }
+#communauteApp .ac--v2 .ac-quiet, #communauteApp .ac--v2 button.ac-quiet { font-size: 13px; }

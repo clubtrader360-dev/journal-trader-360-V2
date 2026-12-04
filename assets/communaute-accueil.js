@@ -194,8 +194,7 @@
     if (reponseCoach) phrases.push(`${esc(reponseCoach.auteur_nom.split(' ')[0])} a répondu à ta question.`);
     if (enDirect) phrases.push('Le live est en cours.');
     else if (liveAuj) phrases.push(`Le live commence à ${heure(live.debut)}.`);
-    // 04/12 (Manu) : plus de « 42 nouveaux messages » ici, la cloche en haut s en charge.
-    if (!phrases.length && accompagne) phrases.push('Bonne séance.');
+    // 04/12 (Manu) : plus de « 42 nouveaux messages » (la cloche s en charge) ni de « Bonne séance ».
     if (!accompagne) phrases.push('Ta formation t’attend, à ton rythme.');
 
     // Checklist
@@ -580,7 +579,7 @@
         ${bandeau}
         <div class="ac-wrap">
           <section class="ac-hello">
-            <div><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1><p class="ac-sub">${phrases.join(' ')}</p></div>
+            <div><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
             <div class="ac-hello-r">
               <div class="ac-date">${esc(date)}</div>
               <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
@@ -600,11 +599,13 @@
   /* ── La disposition : enregistrée par membre (profils.accueil), sinon celle d origine ── */
   /* 04/12 (Manu) : en haut quatre petits blocs au même format (Prochain live, À surveiller,
      Le brief du jour, Codes promo), puis le planning, le résumé de la séance, tes questions.
-     v: 2 → une disposition enregistrée avant cette version n est plus reprise. */
+     Retour 14h43 : les chiffres en haut, le résumé de séance sous le brief (pas de vide),
+     questions et salons dans une colonne, derniers trades à côté.
+     v: 3 → une disposition enregistrée avant cette version n est plus reprise. */
   const ORIGINE = {
-    v: 2,
-    ordre: ['annonce', 'live', 'eco', 'brief', 'codes', 'formation', 'kpis', 'planning', 'seance', 'questions', 'trades', 'salons'],
-    col: { annonce: 'large', live: 'g', eco: 'd', brief: 'g', codes: 'd', formation: 'g', kpis: 'large', planning: 'large', seance: 'g', questions: 'g', trades: 'd', salons: 'd' },
+    v: 3,
+    ordre: ['annonce', 'kpis', 'live', 'eco', 'brief', 'codes', 'seance', 'formation', 'planning', 'questions', 'salons', 'trades'],
+    col: { annonce: 'large', kpis: 'large', live: 'g', eco: 'd', brief: 'g', codes: 'd', seance: 'g', formation: 'g', planning: 'large', questions: 'g', salons: 'g', trades: 'd' },
     masques: [],
   };
   let _dispo = null;
