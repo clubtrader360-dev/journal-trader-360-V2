@@ -1919,3 +1919,13 @@ body:not(.dark-mode) #communauteApp .ac--v2 .ac-codes3 tbody tr.est-principal > 
 #communauteApp .ac--v2 .ac-codes3 .ac-copy { padding: 5px 10px; font-size: 12px; gap: 5px; }
 #communauteApp .ac--v2 .ac-codes3 .ac-copy svg { width: 13px; height: 13px; }
 @media (max-width: 600px) { #communauteApp .ac--v2 .ac-codes3 .ac-copy { padding: 7px; } }
+/* 04/12, 17h11-17h13 (Manu) : noms des prop firms un peu plus gros ; date du résumé de séance lisible. */
+#communauteApp .ac--v2 .ac-codes3 tbody th { font-size: 15.5px; }
+#communauteApp .ac--v2 .ac-resume .ac-rm-top { gap: 12px; align-items: center; flex-wrap: wrap; }
+#communauteApp .ac--v2 .ac-resume .ac-rm-top .ac-pill { font-size: 14px; font-weight: 600; padding: 6px 14px; }
+#communauteApp .ac--v2 .ac-resume .ac-rm-top .ac-quiet { font-size: 13.5px; }
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-codes3 tbody th { font-size: 15.5px; }
+  #communauteApp .ac--v2 .ac-resume .ac-rm-top .ac-pill { font-size: 15px; }
+  #communauteApp .ac--v2 .ac-resume .ac-rm-top .ac-quiet { font-size: 14px; }
+}
