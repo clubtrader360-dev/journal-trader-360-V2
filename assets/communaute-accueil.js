@@ -194,8 +194,8 @@
     if (reponseCoach) phrases.push(`${esc(reponseCoach.auteur_nom.split(' ')[0])} a répondu à ta question.`);
     if (enDirect) phrases.push('Le live est en cours.');
     else if (liveAuj) phrases.push(`Le live commence à ${heure(live.debut)}.`);
-    const nonLus = Object.values(S.nonLus || {}).reduce((a, b) => a + (b || 0), 0);
-    if (!phrases.length && accompagne) phrases.push(nonLus ? `${nonLus} nouveau${nonLus > 1 ? 'x' : ''} message${nonLus > 1 ? 's' : ''} dans la communauté.` : 'Tu es à jour. Bonne séance.');
+    // 04/12 (Manu) : plus de « 42 nouveaux messages » ici, la cloche en haut s en charge.
+    if (!phrases.length && accompagne) phrases.push('Bonne séance.');
     if (!accompagne) phrases.push('Ta formation t’attend, à ton rythme.');
 
     // Checklist
@@ -264,21 +264,25 @@
       <div class="ac-live-jour"><span class="ac-pulse"></span><span><b>${enDirect ? 'Live en cours' : `Live aujourd’hui à ${heure(live.debut)}`}</b> · ${esc(live.titre || 'Séance commentée')}</span>
         <button type="button" class="ac-live-jour__btn" data-ac-rejoindre>Rejoindre</button></div>` : '';
 
-    // Téléphone (04/12, Nadir : « ça prend trop de place ») : une seule ligne repliée, qu on déroule.
-    let codesOuverts = false; try { codesOuverts = localStorage.getItem('t360.accueil.codes') === '1'; } catch (e) { /* replié */ }
+    /* CODES PROMO (04/12, Manu) : un petit bloc au même format que « Prochain live » et
+       « À surveiller aujourd hui » : une ligne par prop firm (nom, remise, code, Copier). */
     const carteCodes = !codes.length ? '' : `
-      <section class="ac-codes ${codesOuverts ? '' : 'est-replie'}">
-        <button type="button" class="ac-codes__bascule" data-ac-codes-bascule aria-expanded="${codesOuverts}"><span class="ac-codes__t">Codes promo prop firms</span><span class="ac-codes__n">${codes.length} partenaires</span><span class="ac-codes__fl" aria-hidden="true">▾</span></button>
-        ${codes.length ? `<div class="ac-card ac-promos">
-          ${principaux.concat(autres).map((p) => `
-            ${p.code ? `<div class="ac-promo ${p.principal ? 'est-principal' : ''}"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c ac-num">${esc(p.code)}</div>
-              <div class="ac-rem">${esc((p.offres || []).map((o) => `${o.remise} ${o.portee}`).join(' · '))}</div>
-              <button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}"><span>Copier</span></button></div>`
-            : /^https:\/\//.test(String(p.lien || '')) ? `<div class="ac-promo ac-promo--lien"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c">Lien partenaire Trader 360</div>
-              <div class="ac-rem">Pas de code : passe par ce lien pour t’inscrire.</div>
-              <a class="ac-copy" href="${esc(p.lien)}" target="_blank" rel="noopener sponsored"><span>Ouvrir</span></a></div>` : ''}`).join('')}
+      <section class="ac-card ac-tuile ac-codes2" aria-label="Codes promo prop firms">
+        <div class="ac-tuile__tete"><div class="ac-k">Codes promo prop firms</div><span class="ac-quiet">${codes.length} partenaires</span></div>
+        <div class="ac-codes2__liste">
+          ${principaux.concat(autres).map((p) => p.code ? `
+            <div class="ac-codes2__item ${p.principal ? 'est-principal' : ''}">
+              <div class="ac-codes2__txt"><div class="ac-codes2__nom">${esc(p.nom)}</div><div class="ac-codes2__rem">${esc((p.offres || []).map((o) => `${o.remise} ${o.portee}`).join(' · '))}</div></div>
+              <span class="ac-codes2__code ac-num">${esc(p.code)}</span>
+              <button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}" aria-label="Copier le code ${esc(p.nom)}">${I.copie}<span>Copier</span></button>
+            </div>`
+          : /^https:\/\//.test(String(p.lien || '')) ? `
+            <div class="ac-codes2__item">
+              <div class="ac-codes2__txt"><div class="ac-codes2__nom">${esc(p.nom)}</div><div class="ac-codes2__rem">Pas de code, passe par notre lien partenaire.</div></div>
+              <a class="ac-copy" href="${esc(p.lien)}" target="_blank" rel="noopener sponsored"><span>Ouvrir</span></a>
+            </div>` : '').join('')}
         </div>
-        <p class="ac-promos__pied">Tous les codes partenaires des prop firms. Réductions relevées le ${esc(t.codes.releves_le)}. Une évaluation n’est pas un compte financé.</p>` : ''}
+        <p class="ac-tuile__pied">Réductions relevées le ${esc(t.codes.releves_le)}. Une évaluation n’est pas un compte financé.</p>
       </section>`;
 
     const kpis = accompagne ? `
@@ -329,7 +333,7 @@
 
     if (!enCours && prochain && prochain.planning && prochain.etat === 'direct') enCours = true;
     const carteLive = prochain ? `
-      <div class="ac-card ac-live"><div class="ac-in">
+      <div class="ac-card ac-tuile ac-live"><div class="ac-in">
         <div class="ac-k"><span class="ac-pulse"></span>${enCours ? 'En ce moment' : 'Prochain live'}</div>
         <h3>${esc(prochain.titre || 'Séance commentée')}</h3>
         <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}${prochain.fin ? ` jusqu’à ${heure(prochain.fin)}` : ''}, heure de Paris.</p>
@@ -446,7 +450,7 @@
       const maintenant = Date.now();
       const prochaine = ev.find((x) => new Date(x.date).getTime() > maintenant - 60000);
       const badge = (x) => x.impact === 'fort' ? '<span class="ac-imp">Fort</span>' : x.impact === 'moyen' ? '<span class="ac-pill">Moyen</span>' : x.impact === 'ferie' ? '<span class="ac-pill">Férié</span>' : '<span class="ac-pill ac-pill--doux">Suivi</span>';
-      return `<section class="ac-card ac-eco2 ${ev.some((x) => x.impact === 'fort') ? 'a-du-fort' : ''}" aria-label="Annonces économiques du jour">
+      return `<section class="ac-card ac-tuile ac-eco2 ${ev.some((x) => x.impact === 'fort') ? 'a-du-fort' : ''}" aria-label="Annonces économiques du jour">
         <div class="ac-eco2__tete"><div class="ac-k">${ev.length ? '<span class="ac-pulse"></span>' : ''}À surveiller aujourd’hui</div>
           ${prochaine ? `<div class="ac-eco2__prochaine">Prochaine annonce <b class="ac-num" data-ac-eco-compte="${esc(prochaine.date)}">—</b></div>` : ''}</div>
         ${e.indisponible ? '<p class="ac-eco2__vide">Le calendrier économique est indisponible pour le moment.</p>'
@@ -500,14 +504,15 @@
     /* Le lien d affiliation, en petite carte au-dessus de la date (Nadir, 02/12). Si le lien ne se
        charge pas, la carte DIT pourquoi au coach (motif du serveur) : un « n a pas pu être chargé »
        muet ne permet pas de savoir si c est la session, le site ou une clé absente. */
-    const carteAffiliation = af && af.actif && af.lien ? `<div class="ac-aff" title="20 % de commission sur le prix HT de la formation, à chaque personne qui s’inscrit grâce à ton lien.">
+    // 04/12 (Manu) : retiré de l Accueil, il ira ailleurs (emplacement à donner par Manu).
+    void 0; const carteAffiliation = af && af.actif && af.lien ? `<div class="ac-aff" title="20 % de commission sur le prix HT de la formation, à chaque personne qui s’inscrit grâce à ton lien.">
         <div class="ac-aff__txt"><span class="ac-lab">Ton lien d’affiliation · <b>20 %</b> de commission</span><span class="ac-num ac-aff__lien">${esc(String(af.lien).replace(/^https?:\/\//, ''))}</span></div>
         <button type="button" class="ac-copy" data-ac-copier="${esc(af.lien)}">${I.copie}<span>Copier</span></button></div>`
       : `<div class="ac-aff ac-aff--vide"><span class="ac-lab">Ton lien d’affiliation</span><span class="ac-meta">${af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.'}${S.coach && t.affiliationErreur ? ` <em>(${esc(t.affiliationErreur)})</em>` : ''}</span></div>`;
 
     /* Le brief du jour : l archive publique du site (trader360.fr/brief/AAAA-MM-JJ), en semaine. */
     const jourSemaine = new Date(auj + 'T12:00:00Z').getUTCDay();
-    const carteBrief = `<div class="ac-card ac-brief"><div class="ac-in">
+    const carteBrief = `<div class="ac-card ac-tuile ac-brief"><div class="ac-in">
         <div class="ac-k">Le brief du jour</div>
         <h3>${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : esc(capital(dateLongue(new Date())))}</h3>
         <p>Les zones à surveiller sur le S&amp;P 500, l’agenda économique, la volatilité et le contexte de marché, avant l’ouverture.</p>
@@ -571,13 +576,12 @@
     const annonceNonLue = accompagne && (t.annonces || []).some((m) => m.user_id !== S.moi && (!luA || new Date(m.created_at) > luA));
 
     return `
-      <div class="ac ${edition ? 'ac--edition' : ''}">
+      <div class="ac ac--v2 ${edition ? 'ac--edition' : ''}">
         ${bandeau}
         <div class="ac-wrap">
           <section class="ac-hello">
-            <div><p class="ac-eyebrow">Ton espace</p><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1><p class="ac-sub">${phrases.join(' ')}</p></div>
+            <div><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1><p class="ac-sub">${phrases.join(' ')}</p></div>
             <div class="ac-hello-r">
-              ${carteAffiliation}
               <div class="ac-date">${esc(date)}</div>
               <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
               <button type="button" class="ac-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
@@ -594,9 +598,13 @@
   }
 
   /* ── La disposition : enregistrée par membre (profils.accueil), sinon celle d origine ── */
+  /* 04/12 (Manu) : en haut quatre petits blocs au même format (Prochain live, À surveiller,
+     Le brief du jour, Codes promo), puis le planning, le résumé de la séance, tes questions.
+     v: 2 → une disposition enregistrée avant cette version n est plus reprise. */
   const ORIGINE = {
-    ordre: ['annonce', 'kpis', 'live', 'eco', 'codes', 'brief', 'formation', 'seance', 'questions', 'trades', 'planning', 'salons'],
-    col: { annonce: 'large', kpis: 'large', live: 'g', eco: 'd', codes: 'large', brief: 'g', formation: 'g', seance: 'g', questions: 'g', trades: 'g', planning: 'd', salons: 'd' },
+    v: 2,
+    ordre: ['annonce', 'live', 'eco', 'brief', 'codes', 'formation', 'kpis', 'planning', 'seance', 'questions', 'trades', 'salons'],
+    col: { annonce: 'large', live: 'g', eco: 'd', brief: 'g', codes: 'd', formation: 'g', kpis: 'large', planning: 'large', seance: 'g', questions: 'g', trades: 'd', salons: 'd' },
     masques: [],
   };
   let _dispo = null;
@@ -610,7 +618,7 @@
   async function chargerDisposition(moi) {
     if (_dispo !== null) return;
     _dispo = false;
-    try { const { data } = await window.supabaseClient.from('profils').select('accueil').eq('user_id', moi).maybeSingle(); if (data && data.accueil && Array.isArray(data.accueil.ordre)) _dispo = data.accueil; } catch (e) { /* origine */ }
+    try { const { data } = await window.supabaseClient.from('profils').select('accueil').eq('user_id', moi).maybeSingle(); if (data && data.accueil && Array.isArray(data.accueil.ordre) && (data.accueil.v || 0) >= ORIGINE.v) _dispo = data.accueil; } catch (e) { /* origine */ }
   }
   async function enregistrerDisposition(moi, d) {
     _dispo = d;
@@ -694,7 +702,7 @@
     const racine = centre.querySelector('.ac--edition'); if (!racine) return;
     const ids = [...centre.querySelectorAll('[data-ac-bloc]')].map((x) => x.dataset.acBloc);
     const d = disposition(ctx, ids);
-    const sauver = (nv) => { enregistrerDisposition(ctx.S.moi, nv); afficher(centre, ctx); };
+    const sauver = (nv) => { enregistrerDisposition(ctx.S.moi, { ...nv, v: ORIGINE.v }); afficher(centre, ctx); };
     centre.querySelectorAll('[data-ac-dispo]').forEach((b) => b.addEventListener('click', () => {
       const id = b.closest('[data-ac-bloc]').dataset.acBloc; const nv = { ordre: d.ordre.slice(), col: { ...d.col }, masques: d.masques.slice() };
       const i = nv.ordre.indexOf(id);
