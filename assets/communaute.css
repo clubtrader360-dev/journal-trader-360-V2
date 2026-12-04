@@ -1768,3 +1768,18 @@ body:not(.dark-mode) #communauteApp .ac--v2 {
 #communauteApp .ac--v2 .ac-col > .ac-bloc:last-child { flex: 1; display: flex; flex-direction: column; }
 #communauteApp .ac--v2 .ac-col > .ac-bloc:last-child > .ac-card { flex: 1; }
 #communauteApp .ac--v2 .ac-quiet, #communauteApp .ac--v2 button.ac-quiet { font-size: 13px; }
+/* 04/12, 14h45 (Manu) : titres de blocs plus visibles, un cran plus grands. */
+#communauteApp .ac--v2 .ac-k, #communauteApp .ac--v2 .ac-ch h2 { font-size: 14px; letter-spacing: .14em; font-weight: 700; }
+#communauteApp .ac--v2 .ac-l { font-size: 12px; }
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-k, #communauteApp .ac--v2 .ac-ch h2 { font-size: 14.5px; letter-spacing: .1em; }
+  #communauteApp .ac--v2 .ac-l { font-size: 12.5px; }
+}
+/* La date du jour et l heure de Paris, en haut de l Accueil. */
+#communauteApp .ac--v2 .ac-date { font-size: 14px; color: var(--cm-doux); }
+#communauteApp .ac--v2 .ac-date b { color: var(--cm-encre); font-weight: 600; }
+#communauteApp .ac--v2 .ac-date span { color: var(--cm-sourd); }
+/* Le rond du profil en haut à droite : l image dézoomée légèrement, plus collée au bord. */
+#communauteApp .ac--v2 .ac-moi.a-photo { background: var(--v2-carte-2); }
+#communauteApp .ac--v2 .ac-moi.a-photo img { transform: scale(.84); }
+@media (max-width: 600px) { #communauteApp .ac--v2 .ac-hello-r .ac-date { white-space: normal; line-height: 1.35; } }

@@ -581,7 +581,7 @@
           <section class="ac-hello">
             <div><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
             <div class="ac-hello-r">
-              <div class="ac-date">${esc(date)}</div>
+              <div class="ac-date">${esc(date)} · <b class="ac-num" data-ac-heure>${heure(new Date().toISOString())}</b> <span>heure de Paris</span></div>
               <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
               <button type="button" class="ac-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
               <div class="ac-pastilles">
@@ -867,6 +867,9 @@
     const d = await charger(ctx);
     if (gen !== _gen || !document.contains(centre)) return;
     centre.innerHTML = rendre(ctx, d);
+    // L heure de Paris en haut de l Accueil (Manu, 04/12), tenue à la minute.
+    clearInterval(afficher.horloge);
+    afficher.horloge = setInterval(() => { const h = document.querySelector('[data-ac-heure]'); if (!h) return clearInterval(afficher.horloge); h.textContent = heure(new Date().toISOString()); }, 15000);
     if (window.T360Profil) window.T360Profil.majRonds();
     brancher(centre, ctx);
   }
