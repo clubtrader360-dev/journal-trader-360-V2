@@ -60,8 +60,8 @@
       const r = await fetch('/api/live/etat', { headers: { Authorization: 'Bearer ' + etat.jeton }, cache: 'no-store' });
       if (!r.ok) return null;
       const d = await r.json();
-      // L'adresse de la salle doit être une adresse https simple (aucun chemin, aucun paramètre).
-      if (d && /^https:\/\/[a-z0-9.-]+$/i.test(String(d.salle_url || ''))) etat.salle = d.salle_url;
+      // L'adresse de la salle : https simple, ou l'adresse du journal suivie de /live (04/12).
+      if (d && /^https:\/\/[a-z0-9.-]+(\/live)?$/i.test(String(d.salle_url || ''))) etat.salle = d.salle_url;
       return d;
     } catch { return null; }
   }

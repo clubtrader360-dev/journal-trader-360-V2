@@ -242,7 +242,7 @@
   async function etatLive() {
     const t = await jeton(); if (!t) return null;
     try { const r = await fetch('/api/live/etat', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }); if (!r.ok) return null; const d = await r.json();
-      if (d && /^https:\/\/[a-z0-9.-]+$/i.test(String(d.salle_url || ''))) E.salle = d.salle_url;
+      if (d && /^https:\/\/[a-z0-9.-]+(\/live)?$/i.test(String(d.salle_url || ''))) E.salle = d.salle_url;
       E.direct = !!(d && d.en_direct); majCompteurs(); return d; } catch { return null; }
   }
   async function chargerLive(force) {
@@ -263,7 +263,7 @@
   function ouvrirLive() { chargerLive(false); }
   // Messages de la salle (cadre) : changer d'onglet, ou redonner une session fraîche.
   window.addEventListener('message', (e) => {
-    if (!E.salle || e.origin !== E.salle || !e.data || e.data.t360 !== 'salle') return;
+    if (!E.salle || !e.data || e.data.t360 !== 'salle') return; let o = ''; try { o = new URL(E.salle).origin; } catch {} if (e.origin !== o) return; // 04/12 : la salle peut être sur le même domaine (/live)
     if (e.data.onglet === 'journal' || e.data.onglet === 'formation') aller(e.data.onglet);
     if (e.data.connexion) { E.liveCharge = false; chargerLive(true); }
   });
