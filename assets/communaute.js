@@ -816,6 +816,8 @@
     const app = document.getElementById('communauteApp');
     app.hidden = false;
     document.documentElement.classList.add('cm-ouverte');
+    // 04/12 : l Accueil est à l écran, l attente de la formation ne doit plus tenir le voile.
+    delete document.documentElement.dataset.attente;
     const centre = app.querySelector('[data-cm-centre]');
     if (!S.pret) centre.innerHTML = '<p class="cm-attente">Chargement…</p>';
     majNav(vue === 'accueil' || vue === 'live' ? vue : vue === 'brief' ? 'accueil' : 'communaute');
