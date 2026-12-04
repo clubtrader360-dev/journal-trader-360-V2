@@ -46,6 +46,12 @@ export const PARTENAIRES = [
     offres: [{ remise: '-50 %', portee: 'évaluations' }] },
   { nom: 'Phidias', code: 'TRADER360', url: 'https://phidiaspropfirm.com/',
     offres: [{ remise: '-50 à -80 %', portee: 'selon le programme' }] },
+  // 04/12/2026 (Nadir) : FTMO n a pas de code, seulement le lien d affiliation Trader 360.
+  // `code: null` : il reste HORS du brief (qui n affiche que des codes) et n apparaît que sur
+  // l Accueil de l application, avec un bouton qui ouvre le lien. Aucune réduction connue : on
+  // n en affiche aucune.
+  { nom: 'FTMO', code: null, lien: 'https://join.ftmo.com/UmYjlmhuSFUdijStIBUe', url: 'https://join.ftmo.com/UmYjlmhuSFUdijStIBUe',
+    offres: [] },
 ];
 
 const P = {

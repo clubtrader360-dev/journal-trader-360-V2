@@ -1517,3 +1517,4 @@ html.tu-ouvert, html.tu-ouvert body { overflow: hidden; }
 #t360Tuto .tu-x { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.12); background: transparent; color: #bdbcb6; font-size: 14px; cursor: pointer; transition: background-color .35s cubic-bezier(0.16, 1, 0.3, 1); }
 #t360Tuto .tu-x:hover { background: rgba(255,255,255,.06); }
 #t360Tuto .tu-b--or:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+#communauteApp a.ac-copy { text-decoration: none; }

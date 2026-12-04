@@ -1807,7 +1807,7 @@ export default async function handler(req, res) {
       res.setHeader('Cache-Control', 'public, max-age=600');
       return res.status(200).json({ ok: true, action: 'codes_partenaires', resultat: {
         releves_le: REMISES_RELEVEES_LE,
-        partenaires: PARTENAIRES.map((p) => ({ nom: p.nom, code: p.code, url: p.url, principal: !!p.principal, offres: p.offres })),
+        partenaires: PARTENAIRES.filter((p) => p.code || p.lien).map((p) => ({ nom: p.nom, code: p.code, lien: p.lien || null, url: p.url, principal: !!p.principal, offres: p.offres })),
       } });
     }
     if (c0.action === 'mail_quiz') {

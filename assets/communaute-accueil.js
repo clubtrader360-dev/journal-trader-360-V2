@@ -268,9 +268,12 @@
       <section class="ac-codes">
         ${codes.length ? `<div class="ac-card ac-promos">
           ${principaux.concat(autres).map((p) => `
-            <div class="ac-promo ${p.principal ? 'est-principal' : ''}"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c ac-num">${esc(p.code)}</div>
+            ${p.code ? `<div class="ac-promo ${p.principal ? 'est-principal' : ''}"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c ac-num">${esc(p.code)}</div>
               <div class="ac-rem">${esc((p.offres || []).map((o) => `${o.remise} ${o.portee}`).join(' · '))}</div>
-              <button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}"><span>Copier</span></button></div>`).join('')}
+              <button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}"><span>Copier</span></button></div>`
+            : /^https:\/\//.test(String(p.lien || '')) ? `<div class="ac-promo ac-promo--lien"><div class="ac-pf">${esc(p.nom)}</div><div class="ac-c">Lien partenaire Trader 360</div>
+              <div class="ac-rem">Pas de code : passe par ce lien pour t’inscrire.</div>
+              <a class="ac-copy" href="${esc(p.lien)}" target="_blank" rel="noopener sponsored"><span>Ouvrir</span></a></div>` : ''}`).join('')}
         </div>
         <p class="ac-promos__pied">Tous les codes partenaires des prop firms. Réductions relevées le ${esc(t.codes.releves_le)}. Une évaluation n’est pas un compte financé.</p>` : ''}
       </section>`;

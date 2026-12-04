@@ -16,7 +16,7 @@
 (function () {
   'use strict';
   const TUTO = {
-    actif: false, // ⛔ passer à true quand Manu a validé la vidéo
+    actif: true, // validée par Nadir le 04/12/2026
     vimeo: '1252532808', hash: 'dc938b5034', // « Tuto_T360_Nouvel_espace_membre » (Vimeo, 2 min 58)
   };
   const sb = () => window.supabaseClient || null;
