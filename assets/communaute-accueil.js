@@ -547,7 +547,7 @@
             <button type="button" data-ac-dispo="haut" title="Monter">↑</button><button type="button" data-ac-dispo="bas" title="Descendre">↓</button>
             <button type="button" data-ac-dispo="col" title="Changer de place">${dispo.col[id] === 'large' ? '▭ Pleine largeur' : dispo.col[id] === 'g' ? '◧ Gauche' : '◨ Droite'}</button>
             <button type="button" data-ac-dispo="masquer">${masque ? 'Afficher' : 'Masquer'}</button>
-          </span></div>` : ''}
+          </span></div>` : `<button type="button" class="ac-poignee" data-ac-poignee aria-label="Déplacer le bloc ${esc(b.titre)}" title="Glisser pour déplacer"><svg viewBox="0 0 24 10" aria-hidden="true"><circle cx="6" cy="3" r="1.4"/><circle cx="12" cy="3" r="1.4"/><circle cx="18" cy="3" r="1.4"/><circle cx="6" cy="7.5" r="1.4"/><circle cx="12" cy="7.5" r="1.4"/><circle cx="18" cy="7.5" r="1.4"/></svg></button>`}
         ${b.html || `<div class="ac-card ac-bloc__vide">${esc(b.titre)} : rien à afficher pour l’instant.</div>`}</div>`;
     };
     // Les segments : un bloc « large » seul, ou une rangée à deux colonnes jusqu au prochain large.
@@ -730,9 +730,68 @@
     const fin = centre.querySelector('[data-ac-dispo-fin]'); if (fin) fin.addEventListener('click', () => { ctx.edition = false; afficher(centre, ctx); });
   }
 
+  /* ── DÉPLACER UN BLOC À TOUT MOMENT (Manu, 04/12, 16h10 : « comme avec la salle live ») ──
+     Une poignée en haut de chaque bloc : on l attrape (souris ou doigt) et on lâche le bloc
+     au-dessus ou en dessous d un autre, il en prend la colonne. Sans passer par « Personnaliser ».
+     Événements pointer (et pas le glisser-déposer HTML) : c est ce qui marche au doigt sur téléphone. */
+  function brancherGlisser(centre, ctx) {
+    const defilant = (el) => { for (let x = el; x && x !== document.body; x = x.parentElement) { const o = getComputedStyle(x).overflowY; if ((o === 'auto' || o === 'scroll') && x.scrollHeight > x.clientHeight) return x; } return document.scrollingElement || document.documentElement; };
+    centre.querySelectorAll('[data-ac-poignee]').forEach((p) => p.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      e.preventDefault();
+      const src = p.closest('[data-ac-bloc]'); if (!src) return;
+      const r = src.getBoundingClientRect();
+      const dx = e.clientX - r.left; const dy = e.clientY - r.top;
+      const fantome = src.cloneNode(true);
+      fantome.classList.add('ac-fantome'); fantome.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+      Object.assign(fantome.style, { width: r.width + 'px', left: '0px', top: '0px', transform: `translate(${r.left}px, ${r.top}px)` });
+      (centre.querySelector('.ac--v2') || centre).appendChild(fantome);
+      src.classList.add('est-glisse');
+      try { p.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
+      const sc = defilant(centre);
+      let cible = null; let avant = true; let y = e.clientY; let x = e.clientX;
+      const nettoyer = () => centre.querySelectorAll('.est-cible-avant, .est-cible-apres').forEach((z) => z.classList.remove('est-cible-avant', 'est-cible-apres'));
+      const viser = () => {
+        fantome.style.transform = `translate(${x - dx}px, ${y - dy}px)`;
+        const sous = document.elementFromPoint(x, y);
+        const el = sous && sous.closest('[data-ac-bloc]');
+        nettoyer(); cible = null;
+        if (el && el !== src && centre.contains(el)) {
+          const rr = el.getBoundingClientRect();
+          avant = y < rr.top + rr.height / 2; cible = el;
+          el.classList.add(avant ? 'est-cible-avant' : 'est-cible-apres');
+        }
+      };
+      // Défilement automatique près des bords, pour descendre un bloc tout en bas.
+      const boucle = setInterval(() => {
+        const h = window.innerHeight; const bord = 80;
+        if (y > h - bord) { sc.scrollTop += Math.ceil((y - (h - bord)) / 4); viser(); }
+        else if (y < bord + 60) { sc.scrollTop -= Math.ceil(((bord + 60) - y) / 4); viser(); }
+      }, 16);
+      const bouge = (ev) => { x = ev.clientX; y = ev.clientY; viser(); };
+      const fin = () => {
+        clearInterval(boucle);
+        p.removeEventListener('pointermove', bouge); p.removeEventListener('pointerup', fin); p.removeEventListener('pointercancel', fin);
+        fantome.remove(); src.classList.remove('est-glisse'); nettoyer();
+        if (!cible) return;
+        const ids = [...centre.querySelectorAll('[data-ac-bloc]')].map((z) => z.dataset.acBloc);
+        const d = disposition(ctx, ids);
+        const id = src.dataset.acBloc; const vers = cible.dataset.acBloc;
+        const nv = { ordre: d.ordre.filter((z) => z !== id), col: { ...d.col }, masques: d.masques.slice() };
+        nv.ordre.splice(nv.ordre.indexOf(vers) + (avant ? 0 : 1), 0, id);
+        nv.col[id] = d.col[vers] || 'g';
+        enregistrerDisposition(ctx.S.moi, { ...nv, v: ORIGINE.v });
+        afficher(centre, ctx);
+      };
+      p.addEventListener('pointermove', bouge); p.addEventListener('pointerup', fin); p.addEventListener('pointercancel', fin);
+      viser();
+    }));
+  }
+
   /* ── Les gestes propres à l Accueil ──────────────────────────────────────── */
   function brancher(centre, ctx) {
     brancherEdition(centre, ctx);
+    brancherGlisser(centre, ctx);
     centre.querySelectorAll('[data-ac-codes-bascule]').forEach((b) => b.addEventListener('click', () => {
       const sec = b.closest('.ac-codes'); const ouvert = sec.classList.toggle('est-replie') === false;
       b.setAttribute('aria-expanded', String(ouvert));
@@ -876,5 +935,5 @@
     afficher(_dernier.centre, _dernier.ctx);
     return true;
   }
-  window.CommunauteAccueil = { afficher, personnaliser, _serie: serie, _rendre: rendre };
+  window.CommunauteAccueil = { afficher, personnaliser, _serie: serie, _rendre: rendre, _brancher: brancher };
 })();
