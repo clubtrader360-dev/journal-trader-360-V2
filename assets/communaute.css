@@ -1590,3 +1590,33 @@ html.tu-ouvert, html.tu-ouvert body { overflow: hidden; }
   #communauteApp .ac-pl__eco { left: 2px; right: 2px; padding: 2px 4px; font-size: 8.5px; }
   #communauteApp .ac-pl-legende { font-size: 10.5px; gap: 8px; }
 }
+
+/* ══ APPLI : RETOURS DE NADIR DU 04/12 (iPhone) ══════════════════════════════════════════ */
+/* L Accueil ouvert et rendu : le voile de chargement ne peut plus rester par-dessus (il ne
+   tombait que si un espace du journal était en `display:flex`, ce qui n est pas garanti dans
+   l appli à l ouverture). */
+html.cm-ouverte:not([data-arrivee]) .cx-voile { display: none !important; }
+
+@media (max-width: 1023.98px) {
+  /* En-tête de l Accueil : la date à gauche, la cloche et le profil à droite, deux RONDS ;
+     la checklist et le lien d affiliation sur toute la largeur, en dessous. */
+  #communauteApp .ac-hello-r { display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; }
+  #communauteApp .ac-hello-r .ac-date { order: 1; justify-self: start; text-align: left; white-space: nowrap; font-size: 14px; }
+  #communauteApp .ac-hello-r .ac-cloche { order: 2; }
+  #communauteApp .ac-hello-r .ac-moi:not(.ac-cloche) { order: 3; }
+  #communauteApp .ac-hello-r .ac-moi { width: 40px !important; height: 40px !important; min-width: 40px; aspect-ratio: 1 / 1; flex: none; padding: 0; border-radius: 50% !important; align-self: center; }
+  #communauteApp .ac-hello-r .ac-pastilles { order: 4; grid-column: 1 / -1; width: 100%; }
+  #communauteApp .ac-hello-r .ac-aff { order: 5; grid-column: 1 / -1; width: 100%; box-sizing: border-box; }
+  #communauteApp .ac-hello-r .ac-ck { width: 100%; box-sizing: border-box; }
+  #communauteApp .ac-hello-r .ac-ck span:not(.ac-num):not(.ac-ck-go) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+  /* La liste des salons (tiroir) : AU-DESSUS de l en-tête du salon, qui la recouvrait et cachait
+     les premiers salons ; un titre et une croix pour la fermer ; le bouton « Salons » s efface
+     quand elle est ouverte (il recouvrait la recherche). */
+  #communauteApp .cm-salons { z-index: 40 !important; width: min(84vw, 320px) !important; box-shadow: 12px 0 40px rgba(0,0,0,.45); padding-top: 56px !important; overflow-y: auto; }
+  #communauteApp.tiroir-ouvert .cm-voile { z-index: 39 !important; }
+  #communauteApp.tiroir-ouvert .cm-burger { display: none !important; }
+  #communauteApp .cm-salons::before { content: "Salons"; position: absolute; top: 18px; left: 18px; font-size: 17px; font-weight: 700; color: var(--cm-encre); }
+  #communauteApp .cm-tiroir-fermer { display: none; }
+  #communauteApp.tiroir-ouvert .cm-tiroir-fermer { display: grid; place-items: center; position: absolute; top: 10px; left: calc(min(84vw, 320px) - 50px); z-index: 41; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--cm-ligne); background: var(--cm-surface); color: var(--cm-encre); font-size: 15px; cursor: pointer; }
+}
