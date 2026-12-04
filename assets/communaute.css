@@ -1861,3 +1861,40 @@ body:not(.dark-mode) #communauteApp .ac--v2 .ac-eco2__item.est-fort { background
 #communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-kpi2__ic { background: rgba(16,185,129,.12); stroke: #10b981; }
 #communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-bar i { background: #10b981; }
 #communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-kpi2__btn { background: #10b981; color: #04140d; box-shadow: 0 6px 20px -8px rgba(16,185,129,.6); }
+/* 04/12, 16h55 (Manu) : une seule police sur tout l Accueil, comme dans la Formation (Inter,
+   chiffres alignés par font-variant-numeric) ; titres des blocs de chiffres bien visibles. */
+#communauteApp .ac--v2 .ac-num, #communauteApp .ac--v2 .ac-num *, #communauteApp .ac--v2 code { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important; font-variant-numeric: tabular-nums; }
+#communauteApp .ac--v2 .ac-kpi2 .ac-l { font-size: 13px; letter-spacing: .14em; font-weight: 700; color: var(--v2-or); }
+#communauteApp .ac--v2 .ac-kpi2 .ac-v { font-weight: 800; letter-spacing: -.03em; }
+@media (max-width: 600px) { #communauteApp .ac--v2 .ac-kpi2 .ac-l { font-size: 13px; letter-spacing: .1em; } }
+
+/* 04/12, 16h56 (Manu) : les codes promo en tableau (prop firm, remise, code, copier), dans le
+   bloc d une demi-largeur. */
+#communauteApp .ac--v2 .ac-codes3 { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+#communauteApp .ac--v2 .ac-codes3 thead th { text-align: left; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--cm-sourd); padding: 0 10px 8px; border-bottom: 1px solid var(--v2-ligne); }
+#communauteApp .ac--v2 .ac-codes3 tbody th, #communauteApp .ac--v2 .ac-codes3 td { padding: 11px 10px; border-bottom: 1px solid var(--v2-ligne-douce); vertical-align: middle; text-align: left; }
+#communauteApp .ac--v2 .ac-codes3 tbody tr:last-child > * { border-bottom: 0; }
+#communauteApp .ac--v2 .ac-codes3 tbody th { font-weight: 700; color: var(--cm-encre); white-space: nowrap; }
+#communauteApp .ac--v2 .ac-codes3 tr.est-principal th { box-shadow: inset 3px 0 0 var(--v2-or); padding-left: 12px; }
+#communauteApp .ac--v2 .ac-codes3__rem { color: var(--cm-doux); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* ⛔ Le code reste insécable (« TS-7EMRN3KBRPXYC » coupé fait recopier « TS- »). */
+#communauteApp .ac--v2 .ac-codes3__code { font-weight: 700; color: var(--v2-or); white-space: nowrap; letter-spacing: .03em; }
+#communauteApp .ac--v2 .ac-codes3__lien { font-weight: 500; color: var(--cm-sourd); letter-spacing: 0; }
+#communauteApp .ac--v2 .ac-codes3 td:last-child { text-align: right; width: 1%; }
+#communauteApp .ac--v2 .ac-codes3 .ac-copy { margin: 0; padding: 7px 12px; font-size: 13px; font-weight: 600; color: var(--v2-or) !important; background: var(--v2-or-fond); white-space: nowrap; }
+#communauteApp .ac--v2 .ac-codes3 tbody tr:hover > * { background: rgba(255,255,255,.02); }
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-codes3 { font-size: 14px; }
+  #communauteApp .ac--v2 .ac-codes3 thead th, #communauteApp .ac--v2 .ac-codes3 tbody th, #communauteApp .ac--v2 .ac-codes3 td { padding-left: 6px; padding-right: 6px; }
+  #communauteApp .ac--v2 .ac-codes3__code { font-size: 13px; letter-spacing: 0; }
+  #communauteApp .ac--v2 .ac-codes3 .ac-copy span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #communauteApp .ac--v2 .ac-codes3 .ac-copy { padding: 9px; }
+  #communauteApp .ac--v2 .ac-codes3 a.ac-copy span { position: static; width: auto; height: auto; clip: auto; }
+}
+@media (max-width: 600px) {
+  #communauteApp .ac--v2 .ac-codes3 tbody th, #communauteApp .ac--v2 .ac-codes3__rem { white-space: normal; }
+  #communauteApp .ac--v2 .ac-codes3 tbody th { font-size: 14px; }
+  #communauteApp .ac--v2 .ac-codes3__rem { font-size: 13px; }
+  #communauteApp .ac--v2 .ac-codes3__code { font-size: 12.5px; }
+  #communauteApp .ac--v2 .ac-codes2 { padding-left: 12px !important; padding-right: 12px !important; }
+}

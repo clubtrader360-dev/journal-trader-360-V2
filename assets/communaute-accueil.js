@@ -285,19 +285,18 @@
     const carteCodes = !codes.length ? '' : `
       <section class="ac-card ac-tuile ac-codes2" aria-label="Codes promo prop firms">
         <div class="ac-tuile__tete"><div class="ac-k">Codes promo prop firms</div><span class="ac-quiet">${codes.length} partenaires</span></div>
-        <div class="ac-codes2__liste">
-          ${principaux.concat(autres).map((p) => p.code ? `
-            <div class="ac-codes2__item ${p.principal ? 'est-principal' : ''}">
-              <div class="ac-codes2__txt"><div class="ac-codes2__nom">${esc(p.nom)}</div><div class="ac-codes2__rem">${esc((p.offres || []).map((o) => `${o.remise} ${o.portee}`).join(' · '))}</div></div>
-              <span class="ac-codes2__code ac-num">${esc(p.code)}</span>
-              <button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}" aria-label="Copier le code ${esc(p.nom)}">${I.copie}<span>Copier</span></button>
-            </div>`
-          : /^https:\/\//.test(String(p.lien || '')) ? `
-            <div class="ac-codes2__item">
-              <div class="ac-codes2__txt"><div class="ac-codes2__nom">${esc(p.nom)}</div><div class="ac-codes2__rem">Pas de code, passe par notre lien partenaire.</div></div>
-              <a class="ac-copy" href="${esc(p.lien)}" target="_blank" rel="noopener sponsored"><span>Ouvrir</span></a>
-            </div>` : '').join('')}
-        </div>
+        ${''/* 04/12, 16h56 (Manu) : en tableau, prop firm | remise | code | copier. */}
+        <table class="ac-codes3">
+          <thead><tr><th scope="col">Prop firm</th><th scope="col">Remise</th><th scope="col">Code</th><th scope="col"><span class="sr-only">Copier</span></th></tr></thead>
+          <tbody>
+          ${principaux.concat(autres).map((p) => {
+            const remise = (p.offres || []).map((o) => o.remise).filter(Boolean).join(' · ');
+            if (p.code) return `<tr class="${p.principal ? 'est-principal' : ''}"><th scope="row">${esc(p.nom)}</th><td class="ac-codes3__rem">${esc(remise || '—')}</td><td class="ac-codes3__code">${esc(p.code)}</td><td><button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}" aria-label="Copier le code ${esc(p.nom)}">${I.copie}<span>Copier</span></button></td></tr>`;
+            if (/^https:\/\//.test(String(p.lien || ''))) return `<tr><th scope="row">${esc(p.nom)}</th><td class="ac-codes3__rem">${esc(remise || '—')}</td><td class="ac-codes3__code ac-codes3__lien">lien partenaire</td><td><a class="ac-copy" href="${esc(p.lien)}" target="_blank" rel="noopener sponsored"><span>Ouvrir</span></a></td></tr>`;
+            return '';
+          }).join('')}
+          </tbody>
+        </table>
         ${''/* 04/12, 16h47 (Manu) : plus de « Réductions relevées le… Une évaluation n est pas un compte financé. » */}
       </section>`;
 
