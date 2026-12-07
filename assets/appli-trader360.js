@@ -117,7 +117,7 @@
   #t360Demande p{color:#c9c9cc;font-size:15px;line-height:1.5;margin:0 0 22px}
   #t360Splash{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(232,184,75,.14),transparent 62%),radial-gradient(ellipse 120% 90% at 50% 50%,#101014,#0a0a0d 70%);transition:opacity .35s ease}
   #t360Splash.fin{opacity:0;pointer-events:none}
-  #t360Splash i{display:block;width:180px;aspect-ratio:1211/224;background:#e8b84b;opacity:.9;-webkit-mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain;mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain}
+  #t360Splash i{display:block;width:270px;max-width:80vw;aspect-ratio:1211/224;background:#e8b84b;opacity:.9;-webkit-mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain;mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain}
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
@@ -517,7 +517,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '243';
+  const VERSION = '244';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
