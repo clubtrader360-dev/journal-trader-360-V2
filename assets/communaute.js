@@ -637,8 +637,14 @@
     else if (S.repondreA) ligne.parent_id = S.repondreA;
     const rub = app.querySelector('[data-cm-rubrique]');
     if (!S.repondreA && rub && rub.value) ligne.onglet = rub.value;
+    // 07/12 (Nadir) : le message envoyé restait dans la zone de saisie. Le rafraîchissement en
+    // direct (notre propre message qui revient) gardait le texte comme « brouillon » et le remettait.
+    // Le texte en cours d envoi est donc retenu, et le champ vidé dès que l envoi a réussi.
+    S.enEnvoi = contenu;
     const { data: cree, error } = await sb().from('communaute_messages').insert(ligne).select('id').maybeSingle();
     t.disabled = false;
+    if (!error) { t.value = ''; S.dernierEnvoye = contenu; }
+    S.enEnvoi = null;
     if (error) {
       console.warn('[COMMUNAUTÉ] envoi refusé :', error.message);
       if (err) { err.textContent = 'Message non envoyé : ' + (/row-level|policy/i.test(error.message) ? 'tu ne peux pas écrire ici.' : 'vérifie ta connexion et réessaie.'); err.hidden = false; }
@@ -714,7 +720,7 @@
       return;
     }
     // Entrée envoie, Maj + Entrée va à la ligne (comme Discord et Slack).
-    if (e.key === 'Enter' && !e.shiftKey && e.target.matches('[data-cm-saisie]')) { e.preventDefault(); envoyer(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('[data-cm-saisie]')) { e.preventDefault(); envoyer(); }
   }
 
   async function reagir(id, emoji) {
@@ -755,10 +761,12 @@
           const enBas = centre.scrollHeight - centre.scrollTop - centre.clientHeight < 140;
           const position = centre.scrollTop;
           const saisie = app.querySelector('[data-cm-saisie]');
-          const brouillon = saisie ? saisie.value : '';
+          let brouillon = saisie ? saisie.value : '';
+          // Un texte qu on vient d envoyer (ou en cours d envoi) n est pas un brouillon à remettre.
+          if (brouillon && (brouillon.trim() === S.enEnvoi || brouillon.trim() === S.dernierEnvoye)) brouillon = '';
           await chargerSalon(S.vue); rendreSalon();
           const t = app.querySelector('[data-cm-saisie]');
-          if (t && brouillon) t.value = brouillon;   // ⚠️ un message entrant n efface pas ce qu on écrivait
+          if (t && brouillon && brouillon.trim() !== S.dernierEnvoye) t.value = brouillon;   // ⚠️ un message entrant n efface pas ce qu on écrivait
           if (!enBas) centre.scrollTop = position; // ⚠️ on garde la position de lecture
           marquerLu(S.vue);
         } else {
@@ -819,7 +827,11 @@
     // 04/12 : l Accueil est à l écran, l attente de la formation ne doit plus tenir le voile.
     delete document.documentElement.dataset.attente;
     const centre = app.querySelector('[data-cm-centre]');
-    if (!S.pret) centre.innerHTML = '<p class="cm-attente">Chargement…</p>';
+    // 07/12 (Manu, capture 12h20) : le bouton « Salons » s affichait aussi pendant le chargement de
+    // l Accueil. Le mode Accueil est posé tout de suite, avant même le chargement.
+    if (vue === 'accueil' || vue === 'live' || vue === 'brief') app.classList.add('mode-accueil');
+    // 07/12 (Manu) : sur l Accueil, le logo seul pendant le chargement, sans message.
+    if (!S.pret) centre.innerHTML = vue === 'accueil' ? '<div class="ac-logo-attente" role="status" aria-label="Chargement de ton accueil"><span class="ac-logo-attente__marque"></span></div>' : '<p class="cm-attente">Chargement…</p>';
     majNav(vue === 'accueil' || vue === 'live' ? vue : vue === 'brief' ? 'accueil' : 'communaute');
     try {
       await initialiser();

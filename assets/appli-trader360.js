@@ -240,6 +240,13 @@
       if (estCoach() && window.CoachView && window.CoachView.isActive && window.CoachView.isActive()) { window.CoachView.exit('/journal'); return; }
       if (window.Acces) window.Acces.entrer('journal');
       if (estCoach() && window.showSection) { try { window.showSection('dashboard'); } catch {} }
+      // 04/12, 17h53 (Manu) : le journal d un coach s ouvrait vide (pas de calendrier). À la
+      // connexion, un coach atterrit dans le back-office et ses données de journal ne sont
+      // jamais chargées. On les charge à la première ouverture de l onglet Journal.
+      if (estCoach() && !E.journalCoachCharge && typeof window.refreshAllModules === 'function') {
+        E.journalCoachCharge = true;
+        Promise.resolve().then(() => window.refreshAllModules()).catch((e) => { E.journalCoachCharge = false; console.warn('[APPLI] journal coach', e && e.message); });
+      }
     } else if (o === 'live') { ouvrirLive(); marquerVues(estLive); }
     else if (o === 'notifs') { rendreNotifs(); }
     else if (o === 'communaute' && commu()) { try { commu().ouvrir(); } catch {} }
@@ -510,7 +517,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '239';
+  const VERSION = '242';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
