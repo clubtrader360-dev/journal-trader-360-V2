@@ -1966,3 +1966,15 @@ html.cm-ouverte body:has(#communauteApp:not([hidden])):not(#t360z) .cx-voile:not
    (180 px → 270 px). Réservé à l appli : le site garde sa taille. */
 html.t360-appli .cx-voile__marque,
 html.t360-appli #communauteApp .ac-logo-attente__marque { width: 270px; max-width: 80vw; }
+
+/* ══ 07/12, 15h22 (Manu, vidéo) : à l ouverture de l APPLI, le logo sautait d un endroit à
+   l autre (centre de l écran sur l écran d ouverture, puis plus haut pendant le chargement de
+   l Accueil). Le logo de chargement est maintenant au centre EXACT de l écran, comme celui
+   d ouverture : il ne bouge plus. Appli seulement. */
+html.t360-appli #communauteApp .ac-logo-attente { position: fixed; inset: 0; min-height: 0; display: grid; place-items: center; pointer-events: none; z-index: 1; }
+/* 07/12 (Manu et Nadir) : carré Coaching de l Accueil (récap automatique après chaque coaching) */
+#communauteApp .ac-coaching .ac-co__resume { margin: 10px 0 0; line-height: 1.55; }
+#communauteApp .ac-coaching .ac-co__k { margin-top: 12px; }
+#communauteApp .ac-coaching .ac-co__avant { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ac-or-bord, rgba(232,184,75,.25)); }
+#communauteApp .ac-coaching .ac-co__avant > summary { cursor: pointer; font-weight: 600; opacity: .85; }
+#communauteApp .ac-coaching .ac-co__avant[open] > summary { opacity: 1; }
