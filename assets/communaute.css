@@ -1946,3 +1946,12 @@ body:not(.dark-mode) #communauteApp .ac--v2 .ac-codes3 tbody tr.est-principal > 
    dès que l Accueil est à l écran, le voile n existe plus. Deux identifiants pour passer
    devant la règle data-attente de connexion.css. */
 html.cm-ouverte body:has(#communauteApp:not([hidden])):not(#t360z) .cx-voile:not(#t360z) { display: none !important; }
+
+/* ══ 07/12 (Manu) : pendant le chargement de l Accueil, le logo doré seul, sans message ════ */
+#communauteApp .ac-logo-attente { min-height: 70vh; display: grid; place-items: center; }
+#communauteApp .ac-logo-attente__marque {
+  width: 180px; max-width: 60vw; aspect-ratio: 1211 / 224; display: block;
+  background-color: #e8b84b; opacity: .9;
+  -webkit-mask: url('/assets/marque/t360-logo.svg') no-repeat center / contain;
+  mask: url('/assets/marque/t360-logo.svg') no-repeat center / contain;
+}
