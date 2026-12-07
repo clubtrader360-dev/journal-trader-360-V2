@@ -83,7 +83,7 @@ remplace le jeton par la valeur exacte du bloc, ce qui garantit la concordance.
 | `{NASDAQ_CLOTURE}` `{NASDAQ_VAR}` `{NASDAQ_VAR_ABS}` | Nasdaq Composite |
 | `{DAX_CLOTURE}` `{DAX_VAR}` `{DAX_VAR_ABS}` | DAX |
 | `{CAC_CLOTURE}` `{CAC_VAR}` `{CAC_VAR_ABS}` | CAC 40 |
-| `{OAT_CLOTURE}` `{OAT_VAR}` `{OAT_VAR_ABS}` | rendement de l'OAT France 10 ans (variation en points) |
+| `{OR_CLOTURE}` `{OR_VAR}` `{OR_VAR_ABS}` | or, once au comptant en dollars (variation en %) |
 | `{BTC_CLOTURE}` `{BTC_VAR}` `{BTC_VAR_ABS}` | Bitcoin |
 | `{VIX_CLOTURE}` | clôture du VIX |
 | `{ES_CLOTURE}` | règlement du future ES |

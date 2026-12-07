@@ -230,8 +230,9 @@ export function instruments() {
       sources: [cnbcJournalier('.GDAXI'), tradingView('XETR:DAX', 'DE')] },
     { cle: 'cac', nom: 'CAC 40', place: 'FR', unite: 'pct',
       sources: [cnbcJournalier('.FCHI'), tradingView('EURONEXT:PX1', 'FR')] },
-    { cle: 'oat', nom: 'OAT France 10 ans', place: 'FR', unite: 'pt',
-      sources: [cnbcJournalier('FR10Y-FR'), tradingView('TVC:FR10Y', 'FR')] },
+    // Or (Manu, 07/12/2026, remplace l'OAT France 10 ans) : once d'or au comptant, en dollars.
+    { cle: 'or', nom: 'Or', place: 'US', unite: 'pct',
+      sources: [cnbcJournalier('XAU='), tradingView('OANDA:XAUUSD', 'US')] },
     { cle: 'btc', nom: 'Bitcoin', place: 'BTC', unite: 'pct',
       sources: [coinbase(), bitstamp()] },
     { cle: 'vix', nom: 'VIX', place: 'US', unite: 'pct',
