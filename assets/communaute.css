@@ -1961,3 +1961,8 @@ html.cm-ouverte body:has(#communauteApp:not([hidden])):not(#t360z) .cx-voile:not
    dessous reste possible). Le créneau reste lisible car l étiquette ne fait qu une ligne. */
 #communauteApp .ac-pl__eco.est-court { pointer-events: none; padding: 2px 7px; }
 #communauteApp .ac-pl__eco.est-court span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ══ 07/12, 15h11 (Manu) : à l ouverture de l APPLI, le logo de chargement 50 % plus grand
+   (180 px → 270 px). Réservé à l appli : le site garde sa taille. */
+html.t360-appli .cx-voile__marque,
+html.t360-appli #communauteApp .ac-logo-attente__marque { width: 270px; max-width: 80vw; }
