@@ -159,7 +159,8 @@
       prendre('creneaux', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').gte('debut', new Date(Date.parse(sem.jours[0] + 'T00:00:00Z') - 86400000).toISOString()).lt('debut', new Date(Date.parse(sem.apres + 'T00:00:00Z') + 7 * 86400000).toISOString()).order('debut')));
       prendre('annonces', sur(c.from('communaute_messages').select('id, user_id, auteur_nom, contenu, created_at, epingle').eq('salon_id', 'annonces').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(5)));
       // 07/12 (Manu et Nadir) : carré Coaching, récaps fabriqués par la salle live après chaque coaching (le membre ne lit que les siens).
-      prendre('coaching', sur(c.from('coaching_recaps').select('id, date_seance, resume, consignes').eq('user_uuid', moi).order('date_seance', { ascending: false }).limit(5)));
+      // 07/12, 15h59 (Manu) : pour l instant, le carré Coaching n est visible que des coachs.
+      if (ctx.S.coach) prendre('coaching', sur(c.from('coaching_recaps').select('id, date_seance, resume, consignes').eq('user_uuid', moi).order('date_seance', { ascending: false }).limit(5)));
       prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(1)));
       prendre('recents', sur(c.from('communaute_messages').select('salon_id, auteur_nom, contenu, created_at').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(80)));
     }
@@ -591,7 +592,7 @@
 
     /* CARRÉ COACHING (07/12, Manu et Nadir) : après chaque coaching où le membre a pris la parole, la salle live
        range ici, toute seule, ce qui s'est dit pour lui et ses consignes. Le dernier en entier, les précédents repliés. */
-    const carteCoaching = (() => {
+    const carteCoaching = !ctx.S.coach ? '' : (() => {
       const rc = (t.coaching || []).filter((r) => r && r.resume);
       const dateC = (d) => capital(new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS }));
       const corps = (r) => `<p class="ac-co__resume">${esc(r.resume)}</p>${(r.consignes || []).length ? `<div class="ac-k ac-co__k">Tes consignes</div><ul class="ac-pts">${r.consignes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
