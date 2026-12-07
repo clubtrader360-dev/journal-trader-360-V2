@@ -412,7 +412,25 @@
       const decal = ctx.semaine || 0;
       const sem = semaineAffichee(decal);
       const cr = ((decal ? t.creneauxSemaine : t.creneaux) || []).filter((x) => sem.jours.includes(jourParis(new Date(x.debut))));
-      const eco = ((t.eco && t.eco.evenements) || []).filter((x) => sem.jours.includes(x.jour));
+      // 07/12, 14h51 (Manu) : dans le planning, seulement les annonces importantes (impact fort),
+      // en nom court, une seule étiquette par horaire (« 14:30 · Inflation + Chômage », « 20:00 · FOMC »).
+      const eco = ((t.eco && t.eco.evenements) || []).filter((x) => sem.jours.includes(x.jour) && x.impact === 'fort');
+      const nomCourt = (x) => {
+        const o = String(x.titre_origine || '') + ' ' + String(x.titre || '');
+        if (/FOMC|Federal Funds|Fed Chair|Powell/i.test(o)) return 'FOMC';
+        if (/Non-Farm|NFP|Average Hourly|Unemployment Rate|emploi non agricole/i.test(o)) return 'Emploi (NFP)';
+        if (/Unemployment Claims|Jobless|inscriptions? au chômage|chômage/i.test(o)) return 'Chômage';
+        if (/ADP/i.test(o)) return 'Emploi ADP';
+        if (/JOLTS/i.test(o)) return 'Offres d’emploi';
+        if (/PPI|prix à la production/i.test(o)) return 'Prix production';
+        if (/CPI|PCE|inflation|IPC/i.test(o)) return 'Inflation';
+        if (/GDP|PIB/i.test(o)) return 'PIB';
+        if (/ISM/i.test(o)) return 'ISM';
+        if (/Retail Sales|ventes au détail/i.test(o)) return 'Ventes au détail';
+        if (/Confidence|Sentiment|confiance/i.test(o)) return 'Confiance conso';
+        return String(x.titre || x.titre_origine || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
+      };
+      const resume = (items) => [...new Set(items.map(nomCourt))].join(' + ');
       const minutes = (iso) => { const p = new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }).split(':'); return (+p[0]) * 60 + (+p[1]); };
       // Les coachs ont toujours la grille 8h → 21h : il faut de la place pour y déposer un bloc.
       let hMin = 8, hMax = S.coach ? 21 : 18;
@@ -445,8 +463,8 @@
         : `<div class="ac-pl__cr ac-pl__cr--${teinte(x)}" data-ac-cr="${esc(x.id)}" data-debut="${esc(x.debut)}" data-fin="${esc(x.fin)}" ${S.coach ? 'draggable="true" title="Glisser pour déplacer, tirer le bas pour changer la durée, double-clic pour renommer"' : ''} style="top:${pct(minutes(x.debut))}%;height:${pct(minutes(x.fin) || 1440) - pct(minutes(x.debut))}%">
           <b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b>${x.titre ? `<span class="ac-pl__titre">${esc(x.titre)}</span>` : ''}<span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span>
           ${S.coach ? `<button type="button" class="ac-pl__suppr" data-ac-creneau-suppr="${esc(x.id)}" aria-label="Supprimer ce créneau">×</button><span class="ac-pl__poignee" data-ac-cr-taille aria-hidden="true"></span>` : ''}</div>`;
-      const etiquette = (g) => `<div class="ac-pl__eco ${g.items.some((i) => i.impact === 'fort') ? 'est-fort' : ''}" style="top:${pct(g.m)}%">
-          ${g.items.map((i) => `<span><b class="ac-num">${esc(i.heure.replace('h', ':'))}</b> · ${esc(i.titre)}</span>`).join('')}</div>`;
+      const etiquette = (g) => `<div class="ac-pl__eco est-fort est-court" style="top:${pct(g.m)}%" title="${esc(g.items.map((i) => i.titre).join(' · '))}">
+          <span><b class="ac-num">${esc(g.items[0].heure.replace('h', ':'))}</b> · ${esc(resume(g.items))}</span></div>`;
       const grille = `<div class="ac-pl ${S.coach ? 'est-editable' : ''}" data-hmin="${hMin}" data-hmax="${hMax}" style="--ac-pl-h:${(hMax - hMin) * 38}px">
           <div class="ac-pl__heures">${Array.from({ length: hMax - hMin + 1 }, (_, i) => `<span style="top:${(i / (hMax - hMin)) * 100}%">${String(hMin + i).padStart(2, '0')}:00</span>`).join('')}</div>
           ${sem.jours.map((j) => `<div class="ac-pl__col ${j === sem.auj ? 'est-auj' : ''}">
@@ -460,7 +478,7 @@
         </div>`;
       const liste = `<div class="ac-pl-liste">${sem.jours.map((j) => {
           const items = cr.filter((x) => jourParis(new Date(x.debut)) === j).map((x) => estJournee(x) ? { m: -1, html: `<div class="ac-pl-liste__cr ac-pl__journee"><b>${esc(String(x.titre).toUpperCase())}</b><span>Pas de live</span></div>` } : ({ m: minutes(x.debut), html: `<div class="ac-pl-liste__cr ac-pl__cr--${teinte(x)}"><b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b><span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span></div>` }))
-            .concat(eco.filter((x) => x.jour === j).map((x) => ({ m: minutes(x.date), html: `<div class="ac-pl-liste__eco"><b class="ac-num">${esc(x.heure.replace('h', ':'))}</b> · ${esc(x.titre)}</div>` })))
+            .concat(grappes(j).map((g) => ({ m: g.m, html: `<div class="ac-pl-liste__eco"><b class="ac-num">${esc(g.items[0].heure.replace('h', ':'))}</b> · ${esc(resume(g.items))}</div>` })))
             .sort((a, b) => a.m - b.m);
           // (une journée de vacances ou fériée se range en tête, m = -1)
           return `<div class="ac-pl-liste__jour ${j === sem.auj ? 'est-auj' : ''} ${items.length ? '' : 'est-vide'} ${j < sem.auj ? 'est-passe' : ''}"><h3>${esc(capital(new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })))}</h3>${items.length ? items.map((i) => i.html).join('') : '<p class="ac-quiet">Rien de prévu.</p>'}</div>`;
