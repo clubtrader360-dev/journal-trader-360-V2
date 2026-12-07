@@ -1955,3 +1955,9 @@ html.cm-ouverte body:has(#communauteApp:not([hidden])):not(#t360z) .cx-voile:not
   -webkit-mask: url('/assets/marque/t360-logo.svg') no-repeat center / contain;
   mask: url('/assets/marque/t360-logo.svg') no-repeat center / contain;
 }
+
+/* ══ 07/12, 14h51 (Manu) : « pas lisible » en transparent. Une seule étiquette par horaire, nom
+   court, sur UNE ligne, en aplat doré lisible ; elle ne capte pas le doigt (glisser un créneau
+   dessous reste possible). Le créneau reste lisible car l étiquette ne fait qu une ligne. */
+#communauteApp .ac-pl__eco.est-court { pointer-events: none; padding: 2px 7px; }
+#communauteApp .ac-pl__eco.est-court span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
