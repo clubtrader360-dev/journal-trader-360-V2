@@ -819,7 +819,11 @@
     // 04/12 : l Accueil est à l écran, l attente de la formation ne doit plus tenir le voile.
     delete document.documentElement.dataset.attente;
     const centre = app.querySelector('[data-cm-centre]');
-    if (!S.pret) centre.innerHTML = '<p class="cm-attente">Chargement…</p>';
+    // 07/12 (Manu, capture 12h20) : le bouton « Salons » s affichait aussi pendant le chargement de
+    // l Accueil. Le mode Accueil est posé tout de suite, avant même le chargement.
+    if (vue === 'accueil' || vue === 'live' || vue === 'brief') app.classList.add('mode-accueil');
+    // 07/12 (Manu) : sur l Accueil, le logo seul pendant le chargement, sans message.
+    if (!S.pret) centre.innerHTML = vue === 'accueil' ? '<div class="ac-logo-attente" role="status" aria-label="Chargement de ton accueil"><span class="ac-logo-attente__marque"></span></div>' : '<p class="cm-attente">Chargement…</p>';
     majNav(vue === 'accueil' || vue === 'live' ? vue : vue === 'brief' ? 'accueil' : 'communaute');
     try {
       await initialiser();
