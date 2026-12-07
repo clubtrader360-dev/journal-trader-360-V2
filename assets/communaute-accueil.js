@@ -996,7 +996,7 @@
     const gen = ++_gen;
     _dernier = { centre, ctx };
     await chargerDisposition(ctx.S.moi);
-    if (!centre.querySelector('.ac')) centre.innerHTML = '<div class="ac-logo-attente" role="status" aria-label="Chargement de ton accueil"><span class="ac-logo-attente__marque"></span></div>'; // 07/12 (Manu) : le logo seul, plus de message « Chargement ».
+    if (!centre.querySelector('.ac')) centre.innerHTML = document.documentElement.classList.contains('t360-appli') ? '<div class="ac-logo-attente" role="status" aria-label="Chargement de ton accueil"><span class="ac-logo-attente__marque"></span></div>' : '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement de ton accueil…</p></div></div>'; // 07/12, 13h39 (Manu) : le logo seul dans l appli uniquement, le site garde son message.
     const d = await charger(ctx);
     if (gen !== _gen || !document.contains(centre)) return;
     centre.innerHTML = rendre(ctx, d);
