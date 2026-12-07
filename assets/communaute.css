@@ -1955,3 +1955,12 @@ html.cm-ouverte body:has(#communauteApp:not([hidden])):not(#t360z) .cx-voile:not
   -webkit-mask: url('/assets/marque/t360-logo.svg') no-repeat center / contain;
   mask: url('/assets/marque/t360-logo.svg') no-repeat center / contain;
 }
+
+/* ══ 07/12, 14h43 (Manu) : les annonces éco (en jaune) cachaient les créneaux du planning ══
+   On doit voir les DEUX. L étiquette devient translucide (le créneau se lit à travers), sans
+   ombre, et ne capte plus le doigt ni la souris (glisser un créneau reste possible dessous). */
+#communauteApp .ac-pl__eco { background: rgba(233, 195, 111, .28); color: var(--cm-encre); box-shadow: none; border: 1px solid rgba(233, 195, 111, .55); pointer-events: none; backdrop-filter: none; }
+#communauteApp .ac-pl__eco.est-fort { background: rgba(233, 195, 111, .4); }
+#communauteApp .ac-pl__eco b { color: #e9c36f; }
+body:not(.dark-mode) #communauteApp .ac-pl__eco { background: rgba(201, 155, 50, .18); color: #2d281f; border-color: rgba(201, 155, 50, .55); }
+body:not(.dark-mode) #communauteApp .ac-pl__eco b { color: #8c6a1c; }
