@@ -35,12 +35,12 @@ export const REMISES_RELEVEES_LE = '25 novembre 2026';
 // ⚠️ Plusieurs réductions par partenaire : `offres` est une LISTE, une ligne par offre.
 export const PARTENAIRES = [
   // EN HAUT (Manu, 25/11/2026) : les deux partenaires principaux.
-  { nom: 'Apex Trader Funding', code: 'TRADER360', url: 'https://apextraderfunding.com/', principal: true,
+  { nom: 'Apex Trader Funding', nomBrief: 'Apex', code: 'TRADER360', url: 'https://apextraderfunding.com/', principal: true,
     offres: [{ remise: '-80 %', portee: 'évaluations' }] },
-  { nom: 'Tradeify', code: 'TRADER360', url: 'https://tradeify.co/', principal: true,
+  { nom: 'Tradeify', remiseBrief: '-30 à -40 %', code: 'TRADER360', url: 'https://tradeify.co/', principal: true,
     offres: [{ remise: '-40 %', portee: 'Growth' }, { remise: '-30 %', portee: 'Select et Lightning Funded' }] },
   // EN DESSOUS : les autres codes, une ligne courte chacun.
-  { nom: 'Topstep', code: 'TS-7EMRN3KBRPXYC', url: 'https://www.topstep.com/',
+  { nom: 'Topstep', noteBrief: 'Sur le premier challenge.', code: 'TS-7EMRN3KBRPXYC', url: 'https://www.topstep.com/',
     offres: [{ remise: '-15 %', portee: '1er challenge' }] },
   { nom: 'Earn2Trade', code: 'T360', url: 'https://www.earn2trade.com/',
     offres: [{ remise: '-50 %', portee: 'évaluations' }] },
@@ -132,26 +132,32 @@ export function insererPartenaires(briefHtml) {
 // insererPartenaires : le corps v22 n'a plus de titre « checklist » à chercher.
 // ========================================================================
 export function blocPartenairesV22({ maintenant = new Date() } = {}) {
+  // Tableau du 07/12/2026 (Manu) : trois colonnes, pourcentages seuls, « Apex » seul,
+  // un astérisque renvoie à une note (Topstep), notes et disclaimer en 9 px.
   const actifs = PARTENAIRES.filter((p) => p.code);
-  const principal = (p) => `<tr><td valign="top" style="padding:4px 0; font-size:16px; line-height:1.4;"><b>${p.nom}</b>`
-    + p.offres.map((o) => `<br><span style="${CHIFFRES} font-weight:700; color:#ac862b;">${o.remise}</span> <span style="color:#5a5040; font-size:14px;">${o.portee}</span>`).join('')
-    + `</td><td align="right" valign="top" style="padding:4px 0 4px 8px;"><span style="display:inline-block; ${CHIFFRES} font-size:15px; font-weight:700; color:#000B25; border:1px dashed #d4af37; border-radius:6px; padding:6px 9px; white-space:nowrap;">${p.code}</span></td></tr>`;
-  const autre = (p) => `<tr><td style="padding:3px 0; font-size:14px; line-height:1.4;"><b>${p.nom}</b>`
-    + p.offres.map((o) => ` <span style="color:#5a5040; font-size:13px;">(<span style="${CHIFFRES} font-weight:700; color:#ac862b;">${o.remise}</span> ${o.portee})</span>`).join('')
-    + `</td><td align="right" style="padding:2px 0 2px 8px;"><span style="display:inline-block; ${CHIFFRES} font-size:13px; font-weight:700; color:#000B25; border:1px dashed #d4af37; border-radius:6px; padding:2px 6px; white-space:nowrap;">${p.code}</span></td></tr>`;
+  const notes = actifs.filter((p) => p.noteBrief);
+  const th = (t, a = 'left') => `<td align="${a}" style="padding:9px 8px; background:#000B25; color:#d4af37; font-size:11px; letter-spacing:0.10em; text-transform:uppercase; font-weight:700; text-align:${a};">${t}</td>`;
+  const ligne = (p, i) => {
+    const td = `padding:11px 8px; background:${i % 2 ? '#f6f9fc' : '#ffffff'}; border-top:1px solid #e3e9f1; vertical-align:middle;`;
+    const remise = (p.remiseBrief || p.offres[0].remise).replace(/ %/g, '&nbsp;%');
+    const etoile = p.noteBrief ? '*'.repeat(notes.indexOf(p) + 1) : '';
+    return `<tr><td style="${td} font-size:15px; font-weight:700; color:#000B25; line-height:1.3;">${p.nomBrief || p.nom}</td>`
+      + `<td style="${td}"><span style="${CHIFFRES} font-size:15px; font-weight:700; color:#ac862b; white-space:nowrap;">${remise}</span>${etoile ? `<span style="color:#ac862b; font-size:14px; font-weight:700;">&nbsp;${etoile}</span>` : ''}</td>`
+      + `<td align="right" style="${td} text-align:right;"><span style="display:inline-block; ${CHIFFRES} font-size:13px; font-weight:700; color:#000B25; background:#fbf3dc; border:1px dashed #d4af37; border-radius:6px; padding:5px 8px; white-space:nowrap;">${p.code}</span></td></tr>`;
+  };
+  const petit = (t, haut) => `<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:${haut}px 0 0; font-size:9px; line-height:1.4; color:#8a7c62;">${t}</td></tr></table>`;
   const cadeau = maintenant <= new Date('2026-12-15T23:59:59+01:00')
-    ? '<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:10px 0 0; font-size:15px; line-height:1.5; font-weight:600;">🎁&nbsp; Chaque semaine jusqu\'au 15 décembre, une évaluation offerte au membre le plus impliqué.</td></tr></table>'
+    ? '<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:8px 0 0; font-size:15px; line-height:1.5; font-weight:600;">🎁&nbsp; Chaque semaine jusqu\'au 15 décembre, une évaluation offerte au membre le plus impliqué.</td></tr></table>'
     : '';
   return '<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td class="b-carte" style="background:#eef3f9; border:1px solid rgba(0,11,37,0.18); border-radius:10px; padding:18px 10px;">'
     + titreCarte('🤝 Nos codes partenaires', '#000B25')
-    + '<table role="presentation" width="100%" cellspacing="0" cellpadding="0">'
-    + '<tr><td style="padding:0 0 6px; font-size:12px; letter-spacing:0.10em; text-transform:uppercase; color:#7a6b50; font-weight:700;">Prop firm et réduction</td><td align="right" style="padding:0 0 6px; font-size:12px; letter-spacing:0.10em; text-transform:uppercase; color:#7a6b50; font-weight:700;">Code</td></tr>'
-    + actifs.filter((p) => p.principal).map(principal).join('')
-    + '<tr><td colspan="2" style="padding:12px 0 4px; border-bottom:1px solid rgba(212,175,55,0.25); font-size:12px; letter-spacing:0.10em; text-transform:uppercase; color:#7a6b50; font-weight:700;">Autres codes</td></tr>'
-    + actifs.filter((p) => !p.principal).map(autre).join('')
+    + '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #d6dee9; border-radius:8px; border-collapse:separate; overflow:hidden;">'
+    + `<tr>${th('Prop firm')}${th('Réduction')}${th('Code', 'right')}</tr>`
+    + actifs.map(ligne).join('')
     + '</table>'
-    + '<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:8px 0 0; font-size:14px; line-height:1.5; color:#5a5040;">Le code se saisit sur la page de paiement, avant de valider. Avant de t\'inscrire, lis bien leurs règles sur leur site.</td></tr></table>'
+    + notes.map((p, i) => petit(`${'*'.repeat(i + 1)} ${p.noteBrief}`, i ? 2 : 8)).join('')
+    + '<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:10px 0 0; font-size:14px; line-height:1.5; color:#5a5040;">Saisis le code sur la page de paiement, avant de valider.</td></tr></table>'
     + cadeau
-    + `<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:6px 0 0; font-size:12px; line-height:1.5; color:#7a6b50;">Réductions relevées le ${REMISES_RELEVEES_LE}, selon les promotions de chaque partenaire. Une évaluation n'est pas un compte financé. Trader 360 ne peut être tenu responsable des règles, décisions, paiements ni changements de conditions des prop firms. Vérifie toujours leurs conditions avant de t'inscrire.</td></tr></table>`
+    + petit(`Réductions relevées le ${REMISES_RELEVEES_LE}. Une évaluation n'est pas un compte financé. Trader 360 ne peut être tenu responsable des règles, décisions, paiements ni changements de conditions des prop firms. Vérifie toujours leurs conditions avant de t'inscrire.`, 10)
     + '</td></tr></table>';
 }
