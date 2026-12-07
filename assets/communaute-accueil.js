@@ -158,6 +158,8 @@
       const sem = semaineAffichee();
       prendre('creneaux', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').gte('debut', new Date(Date.parse(sem.jours[0] + 'T00:00:00Z') - 86400000).toISOString()).lt('debut', new Date(Date.parse(sem.apres + 'T00:00:00Z') + 7 * 86400000).toISOString()).order('debut')));
       prendre('annonces', sur(c.from('communaute_messages').select('id, user_id, auteur_nom, contenu, created_at, epingle').eq('salon_id', 'annonces').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(5)));
+      // 07/12 (Manu et Nadir) : carré Coaching, récaps fabriqués par la salle live après chaque coaching (le membre ne lit que les siens).
+      prendre('coaching', sur(c.from('coaching_recaps').select('id, date_seance, resume, consignes').eq('user_uuid', moi).order('date_seance', { ascending: false }).limit(5)));
       prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(1)));
       prendre('recents', sur(c.from('communaute_messages').select('salon_id, auteur_nom, contenu, created_at').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(80)));
     }
@@ -587,6 +589,21 @@
         <button type="button" class="ac-btn-l" data-cm-aller="brief">Lire le brief</button>
       </div></div>`;
 
+    /* CARRÉ COACHING (07/12, Manu et Nadir) : après chaque coaching où le membre a pris la parole, la salle live
+       range ici, toute seule, ce qui s'est dit pour lui et ses consignes. Le dernier en entier, les précédents repliés. */
+    const carteCoaching = (() => {
+      const rc = (t.coaching || []).filter((r) => r && r.resume);
+      const dateC = (d) => capital(new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS }));
+      const corps = (r) => `<p class="ac-co__resume">${esc(r.resume)}</p>${(r.consignes || []).length ? `<div class="ac-k ac-co__k">Tes consignes</div><ul class="ac-pts">${r.consignes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
+      return `<div class="ac-card ac-resume ac-coaching">
+        <div class="ac-ch"><h2>Coaching</h2>${rc.length ? '<span class="ac-quiet">récap automatique</span>' : ''}</div>
+        <div class="ac-in">
+          ${rc.length ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(dateC(rc[0].date_seance))}</span></div>${corps(rc[0])}
+            ${rc.slice(1).map((r) => `<details class="ac-co__avant"><summary>${esc(dateC(r.date_seance))}</summary>${corps(r)}</details>`).join('')}`
+          : '<p class="ac-quiet ac-pts-vide">Après chaque coaching où tu prends la parole, tu retrouves ici ce qui s’est dit pour toi et tes consignes.</p>'}
+        </div></div>`;
+    })();
+
     /* ══ LES BLOCS, ET LEUR DISPOSITION PERSONNALISABLE (Nadir, 02/12) ══════════════
        Chaque bloc a une place : « large » (toute la largeur) ou une colonne (g / d).
        La disposition (ordre, colonne, masqués) est enregistrée dans profils.accueil. */
@@ -598,6 +615,7 @@
       codes: { titre: 'Codes promo prop firms', html: carteCodes },
       brief: { titre: 'Le brief du jour', html: carteBrief },
       seance: { titre: 'Résumé de la dernière séance', html: carteSeance },
+      coaching: { titre: 'Coaching', html: carteCoaching },
       questions: { titre: 'Tes questions', html: carteQuestions },
       trades: { titre: 'Tes derniers trades', html: carteTrades },
       planning: { titre: 'Planning de la semaine', html: cartePlanningSemaine },
@@ -679,8 +697,8 @@
     // planning, résumé de séance, salons, puis le reste. Sur ordinateur : live et brief à gauche,
     // codes et à surveiller à droite ; sous le planning, résumé + salons + questions à gauche, trades à droite.
     v: 4,
-    ordre: ['annonce', 'kpis', 'live', 'brief', 'codes', 'eco', 'formation', 'planning', 'seance', 'salons', 'questions', 'trades'],
-    col: { annonce: 'large', kpis: 'large', live: 'g', brief: 'g', codes: 'd', eco: 'd', formation: 'g', planning: 'large', seance: 'g', salons: 'g', questions: 'g', trades: 'd' },
+    ordre: ['annonce', 'kpis', 'live', 'brief', 'codes', 'eco', 'formation', 'planning', 'seance', 'coaching', 'salons', 'questions', 'trades'],
+    col: { annonce: 'large', kpis: 'large', live: 'g', brief: 'g', codes: 'd', eco: 'd', formation: 'g', planning: 'large', seance: 'g', coaching: 'd', salons: 'g', questions: 'g', trades: 'd' },
     masques: [],
   };
   let _dispo = null;
