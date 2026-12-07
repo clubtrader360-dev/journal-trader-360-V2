@@ -124,20 +124,20 @@ const LIGNES_HIER = [
   { cle: 'nasdaq', nom: 'Nasdaq', repere: caseDrapeau('🇺🇸') },
   { cle: 'dax', nom: 'DAX', repere: caseDrapeau('🇩🇪') },
   { cle: 'cac', nom: 'CAC 40', repere: caseDrapeau('🇫🇷') },
-  { cle: 'oat', nom: 'OAT France 10 ans', repere: caseDrapeau('🇫🇷') },
+  { cle: 'or', nom: 'Or', repere: caseDrapeau('🪙') },
   { cle: 'btc', nom: 'Bitcoin', repere: PASTILLE_BTC },
 ];
 
 /** Valeur affichée d'une ligne (formats de la référence). */
 export function valeurHier(cle, v) {
   if (hierNd(v)) return ND_HTML;
-  if (cle === 'oat') return `${nombreFr(v.cloture, 2)} %`;
+  if (cle === 'or') return `${nombreFr(v.cloture, 2)} $`;
   if (cle === 'btc') return `${nombreFr(Math.round(v.cloture), 0)} $`;
   return nombreFr(v.cloture, 2);
 }
 export function variationHier(cle, v) {
   if (hierNd(v)) return ND_HTML;
-  return cle === 'oat' ? `${signe(v.variation, 2)} pt` : `${signe(v.variation, 2)} %`;
+  return `${signe(v.variation, 2)} %`;
 }
 
 function blocHier(hier) {

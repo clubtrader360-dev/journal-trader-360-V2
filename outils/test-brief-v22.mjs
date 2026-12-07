@@ -53,7 +53,7 @@ const enTete = un(/<img src="([^"]*)" width="\d+" alt="Trader 360/);
 const s = (cloture, variation, seance = '2026-11-25') => ({ cloture, variation, seance });
 const hier = {
   spx: s(7182.78, -0.25), nasdaq: s(23585.80, -0.62), dax: s(24702.13, -1.26),
-  cac: s(7980.57, -0.75), oat: s(4.73, -0.04), btc: s(60384, 1.08),
+  cac: s(7980.57, -0.75), or: s(4198.35, 0.62), btc: s(60384, 1.08),
 };
 const zones = {
   es: { cloture: 7195.75, poc: 7203.25, R2: 7375.58, R1: 7285.67, P: 7134.08, S1: 7044.17, S2: 6892.58 },

@@ -22,7 +22,7 @@ import { nombreFr, valeurHier, variationHier, hierNd, DRAPEAUX, ND_HTML } from '
 const estNombre = (x) => typeof x === 'number' && Number.isFinite(x);
 
 // ── 1. COMPLÉTUDE ───────────────────────────────────────────────────────────────
-const NOMS_HIER = { spx: 'S&P 500', nasdaq: 'Nasdaq', dax: 'DAX', cac: 'CAC 40', oat: 'OAT France 10 ans', btc: 'Bitcoin' };
+const NOMS_HIER = { spx: 'S&P 500', nasdaq: 'Nasdaq', dax: 'DAX', cac: 'CAC 40', or: 'Or', btc: 'Bitcoin' };
 const NOMS_ZONES = { cloture: 'clôture', poc: 'POC', R2: 'résistance 2', R1: 'résistance 1', P: 'pivot', S1: 'support 1', S2: 'support 2' };
 
 export function controlerCompletude({ hier, zones }) {
@@ -59,7 +59,7 @@ const INSTRUMENTS = {
   NASDAQ: /Nasdaq/i,
   DAX: /\bDAX\b/,
   CAC: /\bCAC\b/,
-  OAT: /\bOAT\b|taux (?:français|de la France)|rendement français/i,
+  OR: /\bl'or\b|\bor (?:a |s'est |termin|recul|gagn|progress|c[èé]d)|once d'or|métal jaune/i,
   BTC: /Bitcoin|\bBTC\b/i,
   VIX: /\bVIX\b/,
   ES: /\bES\b|future[s]? (?:sur le )?S&P|mini S&P/i,
@@ -77,7 +77,7 @@ export function tableJetons({ hier, zones }) {
     t[`${k}_VAR`] = { texte: variationHier(cle, v).replace(/ (%|pt)$/, '&nbsp;$1'), instrument: k, signe: Math.sign(v.variation) };
     t[`${k}_VAR_ABS`] = { texte: variationHier(cle, { ...v, variation: Math.abs(v.variation) }).replace(/^\+/, '').replace(/ (%|pt)$/, '&nbsp;$1'), instrument: k, signe: Math.sign(v.variation), abs: true };
   };
-  ajout('SPX', 'spx'); ajout('NASDAQ', 'nasdaq'); ajout('DAX', 'dax'); ajout('CAC', 'cac'); ajout('OAT', 'oat'); ajout('BTC', 'btc');
+  ajout('SPX', 'spx'); ajout('NASDAQ', 'nasdaq'); ajout('DAX', 'dax'); ajout('CAC', 'cac'); ajout('OR', 'or'); ajout('BTC', 'btc');
   if (estNombre(zones?.vix?.cloture)) t.VIX_CLOTURE = { texte: nombreFr(zones.vix.cloture, 2), instrument: 'VIX' };
   if (estNombre(zones?.es?.cloture)) t.ES_CLOTURE = { texte: nombreFr(zones.es.cloture, 2), instrument: 'ES' };
   return t;

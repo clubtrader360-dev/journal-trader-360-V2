@@ -145,7 +145,7 @@ export function versPromptV22(d) {
     'DONNÉES DE MARCHÉ FOURNIES (collectées par le code, chacune sur sa source principale ou sa source de secours).',
     'Tu ne les recopies jamais en chiffres : tu écris leurs jetons (voir « LES CHIFFRES DU BLOC »).',
     L('spx', 'SPX', 'S&P 500'), L('nasdaq', 'NASDAQ', 'Nasdaq Composite'), L('dax', 'DAX', 'DAX'),
-    L('cac', 'CAC', 'CAC 40'), L('oat', 'OAT', 'OAT France 10 ans'), L('btc', 'BTC', 'Bitcoin (clôture à minuit UTC)'),
+    L('cac', 'CAC', 'CAC 40'), L('or', 'OR', 'Or (once au comptant, en dollars)'), L('btc', 'BTC', 'Bitcoin (clôture à minuit UTC)'),
     vixNd
       ? `  VIX (séance du ${zones.vix?.seance}) : ${ND}. Ta « lecture du VIX » dit seulement, en une phrase, que sa clôture n'est pas disponible ce matin.`
       : `  VIX (séance du ${zones.vix.seance}) : clôture ${f(zones.vix.cloture)}, variation ${variationHier('vix', hier.vix)} · jeton {VIX_CLOTURE}`,
