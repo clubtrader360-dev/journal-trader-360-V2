@@ -156,7 +156,7 @@
         t.disabled = false;
         if (error) { M.erreur = 'Message non envoyé : ' + error.message; dessiner(); return; }
         if (!M.messages.some((x) => x.id === data.id)) M.messages.push(data);
-        M.photos = []; M.brouillon = '';
+        M.photos = []; M.brouillon = ''; t.value = ''; // 07/12 (Nadir) : le champ se vide dès l envoi
         await chargerListe(); dessiner();
       });
     }
