@@ -445,7 +445,7 @@
   function majAdmin() {
     const vus = vusAdmin(); const total = ADMIN.sections.reduce((n, sec) => n + nonVus(sec, vus), 0);
     const p = $('t360PAdmin'); if (p) { p.hidden = !total; p.textContent = total > 9 ? '9+' : String(total); }
-    document.querySelectorAll('[data-ac-admin-nb]').forEach((x) => { x.hidden = !total; x.textContent = total > 9 ? '9+' : String(total); });
+    document.querySelectorAll('[data-ac-admin-nb]').forEach((x) => { x.hidden = !total; x.textContent = total > 99 ? '99+' : String(total); });
     if ($('t360Admin') && $('t360Admin').classList.contains('ouvert')) rendreAdmin();
   }
   // Le texte Discord à la police de la DA : Inter, blocs de code en JetBrains Mono, titres « # » en or, **gras**.
@@ -517,7 +517,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '249';
+  const VERSION = '250';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
