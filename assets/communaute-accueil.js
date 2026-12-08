@@ -284,8 +284,11 @@
     const principaux = codes.filter((p) => p.principal);
     const autres = codes.filter((p) => !p.principal);
 
+    // ⛔ 08/12, 16h (Manu) : live lancé dans la salle par Nadir sans programmation dans la table lives :
+    // `live` était vide et `live.titre` faisait planter TOUTE la page. L Accueil restait sur le logo
+    // pour tout le monde pendant le live. Le titre vient maintenant du live, sinon du planning.
     const bandeau = accompagne && (enDirect || liveAuj) ? `
-      <div class="ac-live-jour"><span class="ac-pulse"></span><span><b>${enDirect ? 'Live en cours' : `Live aujourd’hui à ${heure(live.debut)}`}</b> · ${esc(live.titre || 'Séance commentée')}</span>
+      <div class="ac-live-jour"><span class="ac-pulse"></span><span><b>${enDirect ? 'Live en cours' : `Live aujourd’hui à ${heure(live.debut)}`}</b> · ${esc(((live || prochain) || {}).titre || 'Séance commentée')}</span>
         <button type="button" class="ac-live-jour__btn" data-ac-rejoindre>Rejoindre</button></div>` : '';
 
     /* CODES PROMO (04/12, Manu) : un petit bloc au même format que « Prochain live » et
@@ -1051,7 +1054,14 @@
     if (!centre.querySelector('.ac')) centre.innerHTML = document.documentElement.classList.contains('t360-appli') ? '<div class="ac-logo-attente" role="status" aria-label="Chargement de ton accueil"><span class="ac-logo-attente__marque"></span></div>' : '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement de ton accueil…</p></div></div>'; // 07/12, 13h39 (Manu) : le logo seul dans l appli uniquement, le site garde son message.
     const d = await charger(ctx);
     if (!document.contains(centre)) return;
-    centre.innerHTML = rendre(ctx, d);
+    // Filet de sécurité : une erreur de rendu ne doit plus jamais laisser l écran sur le logo.
+    let html;
+    try { html = rendre(ctx, d); }
+    catch (e) {
+      console.error('[ACCUEIL] rendu', e);
+      html = '<div class="ac ac--v2"><div class="ac-wrap"><p class="cm-vide">L’accueil n’a pas pu s’afficher. Ouvre la Formation ou le Live, puis reviens ici.</p></div></div>';
+    }
+    centre.innerHTML = html;
     if (window.T360Profil) window.T360Profil.majRonds();
     brancher(centre, ctx);
     // Des blocs n ont pas répondu à temps : on recharge en silence, 3 fois au plus.
