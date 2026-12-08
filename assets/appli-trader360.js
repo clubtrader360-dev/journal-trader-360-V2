@@ -184,6 +184,16 @@
     return majCompteurs();
   }
   const estLive = (n) => /^live/.test(n.type || '');
+  /* 08/12, 19h37 (Manu) : le chiffre sur l'icône de l'appli (écran d'accueil du téléphone), comme Messages.
+     Il additionne TOUT ce qui attend dans l'appli : les notifications (lives, annonces), la cloche de la
+     communauté et, pour un coach, le travailleur. À zéro, l'icône n'a pas de pastille. */
+  const BADGE = { push: 0, cloche: 0, admin: 0 };
+  function badgeIcone(cle, n) {
+    BADGE[cle] = Math.max(0, Number(n) || 0);
+    const total = BADGE.push + BADGE.cloche + BADGE.admin;
+    try { if ('setAppBadge' in navigator) { if (total) navigator.setAppBadge(total).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } } catch {}
+    try { caches.open('t360-badge').then((c) => c.put('/__t360-badge-autres', new Response(String(BADGE.cloche + BADGE.admin)))).catch(() => {}); } catch {}
+  }
   async function majCompteurs() {
     const l = await liste(); const nv = l.filter((n) => !n.vu);
     // Compteur = notifications non vues (icône de l'app + onglet Notifications), comme Discord.
@@ -192,7 +202,7 @@
     const p = (id, n) => { const el = $(id); if (!el) return; el.hidden = !n; el.textContent = n > 99 ? '99+' : String(n); };
     p('t360PNotifs', total); p('t360PLive', live);
     if ($('t360DLive')) $('t360DLive').hidden = !E.direct || live > 0;
-    try { if ('setAppBadge' in navigator) { if (total) await navigator.setAppBadge(total); else await navigator.clearAppBadge(); } } catch {}
+    badgeIcone('push', total);
     return l;
   }
 
@@ -446,6 +456,7 @@
     const vus = vusAdmin(); const total = ADMIN.sections.reduce((n, sec) => n + nonVus(sec, vus), 0);
     const p = $('t360PAdmin'); if (p) { p.hidden = !total; p.textContent = total > 99 ? '99+' : String(total); }
     document.querySelectorAll('[data-ac-admin-nb]').forEach((x) => { x.hidden = !total; x.textContent = total > 99 ? '99+' : String(total); });
+    badgeIcone('admin', estCoach() ? total : 0);
     if ($('t360Admin') && $('t360Admin').classList.contains('ouvert')) rendreAdmin();
   }
   // Le texte Discord à la police de la DA : Inter, blocs de code en JetBrains Mono, titres « # » en or, **gras**.
@@ -517,12 +528,12 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '251';
+  const VERSION = '252';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
   // La communauté prévient la barre quand on change d'espace depuis l'Accueil (cartes, liens).
-  window.T360Appli = { aller, marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; }, ouvrirAdmin, majAdmin: () => { try { majAdmin(); } catch {} }, estCoach };
+  window.T360Appli = { badgeIcone, aller, marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; }, ouvrirAdmin, majAdmin: () => { try { majAdmin(); } catch {} }, estCoach };
   function go() { construire(); veiller(); verifierVersion(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
