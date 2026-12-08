@@ -854,7 +854,7 @@
     const gen = ++_gen;
     _dernier = { centre, ctx };
     await chargerDisposition(ctx.S.moi);
-    if (!centre.querySelector('.ac')) centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement de ton accueil…</p></div></div>';
+    if (!centre.querySelector('.ac')) centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement de ton accueil<span class="t360-points" aria-hidden="true"><i></i><i></i><i></i></span></p></div></div>';
     const d = await charger(ctx);
     if (gen !== _gen || !document.contains(centre)) return;
     centre.innerHTML = rendre(ctx, d);

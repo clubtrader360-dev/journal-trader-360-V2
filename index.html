@@ -2404,7 +2404,7 @@
 <script src="/supabase-config.js"></script>
 <script src="/assets/coach-view.js"></script>
 <script src="/assets/legal-version.js"></script>
-<script src="/supabase-auth.js?v=20261204i"></script>
+<script src="/supabase-auth.js?v=20261204j"></script>
 <script src="/supabase-trades.js"></script>
 <script src="/supabase-journal.js"></script>
 <script src="/supabase-payouts.js"></script>
@@ -2418,7 +2418,7 @@
 <script src="/supabase-replays.js?v=20260523"></script>
 <script src="/supabase-replays-student.js?v=20260523"></script>
 <!-- Espace formation : les donnees d abord, la logique ensuite. -->
-<script src="/supabase-acces.js?v=20261204i"></script>
+<script src="/supabase-acces.js?v=20261204j"></script>
 <script src="/assets/connexion.js"></script>
 <script src="/supabase-demandes-journal.js"></script>
 <script src="/assets/formation-donnees.js"></script>
@@ -2430,7 +2430,7 @@
 <script src="/assets/formation-diplome.js"></script>
 <script src="/supabase-formation.js"></script>
 <script src="/assets/formation-live.js"></script>
-<script src="/assets/salle-live-bloc.js?v=20261204i"></script>
+<script src="/assets/salle-live-bloc.js?v=20261204j"></script>
 <script src="/assets/appli-trader360.js?v=212"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
@@ -3340,12 +3340,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261204i">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261204j">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
          reste en place tant que l Accueil (ou la page visée par l adresse) n est pas affiché.
          assets/communaute.js retire l attribut ; un filet de 8 s le retire quoi qu il arrive. -->
-    <script>try{var q=new URLSearchParams(location.search);if(!sessionStorage.getItem('t360.accueil.vu')||/^#(accueil|live|brief|communaute)$/.test(location.hash)||/^\/(accueil|communaute|live)\/?$/.test(location.pathname)||q.get('retour')==='live')document.documentElement.setAttribute('data-arrivee','1')}catch(e){}</script>
+    <script>window.T360_CHEMIN_INITIAL=location.pathname;try{var q=new URLSearchParams(location.search);if(!sessionStorage.getItem('t360.accueil.vu')||/^#(accueil|live|brief|communaute)$/.test(location.hash)||/^\/(accueil|communaute|live)\/?$/.test(location.pathname)||q.get('retour')==='live')document.documentElement.setAttribute('data-arrivee','1')}catch(e){}</script>
 </head>
 <body>
     <!-- ⚠️ LE VOILE DE CHARGEMENT. Demande de Nadir du 14/10 : « il ne faut plus de
@@ -17062,15 +17062,15 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/checklist-seance.js?v=20261130"></script>
     <!-- 01/12/2026 : LA COMMUNAUTÉ (remplacera Discord). Espace plein écran ouvert depuis la barre
          latérale du journal et de l espace coach, et depuis l en-tête de la formation. -->
-    <script src="/assets/communaute-emoji.js?v=20261204i"></script>
-    <script src="/assets/communaute-profil.js?v=20261204i"></script>
-    <script src="/assets/communaute-accueil.js?v=20261204i"></script>
-    <script src="/assets/carte-france.js?v=20261204i"></script>
-    <script src="/assets/communaute-salons.js?v=20261204i"></script>
-    <script src="/assets/communaute-admin.js?v=20261204i"></script>
-    <script src="/assets/communaute-notifs.js?v=20261204i"></script>
-    <script src="/assets/communaute-mp.js?v=20261204i"></script>
-    <script src="/assets/communaute-tuto.js?v=20261204i"></script>
-    <script src="/assets/communaute.js?v=20261204i"></script>
+    <script src="/assets/communaute-emoji.js?v=20261204j"></script>
+    <script src="/assets/communaute-profil.js?v=20261204j"></script>
+    <script src="/assets/communaute-accueil.js?v=20261204j"></script>
+    <script src="/assets/carte-france.js?v=20261204j"></script>
+    <script src="/assets/communaute-salons.js?v=20261204j"></script>
+    <script src="/assets/communaute-admin.js?v=20261204j"></script>
+    <script src="/assets/communaute-notifs.js?v=20261204j"></script>
+    <script src="/assets/communaute-mp.js?v=20261204j"></script>
+    <script src="/assets/communaute-tuto.js?v=20261204j"></script>
+    <script src="/assets/communaute.js?v=20261204j"></script>
 </body>
 </html>

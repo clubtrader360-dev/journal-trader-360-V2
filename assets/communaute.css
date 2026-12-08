@@ -1620,3 +1620,12 @@ html.cm-ouverte:not([data-arrivee]) .cx-voile { display: none !important; }
   #communauteApp .cm-tiroir-fermer { display: none; }
   #communauteApp.tiroir-ouvert .cm-tiroir-fermer { display: grid; place-items: center; position: absolute; top: 10px; left: calc(min(84vw, 320px) - 50px); z-index: 41; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--cm-ligne); background: var(--cm-surface); color: var(--cm-encre); font-size: 15px; cursor: pointer; }
 }
+
+/* Trois points qui s allument tour à tour pendant un chargement (04/12, Nadir). */
+.t360-points { display: inline-flex; gap: 4px; margin-left: 6px; vertical-align: middle; }
+.t360-points i { width: 5px; height: 5px; border-radius: 50%; background: var(--cm-or, #e8b84b); opacity: .25; animation: t360Points 1.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+.t360-points i:nth-child(2) { animation-delay: .2s; }
+.t360-points i:nth-child(3) { animation-delay: .4s; }
+@keyframes t360Points { 0%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .t360-points i { animation: none; opacity: .7; } }
+#communauteApp .ac-attente { display: flex; align-items: center; }
