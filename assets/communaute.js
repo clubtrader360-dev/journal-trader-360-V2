@@ -1091,7 +1091,13 @@
     const salle = q.get('retour') === 'live';
     const ancre = (location.hash.match(/^#(accueil|live|brief|communaute)$/) || [])[1] || (q.get('tuto') === '1' ? 'accueil' : null);
     // L adresse propre (/journal, /formation, /espace-coach…) : un rechargement reste où l on était.
-    let chemin = espaceDuChemin(location.pathname);
+    // ⛔ 04/12 (Nadir) : le chemin DEMANDÉ au chargement (capturé dans le <head>), pas location.pathname.
+    // Au lancement, le journal pose lui-même /journal (ou /espace-coach) en affichant sa section par
+    // défaut : lire l adresse ensuite faisait croire à une demande explicite et refermait l Accueil.
+    // (Le correctif « appli installée » ci-dessous ne couvre que l appli ; celui-ci couvre le reste.)
+    const initial = window.T360_CHEMIN_INITIAL || location.pathname;
+    window.T360_CHEMIN_INITIAL = null; // une seule fois
+    let chemin = espaceDuChemin(initial);
     // Dans l appli installée, une ouverture (pas un rechargement) arrive toujours sur l Accueil,
     // même si le téléphone a gardé en mémoire la dernière adresse (/journal, /espace-coach…).
     try {
@@ -1110,7 +1116,7 @@
       majChemin.dernier = chemin;
       if (chemin === 'accueil' || chemin === 'live') { await ouvrir(chemin); if (chemin === 'accueil' && window.T360Tuto) window.T360Tuto.peutEtre(S.moi); return finArrivee(); }
       if (chemin === 'communaute') { await ouvrir(); return finArrivee(); }
-      const sous = location.pathname;
+      const sous = initial;
       if (chemin !== 'coach' || S.coach) quitterVers(chemin);
       if (sous !== CHEMINS[chemin] && typeof window.routeFromUrl === 'function') { try { history.replaceState(null, '', sous + location.search); window.routeFromUrl(); } catch (e) { /* rien */ } }
       // Un élève qui n a pas encore vu la vidéo la voit aussi en arrivant directement sur un espace.
@@ -1156,7 +1162,7 @@
      planning, avec le compte à rebours et le rappel agenda, puis le reste de la semaine. */
   async function rendreLive() {
     const centre = document.querySelector('#communauteApp [data-cm-centre]');
-    centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement du live…</p></div></div>';
+    centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement du live<span class="t360-points" aria-hidden="true"><i></i><i></i><i></i></span></p></div></div>';
     const maintenant = Date.now();
     const [, cr] = await Promise.all([
       Salle.lire(),
@@ -1223,7 +1229,7 @@
      lui ne touche à l application. Les liens s ouvrent dans un nouvel onglet. */
   async function rendreBrief() {
     const centre = document.querySelector('#communauteApp [data-cm-centre]');
-    centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement du brief…</p></div></div>';
+    centre.innerHTML = '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement du brief<span class="t360-points" aria-hidden="true"><i></i><i></i><i></i></span></p></div></div>';
     let b = null;
     try {
       const r = await fetch('/api/coach/membres', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'brief_du_jour' }) });
