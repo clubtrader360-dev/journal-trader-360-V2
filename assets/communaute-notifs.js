@@ -30,6 +30,8 @@
   function majPastille() {
     const n = N.liste.filter((x) => !x.lu).length;
     document.querySelectorAll('[data-notif-nb]').forEach((b) => { b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n; });
+    // 08/12 : la cloche compte aussi dans le chiffre de l icône de l appli (écran d accueil du téléphone).
+    try { if (window.T360Appli && window.T360Appli.badgeIcone) window.T360Appli.badgeIcone('cloche', n); } catch (x) { /* rien */ }
     document.querySelectorAll('[data-notif-ouvrir]').forEach((b) => b.setAttribute('aria-label', n ? `Notifications : ${n} non lue${n > 1 ? 's' : ''}` : 'Notifications'));
   }
   async function charger() {
