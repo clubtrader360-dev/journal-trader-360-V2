@@ -1091,7 +1091,13 @@
     const salle = q.get('retour') === 'live';
     const ancre = (location.hash.match(/^#(accueil|live|brief|communaute)$/) || [])[1] || (q.get('tuto') === '1' ? 'accueil' : null);
     // L adresse propre (/journal, /formation, /espace-coach…) : un rechargement reste où l on était.
-    let chemin = espaceDuChemin(location.pathname);
+    // ⛔ 04/12 (Nadir) : le chemin DEMANDÉ au chargement (capturé dans le <head>), pas location.pathname.
+    // Au lancement, le journal pose lui-même /journal (ou /espace-coach) en affichant sa section par
+    // défaut : lire l adresse ensuite faisait croire à une demande explicite et refermait l Accueil.
+    // (Le correctif « appli installée » ci-dessous ne couvre que l appli ; celui-ci couvre le reste.)
+    const initial = window.T360_CHEMIN_INITIAL || location.pathname;
+    window.T360_CHEMIN_INITIAL = null; // une seule fois
+    let chemin = espaceDuChemin(initial);
     // Dans l appli installée, une ouverture (pas un rechargement) arrive toujours sur l Accueil,
     // même si le téléphone a gardé en mémoire la dernière adresse (/journal, /espace-coach…).
     try {

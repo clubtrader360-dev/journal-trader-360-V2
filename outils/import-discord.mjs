@@ -593,7 +593,17 @@ async function importer(ecrire) {
   console.log('\n  CE QUI SERAIT ÉCRIT\n');
   Object.entries(parSalonApp).sort((a, b) => b[1] - a[1]).forEach(([s, n]) => console.log(`  ${s.padEnd(16)} ${String(n).padStart(6)}`));
   console.log(`  ${'TOTAL'.padEnd(16)} ${String(lignes.length).padStart(6)}  (dont ${lignes.filter((l) => l.parent_discord).length} réponses, ${lignes.filter((l) => !l.user_id).length} d auteurs sans compte)`);
-  if (!ecrire) { console.log('\n  ⛔ À BLANC : rien n est écrit. Pour écrire : importer --ecrire'); return; }
+  if (!ecrire) {
+    const dern = (await supabase('/rest/v1/communaute_messages?select=created_at,discord_id&source=eq.discord&order=created_at.desc&limit=1'))[0];
+    const b = opts.includes('--tout') || !dern ? null : new Date(dern.created_at).getTime();
+    const nouveaux = b === null ? lignes : lignes.filter((l) => new Date(l.created_at).getTime() > b);
+    const parS = {}; nouveaux.forEach((l) => { const k = l.salon_id + (l.onglet ? '/' + l.onglet : ''); parS[k] = (parS[k] || 0) + 1; });
+    console.log(`\n  NOUVEAUX DEPUIS LE DERNIER IMPORT${b ? ` (${new Date(b).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })})` : ''} : ${nouveaux.length}`);
+    Object.entries(parS).sort((x, y) => y[1] - x[1]).forEach(([k, n]) => console.log(`  ${k.padEnd(24)} ${String(n).padStart(6)}`));
+    console.log(`  dont ${nouveaux.filter((l) => !l.user_id).length} d auteurs sans compte`);
+    console.log('\n  ⛔ À BLANC : rien n est écrit. Pour écrire : importer --ecrire');
+    return;
+  }
 
   // Déjà importés (rejouer ne double rien)
   const existants = new Map();
@@ -602,8 +612,14 @@ async function importer(ecrire) {
     lot.forEach((x) => existants.set(x.discord_id, x.id));
     if (lot.length < 1000) break;
   }
-  const aFaire = lignes.filter((l) => !existants.has(l.discord_id));
-  console.log(`\n  ${existants.size} déjà en base, ${aFaire.length} à écrire. Recopie des fichiers…`);
+  // ⛔ 04/12 (import de rattrapage) : SEULEMENT ce qui est postérieur au dernier message Discord
+  // déjà en base. Depuis le premier import, la base a été réorganisée (archives rattachées aux
+  // résultats, fils des succès, FAQ, pièges…) et des messages ont pu être retirés : sans cette
+  // borne, l import les ferait réapparaître. « --tout » lève la borne (premier import uniquement).
+  const dernier = (await supabase('/rest/v1/communaute_messages?select=created_at&source=eq.discord&order=created_at.desc&limit=1'))[0];
+  const borne = opts.includes('--tout') || !dernier ? null : new Date(dernier.created_at).getTime();
+  const aFaire = lignes.filter((l) => !existants.has(l.discord_id) && (borne === null || new Date(l.created_at).getTime() > borne));
+  console.log(`\n  ${existants.size} déjà en base, ${aFaire.length} à écrire${borne ? ` (postérieurs au ${new Date(borne).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })})` : ''}. Recopie des fichiers…`);
   const urls = {};
   const idsFichiers = [...new Set(aFaire.flatMap((l) => (l.piece ? l.piece.images.concat(l.piece.fichiers.map((x) => x.id)) : [])))];
   // ⚠️ Reprise (02/12 : un premier passage s est arrêté à 400 fichiers) : ce qui est déjà dans le
@@ -638,7 +654,9 @@ async function importer(ecrire) {
   const profils = await supabase('/rest/v1/profils?select=user_id,photo_source');
   const choisies = new Set(profils.filter((p) => p.photo_source === 'app').map((p) => p.user_id));
   let photos = 0;
-  for (const l of lignes.filter((x) => x.salon_id === 'presentations' && !x.parent_discord && x.user_id && x.piece && x.piece.images.length)) {
+  // 04/12 : seulement les NOUVELLES présentations (les autres photos sont déjà en place, et un
+  // membre a pu en changer depuis).
+  for (const l of aFaire.filter((x) => x.salon_id === 'presentations' && !x.parent_discord && x.user_id && x.piece && x.piece.images.length)) {
     if (choisies.has(l.user_id)) continue;
     const url = urls[l.piece.images[0]] || await televerser(l.piece.images[0]).catch(() => null);
     if (!url) continue;
@@ -646,7 +664,7 @@ async function importer(ecrire) {
     photos++;
   }
   console.log(`\n  ✅ Import écrit. ${photos} photos de présentation reprises dans les profils.`);
-  console.log('  Dernière étape : node outils/import-discord.mjs marquer-lu --ecrire');
+  console.log(borne ? '  ⛔ Import de rattrapage : NE PAS lancer « marquer-lu » (il effacerait les « non lus » des membres).' : '  Dernière étape : node outils/import-discord.mjs marquer-lu --ecrire');
 }
 
 async function marquerLu(ecrire) {
