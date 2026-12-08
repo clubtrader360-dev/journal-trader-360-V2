@@ -57,7 +57,7 @@ function listeHier({ spxMuettes = 0, spxPrincipale = null, spxSecours = null } =
     inst('nasdaq', 'Nasdaq', 'US', 'pct', 23585.80, 23733.54, ['CNBC (.IXIC)', 'TradingView (IXIC)']),
     inst('dax', 'DAX', 'DE', 'pct', 24702.13, 25017.81, ['CNBC (.GDAXI)', 'TradingView (DAX)']),
     inst('cac', 'CAC 40', 'FR', 'pct', 7980.57, 8040.49, ['CNBC (.FCHI)', 'TradingView (PX1)']),
-    inst('oat', 'OAT France 10 ans', 'FR', 'pt', 4.732, 4.778, ['CNBC (FR10Y)', 'TradingView (FR10Y)']),
+    inst('or', 'Or', 'US', 'pct', 4198.35, 4172.48, ['CNBC (XAU=)', 'TradingView (OANDA:XAUUSD)']),
     inst('btc', 'Bitcoin', 'BTC', 'pct', 60383.51, 59740.87, ['Coinbase', 'Bitstamp']),
     inst('vix', 'VIX', 'US', 'pct', 28.29, 26.36, ['CNBC (.VIX)', 'TradingView (VIX)']),
   ];
@@ -194,7 +194,7 @@ await cas('8. Échéance, S&P 500 introuvable → le brief part, S&P 500 en n/d,
   const c = envois[0];
   assert.ok(new RegExp(`S&amp;P 500</td><td[^>]*>${ND_HTML}</td><td[^>]*><span[^>]*>${ND_HTML}</span>`).test(c), 'la ligne S&P 500 n\'est pas en n/d (valeur et variation)');
   assert.equal(c.split(ND_HTML).length - 1, 2, 'n/d ailleurs que sur la ligne S&P 500');
-  for (const v of ['23&nbsp;585,80', '24&nbsp;702,13', '7&nbsp;980,57', '4,73 %', '60&nbsp;384 $', '28,29', '7&nbsp;195,75', '7&nbsp;182,78', '7&nbsp;203,25']) {
+  for (const v of ['23&nbsp;585,80', '24&nbsp;702,13', '7&nbsp;980,57', '4&nbsp;198,35 $', '60&nbsp;384 $', '28,29', '7&nbsp;195,75', '7&nbsp;182,78', '7&nbsp;203,25']) {
     assert.ok(c.includes(v), `valeur intacte absente : ${v}`);
   }
   sansValeurCassee(c);

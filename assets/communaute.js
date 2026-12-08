@@ -637,8 +637,14 @@
     else if (S.repondreA) ligne.parent_id = S.repondreA;
     const rub = app.querySelector('[data-cm-rubrique]');
     if (!S.repondreA && rub && rub.value) ligne.onglet = rub.value;
+    // 07/12 (Nadir) : le message envoyé restait dans la zone de saisie. Le rafraîchissement en
+    // direct (notre propre message qui revient) gardait le texte comme « brouillon » et le remettait.
+    // Le texte en cours d envoi est donc retenu, et le champ vidé dès que l envoi a réussi.
+    S.enEnvoi = contenu;
     const { data: cree, error } = await sb().from('communaute_messages').insert(ligne).select('id').maybeSingle();
     t.disabled = false;
+    if (!error) { t.value = ''; S.dernierEnvoye = contenu; }
+    S.enEnvoi = null;
     if (error) {
       console.warn('[COMMUNAUTÉ] envoi refusé :', error.message);
       if (err) { err.textContent = 'Message non envoyé : ' + (/row-level|policy/i.test(error.message) ? 'tu ne peux pas écrire ici.' : 'vérifie ta connexion et réessaie.'); err.hidden = false; }
@@ -714,7 +720,7 @@
       return;
     }
     // Entrée envoie, Maj + Entrée va à la ligne (comme Discord et Slack).
-    if (e.key === 'Enter' && !e.shiftKey && e.target.matches('[data-cm-saisie]')) { e.preventDefault(); envoyer(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('[data-cm-saisie]')) { e.preventDefault(); envoyer(); }
   }
 
   async function reagir(id, emoji) {
@@ -755,10 +761,12 @@
           const enBas = centre.scrollHeight - centre.scrollTop - centre.clientHeight < 140;
           const position = centre.scrollTop;
           const saisie = app.querySelector('[data-cm-saisie]');
-          const brouillon = saisie ? saisie.value : '';
+          let brouillon = saisie ? saisie.value : '';
+          // Un texte qu on vient d envoyer (ou en cours d envoi) n est pas un brouillon à remettre.
+          if (brouillon && (brouillon.trim() === S.enEnvoi || brouillon.trim() === S.dernierEnvoye)) brouillon = '';
           await chargerSalon(S.vue); rendreSalon();
           const t = app.querySelector('[data-cm-saisie]');
-          if (t && brouillon) t.value = brouillon;   // ⚠️ un message entrant n efface pas ce qu on écrivait
+          if (t && brouillon && brouillon.trim() !== S.dernierEnvoye) t.value = brouillon;   // ⚠️ un message entrant n efface pas ce qu on écrivait
           if (!enBas) centre.scrollTop = position; // ⚠️ on garde la position de lecture
           marquerLu(S.vue);
         } else {
@@ -799,7 +807,11 @@
       if (window.CommunauteMP) window.CommunauteMP.compter(ctxMP()).then((n) => { S.nonLus.messages = n; majBadges(); }).catch(() => null);
       S.pret = true;
     })();
-    try { await dejaInitialise; } catch (e) { dejaInitialise = null; throw e; }
+    // 04/12 : une initialisation bloquée (session en cours de rafraîchissement à l ouverture de l appli)
+    // ne doit plus figer l Accueil ; après 10 s on abandonne et le prochain essai repart de zéro.
+    const enCours = dejaInitialise;
+    try { await Promise.race([enCours, new Promise((_, ko) => setTimeout(() => ko(new Error('initialisation trop longue')), 10000))]); }
+    catch (e) { if (dejaInitialise === enCours && !S.pret) dejaInitialise = null; throw e; }
   }
 
   /** Ouvre la page Accueil ou Communauté (au-dessus de l espace courant, sous le menu). */
@@ -812,8 +824,15 @@
     const app = document.getElementById('communauteApp');
     app.hidden = false;
     document.documentElement.classList.add('cm-ouverte');
+    // 04/12 : l Accueil est à l écran, l attente de la formation ne doit plus tenir le voile.
+    delete document.documentElement.dataset.attente;
     const centre = app.querySelector('[data-cm-centre]');
-    if (!S.pret) centre.innerHTML = vue === 'accueil' ? '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement de ton accueil<span class="t360-points" aria-hidden="true"><i></i><i></i><i></i></span></p></div></div>' : '<p class="cm-attente">Chargement<span class="t360-points" aria-hidden="true"><i></i><i></i><i></i></span></p>';
+    // 07/12 (Manu, capture 12h20) : le bouton « Salons » s affichait aussi pendant le chargement de
+    // l Accueil. Le mode Accueil est posé tout de suite, avant même le chargement.
+    // 07/12, 13h39 (Manu) : seulement dans l appli, le site reste comme avant.
+    if (appli() && (vue === 'accueil' || vue === 'live' || vue === 'brief')) app.classList.add('mode-accueil');
+    // 07/12 (Manu) : sur l Accueil, le logo seul pendant le chargement, sans message.
+    if (!S.pret) centre.innerHTML = vue === 'accueil' && appli() ? '<div class="ac-logo-attente" role="status" aria-label="Chargement de ton accueil"><span class="ac-logo-attente__marque"></span></div>' : '<p class="cm-attente">Chargement…</p>';
     majNav(vue === 'accueil' || vue === 'live' ? vue : vue === 'brief' ? 'accueil' : 'communaute');
     try {
       await initialiser();
@@ -962,10 +981,16 @@
     majNav();
     if (window.T360Notifs && entrees.some((x) => x[0] === 'communaute')) window.T360Notifs.demarrer(S.moi, S.coach);
   }
-  /** L heure de Paris dans le menu, au format de l horloge du journal (« 15:42:07 Paris »). */
+  /** La date du jour et l heure de Paris dans la barre du haut (« Vendredi 4 décembre · 15:42:07 Paris »).
+      04/12, 14h52 (Manu) : la date est ici, plus dans l en-tête de l Accueil. */
   function horloge() {
     if (horloge.minuteur) return;
-    const tic = () => { const el = document.querySelector('#t360Nav [data-nav-heure]'); if (el) el.textContent = new Date().toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour12: false }) + ' Paris'; };
+    const tic = () => {
+      const el = document.querySelector('#t360Nav [data-nav-heure]'); if (!el) return;
+      const d = new Date();
+      const jour = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+      el.textContent = jour.charAt(0).toUpperCase() + jour.slice(1) + ' · ' + d.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour12: false }) + ' Paris';
+    };
     tic(); horloge.minuteur = setInterval(tic, 1000);
   }
 
@@ -1066,13 +1091,14 @@
     const salle = q.get('retour') === 'live';
     const ancre = (location.hash.match(/^#(accueil|live|brief|communaute)$/) || [])[1] || (q.get('tuto') === '1' ? 'accueil' : null);
     // L adresse propre (/journal, /formation, /espace-coach…) : un rechargement reste où l on était.
-    // ⛔ 04/12 : le chemin DEMANDÉ au chargement (capturé dans le <head>), pas location.pathname.
-    // Au lancement, le journal pose lui-même /journal (ou /espace-coach) en affichant sa section par
-    // défaut ; lire l adresse à ce moment-là faisait croire à une demande explicite du journal, et
-    // l Accueil, ouvert par l appli, se refermait aussitôt : l écran restait sur le journal.
-    const initial = window.T360_CHEMIN_INITIAL || '';
-    window.T360_CHEMIN_INITIAL = null; // une seule fois
-    const chemin = espaceDuChemin(initial);
+    let chemin = espaceDuChemin(location.pathname);
+    // Dans l appli installée, une ouverture (pas un rechargement) arrive toujours sur l Accueil,
+    // même si le téléphone a gardé en mémoire la dernière adresse (/journal, /espace-coach…).
+    try {
+      const appliInstallee = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      const typeNav = ((performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}).type;
+      if (appliInstallee && typeNav !== 'reload' && chemin !== 'live') chemin = null;
+    } catch (e) { /* rien */ }
     if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive()) return finArrivee();
     if (chemin && !ancre && !salle && q.get('tuto') !== '1') {
       for (let i = 0; i < 40; i++) {
@@ -1091,7 +1117,9 @@
       if (window.T360Tuto && !deja) window.T360Tuto.peutEtre(S.moi);
       return finArrivee();
     }
-    if ((deja && !ancre && !salle)) return finArrivee();
+    // 04/12, 17h01 (Manu) : à chaque ouverture (site ou appli), on arrive sur l Accueil, coachs compris.
+    // Avant, « une fois par onglet » : sur iPhone la mémoire de l onglet survit, on retombait sur le journal
+    // ou l espace coach. Seule une adresse d espace explicite (/journal, /espace-coach…) garde son espace.
     // On attend que l orientation ait posé un espace (ou l écran de choix, qu on ne recouvre pas).
     for (let i = 0; i < 40; i++) {
       if (visible('choixEspace')) return finArrivee();

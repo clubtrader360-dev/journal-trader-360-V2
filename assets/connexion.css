@@ -224,3 +224,10 @@ body:has(#choixEspace[style*="display: flex"]) .aube-clock { color: var(--cx-ink
 @media (max-width: 640px) {
   #authScreen .cx-admin { left: 10px; bottom: 8px; }
 }
+/* 04/12, 16h33 (Manu) : plus de bougies derrière la carte de connexion. Le fond reste celui
+   de l Accueil et de la Formation (halo or en haut, noir profond). */
+#authScreen .cx-chart { display: none !important; }
+/* 04/12, 16h43 (Manu) : le logo Trader 360 plus grand sur la carte de connexion, et
+   « Espace membre » seul en dessous (plus de « Trader 360 » répété, plus de titre « Connexion »). */
+#authScreen .auth-card .logo .marque { width: 290px !important; max-width: 78vw; margin: 4px auto 0.6rem !important; }
+#authScreen .auth-card .cx-espace { font-size: 13.5px !important; margin: 6px 0 22px !important; }

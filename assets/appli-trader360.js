@@ -71,9 +71,12 @@
   html.t360-appli.t360-connecte body{padding-bottom:var(--t360-barre)!important}
   #t360Barre{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;height:var(--t360-barre);padding-bottom:var(--t360-bas);display:none;grid-auto-flow:column;grid-auto-columns:1fr;background:#0b0b0d;border-top:1px solid rgba(172,134,43,.55);box-shadow:0 -6px 18px rgba(0,0,0,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:inherit}
   html.t360-connecte #t360Barre{display:grid}
-  #t360Barre button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding-top:8px;background:none;border:0;color:#c4c4c8;font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #t360Barre button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;background:none;border:0;color:#c4c4c8;font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
   #t360Barre button[hidden]{display:none}
-  #t360Barre button svg{width:25px;height:25px}
+  #t360Barre button svg{width:27px;height:27px}
+  #t360Barre button span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+  #t360Barre .t360-pastille{top:10px}
+  #t360Barre .t360-direct{top:13px}
   #t360Barre button.actif{color:${OR}}
   .t360-pastille{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;border:2px solid #050506;box-sizing:content-box}
   .t360-pastille[hidden]{display:none}
@@ -112,13 +115,9 @@
   #t360Demande .in{max-width:380px}
   #t360Demande h2{color:${OR};font-size:22px;margin:0 0 10px}
   #t360Demande p{color:#c9c9cc;font-size:15px;line-height:1.5;margin:0 0 22px}
-  #t360Splash{position:fixed;inset:0;z-index:2147483647;background:#050506;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s ease}
+  #t360Splash{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(232,184,75,.14),transparent 62%),radial-gradient(ellipse 120% 90% at 50% 50%,#101014,#0a0a0d 70%);transition:opacity .35s ease}
   #t360Splash.fin{opacity:0;pointer-events:none}
-  #t360Splash i{display:block;width:min(70vw,300px);aspect-ratio:1211/224;background:${OR};-webkit-mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain;mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain}
-  #t360Splash b{display:block;position:relative;animation:t360Allume 1.9s cubic-bezier(.22,1,.36,1) both}
-  #t360Splash::before{content:'';position:absolute;left:50%;top:50%;width:120vmax;height:120vmax;transform:translate(-50%,-50%) scale(0);background:radial-gradient(circle,rgba(201,162,78,.22) 0,rgba(201,162,78,.06) 18%,transparent 45%);animation:t360Halo 1.9s ease-out both}
-  @keyframes t360Allume{0%{transform:scale(.12,.012);opacity:0;filter:brightness(2) saturate(.5) drop-shadow(0 0 0 rgba(201,162,78,0))}18%{transform:scale(.55,.012);opacity:1;filter:brightness(2.2) saturate(.4) drop-shadow(0 0 14px rgba(240,215,160,.9))}42%{transform:scale(.82,1.06);filter:brightness(1.6) saturate(.75) drop-shadow(0 0 26px rgba(201,162,78,.85))}68%{transform:scale(1.03,1);filter:brightness(1.2) saturate(.95) drop-shadow(0 0 14px rgba(201,162,78,.5))}100%{transform:scale(1);opacity:1;filter:brightness(1.1) saturate(.95) drop-shadow(0 0 16px rgba(201,162,78,.55))}}
-  @keyframes t360Halo{0%{transform:translate(-50%,-50%) scale(0);opacity:0}40%{transform:translate(-50%,-50%) scale(.42);opacity:1}100%{transform:translate(-50%,-50%) scale(.5);opacity:1}}
+  #t360Splash i{display:block;width:270px;max-width:80vw;aspect-ratio:1211/224;background:#e8b84b;opacity:.9;-webkit-mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain;mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain}
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
@@ -136,9 +135,9 @@
   try {
     {
       const sp = document.createElement('div'); sp.id = 't360Splash';
-      sp.innerHTML = '<b><i role="img" aria-label="TRADER 360"></i></b>';
+      sp.innerHTML = '<i role="img" aria-label="TRADER 360"></i>';
       document.documentElement.appendChild(sp);
-      setTimeout(() => { sp.classList.add('fin'); setTimeout(() => sp.remove(), 450); }, 2300);
+      setTimeout(() => { sp.classList.add('fin'); setTimeout(() => sp.remove(), 350); }, 700);
     }
   } catch {}
 
@@ -225,6 +224,7 @@
   // Onglet Communauté : il apparaît tout seul le jour où la communauté de Nadir est en ligne (window.Communaute).
   const commu = () => window.Communaute && typeof window.Communaute.ouvrir === 'function' ? window.Communaute : null;
   function aller(o) {
+    try { window.T360Notifs && window.T360Notifs.fermer(); } catch {}
     const surCommu = (x) => x === 'communaute' || x === 'accueil';
     if (surCommu(E.onglet) && !surCommu(o) && commu()) { try { commu().fermer(); } catch {} }
     E.onglet = o; marquer(o);
@@ -234,12 +234,38 @@
     if ($('t360Admin')) $('t360Admin').classList.remove('ouvert');
     if (o === 'formation') { if (window.Acces) window.Acces.entrer('formation'); }
     else if (o === 'journal') {
-      if (estCoach() && window.Acces && window.Acces.retourCoach) window.Acces.retourCoach();
-      else if (window.Acces) window.Acces.entrer('journal');
+      // 04/12, 17h47 (Manu) : pour un coach, l onglet Journal ouvre SON journal perso, plus le
+      // back-office (qui a son propre bouton sur l Accueil). S il regardait le journal d un élève,
+      // il en sort d abord : jamais les trades de l élève à la place des siens.
+      if (estCoach() && window.CoachView && window.CoachView.isActive && window.CoachView.isActive()) { window.CoachView.exit('/journal'); return; }
+      if (window.Acces) window.Acces.entrer('journal');
+      if (estCoach() && window.showSection) { try { window.showSection('dashboard'); } catch {} }
+      // 04/12, 17h53 (Manu) : le journal d un coach s ouvrait vide (pas de calendrier). À la
+      // connexion, un coach atterrit dans le back-office et ses données de journal ne sont
+      // jamais chargées. On les charge à la première ouverture de l onglet Journal.
+      if (estCoach() && !E.journalCoachCharge && typeof window.refreshAllModules === 'function') {
+        E.journalCoachCharge = true;
+        Promise.resolve().then(() => window.refreshAllModules()).catch((e) => { E.journalCoachCharge = false; console.warn('[APPLI] journal coach', e && e.message); });
+      }
     } else if (o === 'live') { ouvrirLive(); marquerVues(estLive); }
     else if (o === 'notifs') { rendreNotifs(); }
     else if (o === 'communaute' && commu()) { try { commu().ouvrir(); } catch {} }
-    else if (o === 'accueil') { if (commu()) { try { commu().ouvrir('accueil'); } catch {} } else aller('formation'); }
+    else if (o === 'accueil') { if (commu()) { try { commu().ouvrir('accueil'); } catch {} veillerAccueil(); } else aller('formation'); }
+  }
+  /* 04/12, 17h39 (Manu) : en touchant Accueil, la page ne s affichait pas ; il fallait passer par un
+     autre onglet et revenir. Cause : à l ouverture de l appli, le premier chargement peut rester bloqué
+     (session encore en cours de rafraîchissement) et l ancien filet le prenait pour un succès
+     (« Chargement de ton accueil… » n était pas reconnu). Le guetteur vérifie que l Accueil est VRAIMENT
+     rendu (.ac--v2) et le redemande toutes les 3 s, 20 s au plus. */
+  let guetAccueil = null;
+  function accueilRendu() { const a = $('communauteApp'); return !!(a && !a.hidden && a.querySelector('.ac--v2')); }
+  function veillerAccueil() {
+    clearInterval(guetAccueil); let n = 0;
+    guetAccueil = setInterval(() => {
+      n++;
+      if (E.onglet !== 'accueil' || !commu() || accueilRendu() || n > 13) { clearInterval(guetAccueil); return; }
+      if (n % 2 === 0) { try { commu().ouvrir('accueil'); } catch {} }
+    }, 1500);
   }
 
   /* ---------- Onglet Live : la salle dans un cadre, avec la session du journal ---------- */
@@ -268,7 +294,7 @@
   // Messages de la salle (cadre) : changer d'onglet, ou redonner une session fraîche.
   window.addEventListener('message', (e) => {
     if (!E.salle || !e.data || e.data.t360 !== 'salle') return; let o = ''; try { o = new URL(E.salle).origin; } catch {} if (e.origin !== o) return; // 04/12 : la salle peut être sur le même domaine (/live)
-    if (e.data.onglet === 'journal' || e.data.onglet === 'formation') aller(e.data.onglet);
+    if (['journal', 'formation', 'accueil'].includes(e.data.onglet)) aller(e.data.onglet); // 04/12 (Manu) : quitter la salle ramène sur l'Accueil
     if (e.data.connexion) { E.liveCharge = false; chargerLive(true); }
   });
 
@@ -388,14 +414,21 @@
   const vusAdmin = () => { try { return JSON.parse(localStorage.getItem('t360.admin.vu')) || {}; } catch { return {}; } };
   const plusRecent = (a, b) => a.length !== b.length ? a.length > b.length : a > b;
   function nonVus(sec, vus) { const v = vus[sec.cle]; if (!v) return 0; return sec.messages.filter((m) => plusRecent(m.id, v)).length; }
+  /* 04/12, 17h33 (Manu) : la rubrique Admin doit aussi s ouvrir depuis l Accueil (bouton des coachs),
+     plus seulement depuis l en-tête de la Formation. Le panneau existe donc dès qu un coach est
+     connecté ; le bouton de la Formation reste en plus. Jamais pour un élève (estCoach). */
   function poserBoutonAdmin() {
-    if (!estCoach() || document.querySelector('.t360-admin-btn')) return;
+    if (!estCoach()) return;
+    if (!$('t360Admin')) {
+      const ov = document.createElement('div'); ov.id = 't360Admin'; ov.innerHTML = '<div class="in"></div>'; document.body.appendChild(ov);
+      chargerAdmin(); setInterval(() => { if (!document.hidden) chargerAdmin(); }, 60000);
+    }
+    if (document.querySelector('.t360-admin-btn')) return;
     const droite = document.querySelector('#formationApp .top-right'); if (!droite) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 't360-admin-btn'; b.title = 'Admin';
     b.setAttribute('aria-label', 'Admin'); b.innerHTML = ICONE_ADMIN + '<i class="t360-pastille" id="t360PAdmin" hidden></i>';
     b.addEventListener('click', ouvrirAdmin); droite.insertBefore(b, droite.firstChild);
-    const ov = document.createElement('div'); ov.id = 't360Admin'; ov.innerHTML = '<div class="in"></div>'; document.body.appendChild(ov);
-    chargerAdmin(); setInterval(() => { if (!document.hidden) chargerAdmin(); }, 60000);
+    majAdmin();
   }
   async function chargerAdmin() {
     const t = await jeton(); if (!t) return;
@@ -412,6 +445,7 @@
   function majAdmin() {
     const vus = vusAdmin(); const total = ADMIN.sections.reduce((n, sec) => n + nonVus(sec, vus), 0);
     const p = $('t360PAdmin'); if (p) { p.hidden = !total; p.textContent = total > 9 ? '9+' : String(total); }
+    document.querySelectorAll('[data-ac-admin-nb]').forEach((x) => { x.hidden = !total; x.textContent = total > 9 ? '9+' : String(total); });
     if ($('t360Admin') && $('t360Admin').classList.contains('ouvert')) rendreAdmin();
   }
   // Le texte Discord à la police de la DA : Inter, blocs de code en JetBrains Mono, titres « # » en or, **gras**.
@@ -425,7 +459,7 @@
       }).join('');
     }).join('');
   }
-  function ouvrirAdmin() { $('t360Admin').classList.add('ouvert'); rendreAdmin(); chargerAdmin(); }
+  function ouvrirAdmin() { if (!estCoach()) return; poserBoutonAdmin(); if (!$('t360Admin')) return; $('t360Admin').classList.add('ouvert'); rendreAdmin(); chargerAdmin(); }
   function rendreAdmin() {
     const zone = $('t360Admin').firstElementChild; const vus = vusAdmin();
     const sec = ADMIN.sections.find((x) => x.cle === ADMIN.onglet) || ADMIN.sections[0];
@@ -460,6 +494,9 @@
       // L'Accueil d'abord (03/12) ; sans la communauté (formation seule), l'espace formation.
       marquer('accueil');
       setTimeout(() => { if (E.onglet === 'accueil') aller(commu() ? 'accueil' : 'formation'); }, 600);
+      // 04/12 (Manu) : à l'ouverture, l'Accueil restait vide tant qu'on ne passait pas par un autre onglet.
+      // Filet : s'il n'est toujours pas à l'écran, on le redemande (2 s puis 4,5 s).
+      // Le guetteur de l Accueil (veillerAccueil) remplace l ancien filet à 2 s et 4,5 s.
     }
     etatLive(); setInterval(() => { if (!document.hidden) etatLive(); }, 30000);
     poserBoutonAdmin(); setTimeout(poserBoutonAdmin, 2500);
@@ -480,12 +517,12 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '212';
+  const VERSION = '249';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
   // La communauté prévient la barre quand on change d'espace depuis l'Accueil (cartes, liens).
-  window.T360Appli = { aller, marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; } };
+  window.T360Appli = { aller, marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; }, ouvrirAdmin, majAdmin: () => { try { majAdmin(); } catch {} }, estCoach };
   function go() { construire(); veiller(); verifierVersion(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
