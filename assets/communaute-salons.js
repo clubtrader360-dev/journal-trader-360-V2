@@ -284,6 +284,14 @@
   const jourParis = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: PARIS });
   const nettoyer = (t) => String(t || '').replace(/\*\*/g, '').replace(/__/g, '');
 
+  /** « après-midi », « open US », « 15h » dans le début du récap → session de l après-midi. */
+  function sessionDuTexte(texte) {
+    const debut = nettoyer(texte).slice(0, 220);
+    if (/apr[èe]s[\s-]?midi|open\s*us|\b1[45]\s?h/i.test(debut)) return 'openus';
+    if (/mise\s+[àa]\s+jour|\bupdate\b/i.test(debut)) return 'maj';
+    return 'matin';
+  }
+
   function dateSeance(m) {
     const debut = nettoyer(m.contenu).slice(0, 180);
     const cree = new Date(m.created_at);
@@ -328,7 +336,15 @@
     const semaine = /^\W*r[ée]sultats?\s+(des\s+\d{1,2}\s*h\s+)?(de\s+la\s+)?semaine|\bcette semaine\b|\bsemaine\s*\d?\s*:/i.test(tete) && !/\d{1,2}\/\d{1,2}/.test(tete);
     let r = null, estime = false;
     const reel = puces.find((p) => /réel|pris aujourd/i.test(p.nom + ' ' + p.note));
-    const total = t.match(/(?:=|\btotal\s*:|\bsoit)\s*\**\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/i) || tetePropre.match(/^\W*r[ée]sultats?[^:]{0,12}:\s*\**\s*([+\-−]\s?\d+(?:[.,]\d+)?)\s?R\b/i);
+    // 08/12 (Nadir) : « Bilan de la session — 5 trades, +2,6 R. » et « Résultat de la séance : +1R »,
+    // n importe où dans le texte (le récap commence souvent par un titre, pas par le chiffre).
+    // Le bilan exige un SIGNE : « 5 trades » ne doit jamais être lu comme un résultat.
+    // Le DERNIER bilan du texte : un récap dit souvent « ramène mon bilan à −1,4 R » en cours de
+    // séance, et seul le bilan final compte (relevé le 08/12 : −1,4 R lu au lieu de +2,6 R).
+    const bilans = [...t.matchAll(/\bbilan\b[^\n]{0,60}?([+\-−]\s?\d+(?:[.,]\d+)?)\s?R\b/gi)];
+    const bilan = bilans[bilans.length - 1]
+      || t.match(/\br[ée]sultat\s+(?:de\s+la\s+(?:s[ée]ance|session)|final|du\s+jour)\s*:?\s*\**\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/i);
+    const total = bilan || t.match(/(?:=|\btotal\s*:|\bsoit)\s*\**\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/i) || tetePropre.match(/^\W*r[ée]sultats?[^:]{0,12}:\s*\**\s*([+\-−]\s?\d+(?:[.,]\d+)?)\s?R\b/i);
     const creneaux = [...lignes.slice(0, 4).join('\n').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ').matchAll(/\b\d{1,2}\s?h(?:\s?-\s?\d{1,2}\s?h)?\s*:[^\n]{0,40}?([+\-−]\s?\d+(?:[.,]\d+)?)\s?R\b/gi)];
     const trades = [...t.matchAll(/Trade\s*\d+[^:\n]{0,30}:\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/gi)].map((y) => nb(y[1]));
     if (total) r = nb(total[1]);
@@ -364,7 +380,8 @@
   function construireSeances(S) {
     const sortie = [];
     S.messages.filter((m) => !m.supprime).forEach((racine) => {
-      const type = TYPES[racine.onglet] ? racine.onglet : 'matin';
+      // Sans onglet choisi (publié depuis « Toutes ») : la session se lit dans le titre du récap.
+      const type = TYPES[racine.onglet] ? racine.onglet : sessionDuTexte(racine.contenu);
       const fil = [racine, ...((S.reponses[racine.id] || []).filter((r) => !r.supprime))];
       let cour = null;
       fil.forEach((m) => {
@@ -939,6 +956,7 @@
     vue: (s, o, visibles) => { const f = VUES[s.id]; return f ? f(s, o, visibles) : null; },
     brancher: (centre, s, o) => { brancher(centre, s, o).catch((e) => console.warn('[COMMUNAUTÉ] vue', s.id, e && e.message)); },
     _resultatR: resultatR,
-    _lire: (t) => lireResultats(t), // pour les bancs d essai
+    _lire: (t) => lireResultats(t),
+    _session: (t) => sessionDuTexte(t), // pour les bancs d essai
   };
 })();
