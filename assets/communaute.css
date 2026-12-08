@@ -1978,3 +1978,8 @@ html.t360-appli #communauteApp .ac-logo-attente { position: fixed; inset: 0; min
 #communauteApp .ac-coaching .ac-co__avant { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ac-or-bord, rgba(232,184,75,.25)); }
 #communauteApp .ac-coaching .ac-co__avant > summary { cursor: pointer; font-weight: 600; opacity: .85; }
 #communauteApp .ac-coaching .ac-co__avant[open] > summary { opacity: 1; }
+
+/* 08/12, 16h20 (Manu, capture) : la pastille de la cloche était coupée par le rond et illisible.
+   Appli seulement : pastille entière comme les icônes de l'iPhone (rouge, chiffre blanc). */
+html.t360-appli #communauteApp .ac-cloche.ac-moi { overflow: visible !important; }
+html.t360-appli #communauteApp .ac-cloche .t360-nav__nb { box-sizing: border-box; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #ff3b30; color: #fff; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif; font-size: 13px; font-weight: 600; line-height: 22px; letter-spacing: 0; box-shadow: 0 0 0 2px var(--cm-surface, #14110b); z-index: 2; }
