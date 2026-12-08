@@ -189,7 +189,9 @@
     const S = ctx.S;
     const live = t.live && (t.live.live || null);
     const liveAuj = live && jourParis(new Date(live.debut)) === auj && live.etat !== 'termine';
-    const salle = window.T360Salle || {};
+    // Mode de secours (08/12) : l état de la salle live peut être ignoré si c est lui qui fait planter.
+    const salleG = ctx.sansSalle ? null : window.T360Salle;
+    const salle = salleG || {};
     const enDirect = (live && live.etat === 'direct') || !!salle.enDirect;
     let enCours = enDirect;
     // ⚠️ Le prochain live vient d abord de la programmation technique (table lives : flux,
@@ -197,8 +199,8 @@
     const nomType0 = { live: 'Live', coaching: 'Coaching', webinaire: 'Webinaire', evenement: 'Événement' };
     // ⚠️ Quand l état de la salle est connu, c est LUI qui dit s il y a un live : un créneau du
     // planning en cours alors que la salle est fermée n affiche pas « Rejoindre », mais le suivant.
-    const salleConnue = !!(window.T360Salle && window.T360Salle.url);
-    const creneauSuivant = (t.creneaux || []).filter((x) => (salleConnue && !window.T360Salle.enDirect ? new Date(x.debut).getTime() > Date.now() : new Date(x.fin).getTime() > Date.now())).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
+    const salleConnue = !!(salleG && salleG.url);
+    const creneauSuivant = (t.creneaux || []).filter((x) => (salleConnue && !salleG.enDirect ? new Date(x.debut).getTime() > Date.now() : new Date(x.fin).getTime() > Date.now())).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
     const depuisPlanning = creneauSuivant ? {
       titre: `${nomType0[creneauSuivant.type] || 'Live'}${creneauSuivant.animateur ? ' avec ' + creneauSuivant.animateur : ''}${creneauSuivant.titre ? ' · ' + creneauSuivant.titre : ''}`,
       debut: creneauSuivant.debut, fin: creneauSuivant.fin,
@@ -1038,6 +1040,22 @@
      arrivent plus vite qu un chargement, rien ne s affichait jamais. Désormais un chargement en cours
      n est jamais jeté : les demandes qui arrivent pendant ce temps sont regroupées en UNE seule
      relance, faite juste après l affichage. */
+  /* 08/12, 16h20 (Manu) : « fais en sorte que ce problème n arrive plus ».
+     Une donnée inattendue (un live sans titre, un bloc vide…) ne doit plus jamais empêcher
+     l Accueil de s ouvrir. Si le rendu plante, on retire UNE donnée à la fois jusqu à trouver
+     celle qui gêne : l Accueil s affiche avec tout le reste. Puis sans l état de la salle live,
+     puis avec le strict minimum. Le message d erreur n est que le tout dernier recours.
+     Le banc outils/accueil-banc.mjs vérifie ces cas avant chaque publication. */
+  function rendreSur(ctx, d) {
+    try { return rendre(ctx, d); } catch (e) { console.error('[ACCUEIL] rendu', e); }
+    const t = (d && d.t) || {};
+    for (const cle of Object.keys(t)) {
+      try { const h = rendre(ctx, { ...d, t: { ...t, [cle]: null } }); console.warn('[ACCUEIL] bloc écarté pour afficher la page :', cle); return h; } catch (e) { /* bloc suivant */ }
+    }
+    try { return rendre({ ...ctx, sansSalle: true }, d); } catch (e) { /* suivant */ }
+    try { return rendre({ ...ctx, sansSalle: true }, { ...d, t: {} }); } catch (e) { console.error('[ACCUEIL] rendu minimal', e); }
+    return '<div class="ac ac--v2"><div class="ac-wrap"><p class="cm-vide">L’accueil n’a pas pu s’afficher. Ouvre la Formation ou le Live, puis reviens ici.</p></div></div>';
+  }
   let _enCours = null, _aRefaire = null;
   function afficher(centre, ctx) {
     if (_enCours) { _aRefaire = { centre, ctx }; return _enCours; }
@@ -1055,13 +1073,7 @@
     const d = await charger(ctx);
     if (!document.contains(centre)) return;
     // Filet de sécurité : une erreur de rendu ne doit plus jamais laisser l écran sur le logo.
-    let html;
-    try { html = rendre(ctx, d); }
-    catch (e) {
-      console.error('[ACCUEIL] rendu', e);
-      html = '<div class="ac ac--v2"><div class="ac-wrap"><p class="cm-vide">L’accueil n’a pas pu s’afficher. Ouvre la Formation ou le Live, puis reviens ici.</p></div></div>';
-    }
-    centre.innerHTML = html;
+    centre.innerHTML = rendreSur(ctx, d);
     if (window.T360Profil) window.T360Profil.majRonds();
     brancher(centre, ctx);
     // Des blocs n ont pas répondu à temps : on recharge en silence, 3 fois au plus.
@@ -1077,5 +1089,5 @@
     afficher(_dernier.centre, _dernier.ctx);
     return true;
   }
-  window.CommunauteAccueil = { afficher, personnaliser, _serie: serie, _rendre: rendre, _brancher: brancher };
+  window.CommunauteAccueil = { afficher, personnaliser, _serie: serie, _rendre: rendre, _rendreSur: rendreSur, _brancher: brancher };
 })();
