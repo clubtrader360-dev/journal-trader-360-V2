@@ -1992,3 +1992,8 @@ html.t360-appli #communauteApp .ac-cloche .t360-nav__nb, html.t360-appli #commun
 .t360-points i:nth-child(3) { animation-delay: .4s; }
 @keyframes t360Points { 0%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .t360-points i { animation: none; opacity: .7; } }
+
+/* 08/12, 19h14 (Manu) : « s il y a zéro à notifier, tu ne mets rien ; dès 1, tu mets ».
+   Une pastille à zéro est cachée (attribut hidden) ; certaines règles d affichage passaient
+   par-dessus et laissaient voir un « 0 ». Toute pastille cachée reste cachée, partout. */
+.t360-nav__nb[hidden], [data-notif-nb][hidden], [data-ac-admin-nb][hidden], [data-communaute-badge][hidden], .cm-salon__nb[hidden], .t360-pastille[hidden], .t360-direct[hidden] { display: none !important; }

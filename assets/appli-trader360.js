@@ -79,9 +79,9 @@
   #t360Barre .t360-direct{top:13px}
   #t360Barre button.actif{color:${OR}}
   .t360-pastille{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;border:2px solid #050506;box-sizing:content-box}
-  .t360-pastille[hidden]{display:none}
+  .t360-pastille[hidden]{display:none!important}
   .t360-direct{position:absolute;top:8px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:#ef4444;border:2px solid #050506}
-  .t360-direct[hidden]{display:none}
+  .t360-direct[hidden]{display:none!important}
   #t360Commu{position:fixed;left:0;right:0;top:0;bottom:var(--t360-barre);z-index:2147482990;background:#050506;display:none;color:#ececee;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px 24px}
   #t360Commu.ouvert{display:block}
   #t360Commu .in{max-width:560px;margin:0 auto}
@@ -444,7 +444,7 @@
   }
   function majAdmin() {
     const vus = vusAdmin(); const total = ADMIN.sections.reduce((n, sec) => n + nonVus(sec, vus), 0);
-    const p = $('t360PAdmin'); if (p) { p.hidden = !total; p.textContent = total > 9 ? '9+' : String(total); }
+    const p = $('t360PAdmin'); if (p) { p.hidden = !total; p.textContent = total > 99 ? '99+' : String(total); }
     document.querySelectorAll('[data-ac-admin-nb]').forEach((x) => { x.hidden = !total; x.textContent = total > 99 ? '99+' : String(total); });
     if ($('t360Admin') && $('t360Admin').classList.contains('ouvert')) rendreAdmin();
   }
@@ -517,7 +517,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '250';
+  const VERSION = '251';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
