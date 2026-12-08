@@ -22,7 +22,14 @@ async function ajouter(n) {
 function nonVues(db) {
   return new Promise((ok) => { const r = db.transaction('notifs').objectStore('notifs').getAll(); r.onsuccess = () => ok(r.result.filter((x) => !x.vu).length); r.onerror = () => ok(0); });
 }
+// 08/12 : l'icône compte aussi la cloche de la communauté et le travailleur des coachs ; l'appli ouverte
+// range ce nombre ici (petite entrée du cache « t360-badge »), pour qu'une notification reçue appli fermée
+// n'efface pas ces messages du chiffre de l'icône.
+async function autres() {
+  try { const c = await caches.open('t360-badge'); const r = await c.match('/__t360-badge-autres'); return r ? (Number(await r.text()) || 0) : 0; } catch { return 0; }
+}
 async function compteur(n) {
+  n = (n || 0) + await autres();
   try { if ('setAppBadge' in self.navigator) { if (n > 0) await self.navigator.setAppBadge(n); else await self.navigator.clearAppBadge(); } } catch {}
 }
 
