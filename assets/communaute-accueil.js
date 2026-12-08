@@ -1029,18 +1029,33 @@
   }
 
   let _gen = 0;
-  async function afficher(centre, ctx) {
+  /* 08/12, 15h56 (Manu, capture) : pendant le live, l Accueil restait sur le logo indéfiniment.
+     Cause : chaque nouveau message ou changement d état relançait un chargement complet, et un
+     chargement relancé jetait le précédent avant qu il ait pu s afficher. Avec des messages qui
+     arrivent plus vite qu un chargement, rien ne s affichait jamais. Désormais un chargement en cours
+     n est jamais jeté : les demandes qui arrivent pendant ce temps sont regroupées en UNE seule
+     relance, faite juste après l affichage. */
+  let _enCours = null, _aRefaire = null;
+  function afficher(centre, ctx) {
+    if (_enCours) { _aRefaire = { centre, ctx }; return _enCours; }
+    _enCours = afficherUneFois(centre, ctx).catch((e) => { console.error('[ACCUEIL] affichage', e); }).finally(() => {
+      _enCours = null;
+      if (_aRefaire) { const r = _aRefaire; _aRefaire = null; afficher(r.centre, r.ctx); }
+    });
+    return _enCours;
+  }
+  async function afficherUneFois(centre, ctx) {
     const gen = ++_gen;
     _dernier = { centre, ctx };
     await chargerDisposition(ctx.S.moi);
     if (!centre.querySelector('.ac')) centre.innerHTML = document.documentElement.classList.contains('t360-appli') ? '<div class="ac-logo-attente" role="status" aria-label="Chargement de ton accueil"><span class="ac-logo-attente__marque"></span></div>' : '<div class="ac"><div class="ac-wrap"><p class="ac-attente">Chargement de ton accueil…</p></div></div>'; // 07/12, 13h39 (Manu) : le logo seul dans l appli uniquement, le site garde son message.
     const d = await charger(ctx);
-    if (gen !== _gen || !document.contains(centre)) return;
+    if (!document.contains(centre)) return;
     centre.innerHTML = rendre(ctx, d);
     if (window.T360Profil) window.T360Profil.majRonds();
     brancher(centre, ctx);
     // Des blocs n ont pas répondu à temps : on recharge en silence, 3 fois au plus.
-    if (d && d.t && d.t._expire) { ctx._reprises = (ctx._reprises || 0) + 1; if (ctx._reprises <= 3) setTimeout(() => { if (gen === _gen && document.contains(centre)) afficher(centre, ctx); }, 3000); }
+    if (d && d.t && d.t._expire) { ctx._reprises = (ctx._reprises || 0) + 1; if (ctx._reprises <= 3) setTimeout(() => { if (document.contains(centre)) afficher(centre, ctx); }, 3000); }
     else ctx._reprises = 0;
   }
 
