@@ -105,6 +105,8 @@ export const DRAPEAUX = {
   CA: '🇨🇦', AU: '🇦🇺', NZ: '🇳🇿', IT: '🇮🇹', ES: '🇪🇸',
 };
 const caseDrapeau = (emoji) => `<span style="display:inline-block; width:18px; height:18px; line-height:18px; font-size:15px; text-align:center;">${emoji}</span>`;
+// Petit lingot d'or dessiné (l'emoji 🪙 s'affiche en argent sur iPhone et Mac).
+const LINGOT_OR = '<span style="display:inline-block; width:18px; height:18px; line-height:18px; text-align:center;"><span style="display:inline-block; width:15px; height:8px; background:#d4af37; border:1px solid #9c7a1f; border-top:3px solid #f3d77a; border-radius:2px; vertical-align:middle;"></span></span>';
 const PASTILLE_BTC = '<span style="display:inline-block; width:18px; height:18px; line-height:18px; border-radius:9px; background:#F7931A; color:#ffffff; font-size:12px; font-weight:700; text-align:center; font-family:Arial,Helvetica,sans-serif;">₿</span>';
 
 // ── Blocs ─────────────────────────────────────────────────────────────────────────
@@ -124,7 +126,7 @@ const LIGNES_HIER = [
   { cle: 'nasdaq', nom: 'Nasdaq', repere: caseDrapeau('🇺🇸') },
   { cle: 'dax', nom: 'DAX', repere: caseDrapeau('🇩🇪') },
   { cle: 'cac', nom: 'CAC 40', repere: caseDrapeau('🇫🇷') },
-  { cle: 'or', nom: 'Or', repere: caseDrapeau('🪙') },
+  { cle: 'or', nom: 'Or', repere: LINGOT_OR },
   { cle: 'btc', nom: 'Bitcoin', repere: PASTILLE_BTC },
 ];
 
