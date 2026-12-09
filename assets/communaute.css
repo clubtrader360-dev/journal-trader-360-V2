@@ -2051,3 +2051,20 @@ html:not(.t360-appli) #communauteApp .cm-composer:not(.est-replie)::before { con
    La largeur maximale ne change pas : seule la marge de gauche est retirée. */
 html:not(.t360-appli) #communauteApp .cm-salon-vue,
 html:not(.t360-appli) #communauteApp .cm-salon-vue.avec-panneau { margin-left: 0; margin-right: auto; }
+
+/* 09/12 (Manu) : recadrage de la photo de profil (glisser, zoomer, dézoomer). Site et appli. */
+#t360Profil .pf-recadrer { margin-top: 6px; padding: 0; border: 0; background: none; color: var(--pf-or); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; text-align: left; }
+#t360Profil .pf-recadrer:hover { text-decoration: underline; text-underline-offset: 3px; }
+#t360Profil .rc { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#t360Profil .rc-titre { align-self: flex-start; font-size: 15px; }
+#t360Profil .rc-aide { align-self: flex-start; margin: -6px 0 0; font-size: 12.5px; color: var(--pf-doux); }
+#t360Profil .rc-scene { position: relative; overflow: hidden; border-radius: 12px; background: #0b0c0f; cursor: grab; touch-action: none; user-select: none; }
+#t360Profil .rc-scene:active { cursor: grabbing; }
+#t360Profil .rc-scene img { position: absolute; top: 0; left: 0; max-width: none; pointer-events: none; }
+#t360Profil .rc-cercle { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.55); border: 2px solid var(--pf-or-bord); pointer-events: none; }
+#t360Profil .rc-zoom { display: flex; align-items: center; gap: 10px; width: 100%; }
+#t360Profil .rc-zoom input { flex: 1; accent-color: var(--pf-or); }
+#t360Profil .rc-zoom button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--pf-ligne); background: none; color: var(--pf-encre); font-size: 17px; line-height: 1; cursor: pointer; }
+#t360Profil .rc-actions { display: flex; gap: 10px; width: 100%; }
+#t360Profil .rc-actions button { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--pf-ligne); background: none; color: var(--pf-encre); font: inherit; font-weight: 600; cursor: pointer; }
+#t360Profil .rc-actions .rc-ok { border-color: var(--pf-or); color: var(--pf-or); }
