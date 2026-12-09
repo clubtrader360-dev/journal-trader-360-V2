@@ -45,6 +45,7 @@ import { crm } from '../_lib/crm.js';
 import { fusionnerLeads, sourceDe } from '../_lib/leads-fusion.js';
 import { statutsResend, questionnaireTableur } from '../_lib/fiche-complements.js';
 import { tableurParEmail } from '../_lib/tableur-par-email.js';
+import { extraireNiveaux } from '../_lib/brief-niveaux.js';
 import { retirerMembresDesProspects } from '../_lib/prospects-membres.js';
 import crypto from 'node:crypto';
 import { PARTENAIRES, REMISES_RELEVEES_LE } from '../_lib/partenaires.js';
@@ -833,7 +834,9 @@ async function briefDuJour(jour) {
   }
   const courriel = page && extraireCourriel(page);
   if (!courriel) throw new Error('bloc #courriel introuvable');
-  const val = { jour: date, demande: valide || null, html: courriel, url: `${BRIEF_SITE}/brief/${date}/` };
+  let niveaux = null;
+  try { niveaux = extraireNiveaux(courriel, date); } catch (e) { niveaux = null; }
+  const val = { jour: date, demande: valide || null, html: courriel, url: `${BRIEF_SITE}/brief/${date}/`, niveaux };
   _briefCache = { le: Date.now(), cle, val };
   return val;
 }
@@ -1783,7 +1786,9 @@ export default async function handler(req, res) {
     // site (trader360.fr/brief/AAAA-MM-JJ, bloc #courriel), sans l habillage du site. Public, comme l archive.
     if (c0.action === 'brief_du_jour') {
       try {
-        const r = await briefDuJour(String(c0.jour || ''));
+        const r0 = await briefDuJour(String(c0.jour || ''));
+        // Accueil (rond Tradovate) : seulement la ligne des niveaux, pas les 45 ko du courriel.
+        const r = c0.niveaux ? { jour: r0.jour, niveaux: r0.niveaux } : r0;
         res.setHeader('Cache-Control', 'no-store');
         return res.status(200).json({ ok: true, action: 'brief_du_jour', resultat: r });
       } catch (e) {

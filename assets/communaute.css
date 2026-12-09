@@ -910,7 +910,14 @@ html.t360-nav .sidebar .formation-acces { display: none !important; }
 /* L Accueil : pastilles, brief, personnalisation */
 #communauteApp .ac-pastilles { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 #communauteApp .ac-ck--annonce { border-color: rgba(232,184,75,.6); }
-#communauteApp .ac-brief .ac-in { padding: 18px; }
+#communauteApp .ac-brief .ac-in { padding: 18px; position: relative; }
+/* Rond Tradovate : copie la ligne des niveaux du brief (Manu, 09/12). Discret, en haut à droite. */
+#communauteApp .ac-trado { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid var(--cm-ligne, rgba(212,175,55,.35)); background: #fff; display: grid; place-items: center; cursor: pointer; transition: transform .2s cubic-bezier(0.16, 1, 0.3, 1), border-color .2s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac-trado[hidden] { display: none; }
+#communauteApp .ac-trado img { width: 22px; height: 22px; border-radius: 50%; display: block; }
+#communauteApp .ac-trado:hover { transform: scale(1.06); border-color: #d4af37; }
+#communauteApp .ac-trado__ok { position: absolute; right: 36px; top: 50%; transform: translateY(-50%); font-size: 11.5px; font-weight: 600; color: var(--ac-or-texte, #ac862b); white-space: nowrap; pointer-events: none; }
+#communauteApp .ac-trado.est-copie { border-color: #d4af37; }
 #communauteApp .ac-brief h3 { margin: 10px 0 6px; font-size: 17px; color: var(--cm-encre); }
 #communauteApp .ac-brief p { margin: 0 0 14px; color: var(--cm-doux); font-size: 13.8px; line-height: 1.5; }
 #communauteApp .ac-brief .ac-btn-l { text-decoration: none; }

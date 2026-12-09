@@ -588,7 +588,11 @@
 
     /* Le brief du jour : l archive publique du site (trader360.fr/brief/AAAA-MM-JJ), en semaine. */
     const jourSemaine = new Date(auj + 'T12:00:00Z').getUTCDay();
+    // Rond Tradovate (Manu, 08-09/12) : un clic copie la ligne des niveaux ES du brief, à coller
+    // dans le champ « Niveaux du brief » de l indicateur T360. Rien ne s ouvre. Caché tant que
+    // la ligne n est pas chargée (pas de bouton qui ne copie rien).
     const carteBrief = `<div class="ac-card ac-tuile ac-brief"><div class="ac-in">
+        <button type="button" class="ac-trado" data-ac-trado hidden aria-label="Copier les niveaux du brief pour Tradovate" title="Copier les niveaux pour Tradovate"><img src="/assets/icones/tradovate.png" alt="" width="22" height="22"><span class="ac-trado__ok" aria-live="polite"></span></button>
         <div class="ac-k">Le brief du jour</div>
         <h3>${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : esc(capital(dateLongue(new Date())))}</h3>
         <p>Les zones à surveiller sur le S&amp;P 500, l’agenda économique, la volatilité et le contexte de marché, avant l’ouverture.</p>
@@ -902,6 +906,21 @@
       b.setAttribute('aria-expanded', String(ouvert));
       try { localStorage.setItem('t360.accueil.codes', ouvert ? '1' : '0'); } catch (e) { /* rien */ }
     }));
+    centre.querySelectorAll('[data-ac-trado]').forEach(async (b) => {
+      let ligne = '';
+      try {
+        const r = await fetch('/api/coach/membres', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'brief_du_jour', niveaux: true }) });
+        const j = await r.json(); ligne = (r.ok && j.ok && j.resultat && j.resultat.niveaux && j.resultat.niveaux.ligne) || '';
+      } catch (e) { /* le rond reste caché */ }
+      if (!ligne) return;
+      b.hidden = false; b.dataset.ligne = ligne;
+      b.addEventListener('click', async () => {
+        const v = b.dataset.ligne;
+        try { await navigator.clipboard.writeText(v); } catch (e) { const ta = document.createElement('textarea'); ta.value = v; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) { /* rien */ } ta.remove(); }
+        b.classList.add('est-copie'); b.querySelector('.ac-trado__ok').textContent = 'Copié';
+        clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('est-copie'); b.querySelector('.ac-trado__ok').textContent = ''; }, 1800);
+      });
+    });
     centre.querySelectorAll('[data-ac-copier]').forEach((b) => b.addEventListener('click', async () => {
       const v = b.dataset.acCopier;
       try { await navigator.clipboard.writeText(v); } catch (e) { const ta = document.createElement('textarea'); ta.value = v; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) { /* rien */ } ta.remove(); }
