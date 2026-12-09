@@ -1,12 +1,13 @@
 ---
 slug: moyenne-mobile
 nom: Moyenne mobile
-publie_le: 2026-11-19
+publie_le: 2026-12-09
 source: brief quotidien, archive automatique
 schema: assets/culture/moyenne-mobile.png
 ---
 
-La moyenne mobile est un indicateur qui lisse le prix en calculant la moyenne des derniers cours sur une période donnée, cette fenêtre glissant d'une bougie à l'autre.
-Elle existe en version simple (SMA), où chaque cours pèse autant dans le calcul, et en version exponentielle (EMA), où les cours les plus récents pèsent davantage que les plus anciens.
-Un trader s'en sert pour visualiser la tendance de fond d'un marché sans le bruit de chaque bougie prise isolément.
-Il observe aussi la position du prix par rapport à la moyenne, ou le croisement entre plusieurs moyennes de périodes différentes, pour se faire une idée du momentum en cours.
+La moyenne mobile lisse le prix en calculant sa valeur moyenne sur un nombre de bougies choisi à l'avance.
+Elle gomme les mouvements erratiques d'une séance pour laisser apparaître la direction de fond du marché.
+La moyenne mobile simple donne le même poids à chaque séance retenue, elle suit donc la tendance avec un peu de retard.
+La moyenne mobile exponentielle accorde plus de poids aux séances récentes, elle colle davantage au prix et réagit plus vite aux changements de rythme.
+Beaucoup de traders regardent surtout si le prix reste au dessus ou en dessous de ces moyennes pour juger la force d'une tendance.
