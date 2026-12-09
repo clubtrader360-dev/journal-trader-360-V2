@@ -107,12 +107,14 @@
       <div class="pf-voile" data-profil-fermer></div>
       <div class="pf-carte">
         <div class="pf-haut">
-          <label class="pf-photo ${P.photo ? 'a-photo' : ''}" title="Changer ma photo">
-            ${P.photo ? `<img src="${esc(P.photo)}" alt="Ta photo">` : `<span>${esc(initiales(P.nom))}</span>`}
-            <input type="file" accept="image/*" data-profil-fichier hidden>
-            <em>Changer</em>
-          </label>
-          <div class="pf-id"><b>${esc(P.nom)}</b><small>${esc(P.email)}</small>${depuis ? `<span class="pf-depuis">Membre depuis le ${esc(depuis)}</span>` : ''}${P.photo ? '<button type="button" class="pf-recadrer" data-profil-recadrer>Recadrer ma photo</button>' : ''}</div>
+          ${P.photo ? `<div class="pf-photo-zone">
+            <button type="button" class="pf-photo a-photo" data-profil-photo-menu aria-haspopup="menu" aria-expanded="false" title="Ma photo"><img src="${esc(P.photo)}" alt="Ta photo"><em>Modifier</em></button>
+            <div class="pf-photo-menu" role="menu" hidden>
+              <button type="button" role="menuitem" data-profil-recadrer>Recadrer ma photo</button>
+              <label role="menuitem">Changer de photo<input type="file" accept="image/*" data-profil-fichier hidden></label>
+            </div>
+          </div>` : `<label class="pf-photo" title="Ajouter ma photo"><span>${esc(initiales(P.nom))}</span><input type="file" accept="image/*" data-profil-fichier hidden><em>Ajouter</em></label>`}
+          <div class="pf-id"><b>${esc(P.nom)}</b><small>${esc(P.email)}</small>${depuis ? `<span class="pf-depuis">Membre depuis le ${esc(depuis)}</span>` : ''}</div>
         </div>
         ${message ? `<p class="pf-message">${esc(message)}</p>` : ''}
         ${P.reperes ? `<div class="pf-reperes">${tuiles.map(([l, v, s]) => `<div><b>${nombre(v)}</b><span>${esc(l)}</span><small>${esc(s)}</small></div>`).join('')}</div>` : ''}
@@ -148,7 +150,14 @@
   }
 
   function clic(e) {
-    const b = e.target.closest('[data-profil-fermer],[data-profil-theme],[data-profil-compte],[data-profil-sortir],[data-profil-discord],[data-profil-recadrer],[data-rc-annuler],[data-rc-valider],[data-rc-pas]');
+    const menu = document.querySelector('#t360Profil .pf-photo-menu');
+    const b = e.target.closest('[data-profil-fermer],[data-profil-theme],[data-profil-compte],[data-profil-sortir],[data-profil-discord],[data-profil-recadrer],[data-rc-annuler],[data-rc-valider],[data-rc-pas],[data-profil-photo-menu]');
+    // 09/12 16h30 (Manu) : taper sur la photo propose « Recadrer » ou « Changer de photo ».
+    if (b && b.hasAttribute('data-profil-photo-menu')) {
+      if (menu) { menu.hidden = !menu.hidden; b.setAttribute('aria-expanded', String(!menu.hidden)); }
+      return;
+    }
+    if (menu && !menu.hidden && !e.target.closest('.pf-photo-menu')) { menu.hidden = true; }
     if (!b) return;
     if (b.hasAttribute('data-profil-recadrer')) return recadrer(null, P.photo);
     if (b.hasAttribute('data-rc-annuler')) { R.img = null; return rendre(); }
