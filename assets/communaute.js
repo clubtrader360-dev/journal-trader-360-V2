@@ -541,7 +541,7 @@
        <div class="cm-salon-principal">
         <div class="cm-entete">
         <header class="cm-salon-tete">
-          <div><h1>${esc(s.icone)} ${esc(s.nom)}</h1>${s.description ? `<p>${esc(s.description)}</p>` : ''}</div>
+          <div class="cm-salon-titre"><h1>${esc(s.icone)} ${esc(s.nom)}</h1>${s.description ? `<button type="button" class="cm-info" aria-label="À propos de ce salon" aria-expanded="false" onclick="const e=this.closest('.cm-entete');this.setAttribute('aria-expanded',e.classList.toggle('info-ouverte'))">i</button><p>${esc(s.description)}</p>` : ''}</div>
           <div class="cm-salon-tete__actions">${htmlAlerte(s)}${forum && !reserve && !V.sansNouvelle ? '<button type="button" class="cs-btn-l" data-cm-nouvelle>✎ Nouvelle publication</button>' : ''}${V.action || (reserve ? '<span class="cm-officiel">Publié par l’équipe</span>' : '')}</div>
         </header>
         ${htmlOnglets(s)}
