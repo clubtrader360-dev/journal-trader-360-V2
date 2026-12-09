@@ -2051,3 +2051,24 @@ html:not(.t360-appli) #communauteApp .cm-composer:not(.est-replie)::before { con
    La largeur maximale ne change pas : seule la marge de gauche est retirée. */
 html:not(.t360-appli) #communauteApp .cm-salon-vue,
 html:not(.t360-appli) #communauteApp .cm-salon-vue.avec-panneau { margin-left: 0; margin-right: auto; }
+
+/* 09/12 (Manu) : recadrage de la photo de profil (glisser, zoomer, dézoomer). Site et appli. */
+#t360Profil .pf-photo-zone { position: relative; flex-shrink: 0; }
+#t360Profil button.pf-photo { padding: 0; background: none; font: inherit; }
+#t360Profil .pf-photo-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 2; min-width: 190px; padding: 6px; background: var(--pf-fond); border: 1px solid var(--pf-ligne); border-radius: 12px; box-shadow: 0 16px 40px -14px rgba(0,0,0,.6); animation: pf-entre .25s cubic-bezier(0.16, 1, 0.3, 1); }
+#t360Profil .pf-photo-menu[hidden] { display: none; }
+#t360Profil .pf-photo-menu button, #t360Profil .pf-photo-menu label { display: block; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--pf-encre); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; transition: background .3s cubic-bezier(0.16, 1, 0.3, 1); }
+#t360Profil .pf-photo-menu button:hover, #t360Profil .pf-photo-menu label:hover { background: color-mix(in srgb, var(--pf-or) 12%, transparent); }
+#t360Profil .rc { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#t360Profil .rc-titre { align-self: flex-start; font-size: 15px; }
+#t360Profil .rc-aide { align-self: flex-start; margin: -6px 0 0; font-size: 12.5px; color: var(--pf-doux); }
+#t360Profil .rc-scene { position: relative; overflow: hidden; border-radius: 12px; background: #0b0c0f; cursor: grab; touch-action: none; user-select: none; }
+#t360Profil .rc-scene:active { cursor: grabbing; }
+#t360Profil .rc-scene img { position: absolute; top: 0; left: 0; max-width: none; pointer-events: none; }
+#t360Profil .rc-cercle { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.55); border: 2px solid var(--pf-or-bord); pointer-events: none; }
+#t360Profil .rc-zoom { display: flex; align-items: center; gap: 10px; width: 100%; }
+#t360Profil .rc-zoom input { flex: 1; accent-color: var(--pf-or); }
+#t360Profil .rc-zoom button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--pf-ligne); background: none; color: var(--pf-encre); font-size: 17px; line-height: 1; cursor: pointer; }
+#t360Profil .rc-actions { display: flex; gap: 10px; width: 100%; }
+#t360Profil .rc-actions button { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--pf-ligne); background: none; color: var(--pf-encre); font: inherit; font-weight: 600; cursor: pointer; }
+#t360Profil .rc-actions .rc-ok { border-color: var(--pf-or); color: var(--pf-or); }
