@@ -45,13 +45,13 @@
   #formationApp .t360-admin-btn svg{width:22px;height:22px}
   #formationApp .t360-admin-btn .t360-pastille{position:absolute;top:-4px;left:auto;right:-6px;min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font-size:10.5px;font-style:normal;font-weight:700;line-height:17px;text-align:center;border:2px solid #050506;box-sizing:content-box}
   #t360Admin,#t360Notifs,#t360Commu,#t360Demande,#t360Barre{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,sans-serif!important}
-  #t360Admin{position:fixed;left:0;right:0;top:0;bottom:var(--t360-barre);z-index:2147482995;background:#050506;display:none;overflow:auto;color:#ececee;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 24px}
+  #t360Admin{position:fixed;left:0;right:0;top:0;bottom:var(--t360-barre);z-index:2147482995;background:#050506;display:none;overflow:auto;color:#ececee;padding:0 16px 24px}
   #t360Admin.ouvert{display:block}
   #t360Admin .in{max-width:640px;margin:0 auto}
   #t360Admin .tete{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
   #t360Admin h2{font-size:13px;font-weight:700;letter-spacing:.26em;text-transform:uppercase;margin:0;color:${OR}}
   #t360Admin .fermer{background:none;border:1px solid rgba(255,255,255,.15);color:#ececee;border-radius:50%;width:36px;height:36px;font-size:20px;line-height:1;cursor:pointer}
-  #t360Admin .haut{position:sticky;top:0;z-index:2;background:#050506;margin:calc(-1 * (env(safe-area-inset-top,0px) + 14px)) -16px 14px;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 10px;border-bottom:1px solid rgba(172,134,43,.35)}
+  #t360Admin .haut{position:sticky;top:0;z-index:2;background:#050506;margin:0 -16px 14px;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 10px;border-bottom:1px solid rgba(172,134,43,.35)}
   #t360Admin .onglets{display:flex;gap:8px;overflow-x:auto;padding:10px 8px 4px 0;margin-top:-4px;scrollbar-width:none}
   #t360Admin .onglets::-webkit-scrollbar{display:none}
   #t360Admin .onglets button{position:relative;flex-shrink:0;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:#c4c4c8;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer}
@@ -528,7 +528,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '252';
+  const VERSION = '253';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
