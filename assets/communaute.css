@@ -2044,3 +2044,10 @@ html:not(.t360-appli) #communauteApp .cm-composer:not(.est-replie)::before { con
 #communauteApp .ac-codes3__site svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .55; flex: none; }
 #communauteApp .ac-codes3__site:hover, #communauteApp .ac-codes3__site:focus-visible { color: var(--cm-or); text-decoration: underline; text-underline-offset: 3px; }
 #communauteApp .ac-codes3__site:hover svg { opacity: 1; }
+
+/* 09/12, 12h27 (Manu) site seulement : le contenu part de la gauche, collé à la liste des salons,
+   au lieu d être centré dans l écran. Vaut pour les salons de la communauté (Café, forum, résultats…),
+   pas pour l Accueil (Manu : « c est surtout pour le truc communautaire »).
+   La largeur maximale ne change pas : seule la marge de gauche est retirée. */
+html:not(.t360-appli) #communauteApp .cm-salon-vue,
+html:not(.t360-appli) #communauteApp .cm-salon-vue.avec-panneau { margin-left: 0; margin-right: auto; }
