@@ -2020,3 +2020,9 @@ html.t360-appli #communauteApp .cm-entete .cm-salon-tete__actions { flex: none; 
 html.t360-appli #communauteApp .cm-entete .cm-salon-tete__actions > * { padding: 0; }
 html.t360-appli #communauteApp .cm-entete .cm-alerte__b { width: 40px; height: 40px; padding: 0; justify-content: center; font-size: 18px; border-radius: 12px; }
 html.t360-appli #communauteApp .cm-entete .cm-alerte__b span { display: none; }
+
+/* 09/12, 8h16 (Manu, capture) : dans l appli, la zone d écriture laissait un vide sous elle.
+   Cause : la marge du bas de l iPhone était comptée deux fois (la barre du bas de l appli la
+   couvre déjà). La zone d écriture descend contre la barre et devient opaque : plus de messages
+   ni d images qui passent dessous. Le site ne change pas. */
+html.t360-appli #communauteApp .cm-composer { padding: 8px 12px 8px; background: var(--cm-fond); border-top: 1px solid var(--cm-ligne); }
