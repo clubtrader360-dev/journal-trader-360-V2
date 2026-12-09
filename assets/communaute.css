@@ -2026,3 +2026,10 @@ html.t360-appli #communauteApp .cm-entete .cm-alerte__b span { display: none; }
    couvre déjà). La zone d écriture descend contre la barre et devient opaque : plus de messages
    ni d images qui passent dessous. Le site ne change pas. */
 html.t360-appli #communauteApp .cm-composer { padding: 8px 12px 8px; background: var(--cm-fond); border-top: 1px solid var(--cm-ligne); }
+
+/* 09/12, 11h (Manu, capture du site) : sur le SITE, la bande du haut des salons (titre, phrase,
+   alertes) restait figée en haut avec un fond plein, comme dans l appli. Sur le site, elle
+   défile maintenant avec la page, sans bande. L appli garde sa bande figée sur une ligne. */
+html:not(.t360-appli) #communauteApp .cm-entete { position: static; background: none; }
+html:not(.t360-appli) #communauteApp .cm-forum__liste,
+html:not(.t360-appli) #communauteApp .ad-roles-liste { top: 8px; }
