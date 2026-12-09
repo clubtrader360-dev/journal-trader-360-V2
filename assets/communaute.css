@@ -2033,3 +2033,15 @@ html.t360-appli #communauteApp .cm-entete .cm-alerte__b span { display: none; }
    couvre déjà). La zone d écriture descend contre la barre et devient opaque : plus de messages
    ni d images qui passent dessous. Le site ne change pas. */
 html.t360-appli #communauteApp .cm-composer { padding: 8px 12px 8px; background: var(--cm-fond); border-top: 1px solid var(--cm-ligne); }
+
+/* 09/12 (Manu) site seulement : le bandeau du salon et la zone d'écriture courent sur toute la largeur
+   de la discussion, comme une vraie barre (Slack, Discord, Linear), au lieu d'une boîte sombre qui flotte au milieu. */
+html:not(.t360-appli) #communauteApp .cm-centre { overflow-x: hidden; }
+html:not(.t360-appli) #communauteApp .cm-entete { background: none; isolation: isolate; }
+html:not(.t360-appli) #communauteApp .cm-entete::before { content: ''; position: absolute; top: 0; bottom: 0; left: -100vw; right: -100vw; z-index: -1; background: color-mix(in srgb, var(--cm-fond) 80%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--cm-ligne); }
+html:not(.t360-appli) #communauteApp .cm-entete .cm-salon-tete { border-bottom: 0; align-items: center; padding-bottom: 12px; }
+html:not(.t360-appli) #communauteApp .cm-entete .cm-salon-titre { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
+html:not(.t360-appli) #communauteApp .cm-entete .cm-salon-titre h1 { font-size: 19px; }
+html:not(.t360-appli) #communauteApp .cm-entete .cm-salon-titre p { margin: 0; font-size: 14px; }
+html:not(.t360-appli) #communauteApp .cm-composer:not(.est-replie) { background: none; isolation: isolate; }
+html:not(.t360-appli) #communauteApp .cm-composer:not(.est-replie)::before { content: ''; position: absolute; top: 0; bottom: 0; left: -100vw; right: -100vw; z-index: -1; background: linear-gradient(180deg, transparent, var(--cm-fond) 30%); }
