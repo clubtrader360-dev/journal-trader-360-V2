@@ -118,7 +118,10 @@
   // sessionStorage uniquement, comme avant. La déconnexion efface les deux (supabase-auth.js).
   // ========================================
   const APPLI = (() => {
-    try { return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || window.navigator.standalone === true; }
+    // 09/12 (Manu) : « le site c'est le site, l'appli c'est l'appli ». Un navigateur mis en plein écran
+    // (Chrome plein écran sur Mac) répondait « fullscreen » et le site se prenait pour l'appli
+    // (barre du bas, bandes de l'appli). L'appli installée s'ouvre en « standalone » : seul ce mode compte.
+    try { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
     catch (_) { return false; }
   })();
   window.T360_APPLI_INSTALLEE = APPLI;
