@@ -2003,5 +2003,20 @@ html.t360-appli #communauteApp .ac-cloche .t360-nav__nb, html.t360-appli #commun
    Elle est maintenant figée tout en haut, opaque, et le bouton « Salons » est posé dedans,
    sous l heure du téléphone (il était caché derrière). */
 html.t360-appli #communauteApp:not(.mode-accueil) .cm-centre:has(.cm-entete) { padding-top: 0; }
-html.t360-appli #communauteApp .cm-centre:has(.cm-entete) .cm-entete { margin-top: 0; padding-top: 58px; }
-html.t360-appli #communauteApp > .cm-burger { top: calc(env(safe-area-inset-top, 0px) + 12px); }
+html.t360-appli #communauteApp .cm-centre:has(.cm-entete) .cm-entete { margin-top: 0; padding-top: 6px; }
+/* 09/12, 8h07 (Manu, capture) : une bande sur UNE ligne. À gauche les trois traits (les salons),
+   puis l emoji et le nom du salon, un petit « i » qui montre la phrase du salon quand on appuie
+   dessus, et à droite la cloche des notifications seule. Le site ne change pas (le « i » y est caché). */
+#communauteApp .cm-info { display: none; }
+html.t360-appli #communauteApp > .cm-burger { top: calc(env(safe-area-inset-top, 0px) + 10px); left: 14px; width: 40px; height: 40px; padding: 0; font-size: 0; display: grid; place-items: center; border-radius: 12px; }
+html.t360-appli #communauteApp > .cm-burger::before { content: "☰"; font-size: 20px; line-height: 1; color: var(--cm-encre); }
+html.t360-appli #communauteApp .cm-entete .cm-salon-tete { position: relative; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; gap: 10px; min-height: 40px; padding: 4px 0 10px 50px; }
+html.t360-appli #communauteApp .cm-entete .cm-salon-titre { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+html.t360-appli #communauteApp .cm-entete .cm-salon-tete h1 { font-size: 20px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+html.t360-appli #communauteApp .cm-entete .cm-info { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--cm-or-bord); background: none; color: var(--cm-or); font: italic 700 13px/1 Georgia, 'Times New Roman', serif; cursor: pointer; }
+html.t360-appli #communauteApp .cm-entete .cm-salon-titre p { display: none; position: absolute; left: 50px; right: 0; top: calc(100% - 4px); z-index: 6; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--cm-surface); border: 1px solid var(--cm-ligne); box-shadow: 0 12px 30px rgba(0,0,0,.45); color: var(--cm-doux); font-size: 14px; line-height: 1.45; }
+html.t360-appli #communauteApp .cm-entete.info-ouverte .cm-salon-titre p { display: block; }
+html.t360-appli #communauteApp .cm-entete .cm-salon-tete__actions { flex: none; flex-wrap: nowrap; margin-left: auto; }
+html.t360-appli #communauteApp .cm-entete .cm-salon-tete__actions > * { padding: 0; }
+html.t360-appli #communauteApp .cm-entete .cm-alerte__b { width: 40px; height: 40px; padding: 0; justify-content: center; font-size: 18px; border-radius: 12px; }
+html.t360-appli #communauteApp .cm-entete .cm-alerte__b span { display: none; }
