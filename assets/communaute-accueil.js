@@ -308,8 +308,11 @@
             // (le bouton Copier copie toujours le code entier).
             const nom = String(p.nom || '').replace(/\s+Trader Funding$/i, '');
             const codeVu = String(p.code || '').length > 11 ? String(p.code).slice(0, 9) + '…' : p.code;
-            if (p.code) return `<tr class="${p.principal ? 'est-principal' : ''}"><th scope="row">${esc(nom)}</th><td class="ac-codes3__rem">${esc(remise || '—')}</td><td class="ac-codes3__code" title="${esc(p.code)}">${esc(codeVu)}</td><td><button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}" aria-label="Copier le code ${esc(p.nom)}">${I.copie}<span>Copier</span></button></td></tr>`;
-            if (/^https:\/\//.test(String(p.lien || ''))) return `<tr><th scope="row">${esc(nom)}</th><td class="ac-codes3__rem">${esc(remise || '—')}</td><td class="ac-codes3__code ac-codes3__lien">lien partenaire</td><td><a class="ac-copy" href="${esc(p.lien)}" target="_blank" rel="noopener sponsored"><span>Ouvrir</span></a></td></tr>`;
+            // 09/12, 11h56 (Manu) : le nom de la prop firm ouvre son site officiel (FTMO : notre lien partenaire).
+            const site = /^https:\/\//.test(String(p.lien || p.url || '')) ? String(p.lien || p.url) : '';
+            const nomLien = site ? `<a class="ac-codes3__site" href="${esc(site)}" target="_blank" rel="noopener sponsored" aria-label="Ouvrir le site de ${esc(nom)}">${esc(nom)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>` : esc(nom);
+            if (p.code) return `<tr class="${p.principal ? 'est-principal' : ''}"><th scope="row">${nomLien}</th><td class="ac-codes3__rem">${esc(remise || '—')}</td><td class="ac-codes3__code" title="${esc(p.code)}">${esc(codeVu)}</td><td><button type="button" class="ac-copy" data-ac-copier="${esc(p.code)}" aria-label="Copier le code ${esc(p.nom)}">${I.copie}<span>Copier</span></button></td></tr>`;
+            if (/^https:\/\//.test(String(p.lien || ''))) return `<tr><th scope="row">${nomLien}</th><td class="ac-codes3__rem">${esc(remise || '—')}</td><td class="ac-codes3__code ac-codes3__lien">lien partenaire</td><td><a class="ac-copy" href="${esc(p.lien)}" target="_blank" rel="noopener sponsored"><span>Ouvrir</span></a></td></tr>`;
             return '';
           }).join('')}
           </tbody>

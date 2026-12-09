@@ -2038,3 +2038,9 @@ html:not(.t360-appli) #communauteApp .cm-entete .cm-salon-titre h1 { font-size: 
 html:not(.t360-appli) #communauteApp .cm-entete .cm-salon-titre p { margin: 0; font-size: 14px; }
 html:not(.t360-appli) #communauteApp .cm-composer:not(.est-replie) { background: none; isolation: isolate; }
 html:not(.t360-appli) #communauteApp .cm-composer:not(.est-replie)::before { content: ''; position: absolute; top: 0; bottom: 0; left: -100vw; right: -100vw; z-index: -1; background: linear-gradient(180deg, transparent, var(--cm-fond) 30%); }
+
+/* 09/12 (Manu) : le nom de chaque prop firm ouvre son site officiel. L or reste un accent (survol). */
+#communauteApp .ac-codes3__site { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; border-radius: 4px; transition: color .3s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac-codes3__site svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .55; flex: none; }
+#communauteApp .ac-codes3__site:hover, #communauteApp .ac-codes3__site:focus-visible { color: var(--cm-or); text-decoration: underline; text-underline-offset: 3px; }
+#communauteApp .ac-codes3__site:hover svg { opacity: 1; }
