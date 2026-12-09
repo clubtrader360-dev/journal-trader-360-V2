@@ -11,6 +11,7 @@
  * La photo : celle de la présentation Discord à l import (photo_source = 'discord'), que le
  * membre peut remplacer ici (photo_source = 'app'). Redimensionnée dans le navigateur en
  * 320 × 320 WebP avant l envoi : une photo de téléphone de 4 Mo devient ~25 Ko.
+ * Depuis le 09/12 : une étape de recadrage (glisser, zoomer, dézoomer) avant l envoi, en 480 × 480.
  * Inspirations : le menu compte de Linear et de GitHub (un seul rond, un panneau court).
  */
 (function () {
@@ -81,7 +82,8 @@
     el.setAttribute('aria-label', 'Mon profil');
     document.body.appendChild(el);
     el.addEventListener('click', clic);
-    el.addEventListener('change', (e) => { if (e.target.matches('[data-profil-fichier]')) envoyerPhoto(e.target.files && e.target.files[0]); });
+    el.addEventListener('change', (e) => { if (e.target.matches('[data-profil-fichier]')) recadrer(e.target.files && e.target.files[0]); });
+    el.addEventListener('input', (e) => { if (e.target.matches('[data-rc-zoom]')) zoomer(Number(e.target.value)); });
     return el;
   }
 
@@ -110,7 +112,7 @@
             <input type="file" accept="image/*" data-profil-fichier hidden>
             <em>Changer</em>
           </label>
-          <div class="pf-id"><b>${esc(P.nom)}</b><small>${esc(P.email)}</small>${depuis ? `<span class="pf-depuis">Membre depuis le ${esc(depuis)}</span>` : ''}</div>
+          <div class="pf-id"><b>${esc(P.nom)}</b><small>${esc(P.email)}</small>${depuis ? `<span class="pf-depuis">Membre depuis le ${esc(depuis)}</span>` : ''}${P.photo ? '<button type="button" class="pf-recadrer" data-profil-recadrer>Recadrer ma photo</button>' : ''}</div>
         </div>
         ${message ? `<p class="pf-message">${esc(message)}</p>` : ''}
         ${P.reperes ? `<div class="pf-reperes">${tuiles.map(([l, v, s]) => `<div><b>${nombre(v)}</b><span>${esc(l)}</span><small>${esc(s)}</small></div>`).join('')}</div>` : ''}
@@ -146,8 +148,12 @@
   }
 
   function clic(e) {
-    const b = e.target.closest('[data-profil-fermer],[data-profil-theme],[data-profil-compte],[data-profil-sortir],[data-profil-discord]');
+    const b = e.target.closest('[data-profil-fermer],[data-profil-theme],[data-profil-compte],[data-profil-sortir],[data-profil-discord],[data-profil-recadrer],[data-rc-annuler],[data-rc-valider],[data-rc-pas]');
     if (!b) return;
+    if (b.hasAttribute('data-profil-recadrer')) return recadrer(null, P.photo);
+    if (b.hasAttribute('data-rc-annuler')) { R.img = null; return rendre(); }
+    if (b.hasAttribute('data-rc-pas')) return zoomer(R.z * (b.getAttribute('data-rc-pas') === '+' ? 1.15 : 1 / 1.15));
+    if (b.hasAttribute('data-rc-valider')) return enregistrerRecadrage();
     if (b.hasAttribute('data-profil-fermer')) return fermer();
     if (b.hasAttribute('data-profil-discord')) return relierDiscord(b);
     if (b.hasAttribute('data-profil-theme')) { if (typeof window.toggleTheme === 'function') window.toggleTheme(); return rendre(); }
@@ -189,31 +195,121 @@
   }
   (function () { const p = new URLSearchParams(location.search); retourDiscord.n = Number(p.get('messages')) || 0; retourDiscord.motif = p.get('motif') || ''; })();
 
-  /** Recadre au centre, réduit à 320 px, encode en WebP (JPEG si le navigateur ne sait pas). */
-  function preparer(fichier) {
+  /* ── RECADRER LA PHOTO (09/12, Manu : « je peux même pas dézoomer la photo ou la recadrer »).
+     Comme WhatsApp, Slack ou Discord : la photo s affiche derrière un cercle, on la fait glisser
+     avec la souris ou le doigt, on zoome avec le curseur, la molette ou deux doigts. On peut
+     dézoomer jusqu à voir la photo entière (le reste du rond est alors rempli de noir).
+     À l enregistrement, ce qui est dans le cercle devient la photo (480 × 480, WebP). ── */
+  const D = 240;          // côté de la zone de recadrage, en pixels écran
+  const SORTIE = 480;     // côté de la photo enregistrée
+  const R = { img: null, z: 1, zmin: 1, zmax: 4, x: 0, y: 0, base: 1, ptrs: new Map(), pinch: 0 };
+
+  function chargerImage(fichier, url) {
     return new Promise((ok, ko) => {
       const img = new Image();
-      const url = URL.createObjectURL(fichier);
-      img.onload = () => {
-        const cote = Math.min(img.naturalWidth, img.naturalHeight);
-        const cv = document.createElement('canvas'); cv.width = 320; cv.height = 320;
-        cv.getContext('2d').drawImage(img, (img.naturalWidth - cote) / 2, (img.naturalHeight - cote) / 2, cote, cote, 0, 0, 320, 320);
-        URL.revokeObjectURL(url);
-        cv.toBlob((b) => {
-          if (b && b.type === 'image/webp') return ok({ blob: b, ext: 'webp', type: 'image/webp' });
-          cv.toBlob((j) => (j ? ok({ blob: j, ext: 'jpg', type: 'image/jpeg' }) : ko(new Error('image illisible'))), 'image/jpeg', 0.86);
-        }, 'image/webp', 0.86);
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('ce fichier n’est pas une image lisible')); };
-      img.src = url;
+      const src = fichier ? URL.createObjectURL(fichier) : url;
+      if (!fichier) img.crossOrigin = 'anonymous';
+      img.onload = () => ok(img);
+      img.onerror = () => ko(new Error('ce fichier n’est pas une image lisible'));
+      img.src = src;
     });
   }
-  async function envoyerPhoto(fichier) {
-    if (!fichier) return;
-    if (fichier.size > 15 * 1024 * 1024) return rendre('Photo trop lourde (15 Mo au plus).');
+  async function recadrer(fichier, url) {
+    if (!fichier && !url) return;
+    if (fichier && fichier.size > 15 * 1024 * 1024) return rendre('Photo trop lourde (15 Mo au plus).');
+    try { R.img = await chargerImage(fichier, url); } catch (e) { return rendre('La photo n’a pas pu être ouverte : ' + e.message); }
+    const w = R.img.naturalWidth, h = R.img.naturalHeight;
+    R.base = D / Math.min(w, h);                 // zoom 1 = la photo couvre tout le cercle
+    R.zmin = Math.min(1, D / Math.max(w, h) / R.base); // dézoom max = photo entière visible
+    R.z = 1; R.x = 0; R.y = 0;
+    const el = panneau();
+    const carte = el.querySelector('.pf-carte');
+    carte.innerHTML = `
+      <div class="rc">
+        <b class="rc-titre">Recadrer ta photo</b>
+        <p class="rc-aide">Fais glisser la photo, zoome avec le curseur.</p>
+        <div class="rc-scene" data-rc-scene style="width:${D}px;height:${D}px"><img alt="" draggable="false" src="${esc(R.img.src)}"><span class="rc-cercle"></span></div>
+        <div class="rc-zoom">
+          <button type="button" data-rc-pas="-" aria-label="Dézoomer">−</button>
+          <input type="range" data-rc-zoom min="${R.zmin}" max="${R.zmax}" step="0.01" value="1" aria-label="Zoom">
+          <button type="button" data-rc-pas="+" aria-label="Zoomer">+</button>
+        </div>
+        <div class="rc-actions"><button type="button" data-rc-annuler>Annuler</button><button type="button" class="rc-ok" data-rc-valider>Enregistrer</button></div>
+      </div>`;
+    brancherScene(carte.querySelector('[data-rc-scene]'));
+    dessiner();
+  }
+  function borner() {
+    const W = R.img.naturalWidth * R.base * R.z, H = R.img.naturalHeight * R.base * R.z;
+    const mx = Math.abs(W - D) / 2, my = Math.abs(H - D) / 2;
+    R.x = Math.max(-mx, Math.min(mx, R.x));
+    R.y = Math.max(-my, Math.min(my, R.y));
+  }
+  function dessiner() {
+    const scene = document.querySelector('#t360Profil [data-rc-scene]');
+    if (!scene || !R.img) return;
+    borner();
+    const W = R.img.naturalWidth * R.base * R.z, H = R.img.naturalHeight * R.base * R.z;
+    const img = scene.querySelector('img');
+    img.style.width = W + 'px'; img.style.height = H + 'px';
+    img.style.transform = `translate(${(D - W) / 2 + R.x}px, ${(D - H) / 2 + R.y}px)`;
+    const curseur = document.querySelector('#t360Profil [data-rc-zoom]');
+    if (curseur && Number(curseur.value) !== R.z) curseur.value = R.z;
+  }
+  function zoomer(z) {
+    if (!R.img) return;
+    const avant = R.z;
+    R.z = Math.max(R.zmin, Math.min(R.zmax, z));
+    const f = R.z / avant; R.x *= f; R.y *= f;   // le centre reste au même endroit de la photo
+    dessiner();
+  }
+  function brancherScene(scene) {
+    scene.addEventListener('pointerdown', (e) => { scene.setPointerCapture(e.pointerId); R.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); R.pinch = 0; });
+    scene.addEventListener('pointermove', (e) => {
+      const p = R.ptrs.get(e.pointerId); if (!p) return;
+      if (R.ptrs.size === 2) {
+        const [a, b] = [...R.ptrs.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        p.x = e.clientX; p.y = e.clientY;
+        const [a2, b2] = [...R.ptrs.values()];
+        const d2 = Math.hypot(a2.x - b2.x, a2.y - b2.y);
+        if (d > 0) zoomer(R.z * d2 / d);
+        return;
+      }
+      R.x += e.clientX - p.x; R.y += e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY;
+      dessiner();
+    });
+    const lacher = (e) => { R.ptrs.delete(e.pointerId); };
+    scene.addEventListener('pointerup', lacher);
+    scene.addEventListener('pointercancel', lacher);
+    scene.addEventListener('wheel', (e) => { e.preventDefault(); zoomer(R.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+  }
+  function exporter() {
+    return new Promise((ok, ko) => {
+      const k = SORTIE / D;
+      const W = R.img.naturalWidth * R.base * R.z, H = R.img.naturalHeight * R.base * R.z;
+      const cv = document.createElement('canvas'); cv.width = SORTIE; cv.height = SORTIE;
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#0b0c0f'; cx.fillRect(0, 0, SORTIE, SORTIE);
+      cx.imageSmoothingQuality = 'high';
+      cx.drawImage(R.img, ((D - W) / 2 + R.x) * k, ((D - H) / 2 + R.y) * k, W * k, H * k);
+      cv.toBlob((b) => {
+        if (b && b.type === 'image/webp') return ok({ blob: b, ext: 'webp', type: 'image/webp' });
+        cv.toBlob((j) => (j ? ok({ blob: j, ext: 'jpg', type: 'image/jpeg' }) : ko(new Error('image illisible'))), 'image/jpeg', 0.88);
+      }, 'image/webp', 0.88);
+    });
+  }
+  async function enregistrerRecadrage() {
+    if (!R.img) return;
+    let fichier;
+    try { fichier = await exporter(); } catch (e) { return rendre('La photo n’a pas pu être préparée : ' + ((e && e.message) || 'réessaie')); }
+    R.img = null;
+    envoyerPhoto(fichier);
+  }
+  async function envoyerPhoto({ blob, ext, type }) {
     rendre('Envoi de ta photo…');
     try {
-      const { blob, ext, type } = await preparer(fichier);
       const c = sb();
       const chemin = `${P.moi}/photo-${Date.now()}.${ext}`;
       const { error: e1 } = await c.storage.from('avatars').upload(chemin, blob, { contentType: type, upsert: false, cacheControl: '31536000' });
@@ -236,7 +332,10 @@
     e.preventDefault();
     if (P.ouvert) fermer(); else ouvrir();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && P.ouvert) fermer(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !P.ouvert) return;
+    if (R.img) { R.img = null; rendre(); } else fermer();
+  });
 
   /** Au chargement de la session : les ronds prennent la photo. */
   async function preparerRonds() { try { if (await charger()) { majRonds(); retourDiscord(); } } catch (e) { /* les initiales restent */ } }
