@@ -1,12 +1,12 @@
 ---
 slug: support-resistance
 nom: Support et résistance
-publie_le: 2026-11-20
+publie_le: 2026-12-10
 source: brief quotidien, archive automatique
 schema: assets/culture/support-resistance.png
 ---
 
-Un support est un niveau de prix où les acheteurs sont historiquement revenus en nombre, freinant ou inversant une baisse.
-Une résistance en est le miroir à la hausse : un niveau où les vendeurs ont déjà repris le dessus à plusieurs reprises.
-Un trader repère ces zones en observant les endroits où le prix a déjà réagi plusieurs fois, pas une seule : plus les réactions sont nombreuses et nettes, plus la zone est jugée significative.
-Ces niveaux servent de repères pour lire la structure du marché et comprendre pourquoi un mouvement ralentit ou accélère à un endroit précis du graphique.
+Un support ou une résistance est un niveau de prix où le marché a déjà réagi plusieurs fois, à la hausse comme à la baisse.
+Plus ce niveau a été testé souvent, plus les traders le surveillent au prochain passage du prix.
+Un trader repère ces zones sur son graphique pour situer où l'offre et la demande se sont déjà affrontées, par exemple autour des points pivots du jour.
+Ça ne donne pas un signal d'achat ou de vente en soi, mais ça aide à comprendre pourquoi le prix ralentit ou accélère à certains endroits précis.
