@@ -21,7 +21,7 @@
 // Contrôles internes gardés (couverture, volume) ; la fourchette et le règlement ne
 // servent de contrôle que s'ils viennent de CNBC aussi (pas de comparaison entre sources).
 // ========================================================================
-import { obtenir, contratFrontMonth, codeCnbc, esMinutesCnbc, seanceCboe } from './sources.js';
+import { obtenir, contratFrontMonth, infosContrat, codeCnbc, esMinutesCnbc, seanceCboe } from './sources.js';
 import { derniereSeance, seanceAvant, seanceApres, estSeance, dateLocale } from './calendriers.js';
 import { seanceClose } from './hier.js';
 import { calculerPivots } from '../pivots.js';
@@ -134,8 +134,13 @@ export async function premiereSourceOhlc(nom, sources, seance, maintenant) {
   return { nd: true, motif: `${nom} : ni la source principale ni la source de secours ne donnent la séance du ${seance}`, essais };
 }
 
-export function sourcesZones(dateBrief) {
-  const front = contratFrontMonth(dateBrief);
+/**
+ * Les sources d'un contrat. Par défaut le contrat principal (celui qui n'a pas expiré) ;
+ * avec `suivant: true`, le contrat suivant, donné en semaine de transition.
+ */
+export function sourcesZones(dateBrief, { suivant = false } = {}) {
+  const principal = contratFrontMonth(dateBrief);
+  const front = suivant ? { ...infosContrat(principal.suivant.contrat), transition: false } : principal;
   const code = codeCnbc(front.contrat);
   return {
     front,
@@ -145,38 +150,65 @@ export function sourcesZones(dateBrief) {
   };
 }
 
+/** Haut, bas, règlement, pivots et POC d'UN contrat. Rend { es, motifs, detail }. */
+async function niveauxEs(sources, seance, maintenant) {
+  const r = { es: {}, motifs: {}, detail: {} };
+  const es = await premiereSourceOhlc(`ES ${sources.front.contrat}`, sources.es, seance, maintenant);
+  r.detail.es = es;
+  if (es.nd) { for (const k of ['cloture', 'poc', 'R2', 'R1', 'P', 'S1', 'S2']) r.motifs[k] = es.motif; return r; }
+  const p = calculerPivots(es.haut, es.bas, es.cloture);
+  Object.assign(r.es, { cloture: es.cloture, haut: es.haut, bas: es.bas, R2: p.R2, R1: p.R1, P: p.P, S1: p.S1, S2: p.S2 });
+  // Fourchette et règlement comme contrôle du POC seulement s'ils viennent de CNBC,
+  // comme les minutes : sinon ce serait une comparaison entre deux sources.
+  const esCnbc = /^CNBC/.test(es.sources[0].nom);
+  const controle = esCnbc ? { reglement: es.cloture, hautJour: es.haut, basJour: es.bas } : {};
+  const essaisPoc = [];
+  for (const [rang, f] of [].concat(sources.poc).entries()) {
+    const role = rang === 0 ? 'principale' : 'secours';
+    try {
+      const poc = await f(seance, controle);
+      essaisPoc.push({ nom: poc.source || `POC ${role}`, role, statut: typeof poc.valeur === 'number' ? 'ok' : poc.motif });
+      if (typeof poc.valeur === 'number') { r.es.poc = poc.valeur; r.detail.poc = { ...poc, role, essais: essaisPoc }; break; }
+    } catch (e) {
+      essaisPoc.push({ nom: 'CNBC (barres 1 min du contrat)', role, statut: `muette (${e.message})` });
+    }
+  }
+  if (typeof r.es.poc !== 'number') {
+    r.motifs.poc = `POC : indisponible (${essaisPoc.map((x) => `${x.nom} : ${x.statut}`).join(' ; ')})`;
+    r.detail.poc = { motif: r.motifs.poc, essais: essaisPoc };
+  }
+  return r;
+}
+
 /**
  * Les zones complètes. Rend { complet, es, cfd, motifs, detail } ; `es`/`cfd` portent des
- * nombres seulement quand ils sont publiables.
+ * nombres seulement quand ils sont publiables. En semaine de transition (contrat principal
+ * proche de son expiration, règle Manu du 10/12/2026), `esSuivant` porte les niveaux du
+ * contrat suivant ; son échec n'empêche jamais le brief, la colonne affiche alors n/d.
  */
-export async function collecterZones(dateBrief, { maintenant = new Date(), sources = sourcesZones(dateBrief) } = {}) {
+export async function collecterZones(dateBrief, { maintenant = new Date(), sources = sourcesZones(dateBrief), sourcesSuivant } = {}) {
   const seance = derniereSeance('US', dateBrief);
   const r = { seance, contrat: sources.front.contrat, es: {}, cfd: {}, motifs: { es: {}, cfd: {} }, detail: {} };
 
-  const es = await premiereSourceOhlc(`ES ${sources.front.contrat}`, sources.es, seance, maintenant);
-  r.detail.es = es;
-  if (es.nd) for (const k of ['cloture', 'poc', 'R2', 'R1', 'P', 'S1', 'S2']) r.motifs.es[k] = es.motif;
-  else {
-    const p = calculerPivots(es.haut, es.bas, es.cloture);
-    Object.assign(r.es, { cloture: es.cloture, haut: es.haut, bas: es.bas, R2: p.R2, R1: p.R1, P: p.P, S1: p.S1, S2: p.S2 });
-    // Fourchette et règlement comme contrôle du POC seulement s'ils viennent de CNBC,
-    // comme les minutes : sinon ce serait une comparaison entre deux sources.
-    const esCnbc = /^CNBC/.test(es.sources[0].nom);
-    const controle = esCnbc ? { reglement: es.cloture, hautJour: es.haut, basJour: es.bas } : {};
-    const essaisPoc = [];
-    for (const [rang, f] of [].concat(sources.poc).entries()) {
-      const role = rang === 0 ? 'principale' : 'secours';
-      try {
-        const poc = await f(seance, controle);
-        essaisPoc.push({ nom: poc.source || `POC ${role}`, role, statut: typeof poc.valeur === 'number' ? 'ok' : poc.motif });
-        if (typeof poc.valeur === 'number') { r.es.poc = poc.valeur; r.detail.poc = { ...poc, role, essais: essaisPoc }; break; }
-      } catch (e) {
-        essaisPoc.push({ nom: 'CNBC (barres 1 min du contrat)', role, statut: `muette (${e.message})` });
-      }
-    }
-    if (typeof r.es.poc !== 'number') {
-      r.motifs.es.poc = `POC : indisponible (${essaisPoc.map((x) => `${x.nom} : ${x.statut}`).join(' ; ')})`;
-      r.detail.poc = { motif: r.motifs.es.poc, essais: essaisPoc };
+  const principal = await niveauxEs(sources, seance, maintenant);
+  r.es = principal.es;
+  r.motifs.es = principal.motifs;
+  r.detail.es = principal.detail.es;
+  if (principal.detail.poc) r.detail.poc = principal.detail.poc;
+
+  if (sources.front.transition) {
+    try {
+      const suiv = sourcesSuivant || sourcesZones(dateBrief, { suivant: true });
+      const n = await niveauxEs(suiv, seance, maintenant);
+      r.contratSuivant = suiv.front.contrat;
+      r.esSuivant = n.es;
+      r.motifsSuivant = n.motifs;
+      r.detail.esSuivant = n.detail.es;
+      if (n.detail.poc) r.detail.pocSuivant = n.detail.poc;
+    } catch (e) {
+      r.contratSuivant = sources.front.suivant?.contrat || null;
+      r.esSuivant = {};
+      r.motifsSuivant = { cloture: `contrat suivant indisponible (${e.message})` };
     }
   }
 

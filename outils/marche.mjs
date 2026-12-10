@@ -137,7 +137,7 @@ else if (commande === 'echec-force') {
   console.log('     →', JSON.stringify(controlerBasis(9500, 7600)));
   console.log('  6. Mauvais contrat — l\'incident du 14/09 rejoué');
   console.log('     →', JSON.stringify(controlerContrat(
-    { contrat: 'ESU2026', expiration: 20260918 }, contratFrontMonth('2026-09-14'))));
+    { contrat: 'ESU2026', expiration: 20260918 }, contratFrontMonth('2026-09-21'))));
   // Le 7 n'est pas un contrôle mis en échec : c'est la collecte RÉELLE, pour montrer
   // que les motifs des champs indisponibles remontent bien jusqu'au niveau supérieur,
   // là où l'alerte Discord ira les chercher. Un motif qui resterait enfoui dans le
@@ -267,7 +267,7 @@ else if (commande === 'divergence-forcee') {
     console.log(`  ${nom.padEnd(30)} → ${a.valeur === null ? 'n/d — ' + a.motif : 'publié ' + a.valeur}`);
   }
   console.log('\n  Et le contrôle de contrat, sur le cas du 14/09 :');
-  console.log('    →', JSON.stringify(controlerContrat({ contrat: 'ESU2026', expiration: 20260918 }, contratFrontMonth('2026-09-14'))));
+  console.log('    →', JSON.stringify(controlerContrat({ contrat: 'ESU2026', expiration: 20260918 }, contratFrontMonth('2026-09-21'))));
 }
 
 else if (commande === 'instantanes-test') {
