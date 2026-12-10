@@ -30,6 +30,7 @@ export async function collecterTout(dateBrief, { maintenant = new Date(), listeH
   const hier = await collecterHier(dateBrief, { maintenant, ...(listeHier ? { liste: listeHier } : {}) });
   const z = await collecterZones(dateBrief, { maintenant, ...(sourcesZones ? { sources: sourcesZones } : {}) });
   const zones = { es: z.es, cfd: z.cfd, seance: z.seance, contrat: z.contrat,
+    ...(z.esSuivant ? { esSuivant: z.esSuivant, contratSuivant: z.contratSuivant } : {}),
     vix: { cloture: hier.vix?.nd ? null : hier.vix?.cloture, seance: hier.vix?.seance },
     motifs: { ...z.motifs, vix: hier.vix?.nd ? hier.vix.motif : null } };
   const manquants = [];
