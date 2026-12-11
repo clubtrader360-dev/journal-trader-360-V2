@@ -1085,6 +1085,16 @@
         .acc-type { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); border: 1px solid rgba(172,134,43,0.45); border-radius: 30px; padding: 1px 8px; white-space: nowrap; }
         .acc-bal { font-size: 13px; font-weight: 600; color: var(--sidebar-text); font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 6px; }
         /* Désactiver / Supprimer ce compte : même police qu'Enregistrer / Annuler, léger fond rouge (Manu 11/12) */
+        /* Fenêtres Modifier le compte et Désactiver ce compte, plus grandes et plus lisibles (Manu 11/12) */
+        .modal-content.acc-modal-big { max-width: 720px !important; width: min(720px, 94vw) !important; font-size: 16px; padding: 32px 36px; }
+        .acc-modal-big label { font-size: 15px !important; }
+        .acc-modal-big input, .acc-modal-big select { font-size: 16px !important; padding: 10px 12px !important; }
+        .acc-modal-big .trader-btn-secondary, .acc-modal-big .trader-btn { font-size: 16px !important; padding: 12px 16px !important; }
+        .deact-big p { font-size: 15px !important; line-height: 1.55 !important; }
+        .deact-big > div[style*="font-weight: 600"] { font-size: 14px !important; }
+        .deact-big .trader-btn, .deact-big .trader-btn-secondary { font-size: 15px !important; padding: 11px 14px !important; }
+        .deact-big [style*="grid"] > div { font-size: 15px; padding: 9px 12px !important; }
+        .deact-big code { font-size: 14px !important; }
         .acc-danger-btn { background: rgba(239,68,68,0.12) !important; color: #ef4444 !important; border-color: rgba(239,68,68,0.35) !important; }
         .acc-danger-btn:hover { background: rgba(239,68,68,0.2) !important; }
         .account-indicator { width: 8px; height: 8px; border-radius: 50%; margin-left: 8px; }
@@ -6380,7 +6390,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
     <!-- Edit Account Modal -->
     <div id="editAccountModal" class="modal">
-        <div class="modal-content">
+        <div class="modal-content acc-modal-big">
             <span class="close" onclick="closeModal('editAccountModal')">&times;</span>
             <h2 class="text-2xl font-bold mb-6 text-gray-800">Modifier le Compte</h2>
             
@@ -18545,9 +18555,9 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
 
     <!-- Fenêtre Analyse IA -->
     <div id="deactivateModal" style="display: none; position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,0.55); align-items: center; justify-content: center;" onclick="if (event.target === this) this.style.display='none'">
-        <div style="background: var(--surface, #14161c); color: inherit; border: 1px solid rgba(212,175,55,0.4); border-radius: 14px; padding: 20px 22px; width: min(440px, 92vw); box-shadow: 0 16px 48px rgba(0,0,0,0.45);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <h3 style="font-size: 16px; font-weight: 700; margin: 0;"><i class="fas fa-arrow-trend-down" style="color: #ef4444; margin-right: 8px;"></i>Désactiver ce compte</h3>
+        <div class="deact-big" style="background: var(--surface, #14161c); color: inherit; border: 1px solid rgba(212,175,55,0.4); border-radius: 16px; padding: 26px 30px; width: min(560px, 94vw); box-shadow: 0 16px 48px rgba(0,0,0,0.45);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h3 style="font-size: 20px; font-weight: 700; margin: 0;"><i class="fas fa-arrow-trend-down" style="color: #ef4444; margin-right: 8px;"></i>Désactiver ce compte</h3>
                 <button type="button" onclick="document.getElementById('deactivateModal').style.display='none'" style="background: transparent; border: none; font-size: 18px; cursor: pointer; color: inherit; opacity: .7;">✕</button>
             </div>
             <p style="font-size: 13px; line-height: 1.45; margin: 0 0 10px;">N'oublie pas, avant de tourner la page, étudie ce qui n'a pas fonctionné sur ce compte. Tu as tous les outils pour ça, fais analyser ton journal par l'IA.</p>
