@@ -8014,7 +8014,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
 
         // ===== Disposition libre : rester appuyé sur un titre du menu ou un bloc du journal, puis le déplacer =====
-        // (le tableau de bord garde son propre mode « Personnaliser ») ; ordre enregistré par utilisateur.
+        // Menu de gauche = une seule zone (titres + blocs Compte actif / Compte inactif mélangeables).
+        // Chaque page du journal = une zone (un bloc peut passer d'un groupe de blocs à un autre de la même page).
+        // Le tableau de bord garde son propre mode « Personnaliser ». Ordre enregistré par utilisateur.
         (function () {
             window.T360Layout = window.T360Layout || {};
             let started = false;
@@ -8022,59 +8024,65 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 ((el.querySelector('h1,h2,h3,h4') || {}).textContent || '').trim().slice(0, 60) || null;
             function groups() {
                 const out = [];
-                const nav = document.querySelector('#mainApp nav') || document.querySelector('.sidebar nav');
-                if (nav) out.push({ key: 'menu', el: nav, sel: '.sidebar-item[data-section]' });
+                // Menu de gauche
+                const nav = document.querySelector('#mainApp nav');
                 const blown = document.getElementById('blownAccountsSection');
-                if (blown && blown.parentElement) {
-                    const par = blown.parentElement;
+                if (nav && blown && blown.parentElement) {
                     let act = document.getElementById('activeAccountsBlock');
-                    if (!act) {
+                    if (!act && blown.parentElement) {
+                        const par = blown.parentElement;
                         act = document.createElement('div');
                         act.id = 'activeAccountsBlock';
                         [...par.children].filter(k => k !== blown).forEach(k => act.appendChild(k));
                         par.insertBefore(act, blown);
                     }
-                    out.push({ key: 'comptes', el: par, sel: '#activeAccountsBlock, #blownAccountsSection' });
+                    const accPar = document.getElementById('activeAccountsBlock').parentElement;
+                    const sel = '.sidebar-item[data-section], #activeAccountsBlock, #blownAccountsSection';
+                    out.push({ key: 'menu-comptes', el: accPar, sel, group: 'menu' });
+                    out.push({ key: 'menu', el: nav, sel, group: 'menu' });
                 }
+                // Pages du journal
                 document.querySelectorAll('#mainApp .section').forEach(sec => {
                     if (sec.id === 'dashboard') return;
-                    const parents = new Set();
-                    sec.querySelectorAll('.trader-card').forEach(c => { if (c.parentElement) parents.add(c.parentElement); });
-                    let i = 0;
-                    parents.forEach(par => {
-                        const kids = [...par.children].filter(k => k.classList.contains('trader-card'));
-                        if (kids.length < 2) return;
-                        out.push({ key: sec.id + ':' + (par.id || i), el: par, sel: '.trader-card' });
-                        i++;
+                    const parents = [];
+                    sec.querySelectorAll('.trader-card').forEach(c => { if (c.parentElement && parents.indexOf(c.parentElement) === -1) parents.push(c.parentElement); });
+                    parents.forEach((par, i) => {
+                        if (![...par.children].some(k => k.classList.contains('trader-card'))) return;
+                        out.push({ key: sec.id + ':' + (par.id || i), el: par, sel: '.trader-card', group: 'page-' + sec.id });
                     });
                 });
                 return out;
             }
-            function applyOrder(g) {
-                const order = window.T360Layout[g.key];
-                if (!Array.isArray(order)) return;
-                const items = [...g.el.children].filter(k => k.matches(g.sel));
-                const byKey = {}; items.forEach(it => { const k = keyOf(it); if (k) byKey[k] = it; });
-                const anchor = items.length ? items[items.length - 1].nextSibling : null;
-                order.forEach(k => { if (byKey[k]) g.el.insertBefore(byKey[k], anchor); });
+            function applyOrder(gs) {
+                gs.forEach(g => {
+                    const order = window.T360Layout[g.key];
+                    if (!Array.isArray(order)) return;
+                    const pool = {};
+                    gs.filter(x => x.group === g.group).forEach(x => [...x.el.children].filter(k => k.matches(x.sel)).forEach(it => { const k = keyOf(it); if (k) pool[k] = it; }));
+                    const own = [...g.el.children].filter(k => k.matches(g.sel));
+                    const anchor = own.length ? own[own.length - 1].nextSibling : null;
+                    order.forEach(k => { if (pool[k]) g.el.insertBefore(pool[k], anchor && anchor.parentElement === g.el ? anchor : null); });
+                });
+            }
+            function saveAll(gs) {
+                gs.forEach(g => { window.T360Layout[g.key] = [...g.el.children].filter(k => k.matches(g.sel)).map(keyOf).filter(Boolean); });
+                if (window.saveJournalDisplay) window.saveJournalDisplay();
             }
             window.initFreeLayout = function () {
                 if (typeof Sortable === 'undefined') { setTimeout(window.initFreeLayout, 500); return; }
                 const gs = groups();
-                gs.forEach(applyOrder);
+                applyOrder(gs);
                 if (started) return;
                 started = true;
                 gs.forEach(g => {
                     Sortable.create(g.el, {
+                        group: g.group,
                         draggable: g.sel,
                         delay: 450, delayOnTouchOnly: false, touchStartThreshold: 6,
-                        animation: 160, ghostClass: 't360-drag-ghost',
+                        animation: 160, ghostClass: 't360-drag-ghost', emptyInsertThreshold: 20,
                         filter: 'input, textarea, select, button, a, [contenteditable], canvas',
                         preventOnFilter: false,
-                        onEnd: () => {
-                            window.T360Layout[g.key] = [...g.el.children].filter(k => k.matches(g.sel)).map(keyOf).filter(Boolean);
-                            if (window.saveJournalDisplay) window.saveJournalDisplay();
-                        }
+                        onEnd: () => saveAll(gs)
                     });
                 });
                 const st = document.createElement('style');
@@ -8082,6 +8090,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 document.head.appendChild(st);
             };
         })();
+
         // ===== Réglages d'affichage enregistrés par compte utilisateur (retrouvés à chaque connexion) =====
         (function () {
             const IDS = ['showPnl', 'showTradeCount', 'showWinRate', 'showRR', 'showPercent', 'showPoints', 'showActionsErrors', 'calShowSat', 'calShowSun', 'colShowFees', 'colShowSetup', 'colShowMethode', 'colShowRR'];
