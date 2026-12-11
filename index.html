@@ -6291,11 +6291,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <label>Setup</label>
                         <input type="hidden" id="setup" value="">
                         <div id="setupChecks" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px;">
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Cassure" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Cassure</span></label>
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Pullback" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Pullback</span></label>
                             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Retournement" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Retournement</span></label>
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Range" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Range</span></label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Pullback" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Pullback</span></label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Cassure" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Cassure</span></label>
                             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Ordre limite" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Ordre limite</span></label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Range" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Range</span></label>
                         </div>
                         <script>
                         (function () {
@@ -8145,7 +8145,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const id = Number(trade.id);
             return `<input type="number" min="0" step="any" title="Frais ($)" value="${Number(trade.fees || 0)}" onchange="window.saveInlineTrade(${id}, 'fees', this.value)" style="width: 58px; margin-left: 6px; text-align: right; background: transparent; border: 1px solid rgba(212,175,55,0.12); border-radius: 5px; padding: 1px 4px; font-size: 11px; color: inherit; opacity: 0.85;"><span style="font-size: 11px; opacity: 0.6;"> $</span>`;
         };
-        window.T360_SETUPS = ['Cassure', 'Pullback', 'Retournement', 'Range', 'Ordre limite'];
+        window.T360_SETUPS = ['Retournement', 'Pullback', 'Cassure', 'Ordre limite', 'Range'];
         window.inlineSetupCell = function (trade) {
             const id = Number(trade.id);
             const v = (trade.setup && trade.setup !== 'N/A') ? trade.setup : '';
