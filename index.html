@@ -5392,6 +5392,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         // puis se déplace où l'on veut en mode Paramètres (Manu 11/12)
                         var card = function (id) { var e = document.getElementById(id); return e ? e.closest('.trader-card') : null; };
                         ['tradeTimeChart', 'consistencyRatio'].forEach(function (id) { var c = card(id); if (c) { c.classList.add('dash-colcard'); left.appendChild(c); } });
+                        // Citation motivante juste au-dessus du score, à la largeur de la colonne de droite (Manu 11/12)
+                        var mantra = document.getElementById('mantraContainer');
+                        if (mantra) side2.appendChild(mantra);
                         ['traderScoreChart', 'dailyPnlChart', 'durationChart'].forEach(function (id) { var c = card(id); if (c) side2.appendChild(c); });
                         var cg = document.getElementById('dashChartsGrid');
                         if (cg && !cg.querySelector('.trader-card')) cg.remove();
@@ -18209,7 +18212,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
 
-    <script src="/assets/dashboard-customizer.js?v=20261211m" defer></script>
+    <script src="/assets/dashboard-customizer.js?v=20261211n" defer></script>
     <!-- Export PDF « analyse IA » : jsPDF (cdnjs, cohérent avec la stack vanilla) +
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
