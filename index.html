@@ -4656,7 +4656,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                          ondragover="event.preventDefault()" ondrop="handleDrop(event, 'blown')">
                         <h3 class="text-sm font-semibold sidebar-section-title">
                             <i id="blownAccountsChevron" class="fas fa-chevron-right mr-2" style="font-size: 10px;"></i>
-                            Compte inactif <i class="fas fa-arrow-trend-down" aria-hidden="true" style="margin-left: 6px; color: #ef4444; font-size: 12px;"></i>
+                            Compte désactivé <i class="fas fa-arrow-trend-down" aria-hidden="true" style="margin-left: 6px; color: #ef4444; font-size: 12px;"></i>
                         </h3>
                     </div>
                     <div id="blownAccountsList" style="display: none; min-height: 60px; padding: 8px; border-radius: 6px; transition: background-color 0.2s;" 
@@ -6256,6 +6256,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="flex gap-4 mt-6">
                     <button type="button" onclick="saveAccountEdit()" class="trader-btn-secondary flex-1">Enregistrer</button>
                     <button type="button" onclick="closeModal('editAccountModal')" class="trader-btn-secondary flex-1">Annuler</button>
+                </div>
+                <div class="flex gap-4 mt-3">
+                    <button type="button" onclick="window.deactivateAccountFromEdit()" class="trader-btn-secondary flex-1" style="font-size: 13px; opacity: .9;">
+                        <i class="fas fa-arrow-trend-down" style="margin-right: 6px; color: #ef4444;"></i>Désactiver ce compte
+                    </button>
+                    <button type="button" onclick="window.deleteAccountFromEdit()" class="trader-btn-secondary flex-1" style="font-size: 13px; color: #ef4444; border-color: rgba(239,68,68,0.5);">
+                        <i class="fas fa-trash" style="margin-right: 6px;"></i>Supprimer ce compte
+                    </button>
                 </div>
             </form>
         </div>
@@ -10437,9 +10445,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier le nom" style="margin-right: 4px;">
                         <i class="fas fa-pen"></i>
                     </button>
-                    <button onclick="deleteAccount(${accountIdNum})" class="account-delete-btn" title="Supprimer">
-                        <i class="fas fa-trash"></i>
-                    </button>
                 </div>
             `;
             }).join('');
@@ -10796,6 +10801,25 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             }
         }
         
+
+        // Fenêtre « Modifier le compte » : désactiver (passe dans Compte désactivé) ou supprimer
+        window.deactivateAccountFromEdit = async function () {
+            const id = parseInt(document.getElementById('editAccountId').value);
+            if (!id) return;
+            let blown = [];
+            try { blown = (JSON.parse(localStorage.getItem('blownAccounts') || '[]') || []).filter(x => x !== null && !isNaN(x)).map(x => parseInt(x)); } catch (e) {}
+            if (blown.indexOf(id) === -1) blown.push(id);
+            localStorage.setItem('blownAccounts', JSON.stringify(blown));
+            closeModal('editAccountModal');
+            if (typeof window.loadAccounts === 'function') await window.loadAccounts();
+        };
+        window.deleteAccountFromEdit = async function () {
+            const id = parseInt(document.getElementById('editAccountId').value);
+            if (!id || typeof window.deleteAccount !== 'function') return;
+            if (!window.confirm('Supprimer définitivement ce compte ? Cette action ne peut pas être annulée.')) return;
+            const r = await window.deleteAccount(id);
+            if (r && !r.error) closeModal('editAccountModal');
+        };
         // Exposition globale
         window.editAccountName = editAccountName;
         window.saveAccountEdit = saveAccountEdit;

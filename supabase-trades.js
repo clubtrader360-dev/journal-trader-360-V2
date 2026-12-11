@@ -149,9 +149,6 @@ async function loadAccounts() {
                             <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier" style="margin-right: 4px;">
                                 <i class="fas fa-edit"></i>
                             </button>
-                            <button onclick="deleteAccount(${accountIdNum})" class="account-delete-btn" title="Supprimer">
-                                <i class="fas fa-trash"></i>
-                            </button>
                         </div>
                     `;
                 }).join('');
