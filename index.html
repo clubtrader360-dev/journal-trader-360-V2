@@ -4793,8 +4793,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </div>
                     <style>
                         /* 11/12 (Manu) : citation centrée dans son bloc, taille au choix */
-                        #mantraContainer { display: flex; flex-direction: column; }
-                        #mantraDisplay { margin-top: auto; margin-bottom: auto; padding: 4px 0; }
+                        /* La citation ET son auteur sont centrés sur toute la hauteur du bloc ; le titre reste en haut */
+                        #mantraContainer { display: flex; flex-direction: column; position: relative; min-height: 130px; }
+                        #mantraContainer > .flex:first-of-type { position: absolute; top: 12px; left: 16px; right: 16px; }
+                        #mantraDisplay { margin-top: auto; margin-bottom: auto; padding: 26px 0; }
                         #mantraText { font-size: 18px; line-height: 1.4; }   /* un peu plus gros par défaut (Manu 11/12) */
                     </style>
                     <script>
@@ -5436,7 +5438,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         if (mantra) side2.appendChild(mantra);
                         ['traderScoreChart', 'dailyPnlChart', 'durationChart'].forEach(function (id) { var c = card(id); if (c) side2.appendChild(c); });
                         // Taille au choix des cartes de la colonne du calendrier : en long ou en carré (Manu 11/12)
-                        var SIZE_IDS = ['pnlDrawdownChart', 'tradeTimeChart', 'consistencyRatio', 'dailyPnlChart', 'durationChart', 'traderScoreChart'];
+                        var SIZE_IDS = ['pnlDrawdownChart', 'tradeTimeChart', 'consistencyRatio', 'dailyPnlChart', 'durationChart', 'traderScoreChart', 'mantraText'];
                         SIZE_IDS.forEach(function (id) {
                             var c = card(id); if (!c) return;
                             c.dataset.sizeKey = id;
