@@ -1882,3 +1882,5 @@ body.dark-mode #coachMembersTable .cm-count { color: rgba(255,255,255,0.65); }
 /* 11/12 (Manu) : cartes posées dans la colonne du calendrier, espacées comme le reste */
 #dashLeftCol > [data-chartcell], #dashLeftCol > [data-side], #dashLeftCol > .dash-colcard { margin-top: 2rem; }
 #dashRightCol #pnlSideStack > .trader-card, #dashLeftCol > .trader-card { width: 100%; }
+/* 11/12 (Manu) : dans les cartes du bandeau, le chiffre et sa jauge au centre de la carte */
+#dashboard .traderzella-banner .metric-item .metric-main { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; width: 100%; }

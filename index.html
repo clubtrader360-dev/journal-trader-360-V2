@@ -3555,7 +3555,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261211m">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261211p">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -14078,22 +14078,29 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const dark = document.body.classList.contains('dark-mode');
             const track = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
             const txt = dark ? '#f4e4c1' : '#2d281f';
-            const R = 15.9155, SW = 6.5;
+            const R = 15.9155, SW = 9;
             let out = `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${track}" stroke-width="${SW}"></circle>`;
+            let labels = '';
             if (total) {
-                const gap = rows.length > 1 ? 1.2 : 0;
+                const gap = rows.length > 1 ? 1 : 0;
                 let start = 0;
                 rows.forEach((r, i) => {
                     const p = r[1] / total * 100;
                     const len = Math.max(p - gap, 0.6);
                     out += `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${colors[i]}" stroke-width="${SW}" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${25 - start}"></circle>`;
+                    // Pourcentage écrit dans sa part de l'anneau, sauf sous 5 % (pas la place)
+                    if (p >= 5) {
+                        const a = ((start + p / 2) / 100) * 2 * Math.PI - Math.PI / 2;
+                        labels += `<text x="${(21 + R * Math.cos(a)).toFixed(2)}" y="${(21 + R * Math.sin(a)).toFixed(2)}" text-anchor="middle" dominant-baseline="central" style="font-size: 3.9px; font-weight: 800; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.25); stroke-width: .4px;">${Math.round(p)}%</text>`;
+                    }
                     start += p;
                 });
             }
-            out += `<text x="21" y="20.5" text-anchor="middle" dominant-baseline="middle" style="font-size: 8px; font-weight: 700; fill: ${txt};">${total}</text>`;
-            out += `<text x="21" y="27" text-anchor="middle" style="font-size: 3.6px; fill: ${txt}; opacity: .65;">trades</text>`;
+            out += labels;
+            out += `<text x="21" y="20" text-anchor="middle" dominant-baseline="middle" style="font-size: 6.5px; font-weight: 700; fill: ${txt};">${total}</text>`;
+            out += `<text x="21" y="25.5" text-anchor="middle" style="font-size: 3px; fill: ${txt}; opacity: .65;">trades</text>`;
             svg.innerHTML = out;
-            leg.innerHTML = total ? rows.map((r, i) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;white-space:nowrap;"><span style="display:flex;align-items:center;gap:6px;"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${colors[i]};"></span>${window.escapeHtml ? window.escapeHtml(r[0]) : r[0]}</span><b>${Math.round(r[1] / total * 100)}%</b></div>`).join('') : '<span style="opacity:.6;">Aucun trade</span>';
+            leg.innerHTML = total ? rows.map((r, i) => `<div style="display:flex;align-items:center;gap:7px;white-space:nowrap;"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${colors[i]};"></span>${window.escapeHtml ? window.escapeHtml(r[0]) : r[0]}</div>`).join('') : '<span style="opacity:.6;">Aucun trade</span>';
         };
         window.updateDashboard = function() {
             console.log("  → updateDashboard() appelée");
