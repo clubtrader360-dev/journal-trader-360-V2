@@ -3303,11 +3303,13 @@ console.log('[OK] Fonctions modales exposées globalement');
         for (const t of list) {
             const sym = String(t.symbol || '').toUpperCase();
             const q = parseFloat(t.quantity) || 1;
-            const oldR = window.feeRate(oldFees, sym, t.date), newR = window.feeRate(newFees, sym, t.date);
-            if (oldR === null || newR === null || Math.abs(oldR - newR) < 1e-9) continue;
+            // Règle de Manu (11/12) : les frais réglés sur le compte valent pour TOUS ses trades,
+            // sauf période datée posée avec la roue (feeRate tient compte de la date du trade).
+            const newR = window.feeRate(newFees, sym, t.date);
+            if (newR === null) continue;
             const cur = Number(t.fees || 0);
-            if (Math.abs(cur - oldR * q) > 0.005) continue; // frais venus du CSV ou saisis à la main : on n'y touche pas
             const nf = Math.round(newR * q * 100) / 100;
+            if (Math.abs(cur - nf) < 0.005) continue;
             const np = Math.round((Number(t.pnl || 0) + cur - nf) * 100) / 100;
             const { error } = await window.supabaseClient.from('trades').update({ fees: nf, manual_pnl: np }).eq('id', t.id).eq('user_id', window.currentUser.uuid);
             if (!error) n++;
