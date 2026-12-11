@@ -25,6 +25,14 @@ import { formatDateLongFr } from './date-fr.js';
 import { normaliserProse, aplatirProse } from './brief-gras.js';
 import { estSeance } from './marche/calendriers.js';
 
+/** Le contrat affiché dans l'en-tête ES, et le contrat suivant en semaine de transition (Manu, 10/12/2026). */
+function contratsDe(z) {
+  return {
+    contrat: z.contrat,
+    ...(z.esSuivant ? { esSuivant: z.esSuivant, contratSuivant: z.contratSuivant } : {}),
+  };
+}
+
 /** Collecte complète. `options.hier` / `options.zones` : injection pour les tests. */
 export async function collecterTout(dateBrief, { maintenant = new Date(), listeHier, sourcesZones } = {}) {
   const hier = await collecterHier(dateBrief, { maintenant, ...(listeHier ? { liste: listeHier } : {}) });
@@ -202,7 +210,7 @@ export function assembler(d, prose, { urlSchema, notion = null, icones = ICONES_
     actualite: prose.actualite.map((a, i) => ({ titre: a.titre, texteHtml: a.texte.map((t) => R(t, `actualité ${i + 1}`)) })),
     culture: prose.culture,
   };
-  const zones = { es: d.zones.es, cfd: d.zones.cfd, psy: esOk ? prose.niveaux_psy : null, vix: d.zones.vix };
+  const zones = { es: d.zones.es, cfd: d.zones.cfd, psy: esOk ? prose.niveaux_psy : null, vix: d.zones.vix, ...contratsDe(d.zones) };
   const corps = rendreCorps({ hier: d.hier, zones, prose: proseRendue, urlSchema });
   motifs.push(...controlerCourriels(d, corps, icones));
   const uniques = [...new Set(motifs)];
@@ -248,7 +256,7 @@ export function assemblerSecours(d, { icones = ICONES_SITE } = {}) {
     retenir: [],
     culture: null,
   };
-  const zones = { es: d.zones.es, cfd: d.zones.cfd, psy: niveauxPsyCode(d.zones.es?.cloture), vix: d.zones.vix };
+  const zones = { es: d.zones.es, cfd: d.zones.cfd, psy: niveauxPsyCode(d.zones.es?.cloture), vix: d.zones.vix, ...contratsDe(d.zones) };
   const corps = rendreCorps({ hier: d.hier, zones, prose, urlSchema: '' });
   const motifs = [...new Set(controlerCourriels(d, corps, icones))];
   return motifs.length ? { ok: false, motifs } : { ok: true, corps };
