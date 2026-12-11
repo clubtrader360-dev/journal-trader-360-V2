@@ -4603,13 +4603,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 
                 <!-- Section Compte inactif, ex « Comptes Cramés » (Nadir, 27/10) - TOUJOURS VISIBLE -->
                 <div id="blownAccountsSection" style="display: block; margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--sidebar-divider);">
-                    <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('blown')">
+                    <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('blown')"
+                         ondragover="event.preventDefault()" ondrop="handleDrop(event, 'blown')">
                         <h3 class="text-sm font-semibold sidebar-section-title">
-                            <i id="blownAccountsChevron" class="fas fa-chevron-down mr-2" style="font-size: 10px;"></i>
+                            <i id="blownAccountsChevron" class="fas fa-chevron-right mr-2" style="font-size: 10px;"></i>
                             Compte inactif 🔥
                         </h3>
                     </div>
-                    <div id="blownAccountsList" style="display: block; min-height: 60px; padding: 8px; border-radius: 6px; transition: background-color 0.2s;" 
+                    <div id="blownAccountsList" style="display: none; min-height: 60px; padding: 8px; border-radius: 6px; transition: background-color 0.2s;" 
                          ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'blown')" ondragleave="handleDragLeave(event)">
                         <!-- Blown accounts will be populated here -->
                     </div>
@@ -4626,11 +4627,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="sidebar-item" data-section="dailyjournal" onclick="showSection('dailyjournal')">
                     <i class="fas fa-book mr-3"></i>Journal Quotidien
                 </div>
-                <div class="sidebar-item" data-section="accounting" onclick="showSection('accounting')">
-                    <i class="fas fa-wallet mr-3"></i>Comptabilité
-                </div>
                 <div class="sidebar-item" data-section="checklist" onclick="showSection('checklist')">
                     <i class="fas fa-clipboard-check mr-3"></i>Checklist
+                </div>
+                <div class="sidebar-item" data-section="accounting" onclick="showSection('accounting')">
+                    <i class="fas fa-wallet mr-3"></i>Comptabilité
                 </div>
                 <div class="sidebar-item" data-section="motivation" onclick="showSection('motivation')">
                     <i class="fas fa-bullseye mr-3" style="color: #ac862b;"></i>Mon Pourquoi
@@ -4678,25 +4679,15 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div id="logoutBtn" class="sidebar-item logoutBtn" data-action="logout" style="display: none !important; margin-top: 20px; border-top: 1px solid var(--sidebar-divider); padding-top: 20px;">
                     <i class="fas fa-sign-out-alt mr-3"></i>Déconnexion
                 </div>
-                <div class="sidebar-item" onclick="exportAllDataToPDF()" style="margin-top: 10px;">
-                    <i class="fas fa-file-pdf mr-3"></i>Exporter PDF pour analyse IA
-                </div>
-                <!-- Période de l'export. Select NATIF : la sidebar est étroite, un composant
-                     custom y serait à l'étroit et coûterait en accessibilité pour rien.
-                     Tokens repris de .sidebar-item (couleur, graisse, padding horizontal). -->
-                <div style="padding: 0 22px 4px; margin-top: -2px;">
-                    <select id="exportPeriodSelect" aria-label="Période de l'export PDF"
-                            style="width:100%; padding:7px 8px; border-radius:8px; cursor:pointer;
-                                   font-size:0.8125rem; font-weight:500; color:var(--sidebar-text);
-                                   background:rgba(255,255,255,0.06); border:1px solid rgba(212,175,55,0.35);">
-                        <option value="all">Tout l'historique</option>
-                        <option value="last7">7 derniers jours</option>
-                        <option value="last30">30 derniers jours</option>
-                        <option value="thisMonth">Mois en cours</option>
-                        <option value="lastMonth">Mois précédent</option>
-                    </select>
-                </div>
-                <div class="sidebar-item" onclick="window.open('https://chatgpt.com/g/g-69690516bf0c819184d382d2dd56d04c-analyste-journal-de-trading', '_blank')" style="margin-top: 5px;">
+                <!-- Analyse IA : une seule entrée ; la fenêtre propose d'abord d'exporter le journal (période à cocher) -->
+                <select id="exportPeriodSelect" aria-hidden="true" tabindex="-1" style="display: none;">
+                    <option value="all">Tout l'historique</option>
+                    <option value="last7">7 derniers jours</option>
+                    <option value="last30">30 derniers jours</option>
+                    <option value="thisMonth">Mois en cours</option>
+                    <option value="lastMonth">Mois précédent</option>
+                </select>
+                <div class="sidebar-item" onclick="window.openIAModal()" style="margin-top: 10px;">
                     <i class="fas fa-brain mr-3"></i>Analyse IA
                 </div>
                 <!-- Connexion API : pas utilisée pour l instant (Nadir, 27/10), rangée sous Analyse IA. -->
@@ -18191,5 +18182,37 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/communaute-mp.js?v=20261207a"></script>
     <script src="/assets/communaute-tuto.js?v=20261204i"></script>
     <script src="/assets/communaute.js?v=20261209b"></script>
+
+    <!-- Fenêtre Analyse IA -->
+    <div id="iaModal" style="display: none; position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,0.55); align-items: center; justify-content: center;" onclick="if (event.target === this) this.style.display='none'">
+        <div style="background: var(--surface, #14161c); color: inherit; border: 1px solid rgba(212,175,55,0.4); border-radius: 14px; padding: 20px 22px; width: min(420px, 92vw); box-shadow: 0 16px 48px rgba(0,0,0,0.45);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <h3 style="font-size: 16px; font-weight: 700; margin: 0;"><i class="fas fa-brain" style="color: #d4af37; margin-right: 8px;"></i>Analyse IA</h3>
+                <button type="button" onclick="document.getElementById('iaModal').style.display='none'" style="background: transparent; border: none; font-size: 18px; cursor: pointer; color: inherit; opacity: .7;">✕</button>
+            </div>
+            <p style="font-size: 13px; line-height: 1.45; margin: 0 0 12px;">Avant de faire ton analyse IA, exporte ton journal en PDF, puis donne ce fichier à l'analyste.</p>
+            <div style="font-size: 12px; font-weight: 600; margin-bottom: 6px;">Période à exporter</div>
+            <div id="iaPeriods" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-bottom: 14px; font-size: 13px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="all" checked style="accent-color: #ac862b;">Tout l'historique</label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="last7" style="accent-color: #ac862b;">7 derniers jours</label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="last30" style="accent-color: #ac862b;">30 derniers jours</label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="thisMonth" style="accent-color: #ac862b;">Mois en cours</label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="lastMonth" style="accent-color: #ac862b;">Mois précédent</label>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <button type="button" class="trader-btn-secondary" style="justify-content: center; font-size: 13px;" onclick="window.iaExport()"><i class="fas fa-file-pdf" style="margin-right: 6px;"></i>1. Exporter le PDF</button>
+                <button type="button" class="trader-btn" style="justify-content: center; font-size: 13px;" onclick="window.open('https://chatgpt.com/g/g-69690516bf0c819184d382d2dd56d04c-analyste-journal-de-trading', '_blank')"><i class="fas fa-brain" style="margin-right: 6px;"></i>2. Ouvrir l'analyse IA</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        window.openIAModal = function () { const m = document.getElementById('iaModal'); if (m) m.style.display = 'flex'; };
+        window.iaExport = function () {
+            const v = (document.querySelector('input[name="iaPeriod"]:checked') || {}).value || 'all';
+            const sel = document.getElementById('exportPeriodSelect'); if (sel) sel.value = v;
+            if (typeof window.exportAllDataToPDF === 'function') window.exportAllDataToPDF();
+            else if (typeof exportAllDataToPDF === 'function') exportAllDataToPDF();
+        };
+    </script>
 </body>
 </html>
