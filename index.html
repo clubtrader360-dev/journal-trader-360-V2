@@ -5301,6 +5301,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase" data-sort="points" onclick="window.sortTrades('points')" style="cursor: pointer; user-select: none;">Points <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase" data-sort="pnl" onclick="window.sortTrades('pnl')" style="cursor: pointer; user-select: none;">P&L <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase col-rr" data-sort="rr" onclick="window.sortTrades('rr')" style="cursor: pointer; user-select: none;">RR <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase col-rr" data-sort="rrth" onclick="window.sortTrades('rrth')" style="cursor: pointer; user-select: none; white-space: nowrap;">RR optimal <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
                                     <th class="pl-6 pr-2 py-3 text-left text-xs font-medium text-gray-500 uppercase col-setup" style="cursor: pointer; user-select: none; width: 1%; white-space: nowrap;" data-sort="setup" onclick="window.sortTrades('setup')">Setup <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
                                     <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase col-methode" style="cursor: pointer; user-select: none; width: 1%; white-space: nowrap;" data-sort="methode" onclick="window.sortTrades('methode')">Méthode <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
@@ -5308,7 +5309,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             </thead>
                             <tbody id="tradesTableBody">
                                 <tr>
-                                    <td colspan="15" class="px-6 py-4 text-center text-gray-500">
+                                    <td colspan="16" class="px-6 py-4 text-center text-gray-500">
                                         Aucun trade enregistré. Cliquez sur "Ajouter un Trade" pour commencer.
                                     </td>
                                 </tr>
@@ -8381,7 +8382,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 pnl: t => parseFloat(t.pnl) || 0,
                 rr: rrOf,
                 setup: t => setupsOf(t).join(', ') || '~',
-                methode: t => t.is_methode ? 2 : (t.is_hors_methode ? 0 : 1)
+                methode: t => t.is_methode ? 2 : (t.is_hors_methode ? 0 : 1),
+                rrth: t => (t.theoreticalR !== null && t.theoreticalR !== undefined && t.theoreticalR !== '') ? parseFloat(t.theoreticalR) : -Infinity
             };
             window.tlSortTrades = function (list) {
                 const k = window.tlSort.key, f = val[k] || val.date, m = window.tlSort.dir === 'asc' ? 1 : -1;
@@ -8463,7 +8465,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (totalTrades === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="15" class="px-6 py-4 text-center text-gray-500">
+                        <td colspan="16" class="px-6 py-4 text-center text-gray-500">
                             Aucun trade enregistré pour les comptes sélectionnés.
                         </td>
                     </tr>`;
@@ -8529,7 +8531,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <td class="px-6 py-4 text-sm font-medium ${pnlClass}">
                             ${trade.pnl >= 0 ? '+' : ''}${trade.pnl.toFixed(2)} $
                         </td>
-                        <td class="px-6 py-4 text-sm col-rr" style="white-space: nowrap;">${window.formatTradeRR(trade)}${(trade.theoreticalR !== null && trade.theoreticalR !== undefined && trade.theoreticalR !== '') ? `<span title="RR théorique jusqu'à l'objectif" style="opacity: 0.6; margin-left: 4px;">(${window.escapeHtml(trade.theoreticalR)}R)</span>` : ''}</td>
+                        <td class="px-6 py-4 text-sm col-rr" style="white-space: nowrap;">${window.formatTradeRR(trade)}</td>
+                        <td class="px-3 py-4 text-sm col-rr" style="white-space: nowrap; opacity: 0.6;" title="RR théorique jusqu'à l'objectif">${(trade.theoreticalR !== null && trade.theoreticalR !== undefined && trade.theoreticalR !== '') ? `(${window.escapeHtml(trade.theoreticalR)}R)` : ''}</td>
                         <td class="pl-6 pr-2 py-4 text-sm text-gray-500 col-setup" style="white-space: nowrap;">${window.inlineSetupCell(trade)}</td>
                         ${window.inlineTradeCells(trade)}
                         <td class="px-6 py-4 text-sm">
