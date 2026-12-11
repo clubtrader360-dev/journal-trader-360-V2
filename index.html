@@ -8074,8 +8074,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 applyOrder(gs);
                 if (started) return;
                 started = true;
+                const inst = [];
                 gs.forEach(g => {
-                    Sortable.create(g.el, {
+                    inst.push(Sortable.create(g.el, {
                         group: g.group,
                         draggable: g.sel,
                         delay: 450, delayOnTouchOnly: false, touchStartThreshold: 6,
@@ -8083,11 +8084,23 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         filter: 'input, textarea, select, button, a, [contenteditable], canvas',
                         preventOnFilter: false,
                         onEnd: () => saveAll(gs)
-                    });
+                    }));
                 });
                 const st = document.createElement('style');
-                st.textContent = '.t360-drag-ghost { opacity: .45; outline: 2px dashed #d4af37; outline-offset: 2px; } .sortable-chosen { cursor: grabbing !important; }';
+                st.textContent = '.t360-drag-ghost { opacity: .45; outline: 2px dashed #d4af37; outline-offset: 2px; } .sortable-chosen { cursor: grabbing !important; }'
+                    + ' body.t360-layout-edit #mainApp nav .sidebar-item[data-section], body.t360-layout-edit #activeAccountsBlock, body.t360-layout-edit #blownAccountsSection { outline: 1px dashed rgba(212,175,55,.55); outline-offset: -2px; cursor: grab; }';
                 document.head.appendChild(st);
+                // Mode « Personnaliser » du tableau de bord : les titres du menu se déplacent tout de suite (sans appui long)
+                const dash = document.getElementById('dashboard');
+                if (dash) {
+                    const sync = () => {
+                        const on = dash.classList.contains('dash-edit');
+                        document.body.classList.toggle('t360-layout-edit', on);
+                        inst.forEach(x => x.option('delay', on ? 0 : 450));
+                    };
+                    new MutationObserver(sync).observe(dash, { attributes: true, attributeFilter: ['class'] });
+                    sync();
+                }
             };
         })();
 
