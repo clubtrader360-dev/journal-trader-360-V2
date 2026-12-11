@@ -1948,12 +1948,12 @@ body:not(.dark-mode) .kpi-sq-ko { color: #b91c1c; }
   body:not(.dark-mode) #mobileDashEditBtn { background: rgba(255,253,248,.92); }
   body.t360-dash-edit #mobileDashEditBtn { background: #ac862b !important; color: #fff !important; }
   /* Ordre par défaut : sous le calendrier, d abord le Trader 360 Score puis les Points à surveiller */
-  body:not(.t360-custom-layout) #dashLeftCol,
-  body:not(.t360-custom-layout) #dashRightCol,
-  body:not(.t360-custom-layout) #dashRightCol > div { display: contents; }
-  body:not(.t360-custom-layout) #dashLeftCol > *,
-  body:not(.t360-custom-layout) #dashRightCol > div > * { order: 10; margin-top: 0 !important; }
-  body:not(.t360-custom-layout) #dashLeftCol > :first-child { order: 1; }
-  body:not(.t360-custom-layout) .trader-card:has(#traderScoreChart) { order: 2; }
-  body:not(.t360-custom-layout) #warningsBanner { order: 3; }
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #dashLeftCol,
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #dashRightCol,
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #dashRightCol > div { display: contents; }
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #dashLeftCol > *,
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #dashRightCol > div > * { order: 10; margin-top: 0 !important; }
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #dashLeftCol > :first-child { order: 1; }
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #warningsBanner { order: 2; }   /* Points à surveiller juste sous le calendrier (Manu 11/12 18h52) */
+  body:not(.t360-custom-layout):not(.t360-dash-edit) .trader-card:has(#traderScoreChart) { order: 3; }   /* puis le Trader 360 Score */
 }
