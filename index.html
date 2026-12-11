@@ -6986,11 +6986,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </div>
                     </div>
                     <p class="text-xs text-gray-500 mt-1">
-                        💡 Utile seulement si le CSV n'a pas de colonne frais et que le compte n'a pas de frais par défaut pour cet actif
+                        💡 Inutile si les frais par défaut sont déjà réglés dans le compte : ils sont appliqués automatiquement (frais × contrats). Cette case ne sert que pour un actif sans frais réglés, quand le CSV n'a pas de colonne frais.
                     </p>
                     <p class="text-xs text-gray-500 mt-1">
                         🔒 Cette valeur sera <strong>enregistrée</strong> pour vos prochains imports
                     </p>
+                    <div id="csvAccountFeesNote" style="display: none; margin-top: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(34,197,94,0.35); background: rgba(34,197,94,0.08); font-size: 12px; line-height: 1.4;"></div>
                 </div>
 
                     </div>
@@ -12229,6 +12230,22 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             console.log('[UI] Formulaire addNote réinitialisé');
         }
 
+        // Import CSV : rappel des frais déjà réglés sur les comptes cochés
+        window.updateCSVFeesNote = function () {
+            const note = document.getElementById('csvAccountFeesNote'); if (!note) return;
+            const ids = [...document.querySelectorAll('.csv-account-checkbox:checked')].map(c => String(c.value));
+            const lines = ids.map(id => {
+                const a = (window.accounts || []).find(x => String(x.id) === id);
+                if (!a || !a.default_fees) return null;
+                let f = a.default_fees; if (typeof f === 'string') { try { f = JSON.parse(f); } catch (e) { f = null; } }
+                if (!f || !Object.keys(f).length) return null;
+                return `<strong>${window.escapeHtml(a.name)}</strong> : ` + Object.keys(f).map(k => `${window.escapeHtml(k)} ${Number(f[k]).toFixed(2)} $`).join(' · ');
+            }).filter(Boolean);
+            if (!lines.length) { note.style.display = 'none'; note.innerHTML = ''; return; }
+            note.style.display = 'block';
+            note.innerHTML = '✅ Frais déjà réglés, pas besoin de remplir la case pour ces actifs :<br>' + lines.join('<br>');
+        };
+        document.addEventListener('change', (e) => { if (e.target && e.target.classList && e.target.classList.contains('csv-account-checkbox')) window.updateCSVFeesNote(); });
         // Import CSV : comptes affichés directement en cases à cocher, dans l'ordre du menu de gauche (actifs puis inactifs)
         window.orderCSVAccountList = function () {
             const box = document.getElementById('csvAccountList');
@@ -12255,6 +12272,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         function showImportCSVModal() {
             document.getElementById('importCSVModal').style.display = 'block';
             if (window.orderCSVAccountList) window.orderCSVAccountList();
+            if (window.updateCSVFeesNote) window.updateCSVFeesNote();
             
             // ✅ NOUVEAU : Charger les frais par défaut enregistrés
             const savedFees = loadCSVDefaultFees();
