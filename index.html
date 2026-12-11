@@ -4531,18 +4531,18 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <i id="activeAccountsChevron" class="fas fa-chevron-down mr-2" style="font-size: 10px;"></i>
                         Compte actif
                     </h3>
-                    <div style="display: flex; align-items: center; gap: 8px; position: relative;" onclick="event.stopPropagation()">
-                        <input type="checkbox"
-                               id="selectAllSidebarAccounts"
-                               onchange="toggleAllSidebarAccounts(this.checked)"
-                               title="Tout cocher / tout décocher"
-                               style="accent-color: #ac862b; width: 16px; height: 16px; cursor: pointer;">
-                        <button onclick="event.stopPropagation(); showAddAccountModal()" title="Ajouter un compte" class="text-xs bg-transparent border border-gold text-gold px-2 py-1 rounded hover:bg-gold hover:text-blue transition-colors" style="border-color: #ac862b; color: #ac862b;">
-                            +
-                        </button>
-                        <button onclick="event.stopPropagation(); window.toggleAccountsMenu(event)" title="Trier les comptes" class="text-xs bg-transparent border px-2 py-1 rounded" style="border-color: #ac862b; color: #ac862b; line-height: 1;">
-                            <i class="fas fa-bars"></i>
-                        </button>
+                    <div style="display: flex; align-items: center; gap: 6px; position: relative;" onclick="event.stopPropagation()">
+                        <style>
+                            .acc-hbtn { position: relative; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #ac862b; border-radius: 6px; color: #ac862b; background: transparent; cursor: pointer; font-size: 13px; line-height: 1; padding: 0; }
+                            .acc-hbtn:hover { background: rgba(172,134,43,0.12); }
+                            .acc-hbtn input { width: 14px; height: 14px; margin: 0; accent-color: #ac862b; cursor: pointer; }
+                            .acc-hbtn[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 6px; background: #111; color: #f4e4c1; border: 1px solid rgba(212,175,55,0.35); z-index: 80; pointer-events: none; }
+                        </style>
+                        <label class="acc-hbtn" data-tip="Tout cocher">
+                            <input type="checkbox" id="selectAllSidebarAccounts" onchange="toggleAllSidebarAccounts(this.checked)">
+                        </label>
+                        <button type="button" class="acc-hbtn" data-tip="Ajouter un compte" onclick="event.stopPropagation(); showAddAccountModal()">+</button>
+                        <button type="button" class="acc-hbtn" data-tip="Trier les comptes" onclick="event.stopPropagation(); window.toggleAccountsMenu(event)"><i class="fas fa-bars" style="font-size: 12px;"></i></button>
                         <div id="accountsMenu" onclick="event.stopPropagation()" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; min-width: 220px; padding: 6px; border-radius: 10px; border: 1px solid rgba(212,175,55,0.35); background: var(--surface, #14161c); box-shadow: 0 8px 24px rgba(0,0,0,0.35); font-size: 13px;">
                             <div onclick="window.sortAccountsBy('name')" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-sort-alpha-down" style="width: 18px; color: #ac862b;"></i> Trier par nom</div>
                             <div onclick="window.sortAccountsBy('firm')" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-layer-group" style="width: 18px; color: #ac862b;"></i> Regrouper par prop firm</div>
