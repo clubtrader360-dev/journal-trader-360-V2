@@ -4781,10 +4781,38 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             <i class="fas fa-quote-left text-purple-600 mr-2"></i>
                             Ma citation motivante
                         </h3>
-                        <button onclick="editMantra()" class="text-purple-600 hover:text-purple-800" title="Modifier">
-                            <i class="fas fa-edit"></i>
-                        </button>
+                        <span style="display: inline-flex; align-items: center; gap: 10px;">
+                            <button type="button" onclick="window.mantraSize(-1)" class="text-purple-600 hover:text-purple-800" title="Texte plus petit" style="font-size: 12px; font-weight: 700;">A−</button>
+                            <button type="button" onclick="window.mantraSize(1)" class="text-purple-600 hover:text-purple-800" title="Texte plus gros" style="font-size: 15px; font-weight: 700;">A+</button>
+                            <button onclick="editMantra()" class="text-purple-600 hover:text-purple-800" title="Modifier">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </span>
                     </div>
+                    <style>
+                        /* 11/12 (Manu) : citation centrée dans son bloc, taille au choix */
+                        #mantraContainer { display: flex; flex-direction: column; }
+                        #mantraDisplay { margin-top: auto; margin-bottom: auto; padding: 4px 0; }
+                    </style>
+                    <script>
+                        window.MANTRA_SIZES = [14, 16, 18, 21, 24, 28];
+                        window.applyMantraSize = function (px) {
+                            const t = document.getElementById('mantraText'); if (!t) return;
+                            t.style.fontSize = px ? px + 'px' : '';
+                            t.style.lineHeight = px ? '1.35' : '';
+                        };
+                        window.mantraSize = function (dir) {
+                            const L = window.MANTRA_SIZES;
+                            let cur = parseInt(window.T360MantraSize || 16, 10);
+                            let i = L.indexOf(cur); if (i < 0) i = 1;
+                            i = Math.max(0, Math.min(L.length - 1, i + dir));
+                            window.T360MantraSize = L[i];
+                            window.applyMantraSize(L[i]);
+                            try { localStorage.setItem('mantraSize', String(L[i])); } catch (e) {}
+                            window.saveJournalDisplay && window.saveJournalDisplay();
+                        };
+                        try { const v = parseInt(localStorage.getItem('mantraSize') || '', 10); if (v) { window.T360MantraSize = v; document.addEventListener('DOMContentLoaded', () => window.applyMantraSize(v)); } } catch (e) {}
+                    </script>
                     <div id="mantraDisplay" class="text-center">
                         <p class="text-base font-medium italic text-gray-700" id="mantraText">
                             "Le succès est la somme de petits efforts répétés jour après jour."
@@ -5397,8 +5425,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         var card = function (id) { var e = document.getElementById(id); return e ? e.closest('.trader-card') : null; };
                         ['tradeTimeChart', 'consistencyRatio'].forEach(function (id) { var c = card(id); if (c) { c.classList.add('dash-colcard'); left.appendChild(c); } });
                         // Citation motivante juste au-dessus du score, à la largeur de la colonne de droite (Manu 11/12)
-                        var mantra = document.getElementById('mantraContainer');
-                        if (mantra) side2.appendChild(mantra);
                         ['traderScoreChart', 'dailyPnlChart', 'durationChart'].forEach(function (id) { var c = card(id); if (c) side2.appendChild(c); });
                         var cg = document.getElementById('dashChartsGrid');
                         if (cg && !cg.querySelector('.trader-card')) cg.remove();
@@ -8444,7 +8470,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     if (!u || !window.supabaseClient) return;
                     const checks = {};
                     IDS.forEach(id => { const el = document.getElementById(id); if (el) checks[id] = !!el.checked; });
-                    const val = { checks, assetExcl: window.getAssetExcl ? window.getAssetExcl() : [], layout: window.T360Layout || {}, tlSetupExcl: window.tlSetupExcl || [], tlSort: window.tlSort || null, accountOrder: window.T360AccountOrder || null };
+                    const val = { checks, assetExcl: window.getAssetExcl ? window.getAssetExcl() : [], layout: window.T360Layout || {}, tlSetupExcl: window.tlSetupExcl || [], tlSort: window.tlSort || null, accountOrder: window.T360AccountOrder || null, mantraSize: window.T360MantraSize || null };
                     const { error } = await window.supabaseClient.from('user_preferences').upsert({ user_id: u, journal_display: val, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
                     if (error) console.warn('[PREFS] journal_display', error);
                 }, 400);
@@ -8462,6 +8488,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         if (window.applyTradeCols) window.applyTradeCols();
                         window.T360Layout = v.layout || {};
                         if (v.accountOrder) { window.T360AccountOrder = v.accountOrder; window.applyAccountOrder && window.applyAccountOrder(); }
+                        if (v.mantraSize) { window.T360MantraSize = v.mantraSize; window.applyMantraSize && window.applyMantraSize(v.mantraSize); }
                         if (Array.isArray(v.tlSetupExcl)) window.tlSetupExcl = v.tlSetupExcl;
                         if (v.tlSort && v.tlSort.key) window.tlSort = v.tlSort;
                         const lbl = document.getElementById('assetFilterLogLabel');
@@ -18223,7 +18250,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
 
-    <script src="/assets/dashboard-customizer.js?v=20261211n" defer></script>
+    <script src="/assets/dashboard-customizer.js?v=20261211q" defer></script>
     <!-- Export PDF « analyse IA » : jsPDF (cdnjs, cohérent avec la stack vanilla) +
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
