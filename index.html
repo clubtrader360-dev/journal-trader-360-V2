@@ -10129,7 +10129,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
         function setCurrentDate() {
             const today = new Date().toISOString().split('T')[0];
-            const dateInputs = document.querySelectorAll('input[type="date"]');
+            const dateInputs = document.querySelectorAll('input[type="date"]:not(#tlDateFrom):not(#tlDateTo)');
             dateInputs.forEach(input => {
                 if (!input.value) input.value = today;
             });
