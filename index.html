@@ -2114,8 +2114,8 @@
         body.dark-mode #dailyTradesDisplay .daily-trade-item .text-gray-500 { color: rgba(255, 255, 255, 0.6) !important; }
         body.dark-mode #dailyTradesDisplay .daily-trade-item .text-gray-600 { color: rgba(255, 255, 255, 0.7) !important; }
         body.dark-mode #dailyTradesDisplay button:hover { background: rgba(255, 255, 255, 0.08) !important; }
-        body.dark-mode #dailyTradesDisplay .bg-green-100 { background: #dcfce7 !important; }
-        body.dark-mode #dailyTradesDisplay .bg-red-100   { background: #fee2e2 !important; }
+        body.dark-mode #dailyTradesDisplay span.bg-blue-100.text-blue-700 { background: #60a5fa !important; color: #0b1220 !important; font-weight: 600; }
+        body.dark-mode #dailyTradesDisplay span.bg-orange-100.text-orange-700 { background: #fb923c !important; color: #1a0f05 !important; font-weight: 600; }
         body.dark-mode #dailyTradesDisplay .text-green-800 { color: #166534 !important; }
         body.dark-mode #dailyTradesDisplay .text-red-800   { color: #991b1b !important; }
 
@@ -2491,6 +2491,7 @@ function showAddAccountModal() {
                 type: typeSelect.value,
                 prop_firm: (document.getElementById('accountPropFirm') || {}).value || null,
                 default_fees: window.readDefaultFees('accFee'),
+                start_balance: (function () { var v = document.getElementById('accountStartBalance')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
                 initial_balance: parseFloat(sizeInput.value)
             };
 
@@ -3302,6 +3303,7 @@ console.log('[OK] Fonctions modales exposées globalement');
             type: typeSelect.value,
             prop_firm: (document.getElementById('accountPropFirm') || {}).value || null,
             default_fees: window.readDefaultFees('accFee'),
+            start_balance: (function () { var v = document.getElementById('accountStartBalance')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
             initial_balance: parseFloat(sizeInput.value),
             risk_per_trade: riskInput && riskInput.value !== '' ? (parseFloat(riskInput.value) || null) : null
         };
@@ -4735,6 +4737,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <div class="metric-main">
                             <div class="metric-value-large" id="netPnlValue">$0.00</div>
                         </div>
+                        <div id="netPnlPriorNote" style="display: none; font-size: 11px; opacity: 0.7; margin-top: 2px;"></div>
                     </div>
 
                     <!-- Trade win % -->
@@ -6090,6 +6093,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
                 </div>
 
+                <div class="form-group">
+                    <label>Solde au démarrage du suivi ($) <span style="font-weight: 400; opacity: 0.7;">optionnel</span></label>
+                    <input type="number" id="accountStartBalance" step="any" placeholder="Ex: 152000">
+                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Pour un compte déjà entamé sans tout l'historique. L'écart avec la taille du compte compte dans le Net P&L total, mais dans aucune autre statistique.</small>
+                </div>
+
                 <div class="flex gap-4 mt-6">
                     <button type="button" onclick="addAccountUI()" class="trader-btn flex-1">Ajouter</button>
                     <button type="button" onclick="closeModal('addAccountModal')" class="trader-btn-secondary flex-1">Annuler</button>
@@ -6169,6 +6178,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <div id="editAccFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
                     <button type="button" onclick="window.addFeeAsset('editAccFee')" style="margin-top: 8px; padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Solde au démarrage du suivi ($) <span style="font-weight: 400; opacity: 0.7;">optionnel</span></label>
+                    <input type="number" id="editAccountStartBalance" step="any" placeholder="Ex: 152000">
+                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Pour un compte déjà entamé sans tout l'historique. L'écart avec la taille du compte compte dans le Net P&L total, mais dans aucune autre statistique.</small>
                 </div>
 
                 <div class="flex gap-4 mt-6">
@@ -6298,7 +6313,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             // Valeur -> cases (réinitialisation et édition d'un trade)
                             window.setSetupChecks = function (v) {
                                 var h = document.getElementById('setup');
-                                if (h) h.value = (v || '').split(',').map(function (x) { x = x.trim(); return legacy[x] || x; }).filter(Boolean).join(', ');
+                                if (h) h.value = (v || '').split(',').map(function (x) { x = x.trim(); return legacy[x] || x; }).filter(function (x) { return x && x !== 'N/A' && x !== 'ND'; }).join(', ');
                                 var arr = (v || '').split(',').map(function (x) { x = x.trim(); return legacy[x] || x; });
                                 document.querySelectorAll('#setupChecks .setup-cb').forEach(function (c) { c.checked = arr.indexOf(c.value) !== -1; });
                             };
@@ -7959,10 +7974,13 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 if (!c) return;
                 c.innerHTML = window.assetList().map(sym => `<label style="display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 2px 0; cursor: pointer; font-size: 13px;"><input type="checkbox" ${excl.indexOf(sym) === -1 ? 'checked' : ''} onchange="window.toggleAsset('${sym}', this.checked)" style="accent-color: #ac862b;">${sym}</label>`).join('');
             };
+            window.getAssetExcl = function () { return excl.slice(); };
+            window.setAssetExcl = function (arr) { excl = Array.isArray(arr) ? arr.slice() : []; try { localStorage.setItem('t360AssetExcl', JSON.stringify(excl)); } catch (e) {} };
             window.toggleAsset = function (sym, on) {
                 excl = excl.filter(x => x !== sym);
                 if (!on) excl.push(sym);
                 try { localStorage.setItem('t360AssetExcl', JSON.stringify(excl)); } catch (e) {}
+                if (window.saveJournalDisplay) window.saveJournalDisplay();
                 ['assetFilterDash', 'assetFilterLog'].forEach(id => window.renderAssetFilter(id));
                 const lbl = document.getElementById('assetFilterLogLabel');
                 if (lbl) lbl.textContent = excl.length ? 'Actifs filtrés' : 'Tous les actifs';
@@ -7981,6 +7999,45 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             document.addEventListener('click', () => { const b = document.getElementById('assetFilterLogBox'); if (b) b.style.display = 'none'; });
             const setLbl = () => { const l = document.getElementById('assetFilterLogLabel'); if (l) l.textContent = excl.length ? 'Actifs filtrés' : 'Tous les actifs'; };
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setLbl); else setLbl();
+        })();
+
+        // ===== Réglages d'affichage enregistrés par compte utilisateur (retrouvés à chaque connexion) =====
+        (function () {
+            const IDS = ['showPnl', 'showTradeCount', 'showWinRate', 'showRR', 'showPercent', 'showPoints', 'showActionsErrors', 'calShowSat', 'calShowSun'];
+            let loaded = false, timer = null;
+            window.saveJournalDisplay = function () {
+                if (!loaded) return;
+                clearTimeout(timer);
+                timer = setTimeout(async () => {
+                    const u = window.currentUser && window.currentUser.uuid;
+                    if (!u || !window.supabaseClient) return;
+                    const checks = {};
+                    IDS.forEach(id => { const el = document.getElementById(id); if (el) checks[id] = !!el.checked; });
+                    const val = { checks, assetExcl: window.getAssetExcl ? window.getAssetExcl() : [] };
+                    const { error } = await window.supabaseClient.from('user_preferences').upsert({ user_id: u, journal_display: val, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+                    if (error) console.warn('[PREFS] journal_display', error);
+                }, 400);
+            };
+            async function load() {
+                const u = window.currentUser && window.currentUser.uuid;
+                if (!u || !window.supabaseClient) return false;
+                try {
+                    const { data } = await window.supabaseClient.from('user_preferences').select('journal_display').eq('user_id', u).maybeSingle();
+                    const v = data && data.journal_display;
+                    if (v) {
+                        Object.keys(v.checks || {}).forEach(id => { const el = document.getElementById(id); if (el) el.checked = !!v.checks[id]; });
+                        if (window.setAssetExcl) window.setAssetExcl(v.assetExcl || []);
+                        if (window.applyCalendarWeekend) window.applyCalendarWeekend();
+                        const lbl = document.getElementById('assetFilterLogLabel');
+                        if (lbl) lbl.textContent = (v.assetExcl || []).length ? 'Actifs filtrés' : 'Tous les actifs';
+                        ['updateCalendarDisplay', 'updateTradesTable', 'updateDashboard', 'updateBanner', 'updateCharts', 'updateCalendar'].forEach(fn => { try { if (typeof window[fn] === 'function') window[fn](); } catch (e) {} });
+                    }
+                } catch (e) { console.warn('[PREFS] load', e); }
+                loaded = true;
+                return true;
+            }
+            const iv = setInterval(async () => { if (window.currentUser && window.currentUser.uuid && window.supabaseClient) { clearInterval(iv); await load(); } }, 700);
+            document.addEventListener('change', (e) => { if (e.target && IDS.indexOf(e.target.id) !== -1) window.saveJournalDisplay(); });
         })();
         function getFilteredTrades() {
             // ✅ FIX: Utiliser window.accounts pour garantir la synchronisation avec toggleAllSidebarAccounts
@@ -8102,7 +8159,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const r = ev.target.getBoundingClientRect();
             box.style.cssText = `position: fixed; top: ${r.bottom + 4}px; left: ${r.left}px; z-index: 9999; background: var(--surface, #14161c); color: inherit; border: 1px solid rgba(212,175,55,0.35); border-radius: 8px; padding: 8px 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); font-size: 13px;`;
             box.innerHTML = window.T360_SETUPS.map(sv => `<label style="display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; white-space: nowrap;"><input type="checkbox" value="${sv}" ${cur.indexOf(sv) !== -1 ? 'checked' : ''} style="accent-color: #ac862b;">${sv}</label>`).join('');
-            const extras = cur.filter(x => window.T360_SETUPS.indexOf(x) === -1);
+            const extras = cur.filter(x => window.T360_SETUPS.indexOf(x) === -1 && x !== 'N/A' && x !== 'ND');
             box.addEventListener('change', () => {
                 const vals = [...box.querySelectorAll('input:checked')].map(x => x.value).concat(extras);
                 window.saveInlineTrade(tradeId, 'setup', vals.join(', '));
@@ -10185,6 +10242,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const editPF = document.getElementById('editAccountPropFirm');
             if (editPF) editPF.value = account.prop_firm || '';
             window.fillDefaultFees('editAccFee', account.default_fees);
+            { const sbEl = document.getElementById('editAccountStartBalance'); if (sbEl) sbEl.value = (account.start_balance !== null && account.start_balance !== undefined) ? account.start_balance : ''; }
             window.lockFees('editAccFee', true);
             const editRiskInput = document.getElementById('editRiskPerTrade');
             if (editRiskInput) editRiskInput.value = (account.risk_per_trade !== null && account.risk_per_trade !== undefined) ? account.risk_per_trade : '';
@@ -10228,6 +10286,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 type: newType,
                 prop_firm: (document.getElementById('editAccountPropFirm') || {}).value || null,
                 default_fees: window.readDefaultFees('editAccFee'),
+                start_balance: (function () { var v = document.getElementById('editAccountStartBalance')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
                 risk_per_trade: newRisk
             });
             
@@ -12758,12 +12817,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <div class="flex-1">
                             <div class="flex items-center gap-3">
                                 <span class="font-semibold">${window.escapeHtml(trade.symbol)}</span>
-                                <span class="px-2 py-1 rounded text-xs ${window.getTradeDirection(trade.type) === 'LONG' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                <span class="px-2 py-1 rounded text-xs ${window.getTradeDirection(trade.type) === 'LONG' ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'}">
                                     ${window.escapeHtml(window.formatTradeType(trade.type))}
                                 </span>
                                 ${trade.entryTime ? `<span class="text-xs text-gray-500">${window.escapeHtml(trade.entryTime)}</span>` : ''}
                             </div>
-                            ${trade.setup ? `<div class="text-sm text-gray-600 mt-1">${window.escapeHtml(trade.setup)}</div>` : ''}
+                            ${trade.setup && trade.setup !== 'N/A' ? `<div class="text-sm text-gray-600 mt-1">${window.escapeHtml(trade.setup.split(',').map(x => x.trim()).filter(x => x && x !== 'N/A').join(', '))}</div>` : ''}
                         </div>
                         <div class="flex items-center gap-3">
                             <span class="${tradePnlClass} font-bold">${trade.pnl >= 0 ? '+' : ''}$${trade.pnl.toFixed(2)}</span>
@@ -13168,6 +13227,24 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             }, 2000);
         }
 
+
+        // ===== P&L antérieur non détaillé (solde au démarrage du suivi − taille du compte) : Net P&L total uniquement =====
+        window.priorPnlTotal = function () {
+            const list = window.accounts || [];
+            return list.filter(a => a.active === true && a.start_balance !== null && a.start_balance !== undefined && a.start_balance !== '')
+                .reduce((sum, a) => sum + (parseFloat(a.start_balance) - (parseFloat(a.initial_balance) || 0)), 0);
+        };
+        window.showNetPnlWithPrior = function (tradesPnl) {
+            const prior = window.priorPnlTotal();
+            const total = (tradesPnl || 0) + prior;
+            const el = document.getElementById('netPnlValue');
+            if (el) { el.textContent = (total < 0 ? '-$' : '$') + Math.abs(total).toFixed(2); el.style.color = total < 0 ? '#ef4444' : '#10b981'; }
+            const note = document.getElementById('netPnlPriorNote');
+            if (note) {
+                if (prior) { note.style.display = 'block'; note.textContent = 'dont P&L antérieur non détaillé : ' + (prior >= 0 ? '+' : '-') + '$' + Math.abs(prior).toFixed(2); }
+                else { note.style.display = 'none'; note.textContent = ''; }
+            }
+        };
         // Fonction pour mettre à jour la bannière TradersZella
         window.updateBanner = function() {
             // ✅ Utiliser les trades filtrés par comptes actifs
@@ -13176,7 +13253,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             
             if (filteredTrades.length === 0) {
                 // Réinitialiser les valeurs si pas de trades
-                document.getElementById('netPnlValue').textContent = '$0.00';
+                window.showNetPnlWithPrior(0);
                 document.getElementById('tradeWinValue').textContent = '0%';
                 document.getElementById('tradeWinBar').style.width = '0%';
                 document.getElementById('profitFactorValue').textContent = '0.00';
@@ -13195,8 +13272,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
             // Calculer Net P&L
             const netPnl = filteredTrades.reduce((sum, t) => sum + (parseFloat(t.pnl) || 0), 0);
-            document.getElementById('netPnlValue').textContent = '$' + netPnl.toFixed(2);
-            document.getElementById('netPnlValue').style.color = netPnl >= 0 ? '#10b981' : '#ef4444';
+            window.showNetPnlWithPrior(netPnl);
 
             // Calculer Trade Win %
             const tradeWinPercent = computeWinRate(filteredTrades); // #66 helper unifié (exclut break-even)
@@ -13303,8 +13379,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             // Mettre à jour le bandeau avec les BONNES valeurs
             const netPnlEl = document.getElementById('netPnlValue');
             if (netPnlEl) {
-                netPnlEl.textContent = `$${totalPnl.toFixed(2)}`;
-                netPnlEl.style.color = totalPnl < 0 ? '#ef4444' : '#10b981'; // Rouge si négatif, vert sinon
+                window.showNetPnlWithPrior(totalPnl);
             }
             
             const tradeWinEl = document.getElementById('tradeWinValue');
@@ -13364,8 +13439,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         function resetDashboard() {
             const netPnlEl = document.getElementById('netPnlValue');
             if (netPnlEl) {
-                netPnlEl.textContent = '$0.00';
-                netPnlEl.style.color = '#10b981'; // Vert pour $0
+                window.showNetPnlWithPrior(0);
             }
             document.getElementById('tradeWinValue').textContent = '0%';
             document.getElementById('profitFactorValue').textContent = '0.00';
