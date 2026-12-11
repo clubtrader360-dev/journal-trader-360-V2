@@ -2427,7 +2427,7 @@
 <script src="/assets/coach-view.js"></script>
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261204j"></script>
-<script src="/supabase-trades.js"></script>
+<script src="/supabase-trades.js?v=20261211b"></script>
 <script src="/supabase-journal.js"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js"></script>
@@ -10438,13 +10438,15 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="checkbox" class="account-checkbox" ${account.active ? 'checked' : ''}
                            onchange="toggleAccount(${accountIdNum})"
                            title="Activer/Désactiver ce compte dans les métriques">
-                    <div class="account-info" style="flex: 1;">
-                        <div class="account-name">${window.escapeHtml(account.name)}</div>
-                        <div class="account-size text-xs">${window.escapeHtml(account.type)} - ${account.current_balance.toFixed(2)} USD</div>
+                    <div class="account-info" style="flex: 1; min-width: 0;">
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <div class="account-name" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(account.name)}</div>
+                            <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier" style="flex-shrink: 0; padding: 0 2px;">
+                                <i class="fas fa-pen"></i>
+                            </button>
+                        </div>
+                        <div class="account-size text-xs" style="white-space: nowrap;">${window.escapeHtml(account.type)} - ${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</div>
                     </div>
-                    <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier le nom" style="margin-right: 4px;">
-                        <i class="fas fa-pen"></i>
-                    </button>
                 </div>
             `;
             }).join('');
