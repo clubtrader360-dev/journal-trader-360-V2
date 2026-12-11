@@ -4910,9 +4910,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <div class="metric-header">
                             Répartition par actif <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.</span></i>
                         </div>
-                        <div class="metric-main" style="display: flex; align-items: center; justify-content: center; gap: 10px;">
-                            <svg id="assetPieSvg" width="84" height="84" viewBox="0 0 42 42" style="flex-shrink: 0;"></svg>
-                            <div id="assetPieLegend" style="font-size: 12px; line-height: 1.7; text-align: left; min-width: 74px;"></div>
+                        <div class="metric-main" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: -4px;">
+                            <svg id="assetPieSvg" viewBox="0 0 42 42" style="flex: 1 1 auto; width: 100%; max-width: 132px; height: auto; aspect-ratio: 1 / 1; min-width: 96px;"></svg>
+                            <div id="assetPieLegend" style="flex: 0 0 auto; font-size: 12px; line-height: 1.9; text-align: left; padding-left: 8px; border-left: 1px solid rgba(172,134,43,0.25);"></div>
                         </div>
                     </div>
                 </div>
@@ -13951,7 +13951,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const dark = document.body.classList.contains('dark-mode');
             const track = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
             const txt = dark ? '#f4e4c1' : '#2d281f';
-            const R = 15.9155, SW = 5.5;
+            const R = 15.9155, SW = 6.5;
             let out = `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${track}" stroke-width="${SW}"></circle>`;
             if (total) {
                 const gap = rows.length > 1 ? 1.2 : 0;
