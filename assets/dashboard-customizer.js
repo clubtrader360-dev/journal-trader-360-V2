@@ -36,7 +36,10 @@
   // que l élève l ait choisi (5 sur 15 en base ce jour-là, toutes avec ce seul bloc).
   // On lit donc une version 1 SANS ce masquage hérité ; une fois réenregistrée en
   // version 2, un Score masqué l est par choix et reste masqué.
-  var LAYOUT_VERSION = 2;
+  // VERSION 3 (11/12, Manu) : nouveau modèle de tableau de bord pour tout le monde. Une disposition
+  // enregistrée avant (version 1 ou 2) garde ses blocs masqués, mais plus ses emplacements : chacun
+  // repart du nouveau modèle et le réarrange comme il veut. Rien n est effacé en base.
+  var LAYOUT_VERSION = 3;
   function hiddenOf(layout) {
     if (!layout || !Array.isArray(layout.hidden)) return DEFAULT_HIDDEN;
     if ((Number(layout.version) || 1) < 2) return layout.hidden.filter(function (id) { return id !== 'trader-score'; });
@@ -134,7 +137,7 @@
   }
   function applyLayout(layout) {
     var c = containers();
-    if (layout && layout.containers) {
+    if (layout && layout.containers && (Number(layout.version) || 1) >= 3) {
       Object.keys(layout.containers).forEach(function (cid) {
         var def = c[cid]; if (!def || !def.el) return;
         layout.containers[cid].forEach(function (bid) {
