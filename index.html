@@ -2572,6 +2572,7 @@ async function addTradeUI() {
     const tradeTypes = [];
     if (document.getElementById('tradeTendance')?.checked) tradeTypes.push('Tendance');
     if (document.getElementById('tradeContreTendance')?.checked) tradeTypes.push('Contre-tendance');
+    if (document.getElementById('tradeNeutre')?.checked) tradeTypes.push('Neutre');
     const trade_trend_type = tradeTypes.length > 0 ? tradeTypes.join(', ') : 'Non spécifié';
     
     // Break-Even - checkbox
@@ -6055,6 +6056,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             <input type="checkbox" id="tradeContreTendance" value="Contre-tendance" style="width: 18px; height: 18px; accent-color: #ef4444;">
                             <span>Contre-tendance</span>
                         </label>
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="tradeNeutre" value="Neutre" style="width: 18px; height: 18px; accent-color: #d4af37;">
+                            <span>Neutre</span>
+                        </label>
                     </div>
                 </div>
                 
@@ -8917,6 +8922,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 const tradeTypes = [];
                 if (document.getElementById('tradeTendance')?.checked) tradeTypes.push('Tendance');
                 if (document.getElementById('tradeContreTendance')?.checked) tradeTypes.push('Contre-tendance');
+    if (document.getElementById('tradeNeutre')?.checked) tradeTypes.push('Neutre');
                 const trade_trend_type = tradeTypes.length > 0 ? tradeTypes.join(', ') : 'Non spécifié';
                 
                 // Break-Even - checkbox
@@ -11271,6 +11277,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             // ✅ Décocher les types de trade
             if (document.getElementById('tradeTendance')) document.getElementById('tradeTendance').checked = false;
             if (document.getElementById('tradeContreTendance')) document.getElementById('tradeContreTendance').checked = false;
+            if (document.getElementById('tradeNeutre')) document.getElementById('tradeNeutre').checked = false;
             if (document.getElementById('tradeBreakEven')) document.getElementById('tradeBreakEven').checked = false;
             
             // ✅ Décocher Méthode / Hors Méthode
@@ -11597,6 +11604,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const tradeTypes = [];
             if (document.getElementById('tradeTendance')?.checked) tradeTypes.push('Tendance');
             if (document.getElementById('tradeContreTendance')?.checked) tradeTypes.push('Contre-tendance');
+    if (document.getElementById('tradeNeutre')?.checked) tradeTypes.push('Neutre');
             const tradeTypeStr = tradeTypes.join(', ') || 'Non spécifié';
             
             // DEBUG: Verification collecte exitTime
@@ -11816,6 +11824,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             
             if (tendanceCheckbox) tendanceCheckbox.checked = false;
             if (contreTendanceCheckbox) contreTendanceCheckbox.checked = false;
+            const neutreCheckbox = document.getElementById('tradeNeutre');
+            if (neutreCheckbox) neutreCheckbox.checked = !!(trade.trade_trend_type && trade.trade_trend_type.includes('Neutre'));
             
             // ENSUITE : Cocher selon la valeur en base
             if (trade.trade_trend_type) {
