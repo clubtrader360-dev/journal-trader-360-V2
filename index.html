@@ -7008,7 +7008,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start;">
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start;">
                     <div>
                 <div class="form-group">
                     <label>Sélectionner le(s) compte(s) de destination <span class="text-xs text-gray-500">(Sélection multiple)</span></label>
@@ -7027,34 +7027,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
                     </div>
                     <div>
-                <!-- ✅ NOUVEAU : Champ de saisie des frais par trade -->
+                <!-- Frais par trade : petite case, utile seulement sans frais réglés sur le compte -->
                 <div class="form-group">
-                    <label for="csvDefaultFees">
-                        <i class="fas fa-dollar-sign mr-2" style="color: #ac862b;"></i>
+                    <label for="csvDefaultFees" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;" title="Inutile si les frais par défaut sont réglés dans le compte. Valeur gardée pour les prochains imports.">
+                        <i class="fas fa-dollar-sign" style="color: #ac862b;"></i>
                         Frais par trade (optionnel)
+                        <input type="number" id="csvDefaultFees" class="csv-fees-input" placeholder="0.00" step="0.01" min="0" value="0" style="width: 72px; padding: 3px 6px; font-size: 13px; text-align: right;">
+                        <span style="font-size: 13px; opacity: .7;">$</span>
                     </label>
-                    <div class="flex items-center gap-3">
-                        <div class="flex-1">
-                            <input
-                                type="number"
-                                id="csvDefaultFees"
-                                class="w-full csv-fees-input"
-                                placeholder="Ex: 4.50"
-                                step="0.01" 
-                                min="0"
-                                value="0"
-                            >
-                        </div>
-                        <div class="text-sm text-gray-600">
-                            <span class="font-semibold">$</span>
-                        </div>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-1">
-                        💡 Inutile si les frais par défaut sont déjà réglés dans le compte : ils sont appliqués automatiquement (frais × contrats). Cette case ne sert que pour un actif sans frais réglés, quand le CSV n'a pas de colonne frais.
-                    </p>
-                    <p class="text-xs text-gray-500 mt-1">
-                        🔒 Cette valeur sera <strong>enregistrée</strong> pour vos prochains imports
-                    </p>
                     <div id="csvAccountFeesNote" style="display: none; margin-top: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(34,197,94,0.35); background: rgba(34,197,94,0.08); font-size: 12px; line-height: 1.4;"></div>
                 </div>
 
@@ -12361,10 +12341,32 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 const i = order.indexOf(id);
                 return i === -1 ? 1e6 : i;
             };
-            labels.sort((a, b) => rank(a) - rank(b)).forEach(l => {
+            labels.sort((a, b) => rank(a) - rank(b));
+            // Une colonne par prop firm (sans titre), dans l'ordre où elles apparaissent dans le menu ; les inactifs à la fin
+            const firmOf = (l) => {
+                const id = String(l.querySelector('.csv-account-checkbox').value);
+                if (blown.indexOf(id) !== -1) return '~inactifs';
+                const a = (window.accounts || []).find(x => String(x.id) === id);
+                return (a && a.prop_firm) || '~autres';
+            };
+            const groups = [];
+            labels.forEach(l => {
                 const id = String(l.querySelector('.csv-account-checkbox').value);
                 l.style.opacity = blown.indexOf(id) !== -1 ? '0.55' : '';
-                box.appendChild(l);
+                l.classList.remove('px-3'); l.style.padding = '4px 6px'; l.style.whiteSpace = 'nowrap';
+                const k = firmOf(l);
+                let g = groups.find(x => x.k === k);
+                if (!g) { g = { k, items: [] }; groups.push(g); }
+                g.items.push(l);
+            });
+            groups.sort((a, b) => (a.k === '~inactifs') - (b.k === '~inactifs'));
+            box.innerHTML = '';
+            box.style.display = 'flex'; box.style.flexWrap = 'wrap'; box.style.gap = '4px 14px'; box.style.padding = '6px'; box.style.alignItems = 'flex-start';
+            groups.forEach(g => {
+                const col = document.createElement('div');
+                col.style.cssText = 'display: flex; flex-direction: column; min-width: 140px;';
+                g.items.forEach(l => col.appendChild(l));
+                box.appendChild(col);
             });
         };
         function showImportCSVModal() {
