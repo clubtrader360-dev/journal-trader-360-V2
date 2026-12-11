@@ -40,6 +40,14 @@
   // enregistrée avant (version 1 ou 2) garde ses blocs masqués, mais plus ses emplacements : chacun
   // repart du nouveau modèle et le réarrange comme il veut. Rien n est effacé en base.
   var LAYOUT_VERSION = 3;
+  // Modèle par défaut pour tout le monde = disposition de Manu sauvegardée le 11/12 à 17h33 (« c'est bon » à 17h36).
+  var DEFAULT_LAYOUT = { version: 3, hidden: [], containers: {
+    'rows': ['kpi-banner', 'grid-main'],
+    'kpi-head': ['net-pnl', 'trade-win', 'day-win', 'profit-factor', 'avg-winloss', 'trades-method', 'trades-no-method', 'rr1-rr2'],
+    'left-col': ['pnl-dd', 'trade-time', 'consistency'],
+    'side-stack': ['points-watch', 'recent-trades', 'protection', 'trend'],
+    'side-stack-2': ['trader-score', 'daily-pnl', 'duration']
+  } };
   function hiddenOf(layout) {
     if (!layout || !Array.isArray(layout.hidden)) return DEFAULT_HIDDEN;
     if ((Number(layout.version) || 1) < 2) return layout.hidden.filter(function (id) { return id !== 'trader-score'; });
@@ -137,6 +145,11 @@
   }
   function applyLayout(layout) {
     var c = containers();
+    // Pas de disposition, ou une disposition d avant le 11/12 : on part du modèle par défaut
+    // (les blocs masqués par l élève restent masqués).
+    if (!layout || (Number(layout.version) || 1) < 3) {
+      layout = { version: 3, hidden: layout ? hiddenOf(layout) : DEFAULT_LAYOUT.hidden, containers: DEFAULT_LAYOUT.containers };
+    }
     if (layout && layout.containers && (Number(layout.version) || 1) >= 3) {
       Object.keys(layout.containers).forEach(function (cid) {
         var def = c[cid]; if (!def || !def.el) return;

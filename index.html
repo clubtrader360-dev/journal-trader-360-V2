@@ -4812,7 +4812,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         #mantraContainer { display: flex; flex-direction: column; position: relative; min-height: 130px; }
                         #mantraContainer > .flex:first-of-type { position: absolute; top: 12px; left: 16px; right: 16px; }
                         #mantraDisplay { margin-top: auto; margin-bottom: auto; padding: 26px 0; }
-                        #mantraText { font-size: 18px; line-height: 1.4; }   /* un peu plus gros par défaut (Manu 11/12) */
+                        #mantraText { font-size: 28px; line-height: 1.35; }   /* modèle par défaut (Manu 11/12) */
                     </style>
                     <script>
                         window.MANTRA_SIZES = [14, 16, 18, 21, 24, 28];
@@ -4823,7 +4823,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         };
                         window.mantraSize = function (dir) {
                             const L = window.MANTRA_SIZES;
-                            let cur = parseInt(window.T360MantraSize || 18, 10);
+                            let cur = parseInt(window.T360MantraSize || 28, 10);
                             let i = L.indexOf(cur); if (i < 0) i = 1;
                             i = Math.max(0, Math.min(L.length - 1, i + dir));
                             window.T360MantraSize = L[i];
@@ -5461,7 +5461,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             try { localStorage.setItem('mantraPos', window.T360MantraPos); } catch (e) {}
                             window.saveJournalDisplay && window.saveJournalDisplay();
                         };
-                        try { window.T360MantraPos = localStorage.getItem('mantraPos') || 'col'; } catch (e) {}
+                        window.T360MantraPos = 'top';   // modèle par défaut : citation tout en haut (Manu 11/12)
+                        try { window.T360MantraPos = localStorage.getItem('mantraPos') || 'top'; } catch (e) {}
                         window.applyMantraPos();
                         ['traderScoreChart', 'dailyPnlChart', 'durationChart'].forEach(function (id) { var c = card(id); if (c) side2.appendChild(c); });
                         // Taille au choix des cartes de la colonne du calendrier : en long ou en carré (Manu 11/12)
@@ -5479,7 +5480,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             h.appendChild(b);
                         });
                         // Une carte posée sous le calendrier garde sa taille de carré, elle ne s'étire pas toute seule (Manu 11/12)
-                        var SIZE_DEFAULTS = { pnlDrawdownChart: 'long', tradeTimeChart: 'long', consistencyRatio: 'long', dailyPnlChart: 'sq', durationChart: 'sq', traderScoreChart: 'sq', mantraText: 'sq', recentTradesContainer: 'sq', trendAnalysisContainer: 'sq', protectionAnalysisContainer: 'sq', warningsBanner: 'sq' };
+                        var SIZE_DEFAULTS = { pnlDrawdownChart: 'sq', tradeTimeChart: 'sq', consistencyRatio: 'sq', dailyPnlChart: 'sq', durationChart: 'sq', traderScoreChart: 'sq', mantraText: 'long', recentTradesContainer: 'sq', trendAnalysisContainer: 'sq', protectionAnalysisContainer: 'sq', warningsBanner: 'sq' };
                         window.T360CardSizes = Object.assign({}, SIZE_DEFAULTS, window.T360CardSizes || {});
                         window.applyCardSizes = function () {
                             SIZE_IDS.forEach(function (id) {
@@ -18249,7 +18250,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/mic-dictation.js" defer></script>
     <script src="/assets/candles-bg.js" defer></script>
     <script src="/assets/aube-bg.js" defer></script>
-    <script src="/assets/aube.js?v=20261211k" defer></script>
+    <script src="/assets/aube.js?v=20261211w" defer></script>
     <!-- #33 FIX F — Modale drill-down d'une alerte "Points à surveiller" -->
     <div id="alertDetailModal" class="view-modal" style="display:none;">
         <div class="view-modal-content" style="max-width: 620px;">
@@ -18340,7 +18341,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
 
-    <script src="/assets/dashboard-customizer.js?v=20261211v" defer></script>
+    <script src="/assets/dashboard-customizer.js?v=20261211w" defer></script>
     <!-- Export PDF « analyse IA » : jsPDF (cdnjs, cohérent avec la stack vanilla) +
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
