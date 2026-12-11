@@ -2486,10 +2486,16 @@ function showAddAccountModal() {
             const accountData = {
                 name: nameInput.value.trim(),
                 type: typeSelect.value,
+                prop_firm: (document.getElementById('accountPropFirm') || {}).value || null,
                 initial_balance: parseFloat(sizeInput.value)
             };
 
             console.log('[UI] Données formulaire extraites:', accountData);
+
+        if (!accountData.prop_firm) {
+            alert('❌ Choisis la prop firm du compte.');
+            return;
+        }
 
             // ✅ 2) APPEL MODULE BACKEND AVEC PARAMÈTRES EXPLICITES
             if (!window.addAccount) {
@@ -3191,6 +3197,11 @@ console.log('[OK] Fonctions modales exposées globalement');
         };
 
         console.log('[UI] Données formulaire extraites:', accountData);
+
+        if (!accountData.prop_firm) {
+            alert('❌ Choisis la prop firm du compte.');
+            return;
+        }
 
         // ✅ 2) APPEL MODULE BACKEND
         if (!window.addAccount) {
@@ -9821,6 +9832,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
             if (!newName) {
                 alert('❌ Le nom du compte ne peut pas être vide');
+                return;
+            }
+
+            if (!((document.getElementById('editAccountPropFirm') || {}).value)) {
+                alert('❌ Choisis la prop firm du compte.');
                 return;
             }
             
