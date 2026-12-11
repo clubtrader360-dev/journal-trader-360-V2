@@ -5288,7 +5288,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
 
                 <!-- Évolution P&L et Drawdown (graphe fusionné paysage — remplace les 2 cards séparées #cumulativePnlChart + #drawdownChart) -->
-                <div class="trader-card p-6 mt-8 mb-6">
+                <!-- 11/12 (Manu) : même largeur que le calendrier ; la colonne de droite accueille des cartes en mode Paramètres -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8 mb-6">
+                <div class="trader-card p-6 lg:col-span-2">
                     <h3 class="text-lg font-semibold mb-4 flex items-center">
                         <i class="fas fa-chart-line mr-2" style="color: #ac862b;"></i>
                         Évolution P&L et Drawdown <i class="fas fa-info-circle info-icon text-gray-400 ml-2"><span class="tooltip">Votre P&L cumulé (equity) et votre drawdown (baisse depuis le dernier pic), agrégés par jour sur les 30 derniers jours de trading.</span></i>
@@ -5297,6 +5299,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <canvas id="pnlDrawdownChart"></canvas>
                         <div id="pnlDrawdownEmpty" style="position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; color:#ac862b; font-size:0.9rem; padding:0 1rem;">Pas assez de données — au moins 2 jours de trading sont nécessaires pour afficher la courbe.</div>
                     </div>
+                </div>
+                    <div id="pnlSideStack" class="space-y-6" style="min-height: 60px;"></div>
                 </div>
             </div>
 
