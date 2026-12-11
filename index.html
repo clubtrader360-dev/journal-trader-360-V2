@@ -5211,12 +5211,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <h3 class="text-lg font-semibold mb-2 flex items-center">
                             Trader 360 Score <i class="fas fa-info-circle info-icon text-gray-400 ml-2"><span class="tooltip">Score global évaluant votre performance de trading sur plusieurs critères : win rate, profit factor, consistency, et gestion du risque.</span></i>
                         </h3>
-                        <div class="chart-container" style="height: 350px; display: flex; align-items: center; justify-content: center; margin-top: -8px;">
+                        <div class="chart-container" style="height: 335px; display: flex; align-items: center; justify-content: center; margin-top: -18px;">
                             <canvas id="traderScoreChart"></canvas>
                         </div>
                         <div class="mt-1 text-center">
                             <div class="text-sm text-gray-600">Mon score Trader 360</div>
-                            <div class="text-3xl font-bold" id="traderScore" style="color: #d4af37; font-family: 'JetBrains Mono', monospace; font-feature-settings: 'tnum' 1;">0.0</div>
+                            <div class="text-4xl font-bold" id="traderScore" style="color: #d4af37; font-family: 'JetBrains Mono', monospace; font-feature-settings: 'tnum' 1;">0.0</div>
                             <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
                                 <!-- ⚠️ La jauge suit le score (afficherScore360). Elle était figée à 75,2 %
                                      quelle que soit la valeur, invisible tant que la carte était masquée. -->
@@ -15353,7 +15353,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 showLabelBackdrop: false,
                                 backdropColor: 'transparent',
                                 color: () => document.body.classList.contains('dark-mode') ? '#ffffff' : '#1f2937',
-                                font: { size: 11, weight: '600' },
+                                font: { size: 13, weight: '600' },
                                 z: 1
                             },
                             pointLabels: {
