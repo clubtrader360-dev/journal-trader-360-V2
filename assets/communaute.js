@@ -440,11 +440,11 @@
     const ids = ((S.rolesDe || {})[uid] || []).filter((id) => S.roles && S.roles[id]).sort((a, b) => S.roles[a].ordre - S.roles[b].ordre);
     return ids.map((id) => `<em class="cm-role" style="--role:${esc(S.roles[id].couleur)}">${esc(S.roles[id].nom)}</em>`).join('');
   }
-  /* La cloche d un salon : ce que ce salon m envoie comme notifications (lot 4). Par défaut :
-     les mentions et les réponses seulement, comme Discord pour un serveur actif. */
-  const NIVEAUX = [['tout', 'Toutes les publications', 'Chaque nouvelle publication du salon'], ['mentions', 'Mentions et réponses', 'Quand on te cite ou te répond (par défaut)'], ['rien', 'Rien', 'Plus de « @trader360 » ici, seulement si on te cite']];
+  /* La cloche d un salon : ce que ce salon m envoie comme notifications. Par défaut (Manu, 10/12) :
+     toutes les publications ; chacun peut baisser salon par salon. */
+  const NIVEAUX = [['tout', 'Toutes les publications', 'Chaque nouvelle publication du salon (par défaut)'], ['mentions', 'Mentions et réponses', 'Quand on te cite ou te répond'], ['rien', 'Rien', 'Plus de « @trader360 » ici, seulement si on te cite']];
   function htmlAlerte(s) {
-    const n = (S.alertes || {})[s.id] || 'mentions';
+    const n = (S.alertes || {})[s.id] || 'tout';
     return `<div class="cm-alerte"><button type="button" class="cm-alerte__b ${n === 'tout' ? 'est-tout' : n === 'rien' ? 'est-rien' : ''}" data-cm-alertes aria-haspopup="menu" aria-expanded="${S.menuAlerte ? 'true' : 'false'}" title="Notifications de ce salon">${n === 'rien' ? '🔕' : '🔔'}<span>${n === 'tout' ? 'Tout' : n === 'rien' ? 'Coupé' : 'Mentions'}</span></button>
       ${S.menuAlerte ? `<div class="cm-alerte__menu" role="menu">${NIVEAUX.map(([k, l, d]) => `<button type="button" role="menuitemradio" aria-checked="${k === n}" data-cm-alerte-niveau="${k}"><b>${k === n ? '✓ ' : ''}${l}</b><small>${d}</small></button>`).join('')}</div>` : ''}</div>`;
   }
@@ -988,8 +988,11 @@
     const tic = () => {
       const el = document.querySelector('#t360Nav [data-nav-heure]'); if (!el) return;
       const d = new Date();
-      const jour = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
-      el.textContent = jour.charAt(0).toUpperCase() + jour.slice(1) + ' · ' + d.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour12: false }) + ' Paris';
+      // Fenêtre étroite : date courte (« Ven. 11 déc. · 12:57 ») au lieu de casser les onglets sur deux lignes
+      const court = window.innerWidth < 1500;
+      const jour = d.toLocaleDateString('fr-FR', court ? { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' } : { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+      const heure = d.toLocaleTimeString('fr-FR', court ? { timeZone: 'Europe/Paris', hour12: false, hour: '2-digit', minute: '2-digit' } : { timeZone: 'Europe/Paris', hour12: false });
+      el.textContent = jour.charAt(0).toUpperCase() + jour.slice(1) + ' · ' + heure + (court ? '' : ' Paris');
     };
     tic(); horloge.minuteur = setInterval(tic, 1000);
   }

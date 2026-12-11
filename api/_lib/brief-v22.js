@@ -177,7 +177,13 @@ const LIGNES_ZONES = [
  * zones = { es: {cloture, poc, R2, R1, P, S1, S2}, cfd: {cloture, R2, R1, P, S1, S2},
  *           psy: [nombres], vix: {cloture, seance}, vixLecture }
  */
+/** « ESZ2026 » → « Z6 » : le contrat affiché entre parenthèses, « ES (Z6) » (Manu, 11/12/2026). */
+const contratCourt = (c) => (typeof c === 'string' ? c.replace(/^ES([A-Z])\d{3}(\d)$/, '$1$2') : '');
+
 function blocZones(z) {
+  // Semaine de transition : une colonne de plus, celle du contrat suivant. Sans transition,
+  // la mise en page v22 (ES / CFD) est inchangée, seul le nom du contrat s'ajoute.
+  const duo = !!z.esSuivant;
   const lignes = LIGNES_ZONES.map((l) => {
     const fond = l.fond ? ` background:${l.fond};` : '';
     const lib = l.fond
@@ -188,6 +194,7 @@ function blocZones(z) {
     const cfd = l.cle === 'poc' ? '' : nombreOuNd(z.cfd[l.cle], 2);
     return `<tr>${lib}`
       + `<td align="center" class="b-num" style="padding:7px 4px; border-top:2px solid #ffffff;${fond} text-align:center; ${CHIFFRES} font-size:16px; font-weight:700; color:${couleur}; white-space:nowrap;">${nombreOuNd(z.es[l.cle], 2)}</td>`
+      + (duo ? `<td align="center" class="b-num" style="padding:7px 4px; border-top:2px solid #ffffff;${fond} text-align:center; ${CHIFFRES} font-size:16px; font-weight:700; color:${couleur}; white-space:nowrap;">${nombreOuNd(z.esSuivant[l.cle], 2)}</td>` : '')
       + `<td align="center" class="b-num" style="padding:8px 10px 8px 4px; border-top:2px solid #ffffff;${fond} text-align:center; ${CHIFFRES} font-size:16px; font-weight:700; color:${couleur}; white-space:nowrap;">${cfd}</td></tr>`;
   }).join('');
   const psy = Array.isArray(z.psy) && z.psy.length ? z.psy.map((n) => nombreFr(n, 0)).join(' · ') : ND_HTML;
@@ -199,10 +206,17 @@ function blocZones(z) {
     // (une ligne d'un tableau à trois colonnes ne le peut pas, les colonnes du dessous
     // gardent leur largeur). À 600 px, même rendu : 32 % / 68 % comme la grille.
     + '</table><table role="presentation" width="100%" cellspacing="0" cellpadding="0">'
-    + `<tr><td colspan="3" style="height:${ESPACES.titre}px; line-height:${ESPACES.titre}px; font-size:0;">&nbsp;</td></tr>`
-    + '<tr><td width="32%"></td><td width="34%" align="center" style="color:#ac862b; font-size:12px; letter-spacing:0.12em; font-weight:700; padding-bottom:6px;">ES</td><td width="34%" align="center" style="color:#ac862b; font-size:12px; letter-spacing:0.12em; font-weight:700; padding-bottom:6px;">CFD <span style="font-weight:400; letter-spacing:0.04em; text-transform:none;">(démo débutant)</span></td></tr>'
+    + `<tr><td colspan="${duo ? 4 : 3}" style="height:${ESPACES.titre}px; line-height:${ESPACES.titre}px; font-size:0;">&nbsp;</td></tr>`
+    + (() => {
+      const th = 'color:#ac862b; font-size:12px; letter-spacing:0.12em; font-weight:700; padding-bottom:6px;';
+      const nomEs = (c) => (c ? `ES (${contratCourt(c)})` : 'ES');
+      const largeur = duo ? 24 : 34;
+      return `<tr><td width="${duo ? 28 : 32}%"></td><td width="${largeur}%" align="center" style="${th}">${nomEs(z.contrat)}</td>`
+        + (duo ? `<td width="${largeur}%" align="center" style="${th}">${nomEs(z.contratSuivant)}</td>` : '')
+        + `<td width="${largeur}%" align="center" style="${th}">CFD <span style="font-weight:400; letter-spacing:0.04em; text-transform:none;">(démo débutant)</span></td></tr>`;
+    })()
     + lignes
-    + `<tr><td colspan="3" style="padding:12px 0 0;"><div style="color:#5a5040; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">Niveaux psychologiques</div><div style="${CHIFFRES} font-size:16px; font-weight:700; padding-top:5px;">${psy}</div></td></tr>`
+    + `<tr><td colspan="${duo ? 4 : 3}" style="padding:12px 0 0;"><div style="color:#5a5040; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">Niveaux psychologiques</div><div style="${CHIFFRES} font-size:16px; font-weight:700; padding-top:5px;">${psy}</div></td></tr>`
     + '</table>'
     + '<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:16px 0 0;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="border-top:1px solid rgba(212,175,55,0.45); padding:14px 0 0;">'
     + '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;"><tr>'

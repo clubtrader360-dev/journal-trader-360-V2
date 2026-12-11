@@ -185,33 +185,73 @@ export async function esTradingView(contrat) {
   };
 }
 
-// ── Le front-month ES, calculé et non deviné ──────────────────────────────────────
+// ── Le contrat ES, calculé et non deviné ──────────────────────────────────────────
 //
 // Les ES trimestriels (mars H, juin M, septembre U, décembre Z) expirent le troisième
-// vendredi du mois d'échéance. Le roulement du volume se fait huit jours avant, le
-// jeudi précédent. La règle est écrite ici parce qu'elle est VÉRIFIABLE : la réponse
-// de TradingView porte la date d'expiration, et le collecteur compare.
+// vendredi du mois d'échéance. RÈGLE du 10/12/2026 (Manu), après l'incident du Brief du
+// 10/12 qui portait l'ES de mars (ESH7) alors que TradingView (ES1!) et les membres
+// suivaient encore décembre (ESZ6), 66 points d'écart :
+//   · le contrat PRINCIPAL reste celui qui n'a pas expiré, jusqu'au jour d'expiration inclus ;
+//   · pendant la semaine de transition (huit jours avant l'expiration, jusqu'à
+//     l'expiration), le contrat SUIVANT est donné aussi, et le Brief affiche les deux.
+// La réponse de TradingView porte la date d'expiration, et le collecteur compare.
+const CODES_TRIM = { 3: 'H', 6: 'M', 9: 'U', 12: 'Z' };
+
+function expirationTrimestre(annee, mois) {
+  // Troisième vendredi : le premier vendredi tombe entre le 1 et le 7.
+  const premier = new Date(Date.UTC(annee, mois - 1, 1)).getUTCDay();
+  const premierVendredi = 1 + ((5 - premier + 7) % 7);
+  return Date.UTC(annee, mois - 1, premierVendredi + 14);
+}
+
+/** Les échéances trimestrielles à partir du mois donné, dans l'ordre. */
+function echeances(a, m, nombre) {
+  const sortie = [];
+  let annee = a;
+  let mois = [3, 6, 9, 12].find((x) => x >= m);
+  if (mois === undefined) { mois = 3; annee += 1; }
+  while (sortie.length < nombre) {
+    const expiration = expirationTrimestre(annee, mois);
+    sortie.push({
+      contrat: `ES${CODES_TRIM[mois]}${annee}`,
+      expiration,
+      expirationIso: new Date(expiration).toISOString().slice(0, 10),
+      basculeIso: new Date(expiration - 8 * 86400000).toISOString().slice(0, 10),
+    });
+    mois += 3;
+    if (mois > 12) { mois = 3; annee += 1; }
+  }
+  return sortie;
+}
+
+/** « ESZ2026 » → « ESZ6 » : le nom court affiché dans le Brief et dit par les membres. */
+export function contratCourt(contrat) {
+  return typeof contrat === 'string' ? contrat.replace(/^(ES[A-Z])\d{3}(\d)$/, '$1$2') : '';
+}
+
 export function contratFrontMonth(dateIso) {
   const [a, m, j] = dateIso.split('-').map(Number);
   const jour = Date.UTC(a, m - 1, j);
-  const CODES = { 3: 'H', 6: 'M', 9: 'U', 12: 'Z' };
-  for (let n = 0; n < 5; n++) {
-    const annee = a + Math.floor((m - 1 + n * 3) / 12);
-    const mois = ((m - 1 + n * 3) % 12) + 1;
-    const moisTrim = [3, 6, 9, 12].find((x) => x >= mois) ?? 3;
-    const anneeTrim = moisTrim < mois ? annee + 1 : annee;
-    // Troisième vendredi : le premier vendredi tombe entre le 1 et le 7.
-    const premier = new Date(Date.UTC(anneeTrim, moisTrim - 1, 1)).getUTCDay();
-    const premierVendredi = 1 + ((5 - premier + 7) % 7);
-    const expiration = Date.UTC(anneeTrim, moisTrim - 1, premierVendredi + 14);
-    const bascule = expiration - 8 * 86400000;
-    if (jour < bascule) {
-      return { contrat: `ES${CODES[moisTrim]}${anneeTrim}`,
-               expirationIso: new Date(expiration).toISOString().slice(0, 10),
-               basculeIso: new Date(bascule).toISOString().slice(0, 10) };
-    }
-  }
-  throw new Error(`front-month introuvable pour ${dateIso}`);
+  const [premier, second, troisieme] = echeances(a, m, 3);
+  // Le premier trimestre de la liste peut être déjà expiré (le 19/12 par exemple).
+  const [principal, prochain] = jour <= premier.expiration ? [premier, second] : [second, troisieme];
+  const transition = jour >= Date.parse(principal.basculeIso);
+  return {
+    contrat: principal.contrat,
+    expirationIso: principal.expirationIso,
+    basculeIso: principal.basculeIso,
+    transition,
+    suivant: { contrat: prochain.contrat, expirationIso: prochain.expirationIso, basculeIso: prochain.basculeIso },
+  };
+}
+
+/** Les infos d'un contrat donné, au même format que le front-month. */
+export function infosContrat(contrat) {
+  const m = /^ES([HMUZ])(\d{4})$/.exec(contrat);
+  if (!m) throw new Error(`contrat inconnu : ${contrat}`);
+  const mois = Object.entries(CODES_TRIM).find(([, c]) => c === m[1])[0];
+  const e = echeances(Number(m[2]), Number(mois), 1)[0];
+  return { contrat: e.contrat, expirationIso: e.expirationIso, basculeIso: e.basculeIso };
 }
 
 
