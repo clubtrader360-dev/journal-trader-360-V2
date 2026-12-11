@@ -3557,7 +3557,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261211za">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261211zb">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -5452,11 +5452,13 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         window.applyMantraPos();
                         ['traderScoreChart', 'dailyPnlChart', 'durationChart'].forEach(function (id) { var c = card(id); if (c) side2.appendChild(c); });
                         // Taille au choix des cartes de la colonne du calendrier : en long ou en carré (Manu 11/12)
-                        var SIZE_IDS = ['pnlDrawdownChart', 'tradeTimeChart', 'consistencyRatio', 'dailyPnlChart', 'durationChart', 'traderScoreChart', 'mantraText'];
+                        var SIZE_IDS = ['pnlDrawdownChart', 'tradeTimeChart', 'consistencyRatio', 'dailyPnlChart', 'durationChart', 'traderScoreChart', 'mantraText', 'recentTradesContainer', 'trendAnalysisContainer', 'protectionAnalysisContainer', 'warningsBanner'];
+                        var cardOf = function (id) { var e = document.getElementById(id); if (!e) return null; return id === 'warningsBanner' ? e : (e.closest('.trader-card') || e); };
                         SIZE_IDS.forEach(function (id) {
-                            var c = card(id); if (!c) return;
+                            var c = cardOf(id); if (!c) return;
                             c.dataset.sizeKey = id;
-                            var h = c.querySelector('h3'); if (!h || h.querySelector('.dash-size-btn')) return;
+                            if (c.querySelector(':scope > .dash-size-btn')) return;
+                            var h = c;
                             var b = document.createElement('button');
                             b.type = 'button'; b.className = 'dash-size-btn'; b.title = 'Afficher en carré ou en long';
                             b.innerHTML = '<i class="fas fa-left-right"></i>';
@@ -5464,11 +5466,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             h.appendChild(b);
                         });
                         // Une carte posée sous le calendrier garde sa taille de carré, elle ne s'étire pas toute seule (Manu 11/12)
-                        var SIZE_DEFAULTS = { pnlDrawdownChart: 'long', tradeTimeChart: 'long', consistencyRatio: 'long', dailyPnlChart: 'sq', durationChart: 'sq', traderScoreChart: 'sq', mantraText: 'sq' };
+                        var SIZE_DEFAULTS = { pnlDrawdownChart: 'long', tradeTimeChart: 'long', consistencyRatio: 'long', dailyPnlChart: 'sq', durationChart: 'sq', traderScoreChart: 'sq', mantraText: 'sq', recentTradesContainer: 'sq', trendAnalysisContainer: 'sq', protectionAnalysisContainer: 'sq', warningsBanner: 'sq' };
                         window.T360CardSizes = Object.assign({}, SIZE_DEFAULTS, window.T360CardSizes || {});
                         window.applyCardSizes = function () {
                             SIZE_IDS.forEach(function (id) {
-                                var c = card(id); if (!c) return;
+                                var c = cardOf(id); if (!c) return;
                                 var sq = (window.T360CardSizes || {})[id] === 'sq';
                                 c.classList.toggle('dash-sq', sq);
                                 var i = c.querySelector('.dash-size-btn i'); if (i) i.className = sq ? 'fas fa-left-right' : 'fas fa-table-cells-large';
@@ -5478,7 +5480,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         window.toggleCardSize = function (c) {
                             var id = c.dataset.sizeKey; if (!id) return;
                             window.T360CardSizes = window.T360CardSizes || {};
-                            window.T360CardSizes[id] = c.classList.contains('dash-sq') ? 'long' : 'sq';
+                            var lc = document.getElementById('dashLeftCol');
+                            if (lc && !lc.contains(c)) {
+                                // Carte de la colonne de droite : l'élargir = la passer sous le calendrier, en long
+                                lc.appendChild(c);
+                                window.T360CardSizes[id] = 'long';
+                            } else {
+                                window.T360CardSizes[id] = c.classList.contains('dash-sq') ? 'long' : 'sq';
+                            }
                             window.applyCardSizes();
                             try { localStorage.setItem('cardSizes', JSON.stringify(window.T360CardSizes)); } catch (e) {}
                             window.saveJournalDisplay && window.saveJournalDisplay();
