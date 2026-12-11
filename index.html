@@ -5262,11 +5262,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 </div>
                             </div>
                         </div>
-                        <button onclick="showImportCSVModal()" class="trader-btn-secondary">
-                            <i class="fas fa-file-csv mr-2"></i>Importer CSV
-                        </button>
-                        <button onclick="showAddTradeModal()" class="trader-btn">
+                        <button onclick="showAddTradeModal()" class="trader-btn-secondary">
                             <i class="fas fa-plus mr-2"></i>Ajouter un Trade
+                        </button>
+                        <button onclick="showImportCSVModal()" class="trader-btn">
+                            <i class="fas fa-file-csv mr-2"></i>Importer CSV
                         </button>
                     </div>
                 </div>
@@ -8166,7 +8166,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const id = Number(trade.id);
             if (trade.is_methode) return `<td class="px-2 py-4 text-center col-methode" title="Dans la méthode"><i class="fas fa-check" style="color: #22c55e; font-size: 13px;"></i></td>`;
             if (trade.is_hors_methode) return `<td class="px-2 py-4 text-center col-methode" title="Hors méthode"><i class="fas fa-times" style="color: #ef4444; font-size: 13px;"></i></td>`;
-            return `<td class="px-2 py-4 text-center text-sm text-gray-500 col-methode" title="Non renseigné">N/D</td>`;
+            return `<td class="px-2 py-4 text-center text-sm text-gray-500 col-methode" title="Non renseigné">n/d</td>`;
         };
         window.inlineFeeInput = function (trade) {
             const id = Number(trade.id);
@@ -8176,7 +8176,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         window.inlineSetupCell = function (trade) {
             const id = Number(trade.id);
             const v = (trade.setup && trade.setup !== 'N/A') ? trade.setup : '';
-            return `<span onclick="window.openSetupPicker(event, ${id})" title="Cliquer pour choisir le setup" style="cursor: pointer; border-bottom: 1px dashed rgba(212,175,55,0.35);">${window.escapeHtml(v || 'N/D')}</span>`;
+            return `<span onclick="window.openSetupPicker(event, ${id})" title="Cliquer pour choisir le setup" style="cursor: pointer; border-bottom: 1px dashed rgba(212,175,55,0.35);">${window.escapeHtml(v || 'n/d')}</span>`;
         };
         window.openSetupPicker = function (ev, tradeId) {
             ev.stopPropagation();
