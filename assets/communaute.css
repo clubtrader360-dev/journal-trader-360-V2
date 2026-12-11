@@ -2072,3 +2072,14 @@ html:not(.t360-appli) #communauteApp .cm-salon-vue.avec-panneau { margin-left: 0
 #t360Profil .rc-actions { display: flex; gap: 10px; width: 100%; }
 #t360Profil .rc-actions button { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--pf-ligne); background: none; color: var(--pf-encre); font: inherit; font-weight: 600; cursor: pointer; }
 #t360Profil .rc-actions .rc-ok { border-color: var(--pf-or); color: var(--pf-or); }
+
+/* Fenêtre plus étroite (Manu, 11/12) : les onglets restent sur une ligne, c'est la date et l'heure qui rapetissent */
+@media (min-width: 1024px) {
+  #t360Nav .t360-nav__liens button, #t360Nav .t360-nav__liens button span { white-space: nowrap; }
+  #t360Nav .t360-nav__liens { flex-shrink: 0; }
+  #t360Nav .t360-nav__droite { min-width: 0; flex-shrink: 1; }
+  #t360Nav .t360-nav__heure { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; font-size: clamp(10px, 0.85vw, 13px); }
+}
+@media (min-width: 1024px) and (max-width: 1500px) {
+  #t360Nav .t360-nav__liens button { padding: 0 10px; }
+}
