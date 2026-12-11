@@ -1934,3 +1934,26 @@ body:not(.dark-mode) .meth-ko { color: #b91c1c; }
 .kpi-sq-ko { color: #f87171; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.45); }
 body:not(.dark-mode) .kpi-sq-ok { color: #047857; }
 body:not(.dark-mode) .kpi-sq-ko { color: #b91c1c; }
+
+/* ===== Téléphone / application (Manu 11/12) ===== */
+#mobileDashEditBtn { display: none; }
+@media (max-width: 1023.98px) {
+  /* Petit carré « Modifier les blocs », en haut à droite, seulement sur le tableau de bord */
+  body:has(#dashboard:not(.hidden)) #mobileDashEditBtn {
+    display: inline-flex; position: fixed; top: 10px; right: 10px; z-index: 10030;
+    width: 40px; height: 40px; align-items: center; justify-content: center;
+    border: 1px solid #ac862b; border-radius: 10px; color: #d4af37; font-size: 15px;
+    background: rgba(17,19,24,.88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  body:not(.dark-mode) #mobileDashEditBtn { background: rgba(255,253,248,.92); }
+  body.t360-dash-edit #mobileDashEditBtn { background: #ac862b !important; color: #fff !important; }
+  /* Ordre par défaut : sous le calendrier, d abord le Trader 360 Score puis les Points à surveiller */
+  body:not(.t360-custom-layout) #dashLeftCol,
+  body:not(.t360-custom-layout) #dashRightCol,
+  body:not(.t360-custom-layout) #dashRightCol > div { display: contents; }
+  body:not(.t360-custom-layout) #dashLeftCol > *,
+  body:not(.t360-custom-layout) #dashRightCol > div > * { order: 10; margin-top: 0 !important; }
+  body:not(.t360-custom-layout) #dashLeftCol > :first-child { order: 1; }
+  body:not(.t360-custom-layout) .trader-card:has(#traderScoreChart) { order: 2; }
+  body:not(.t360-custom-layout) #warningsBanner { order: 3; }
+}
