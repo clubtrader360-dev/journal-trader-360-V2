@@ -4500,27 +4500,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="vacation-active-banner" id="vacationActiveBanner" aria-live="polite" style="margin: 0 20px;">
                     🌴 Mode Pause actif — tu n'apparaîtras pas comme inactif côté coach
                 </div>
-                <!-- Bouton Partager Performances (#35 : dropdown 3 timeframes) -->
-                <div class="share-dropdown-wrapper" style="position: relative; margin-top: 15px; padding: 0 20px;">
-                    <button id="shareDropdownToggle" type="button" class="share-btn"
-                            style="width: 100%; font-size: 13px; padding: 10px 16px; display: flex; align-items: center; justify-content: center; gap: 8px;"
-                            onclick="toggleShareDropdown(event)">
-                        <i class="fas fa-share-alt"></i>
-                        <span>Partager mes performances</span>
-                        <i class="fas fa-chevron-down" style="font-size: 10px; margin-left: 4px; opacity: 0.7;"></i>
-                    </button>
-                    <div id="shareDropdownMenu" class="share-dropdown-menu" style="display: none;">
-                        <button type="button" onclick="sharePerformance('day')" class="share-dropdown-item">
-                            <i class="fas fa-calendar-day"></i> Performance du jour
-                        </button>
-                        <button type="button" onclick="sharePerformance('week')" class="share-dropdown-item">
-                            <i class="fas fa-calendar-week"></i> Performance de la semaine
-                        </button>
-                        <button type="button" onclick="sharePerformance('month')" class="share-dropdown-item">
-                            <i class="fas fa-calendar-alt"></i> Performance du mois
-                        </button>
-                    </div>
-                </div>
             </div>
 
             <!-- Accounts Section -->
@@ -4596,6 +4575,40 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="sidebar-item" data-section="myProfile" onclick="showSection('myProfile')">
                     <i class="fas fa-user-cog mr-3"></i>Mon Profil
                 </div>
+                <!-- Bouton Partager Performances (#35 : dropdown 3 timeframes) -->
+                <div class="share-dropdown-wrapper" style="position: relative; margin-top: 10px; padding: 0 20px;">
+                    <button id="shareDropdownToggle" type="button" class="share-btn"
+                            style="width: 100%; font-size: 13px; padding: 10px 16px; display: flex; align-items: center; justify-content: center; gap: 8px;"
+                            onclick="toggleShareDropdown(event)">
+                        <i class="fas fa-share-alt"></i>
+                        <span>Partager mes performances</span>
+                        <i class="fas fa-chevron-down" style="font-size: 10px; margin-left: 4px; opacity: 0.7;"></i>
+                    </button>
+                    <div id="shareDropdownMenu" class="share-dropdown-menu" style="display: none;">
+                        <button type="button" onclick="sharePerformance('day')" class="share-dropdown-item">
+                            <i class="fas fa-calendar-day"></i> Performance du jour
+                        </button>
+                        <button type="button" onclick="sharePerformance('week')" class="share-dropdown-item">
+                            <i class="fas fa-calendar-week"></i> Performance de la semaine
+                        </button>
+                        <button type="button" onclick="sharePerformance('month')" class="share-dropdown-item">
+                            <i class="fas fa-calendar-alt"></i> Performance du mois
+                        </button>
+                    </div>
+                </div>
+                <!-- Paramètres (ex « Personnaliser mon dashboard ») : les 4 actions s'affichent dessous en mode édition -->
+                <div class="sidebar-params" style="padding: 8px 20px 0;">
+                    <button type="button" class="dash-btn dash-btn-ghost sidebar-perso" style="width: 100%; justify-content: center; font-size: 13px;"
+                            onclick="window.personnaliserDashboard && window.personnaliserDashboard()">
+                        <i class="fas fa-cog" aria-hidden="true"></i> Paramètres
+                    </button>
+                    <div id="sidebarDashActions" style="display: none; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">
+                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('add')"><i class="fas fa-plus"></i> Métrique</button>
+                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('reset')">Restaurer l'origine</button>
+                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('cancel')">Annuler</button>
+                        <button type="button" class="dash-btn dash-btn-gold" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('save')">Sauvegarder</button>
+                    </div>
+                </div>
                 <div id="logoutBtn" class="sidebar-item logoutBtn" data-action="logout" style="display: none !important; margin-top: 20px; border-top: 1px solid var(--sidebar-divider); padding-top: 20px;">
                     <i class="fas fa-sign-out-alt mr-3"></i>Déconnexion
                 </div>
@@ -4625,28 +4638,19 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <i class="fas fa-plug mr-3"></i>Connexion API
                 </div>
 
-                <!-- Lien Instagram -->
-                <div style="margin-top: 20px; padding: 10px 20px; text-align: center;">
-                    <a href="https://www.instagram.com/trader360_officiel/" target="_blank" rel="noopener noreferrer" 
-                       class="sidebar-instagram-link"
-                       style="display: flex; align-items: center; justify-content: center; gap: 8px; color: #e5e7eb; text-decoration: none; font-size: 14px;">
-                        <i class="fab fa-instagram" style="font-size: 20px; background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;"></i>
-                        <span style="font-weight: 500;">Notre Instagram</span>
-                    </a>
-                    <p style="color: #9ca3af; font-size: 11px; margin-top: 4px;">@trader360_officiel</p>
+                <!-- Réseaux Trader 360 (mêmes liens que les mails) -->
+                <div class="sidebar-reseaux" style="margin-top: 20px; padding: 10px 20px; display: flex; justify-content: center; gap: 18px;">
+                    <a href="https://www.instagram.com/trader360_officiel/" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Instagram"><i class="fab fa-instagram" style="font-size: 20px; color: #E4405F;"></i></a>
+                    <a href="https://www.youtube.com/@ClubTrader360" target="_blank" rel="noopener noreferrer" title="YouTube" aria-label="YouTube"><i class="fab fa-youtube" style="font-size: 20px; color: #FF0000;"></i></a>
+                    <a href="https://www.tiktok.com/@trader360_officiel" target="_blank" rel="noopener noreferrer" title="TikTok" aria-label="TikTok"><i class="fab fa-tiktok sidebar-tiktok" style="font-size: 19px;"></i></a>
+                    <a href="https://www.facebook.com/clubtrader360" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Facebook"><i class="fab fa-facebook" style="font-size: 20px; color: #1877F2;"></i></a>
                 </div>
+                <style>.sidebar-tiktok { color: #111; } body.dark-mode .sidebar-tiktok { color: #f4f4f4; } .sidebar-reseaux a { transition: transform .15s; } .sidebar-reseaux a:hover { transform: scale(1.15); }</style>
 
                 <!-- RÉGLAGES, tout en bas du menu (Nadir, 27/10/2026) : personnaliser le
                      tableau de bord, thème clair / sombre, zoom. Blocs déplacés tels quels. -->
                 <div class="sidebar-reglages" role="group" aria-label="Réglages">
                     <div class="sidebar-reglages-titre">Réglages</div>
-                    <!-- « Personnaliser mon dashboard » : ouvre le tableau de bord en mode
-                         édition ; la barre d enregistrement apparaît alors en haut du
-                         tableau de bord, comme avant. -->
-                    <button type="button" class="dash-btn dash-btn-ghost sidebar-perso"
-                            onclick="window.personnaliserDashboard && window.personnaliserDashboard()">
-                        <i class="fas fa-sliders-h" aria-hidden="true"></i> Personnaliser mon dashboard
-                    </button>
                     <!-- Theme Toggle + Zoom dans la Sidebar -->
                     <div class="sidebar-theme-toggle" style="margin-top: 15px; padding: 10px 20px; display: flex; align-items: center; gap: 10px; justify-content: center; flex-wrap: wrap;">
                         <i class="fas fa-sun theme-icon" style="color: #f59e0b; font-size: 16px;"></i>
@@ -8170,6 +8174,26 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             document.addEventListener('click', () => { const m = document.getElementById('accountsMenu'); if (m) m.style.display = 'none'; });
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
             setTimeout(wire, 1500);
+        })();
+
+        // Paramètres (menu de gauche) : en mode édition du tableau de bord, les 4 actions s'affichent sous « Paramètres »
+        window.dashAct = function (act) {
+            const b = document.querySelector('#dashboard .dash-toolbar [data-act="' + act + '"]');
+            if (b) b.click();
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = 'body.t360-dash-edit #dashboard .dash-toolbar .dash-toolbar-actions { display: none !important; }';
+            document.head.appendChild(st);
+            const sync = () => {
+                const d = document.getElementById('dashboard');
+                const on = !!(d && d.classList.contains('dash-edit'));
+                document.body.classList.toggle('t360-dash-edit', on);
+                const box = document.getElementById('sidebarDashActions');
+                if (box) box.style.display = on ? 'grid' : 'none';
+            };
+            const start = () => { const d = document.getElementById('dashboard'); if (d) { new MutationObserver(sync).observe(d, { attributes: true, attributeFilter: ['class'] }); sync(); } };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
         })();
         // ===== Réglages d'affichage enregistrés par compte utilisateur (retrouvés à chaque connexion) =====
         (function () {
