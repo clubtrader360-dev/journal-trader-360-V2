@@ -5222,9 +5222,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             <canvas id="traderScoreChart"></canvas>
                         </div>
                         <div class="mt-1 text-center">
-                            <div class="text-sm text-gray-600">Mon score Trader 360</div>
-                            <div class="text-4xl font-bold" id="traderScore" style="color: #d4af37; font-family: 'JetBrains Mono', monospace; font-feature-settings: 'tnum' 1;">0.0</div>
-                            <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                            <!-- 11/12 (Manu) : le score se place au-dessus du curseur de la jauge, avec une petite flèche -->
+                            <div id="traderScoreMarkerZone" style="position: relative; height: 52px; margin: 0 4px;">
+                                <div id="traderScoreMarker" style="position: absolute; bottom: 0; left: 0%; transform: translateX(-50%); transition: left .6s cubic-bezier(0.16, 1, 0.3, 1); text-align: center; line-height: 1;">
+                                    <div class="text-4xl font-bold" id="traderScore" style="color: #d4af37; font-family: 'JetBrains Mono', monospace; font-feature-settings: 'tnum' 1;">0.0</div>
+                                    <i class="fas fa-caret-down" style="color: #d4af37; font-size: 14px; display: block; margin-top: 2px;"></i>
+                                </div>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2" style="margin-top: 2px;">
                                 <!-- ⚠️ La jauge suit le score (afficherScore360). Elle était figée à 75,2 %
                                      quelle que soit la valeur, invisible tant que la carte était masquée. -->
                                 <div id="traderScoreBar" class="bg-gradient-to-r from-red-500 via-yellow-500 to-green-500 h-2 rounded-full" style="width: 0%; transition: width .6s cubic-bezier(0.16, 1, 0.3, 1);"></div>
@@ -5310,6 +5315,24 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                     <div id="pnlSideStack" class="space-y-6" style="min-height: 60px;"></div>
                 </div>
+                <script>
+                (function () {
+                    var bar = document.getElementById('traderScoreBar'), mk = document.getElementById('traderScoreMarker'), zone = document.getElementById('traderScoreMarkerZone');
+                    if (!bar || !mk || !zone) return;
+                    function place() {
+                        var p = parseFloat(bar.style.width) || 0;
+                        p = Math.max(0, Math.min(100, p));
+                        mk.style.left = p + '%';
+                        // garde le chiffre dans le bloc aux extrémités, la flèche reste sur le curseur
+                        var w = mk.offsetWidth || 60, zw = zone.offsetWidth || 1, x = p / 100 * zw;
+                        var shift = x - w / 2 < 0 ? (w / 2 - x) : (x + w / 2 > zw ? (zw - x - w / 2) : 0);
+                        mk.firstElementChild.style.transform = 'translateX(' + shift + 'px)';
+                    }
+                    new MutationObserver(place).observe(bar, { attributes: true, attributeFilter: ['style'] });
+                    window.addEventListener('resize', place);
+                    place();
+                })();
+                </script>
                 <script>
                 // 11/12 (Manu) : pas de trou. Évolution P&L passe sous le calendrier (même colonne),
                 // la pile pnlSideStack sous la colonne de droite : chaque colonne remonte d'elle-même.
