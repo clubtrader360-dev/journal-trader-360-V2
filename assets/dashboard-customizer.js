@@ -140,6 +140,7 @@
         layout.containers[cid].forEach(function (bid) {
           var b = blockEl(bid);
           if (!b) return;
+          if (bid === 'mantra' && window.T360MantraPos === 'top') return;   // citation posée tout en haut : sa place vient de sa préférence
           var cardMove = (cid === 'side-stack' || cid === 'charts-grid' || cid === 'side-stack-2' || cid === 'left-col') && (b.hasAttribute('data-side') || b.hasAttribute('data-chartcell'));
           if (b.parentElement === def.el || cardMove) def.el.appendChild(b); // réordonne, et les cartes peuvent changer de zone
         });
