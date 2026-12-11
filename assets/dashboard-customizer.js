@@ -57,8 +57,9 @@
     return {
       'kpi-head':    { el: banner,    sel: '.metric-item' },
       'rows':        { el: dash,      sel: '[data-row-block]' },
-      'side-stack':  { el: sideStack, sel: '[data-side]' },
-      'charts-grid': { el: gridCharts, sel: '[data-chartcell]' }
+      // 11/12 (Manu) : les cartes de la pile latérale et de la grille charts s'échangent librement
+      'side-stack':  { el: sideStack, sel: '[data-side], [data-chartcell]' },
+      'charts-grid': { el: gridCharts, sel: '[data-side], [data-chartcell]' }
     };
   }
 
@@ -134,7 +135,9 @@
         var def = c[cid]; if (!def || !def.el) return;
         layout.containers[cid].forEach(function (bid) {
           var b = blockEl(bid);
-          if (b && b.parentElement === def.el) def.el.appendChild(b); // reorder in-place (même container)
+          if (!b) return;
+          var cardMove = (cid === 'side-stack' || cid === 'charts-grid') && (b.hasAttribute('data-side') || b.hasAttribute('data-chartcell'));
+          if (b.parentElement === def.el || cardMove) def.el.appendChild(b); // réordonne, et les cartes peuvent changer de zone
         });
       });
     }
@@ -207,8 +210,8 @@
     }
     mk('kpi-head', '.dash-handle-kpi', { direction: 'horizontal' });
     mk('rows', '.dash-handle-row');
-    mk('side-stack', '.dash-handle-side');
-    mk('charts-grid', '.dash-handle-cell');
+    mk('side-stack', '.dash-handle-side, .dash-handle-cell', { group: 'dash-cards' });
+    mk('charts-grid', '.dash-handle-side, .dash-handle-cell', { group: 'dash-cards' });
   }
   function destroySortables() { _sortables.forEach(function (s) { try { s.destroy(); } catch (e) {} }); _sortables = []; }
 
