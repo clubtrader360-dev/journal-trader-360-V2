@@ -5248,11 +5248,18 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <div class="flex gap-3">
                         <div style="position: relative;">
                             <button onclick="window.toggleAssetFilterLog(event)" class="trader-btn-secondary" title="Filtrer par actif">
-                                <i class="fas fa-cog mr-2"></i><span id="assetFilterLogLabel">Tous les actifs</span>
+                                <i class="fas fa-cog"></i><span id="assetFilterLogLabel" style="display: none;"></span>
                             </button>
                             <div id="assetFilterLogBox" onclick="event.stopPropagation()" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 220px; padding: 12px; border-radius: 10px; border: 1px solid rgba(212,175,55,0.35); background: var(--surface, #14161c); box-shadow: 0 8px 24px rgba(0,0,0,0.35);">
                                 <div style="font-weight: 600; font-size: 13px; margin-bottom: 6px;">Actifs affichés</div>
                                 <div id="assetFilterLog"></div>
+                                <div style="font-weight: 600; font-size: 13px; margin: 10px 0 6px;">Colonnes affichées</div>
+                                <div id="tradeColsFilter">
+                                    <label style="display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 2px 0; cursor: pointer; font-size: 13px;"><input type="checkbox" id="colShowFees" checked onchange="window.applyTradeCols(); window.saveJournalDisplay && window.saveJournalDisplay();" style="accent-color: #ac862b;">Frais</label>
+                                    <label style="display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 2px 0; cursor: pointer; font-size: 13px;"><input type="checkbox" id="colShowSetup" checked onchange="window.applyTradeCols(); window.saveJournalDisplay && window.saveJournalDisplay();" style="accent-color: #ac862b;">Setup</label>
+                                    <label style="display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 2px 0; cursor: pointer; font-size: 13px;"><input type="checkbox" id="colShowMethode" checked onchange="window.applyTradeCols(); window.saveJournalDisplay && window.saveJournalDisplay();" style="accent-color: #ac862b;">Méthode</label>
+                                    <label style="display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 2px 0; cursor: pointer; font-size: 13px;"><input type="checkbox" id="colShowRR" checked onchange="window.applyTradeCols(); window.saveJournalDisplay && window.saveJournalDisplay();" style="accent-color: #ac862b;">RR</label>
+                                </div>
                             </div>
                         </div>
                         <button onclick="showImportCSVModal()" class="trader-btn-secondary">
@@ -5277,12 +5284,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Entrée</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Sortie</th>
                                     <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Qté</th>
-                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Frais</th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase col-fees">Frais</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Points</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">P&L</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">RR</th>
-                                    <th class="pl-6 pr-2 py-3 text-left text-xs font-medium text-gray-500 uppercase" style="width: 1%; white-space: nowrap;">Setup</th>
-                                    <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase" style="width: 1%; white-space: nowrap;">Méthode</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase col-rr">RR</th>
+                                    <th class="pl-6 pr-2 py-3 text-left text-xs font-medium text-gray-500 uppercase col-setup" style="width: 1%; white-space: nowrap;">Setup</th>
+                                    <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase col-methode" style="width: 1%; white-space: nowrap;">Méthode</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
                                 </tr>
                             </thead>
@@ -8007,7 +8014,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
         // ===== Réglages d'affichage enregistrés par compte utilisateur (retrouvés à chaque connexion) =====
         (function () {
-            const IDS = ['showPnl', 'showTradeCount', 'showWinRate', 'showRR', 'showPercent', 'showPoints', 'showActionsErrors', 'calShowSat', 'calShowSun'];
+            const IDS = ['showPnl', 'showTradeCount', 'showWinRate', 'showRR', 'showPercent', 'showPoints', 'showActionsErrors', 'calShowSat', 'calShowSun', 'colShowFees', 'colShowSetup', 'colShowMethode', 'colShowRR'];
             let loaded = false, timer = null;
             window.saveJournalDisplay = function () {
                 if (!loaded) return;
@@ -8032,6 +8039,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         Object.keys(v.checks || {}).forEach(id => { const el = document.getElementById(id); if (el) el.checked = !!v.checks[id]; });
                         if (window.setAssetExcl) window.setAssetExcl(v.assetExcl || []);
                         if (window.applyCalendarWeekend) window.applyCalendarWeekend();
+                        if (window.applyTradeCols) window.applyTradeCols();
                         const lbl = document.getElementById('assetFilterLogLabel');
                         if (lbl) lbl.textContent = (v.assetExcl || []).length ? 'Actifs filtrés' : 'Tous les actifs';
                         ['updateCalendarDisplay', 'updateTradesTable', 'updateDashboard', 'updateBanner', 'updateCharts', 'updateCalendar'].forEach(fn => { try { if (typeof window[fn] === 'function') window[fn](); } catch (e) {} });
@@ -8139,11 +8147,26 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         
 
         // ===== Édition directe dans le tableau des trades (méthode, frais, tendance) =====
+
+        window.applyTradeCols = function () {
+            const body = document.getElementById('tradesTableBody');
+            const table = body && body.closest('table');
+            if (!table) return;
+            [['colShowFees', 'col-fees'], ['colShowSetup', 'col-setup'], ['colShowMethode', 'col-methode'], ['colShowRR', 'col-rr']].forEach(([id, cls]) => {
+                const el = document.getElementById(id);
+                table.classList.toggle('hide-' + cls, !!el && !el.checked);
+            });
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = ['col-fees', 'col-setup', 'col-methode', 'col-rr'].map(c => `table.hide-${c} .${c} { display: none !important; }`).join('\n');
+            document.head.appendChild(st);
+        })();
         window.inlineTradeCells = function (trade) {
             const id = Number(trade.id);
-            if (trade.is_methode) return `<td class="px-2 py-4 text-center" title="Dans la méthode"><i class="fas fa-check" style="color: #22c55e; font-size: 13px;"></i></td>`;
-            if (trade.is_hors_methode) return `<td class="px-2 py-4 text-center" title="Hors méthode"><i class="fas fa-times" style="color: #ef4444; font-size: 13px;"></i></td>`;
-            return `<td class="px-2 py-4 text-center text-sm text-gray-500" title="Non renseigné">N/D</td>`;
+            if (trade.is_methode) return `<td class="px-2 py-4 text-center col-methode" title="Dans la méthode"><i class="fas fa-check" style="color: #22c55e; font-size: 13px;"></i></td>`;
+            if (trade.is_hors_methode) return `<td class="px-2 py-4 text-center col-methode" title="Hors méthode"><i class="fas fa-times" style="color: #ef4444; font-size: 13px;"></i></td>`;
+            return `<td class="px-2 py-4 text-center text-sm text-gray-500 col-methode" title="Non renseigné">N/D</td>`;
         };
         window.inlineFeeInput = function (trade) {
             const id = Number(trade.id);
@@ -8309,15 +8332,15 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <td class="px-6 py-4 text-sm text-gray-900">${window.escapeHtml(trade.entryPrice)}</td>
                         <td class="px-6 py-4 text-sm text-gray-900">${window.escapeHtml(trade.exitPrice)}</td>
                         <td class="px-3 py-4 text-sm text-gray-900">${window.escapeHtml(trade.quantity)}</td>
-                        <td class="px-3 py-4 text-sm whitespace-nowrap" style="opacity: 0.75;">${Number(trade.fees || 0).toFixed(2)} $</td>
+                        <td class="px-3 py-4 text-sm whitespace-nowrap col-fees" style="opacity: 0.75;">${Number(trade.fees || 0).toFixed(2)} $</td>
                         <td class="px-6 py-4 text-sm font-medium ${pointsClass}">
                             ${pointsSign}${points.toFixed(2)} pts
                         </td>
                         <td class="px-6 py-4 text-sm font-medium ${pnlClass}">
                             ${trade.pnl >= 0 ? '+' : ''}${trade.pnl.toFixed(2)} $
                         </td>
-                        <td class="px-6 py-4 text-sm">${window.formatTradeRR(trade)}</td>
-                        <td class="pl-6 pr-2 py-4 text-sm text-gray-500" style="white-space: nowrap;">${window.inlineSetupCell(trade)}</td>
+                        <td class="px-6 py-4 text-sm col-rr">${window.formatTradeRR(trade)}</td>
+                        <td class="pl-6 pr-2 py-4 text-sm text-gray-500 col-setup" style="white-space: nowrap;">${window.inlineSetupCell(trade)}</td>
                         ${window.inlineTradeCells(trade)}
                         <td class="px-6 py-4 text-sm">
                             <div class="flex items-center gap-2">
