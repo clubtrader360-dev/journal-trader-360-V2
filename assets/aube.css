@@ -1925,3 +1925,12 @@ body:not(.dark-mode) .meth-ok { color: #047857; }
 body:not(.dark-mode) .meth-ko { color: #b91c1c; }
 /* A− / A+ de la citation : visibles seulement en mode Paramètres (Manu 11/12) */
 #dashboard:not(.dash-edit) .mantra-size-btn { display: none !important; }
+/* Petits carrés de chiffres : vert = dans la méthode / RR atteint, rouge = hors méthode (Manu 11/12) */
+.kpi-squares { display: flex; justify-content: center; gap: 10px; margin-top: 4px; }
+.kpi-sq { min-width: 44px; height: 40px; padding: 0 8px; border-radius: 9px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+.kpi-sq b { font-size: 17px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+.kpi-sq span { font-size: 10px; font-weight: 700; letter-spacing: .06em; opacity: .85; }
+.kpi-sq-ok { color: #34d399; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.45); }
+.kpi-sq-ko { color: #f87171; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.45); }
+body:not(.dark-mode) .kpi-sq-ok { color: #047857; }
+body:not(.dark-mode) .kpi-sq-ko { color: #b91c1c; }

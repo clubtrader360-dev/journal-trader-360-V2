@@ -3557,7 +3557,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261211z">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261211za">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -4926,15 +4926,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </div>
                         <div class="metric-main">
                             <div class="metric-value-medium" id="rrAtteintsValue">0 trades</div>
-                            <div style="display: flex; justify-content: center; gap: 15px; margin-top: 8px;">
-                                <div style="text-align: center;">
-                                    <div style="font-size: 14px; color: #ac862b;">RR1</div>
-                                    <div style="font-size: 18px; font-weight: 600; color: #ac862b;" id="rr1Count">0</div>
-                                </div>
-                                <div style="text-align: center;">
-                                    <div style="font-size: 14px; color: #10b981;">RR2</div>
-                                    <div style="font-size: 18px; font-weight: 600; color: #10b981;" id="rr2Count">0</div>
-                                </div>
+                            <!-- Deux petits carrés verts, RR1 et RR2 (Manu 11/12) -->
+                            <div class="kpi-squares">
+                                <div class="kpi-sq kpi-sq-ok"><span>RR1</span><b id="rr1Count">0</b></div>
+                                <div class="kpi-sq kpi-sq-ok"><span>RR2</span><b id="rr2Count">0</b></div>
                             </div>
                         </div>
                     </div>
@@ -4947,7 +4942,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <div class="metric-main">
                             <div class="metric-value-medium" style="color: #10b981;" id="tradesMethodeValue">0%</div>
                             <div id="tradesMethodeBar" style="display: flex; height: 8px; border-radius: 6px; overflow: hidden; background: rgba(150,150,150,0.2); margin: 10px 4px 0;"><div style="width: 0%; background: #10b981;"></div><div style="width: 0%; background: #ef4444;"></div></div>
-                            <div id="tradesMethodePercent" class="meth-chips"></div>
+                            <div id="tradesMethodePercent" class="kpi-squares"></div>
                         </div>
                     </div>
 
@@ -14149,7 +14144,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const v = document.getElementById('tradesMethodeValue');
             if (v) v.textContent = pct + '%';
             const sub = document.getElementById('tradesMethodePercent');
-            if (sub) sub.innerHTML = `<span class="meth-chip meth-ok"><i class="fas fa-check"></i>${m} dans la méthode</span><span class="meth-chip meth-ko"><i class="fas fa-xmark"></i>${h} hors</span>`;
+            if (sub) sub.innerHTML = `<div class="kpi-sq kpi-sq-ok" title="Dans la méthode"><b>${m}</b></div><div class="kpi-sq kpi-sq-ko" title="Hors méthode"><b>${h}</b></div>`;
             const bar = document.getElementById('tradesMethodeBar');
             if (bar && bar.children.length === 2) {
                 bar.children[0].style.width = (total ? m / total * 100 : 0) + '%';
