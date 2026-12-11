@@ -34,7 +34,7 @@ async function loadAccounts() {
     try {
         const { data, error } = await supabase
             .from('accounts')
-            .select('id, name, type, initial_balance, current_balance, active, risk_per_trade')
+            .select('id, name, type, initial_balance, current_balance, active, risk_per_trade, prop_firm')
             .eq('user_id', window.currentUser.uuid)
             .order('created_at', { ascending: false });
         
@@ -247,6 +247,7 @@ async function loadAccounts() {
         name: nameInput.value.trim(),
         type: typeSelect ? typeSelect.value : 'demo', // Récupérer depuis le DOM ou valeur par défaut
         initial_balance: parseFloat(sizeInput.value),
+        prop_firm: (document.getElementById('accountPropFirm') || {}).value || null,
         risk_per_trade: riskInput && riskInput.value !== '' ? (parseFloat(riskInput.value) || null) : null
       };
 
@@ -273,6 +274,7 @@ async function loadAccounts() {
       type: accountData.type || 'demo',
       initial_balance: accountData.initial_balance,
       current_balance: accountData.current_balance || accountData.initial_balance,
+      prop_firm: accountData.prop_firm || null,
       risk_per_trade: (accountData.risk_per_trade !== undefined && accountData.risk_per_trade !== null && !isNaN(accountData.risk_per_trade)) ? parseFloat(accountData.risk_per_trade) : null
     };
 
@@ -286,7 +288,7 @@ async function loadAccounts() {
       const { data, error } = await supabase
         .from('accounts')
         .insert([payloadFinal])
-        .select('id, name, type, initial_balance, current_balance, active, risk_per_trade')
+        .select('id, name, type, initial_balance, current_balance, active, risk_per_trade, prop_firm')
         .single();
 
       if (error) {

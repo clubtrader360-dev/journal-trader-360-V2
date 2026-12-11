@@ -3185,6 +3185,7 @@ console.log('[OK] Fonctions modales exposées globalement');
         const accountData = {
             name: nameInput.value.trim(),
             type: typeSelect.value,
+            prop_firm: (document.getElementById('accountPropFirm') || {}).value || null,
             initial_balance: parseFloat(sizeInput.value),
             risk_per_trade: riskInput && riskInput.value !== '' ? (parseFloat(riskInput.value) || null) : null
         };
@@ -5859,6 +5860,19 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </select>
                 </div>
                 <div class="form-group">
+                    <label>Prop firm</label>
+                    <select id="accountPropFirm" required>
+                        <option value="">Choisir...</option>
+                        <option value="Apex">Apex</option>
+                        <option value="Earn2Trade">Earn2Trade</option>
+                        <option value="Fidias">Fidias</option>
+                        <option value="Lucid">Lucid</option>
+                        <option value="Take Profit">Take Profit</option>
+                        <option value="Topstep">Topstep</option>
+                        <option value="Tradeify">Tradeify</option>
+                    </select>
+                </div>
+                <div class="form-group">
                     <label>Taille du compte</label>
                     <input type="number" id="accountSize" placeholder="Ex: 100000" required>
                 </div>
@@ -5895,6 +5909,19 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <option value="demo">Demo</option>
                         <option value="funded">Funded</option>
                         <option value="challenge">Challenge</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Prop firm</label>
+                    <select id="editAccountPropFirm" required>
+                        <option value="">Choisir...</option>
+                        <option value="Apex">Apex</option>
+                        <option value="Earn2Trade">Earn2Trade</option>
+                        <option value="Fidias">Fidias</option>
+                        <option value="Lucid">Lucid</option>
+                        <option value="Take Profit">Take Profit</option>
+                        <option value="Topstep">Topstep</option>
+                        <option value="Tradeify">Tradeify</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -9773,6 +9800,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             document.getElementById('editAccountId').value = accountId;
             document.getElementById('editAccountName').value = account.name;
             document.getElementById('editAccountType').value = account.type;
+            const editPF = document.getElementById('editAccountPropFirm');
+            if (editPF) editPF.value = account.prop_firm || '';
             const editRiskInput = document.getElementById('editRiskPerTrade');
             if (editRiskInput) editRiskInput.value = (account.risk_per_trade !== null && account.risk_per_trade !== undefined) ? account.risk_per_trade : '';
             
@@ -9808,6 +9837,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const result = await window.updateAccount(accountId, {
                 name: newName,
                 type: newType,
+                prop_firm: (document.getElementById('editAccountPropFirm') || {}).value || null,
                 risk_per_trade: newRisk
             });
             
