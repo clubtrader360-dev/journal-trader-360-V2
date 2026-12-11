@@ -5336,6 +5336,29 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 })();
                 </script>
                 <script>
+                // 11/12 (Manu) : bandeau des chiffres équilibré, quelle que soit la largeur de fenêtre.
+                // Ex. 8 cartes qui ne tiennent pas sur une ligne → 2 lignes de 4, jamais 7 + 1 avec un grand vide.
+                (function () {
+                    var b = document.querySelector('#dashboard .traderzella-banner');
+                    if (!b) return;
+                    function balance() {
+                        var cards = [].filter.call(b.children, function (c) { return c.classList.contains('metric-item') && getComputedStyle(c).display !== 'none'; });
+                        var n = cards.length; if (!n) return;
+                        var cs = getComputedStyle(b);
+                        var w = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                        var gap = parseFloat(cs.columnGap) || 16, minW = 150;
+                        var fit = Math.max(1, Math.floor((w + gap) / (minW + gap)));
+                        var rows = Math.ceil(n / fit), cols = Math.ceil(n / rows);
+                        var v = 'repeat(' + cols + ', minmax(0, 1fr))';
+                        if (b.style.gridTemplateColumns !== v) b.style.gridTemplateColumns = v;
+                    }
+                    if (window.ResizeObserver) new ResizeObserver(balance).observe(b);
+                    new MutationObserver(balance).observe(b, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+                    window.addEventListener('resize', balance);
+                    balance();
+                })();
+                </script>
+                <script>
                 // 11/12 (Manu) : pas de trou. Évolution P&L passe sous le calendrier (même colonne),
                 // la pile pnlSideStack sous la colonne de droite : chaque colonne remonte d'elle-même.
                 (function () {
