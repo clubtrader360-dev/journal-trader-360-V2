@@ -1890,8 +1890,9 @@
         }
         body.dark-mode #importCSVModal td,
         body.dark-mode #csvPreviewTable td { color: var(--aube-text-primary, #f4e4c1) !important; }
-        /* TEST : entourage du badge LONG (peu visible en mode foncé) */
-        body.dark-mode #csvPreviewTable span.bg-blue-100 { border: 1.5px solid #60a5fa !important; }
+        /* TEST : badges LONG / SHORT lisibles en mode foncé (fond plein, texte sombre) */
+        body.dark-mode span.bg-blue-100.text-blue-700 { background: #60a5fa !important; color: #0b1220 !important; font-weight: 600; border: none !important; }
+        body.dark-mode span.bg-orange-100.text-orange-700 { background: #fb923c !important; color: #1a0f05 !important; font-weight: 600; border: none !important; }
         body.dark-mode #importCSVModal tbody tr:hover,
         body.dark-mode #csvPreviewTable tbody tr:hover { background: rgba(212, 175, 55, 0.08) !important; }
         /* Light mode — harmoniser également */
