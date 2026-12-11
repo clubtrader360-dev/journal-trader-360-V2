@@ -4602,7 +4602,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                 
                 <!-- Section Compte inactif, ex « Comptes Cramés » (Nadir, 27/10) - TOUJOURS VISIBLE -->
-                <div id="blownAccountsSection" style="display: block; margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--sidebar-divider);">
+                <div id="blownAccountsSection" style="display: block; margin-top: 20px; padding-top: 15px; padding-bottom: 6px; border-top: 1px solid var(--sidebar-divider); border-bottom: 1px solid var(--sidebar-divider);">
                     <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('blown')"
                          ondragover="event.preventDefault()" ondrop="handleDrop(event, 'blown')">
                         <h3 class="text-sm font-semibold sidebar-section-title">
@@ -4642,27 +4642,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="sidebar-item" data-section="motivation" onclick="showSection('motivation')">
                     <i class="fas fa-bullseye mr-3" style="color: #ac862b;"></i>Mon Pourquoi
                 </div>
-                <!-- Bouton Partager Performances (#35 : dropdown 3 timeframes) -->
-                <div class="share-dropdown-wrapper" style="position: relative; margin-top: 10px; padding: 0 20px;">
-                    <button id="shareDropdownToggle" type="button" class="share-btn"
-                            style="width: 100%; font-size: 13px; padding: 10px 16px; display: flex; align-items: center; justify-content: center; gap: 8px;"
-                            onclick="toggleShareDropdown(event)">
-                        <i class="fas fa-share-alt"></i>
-                        <span>Partager mes performances</span>
-                        <i class="fas fa-chevron-down" style="font-size: 10px; margin-left: 4px; opacity: 0.7;"></i>
-                    </button>
-                    <div id="shareDropdownMenu" class="share-dropdown-menu" style="display: none;">
-                        <button type="button" onclick="sharePerformance('day')" class="share-dropdown-item">
-                            <i class="fas fa-calendar-day"></i> Performance du jour
-                        </button>
-                        <button type="button" onclick="sharePerformance('week')" class="share-dropdown-item">
-                            <i class="fas fa-calendar-week"></i> Performance de la semaine
-                        </button>
-                        <button type="button" onclick="sharePerformance('month')" class="share-dropdown-item">
-                            <i class="fas fa-calendar-alt"></i> Performance du mois
-                        </button>
-                    </div>
-                </div>
                 <div id="logoutBtn" class="sidebar-item logoutBtn" data-action="logout" style="display: none !important; margin-top: 20px; border-top: 1px solid var(--sidebar-divider); padding-top: 20px;">
                     <i class="fas fa-sign-out-alt mr-3"></i>Déconnexion
                 </div>
@@ -4687,6 +4666,27 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('cancel')">Annuler</button>
                         <button type="button" class="dash-btn dash-btn-gold" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('save')">Sauvegarder</button>
                     </div>
+                <!-- Bouton Partager Performances (#35 : dropdown 3 timeframes) -->
+                <div class="share-dropdown-wrapper" style="position: relative; margin-top: 10px; padding: 0 20px;">
+                    <button id="shareDropdownToggle" type="button" class="share-btn"
+                            style="width: 100%; font-size: 13px; padding: 10px 16px; display: flex; align-items: center; justify-content: center; gap: 8px;"
+                            onclick="toggleShareDropdown(event)">
+                        <i class="fas fa-share-alt"></i>
+                        <span>Partager mes performances</span>
+                        <i class="fas fa-chevron-down" style="font-size: 10px; margin-left: 4px; opacity: 0.7;"></i>
+                    </button>
+                    <div id="shareDropdownMenu" class="share-dropdown-menu" style="display: none;">
+                        <button type="button" onclick="sharePerformance('day')" class="share-dropdown-item">
+                            <i class="fas fa-calendar-day"></i> Performance du jour
+                        </button>
+                        <button type="button" onclick="sharePerformance('week')" class="share-dropdown-item">
+                            <i class="fas fa-calendar-week"></i> Performance de la semaine
+                        </button>
+                        <button type="button" onclick="sharePerformance('month')" class="share-dropdown-item">
+                            <i class="fas fa-calendar-alt"></i> Performance du mois
+                        </button>
+                    </div>
+                </div>
                 <!-- Connexion API : pas encore disponible, non cliquable -->
                 <div class="sidebar-item" aria-disabled="true" style="opacity: .45; cursor: default; pointer-events: none;">
                     <i class="fas fa-plug mr-3"></i>Connexion API <span style="font-size: 11px; margin-left: 4px;">(bientôt)</span>

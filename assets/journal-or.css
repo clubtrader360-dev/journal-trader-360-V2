@@ -343,3 +343,5 @@ body:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) .a
 }
 #activeAccountsChevron.fa-chevron-right, #blownAccountsChevron.fa-chevron-right { transform: rotate(0deg); }
 #activeAccountsChevron.fa-chevron-down, #blownAccountsChevron.fa-chevron-down { background: rgba(212,175,55,0.12); }
+/* Trading / Pause moins haut */
+#mainAppSidebar .sidebar-vacation-toggle { padding-top: 4px !important; padding-bottom: 4px !important; margin-top: 4px !important; }
