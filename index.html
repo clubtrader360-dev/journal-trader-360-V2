@@ -2759,6 +2759,7 @@ function showImportCSVModal() {
     if (modal) {
         modal.style.display = 'block';
         console.log('[OK] Modale importCSVModal affichée');
+        if (window.orderCSVAccountList) window.orderCSVAccountList();
     } else {
         console.error('[ERROR] Modale importCSVModal introuvable');
     }
@@ -6944,11 +6945,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="form-group">
                     <label>Sélectionner le(s) compte(s) de destination <span class="text-xs text-gray-500">(Sélection multiple)</span></label>
                     <div class="relative">
-                        <div id="csvAccountDropdown" class="border border-gray-300 rounded px-3 py-2 cursor-pointer bg-white" onclick="toggleCSVAccountDropdown()">
+                        <div id="csvAccountDropdown" class="border border-gray-300 rounded px-3 py-2 cursor-pointer bg-white" onclick="toggleCSVAccountDropdown()" style="display: none;">
                             <span id="csvAccountSelected">Sélectionner un ou plusieurs comptes...</span>
                             <i class="fas fa-chevron-down float-right mt-1"></i>
                         </div>
-                        <div id="csvAccountList" class="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded shadow-lg max-h-60 overflow-y-auto" style="display: none;">
+                        <div id="csvAccountList" class="w-full border border-gray-300 rounded overflow-y-auto" style="display: block; max-height: 240px;">
                             <!-- Les checkboxes seront insérées ici dynamiquement -->
                         </div>
                     </div>
@@ -12204,8 +12205,32 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             console.log('[UI] Formulaire addNote réinitialisé');
         }
 
+        // Import CSV : comptes affichés directement en cases à cocher, dans l'ordre du menu de gauche (actifs puis inactifs)
+        window.orderCSVAccountList = function () {
+            const box = document.getElementById('csvAccountList');
+            if (!box) return;
+            box.style.display = 'block';
+            const ord = window.T360AccountOrder || {};
+            let blown = [];
+            try { blown = (JSON.parse(localStorage.getItem('blownAccounts') || '[]') || []).map(String); } catch (e) {}
+            const sideActive = [...document.querySelectorAll('#accountsList > .account-item')].map(it => String(it.dataset.accountId));
+            const order = (sideActive.length ? sideActive : (ord.active || []).map(String));
+            const labels = [...box.querySelectorAll('label')].filter(l => l.querySelector('.csv-account-checkbox'));
+            const rank = (l) => {
+                const id = String(l.querySelector('.csv-account-checkbox').value);
+                if (blown.indexOf(id) !== -1) return 2e6 + ((ord.blown || []).map(String).indexOf(id) + 1);
+                const i = order.indexOf(id);
+                return i === -1 ? 1e6 : i;
+            };
+            labels.sort((a, b) => rank(a) - rank(b)).forEach(l => {
+                const id = String(l.querySelector('.csv-account-checkbox').value);
+                l.style.opacity = blown.indexOf(id) !== -1 ? '0.55' : '';
+                box.appendChild(l);
+            });
+        };
         function showImportCSVModal() {
             document.getElementById('importCSVModal').style.display = 'block';
+            if (window.orderCSVAccountList) window.orderCSVAccountList();
             
             // ✅ NOUVEAU : Charger les frais par défaut enregistrés
             const savedFees = loadCSVDefaultFees();
