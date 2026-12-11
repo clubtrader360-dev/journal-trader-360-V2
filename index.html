@@ -8337,8 +8337,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 m.style.display = 'block';
                 if (r) {
                     const w = m.offsetWidth;
-                    m.style.top = (r.bottom + 6) + 'px';
-                    m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
+                    // Menu ouvert à droite du bouton ☰, hors du menu de gauche (Manu 11/12)
+                    const roomRight = window.innerWidth - r.right - 10 >= w;
+                    m.style.top = Math.max(8, r.top - 6) + 'px';
+                    m.style.left = (roomRight ? r.right + 10 : Math.max(8, r.left - w - 10)) + 'px';
                     m.style.right = 'auto';
                 }
             };
