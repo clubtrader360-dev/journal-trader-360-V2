@@ -3174,6 +3174,15 @@ console.log('[OK] Fonctions modales exposées globalement');
 
     // ---- Frais par défaut par symbole (compte) ----
     window.T360_FEE_SYMBOLS = ['ES', 'MES', 'NQ', 'MNQ', 'GC', 'MGC'];
+    window.FIRM_DEFAULT_FEES = { 'Lucid': { ES: 3, NQ: 3, MES: 1, MNQ: 1 } };
+    window.applyFirmDefaultFees = function (firm, prefix) {
+        var d = window.FIRM_DEFAULT_FEES[firm];
+        if (!d) return;
+        Object.keys(d).forEach(function (sym) {
+            var el = document.getElementById(prefix + sym);
+            if (el && el.value === '') el.value = d[sym];
+        });
+    };
     window.readDefaultFees = function (prefix) {
         var out = {}, any = false;
         window.T360_FEE_SYMBOLS.forEach(function (sym) {
@@ -5895,7 +5904,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                 <div class="form-group">
                     <label>Prop firm</label>
-                    <select id="accountPropFirm" required>
+                    <select id="accountPropFirm" onchange="window.applyFirmDefaultFees(this.value, 'accFee')" required>
                         <option value="">Choisir...</option>
                         <option value="Apex">Apex</option>
                         <option value="Earn2Trade">Earn2Trade</option>
@@ -5978,7 +5987,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                 <div class="form-group">
                     <label>Prop firm</label>
-                    <select id="editAccountPropFirm" required>
+                    <select id="editAccountPropFirm" onchange="window.applyFirmDefaultFees(this.value, 'editAccFee')" required>
                         <option value="">Choisir...</option>
                         <option value="Apex">Apex</option>
                         <option value="Earn2Trade">Earn2Trade</option>
