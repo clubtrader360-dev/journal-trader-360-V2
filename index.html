@@ -8529,7 +8529,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <td class="px-6 py-4 text-sm font-medium ${pnlClass}">
                             ${trade.pnl >= 0 ? '+' : ''}${trade.pnl.toFixed(2)} $
                         </td>
-                        <td class="px-6 py-4 text-sm col-rr">${window.formatTradeRR(trade)}</td>
+                        <td class="px-6 py-4 text-sm col-rr" style="white-space: nowrap;">${window.formatTradeRR(trade)}${(trade.theoreticalR !== null && trade.theoreticalR !== undefined && trade.theoreticalR !== '') ? `<span title="RR théorique jusqu'à l'objectif" style="opacity: 0.6; margin-left: 4px;">(${window.escapeHtml(trade.theoreticalR)}R)</span>` : ''}</td>
                         <td class="pl-6 pr-2 py-4 text-sm text-gray-500 col-setup" style="white-space: nowrap;">${window.inlineSetupCell(trade)}</td>
                         ${window.inlineTradeCells(trade)}
                         <td class="px-6 py-4 text-sm">
