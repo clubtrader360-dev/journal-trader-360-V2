@@ -1869,3 +1869,12 @@ body.dark-mode #coachMembersTable .cm-count { color: rgba(255,255,255,0.65); }
 [data-block-id="grid-charts"] { grid-auto-flow: row dense; }
 #dashboard:not(.dash-edit) [data-block-id="grid-charts"]:not(:has(> [data-chartcell]:not([data-dash-hidden="1"]))) { display: none; }
 #dashboard:not(.dash-edit) #pnlSideStack:empty { display: none; }
+
+/* 11/12 (Manu) : le bloc du pignon du journal des trades, en plus grand */
+#assetFilterLogBox { min-width: 440px !important; padding: 18px 20px !important; }
+#assetFilterLogBox > div[style*="font-weight: 600"] { font-size: 15px !important; margin-bottom: 8px !important; }
+#assetFilterLogBox label { font-size: 15px !important; gap: 8px !important; margin: 4px 16px 4px 0 !important; }
+#assetFilterLogBox input[type="checkbox"] { width: 17px; height: 17px; }
+#assetFilterLogBox input[type="date"] { font-size: 14px !important; padding: 5px 8px !important; }
+#assetFilterLogBox > div:not([id]) { font-size: 14px !important; }
+#assetFilterLogBox #tlSetupFilter, #assetFilterLogBox #assetFilterLog { font-size: 15px; }
