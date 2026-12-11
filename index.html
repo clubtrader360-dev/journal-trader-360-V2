@@ -5260,12 +5260,15 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">P&L</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">RR</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Setup</th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Méthode</th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Frais</th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tendance</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="tradesTableBody">
                                 <tr>
-                                    <td colspan="13" class="px-6 py-4 text-center text-gray-500">
+                                    <td colspan="16" class="px-6 py-4 text-center text-gray-500">
                                         Aucun trade enregistré. Cliquez sur "Ajouter un Trade" pour commencer.
                                     </td>
                                 </tr>
@@ -8012,6 +8015,45 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         let currentTradePage = 1;
         const TRADES_PER_PAGE = 100;
         
+
+        // ===== Édition directe dans le tableau des trades (méthode, frais, tendance) =====
+        window.inlineTradeCells = function (trade) {
+            const id = Number(trade.id);
+            const st = 'class="t360-inline" style="background: transparent; border: 1px solid rgba(212,175,55,0.25); border-radius: 6px; padding: 3px 4px; font-size: 12px; color: inherit; cursor: pointer;"';
+            const meth = trade.is_methode ? 'methode' : (trade.is_hors_methode ? 'hors' : '');
+            const methColor = meth === 'methode' ? '#22c55e' : (meth === 'hors' ? '#ef4444' : 'inherit');
+            const trend = (trade.trade_trend_type && trade.trade_trend_type !== 'Non spécifié') ? trade.trade_trend_type : '';
+            const trendOpts = ['Tendance', 'Contre-tendance', 'Neutre'];
+            if (trend && trendOpts.indexOf(trend) === -1) trendOpts.push(trend);
+            const opt = (v, label, cur) => `<option value="${window.escapeHtml(v)}" ${v === cur ? 'selected' : ''}>${window.escapeHtml(label)}</option>`;
+            return `
+                <td class="px-3 py-4 text-sm"><select ${st} style="color:${methColor}" onchange="window.saveInlineTrade(${id}, 'methode', this.value)">
+                    ${opt('', '-', meth)}${opt('methode', 'Méthode', meth)}${opt('hors', 'Hors méthode', meth)}
+                </select></td>
+                <td class="px-3 py-4 text-sm"><input type="number" min="0" step="any" ${st} style="width: 70px; text-align: right;" value="${Number(trade.fees || 0)}" onchange="window.saveInlineTrade(${id}, 'fees', this.value)"></td>
+                <td class="px-3 py-4 text-sm"><select ${st} onchange="window.saveInlineTrade(${id}, 'trend', this.value)">
+                    ${opt('', '-', trend)}${trendOpts.map(t => opt(t, t, trend)).join('')}
+                </select></td>`;
+        };
+        window.saveInlineTrade = async function (tradeId, field, value) {
+            const list = window.trades || [];
+            const t = list.find(x => Number(x.id) === Number(tradeId));
+            if (!t || !window.supabaseClient || !window.currentUser) return;
+            let upd = {};
+            if (field === 'methode') {
+                upd = { is_methode: value === 'methode', is_hors_methode: value === 'hors' };
+            } else if (field === 'trend') {
+                upd = { trade_trend_type: value || 'Non spécifié' };
+            } else if (field === 'fees') {
+                const newFees = Math.max(0, parseFloat(value) || 0);
+                const oldFees = Number(t.fees || 0);
+                upd = { fees: newFees, manual_pnl: Math.round((Number(t.pnl || 0) + oldFees - newFees) * 100) / 100 };
+            }
+            const { error } = await window.supabaseClient.from('trades').update(upd)
+                .eq('id', tradeId).eq('user_id', window.currentUser.uuid);
+            if (error) { console.error('[INLINE] ❌', error); alert('❌ Modification non enregistrée : ' + (error.message || '')); return; }
+            if (typeof window.refreshAllModules === 'function') window.refreshAllModules();
+        };
         window.updateTradesTable = function() {
             console.log("  → updateTradesTable() appelée");
             const tbody = document.getElementById('tradesTableBody');
@@ -8033,7 +8075,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (totalTrades === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="13" class="px-6 py-4 text-center text-gray-500">
+                        <td colspan="16" class="px-6 py-4 text-center text-gray-500">
                             Aucun trade enregistré pour les comptes sélectionnés.
                         </td>
                     </tr>`;
@@ -8100,6 +8142,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </td>
                         <td class="px-6 py-4 text-sm">${window.formatTradeRR(trade)}</td>
                         <td class="px-6 py-4 text-sm text-gray-500">${window.escapeHtml(trade.setup || '-')}</td>
+                        ${window.inlineTradeCells(trade)}
                         <td class="px-6 py-4 text-sm">
                             <div class="flex items-center gap-2">
                                 <!-- 👁️ Voir -->
