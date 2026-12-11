@@ -4911,9 +4911,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <div class="metric-header">
                             Répartition par actif <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.</span></i>
                         </div>
-                        <div class="metric-main" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: -4px;">
-                            <svg id="assetPieSvg" viewBox="0 0 42 42" style="flex: 1 1 auto; width: 100%; max-width: 132px; height: auto; aspect-ratio: 1 / 1; min-width: 96px;"></svg>
-                            <div id="assetPieLegend" style="flex: 0 0 auto; font-size: 12px; line-height: 1.9; text-align: left; padding-left: 8px; border-left: 1px solid rgba(172,134,43,0.25);"></div>
+                        <!-- Hauteur fixe : la carte ne grandit pas et ne décale pas les autres (Manu 11/12) -->
+                        <div class="metric-main" style="display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: 80px; overflow: hidden; padding-left: 4px;">
+                            <svg id="assetPieSvg" viewBox="0 0 42 42" style="flex: 0 0 auto; width: 78px; height: 78px;"></svg>
+                            <div id="assetPieLegend" style="flex: 1 1 auto; min-width: 0; font-size: 11px; line-height: 1.45; text-align: left;"></div>
                         </div>
                     </div>
                 </div>
@@ -14006,7 +14007,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const counts = {};
             list.forEach(t => { const a = (t.symbol || t.instrument || '').toUpperCase().trim() || 'Autre'; counts[a] = (counts[a] || 0) + 1; });
             let rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-            if (rows.length > 6) { const rest = rows.slice(5).reduce((x, r) => x + r[1], 0); rows = rows.slice(0, 5).concat([['Autres', rest]]); }
+            if (rows.length > 4) { const rest = rows.slice(3).reduce((x, r) => x + r[1], 0); rows = rows.slice(0, 3).concat([['Autres', rest]]); }
             let ex = 0;
             const colors = rows.map(r => COL[r[0]] || EXTRA[ex++ % EXTRA.length]);
             const dark = document.body.classList.contains('dark-mode');
