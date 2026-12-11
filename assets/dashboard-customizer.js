@@ -25,8 +25,8 @@
   var KPI_IDS = ['net-pnl', 'trade-win', 'day-win', 'profit-factor', 'avg-winloss', 'rr1-rr2', 'trades-method', 'trades-no-method'];
   var LABELS = {
     'net-pnl': 'Net P&L', 'trade-win': 'Trade win %', 'day-win': 'Day win %', 'profit-factor': 'Profit factor',
-    'avg-winloss': 'Avg win/loss', 'rr1-rr2': 'RR1/RR2 atteint', 'trades-method': 'Trades Méthode',
-    'trades-no-method': 'Trades Hors Méthode', 'trader-score': 'Trader 360 Score'
+    'avg-winloss': 'Avg win/loss', 'rr1-rr2': 'RR1/RR2 atteint', 'trades-method': 'Trades dans la méthode',
+    'trades-no-method': 'Répartition par actif', 'trader-score': 'Trader 360 Score'
   };
   var CATALOG = KPI_IDS.concat(['trader-score']);
   // Rien n est masqué par défaut : le Trader 360 Score s affiche (Nadir, 27/10/2026).
@@ -36,7 +36,18 @@
   // que l élève l ait choisi (5 sur 15 en base ce jour-là, toutes avec ce seul bloc).
   // On lit donc une version 1 SANS ce masquage hérité ; une fois réenregistrée en
   // version 2, un Score masqué l est par choix et reste masqué.
-  var LAYOUT_VERSION = 2;
+  // VERSION 3 (11/12, Manu) : nouveau modèle de tableau de bord pour tout le monde. Une disposition
+  // enregistrée avant (version 1 ou 2) garde ses blocs masqués, mais plus ses emplacements : chacun
+  // repart du nouveau modèle et le réarrange comme il veut. Rien n est effacé en base.
+  var LAYOUT_VERSION = 3;
+  // Modèle par défaut pour tout le monde = disposition de Manu sauvegardée le 11/12 à 17h38 (validée à 17h38).
+  var DEFAULT_LAYOUT = { version: 3, hidden: [], containers: {
+    'rows': ['kpi-banner', 'grid-main'],
+    'kpi-head': ['net-pnl', 'trade-win', 'day-win', 'profit-factor', 'avg-winloss', 'trades-method', 'trades-no-method', 'rr1-rr2'],
+    'left-col': ['trade-time', 'consistency', 'daily-pnl', 'duration'],
+    'side-stack': ['trader-score', 'points-watch', 'pnl-dd', 'protection', 'trend', 'recent-trades'],
+    'side-stack-2': []
+  } };
   function hiddenOf(layout) {
     if (!layout || !Array.isArray(layout.hidden)) return DEFAULT_HIDDEN;
     if ((Number(layout.version) || 1) < 2) return layout.hidden.filter(function (id) { return id !== 'trader-score'; });
@@ -53,12 +64,16 @@
     var dash = DASH(); if (!dash) return {};
     var banner = dash.querySelector('.traderzella-banner');
     var sideStack = (document.getElementById('warningsBanner') || {}).parentElement || null;
-    var gridCharts = rowOf(document.getElementById('dailyPnlChart'));
+    var gridCharts = document.getElementById('dashChartsGrid');   // retirée quand toutes ses cartes sont rangées en colonnes (11/12)
     return {
       'kpi-head':    { el: banner,    sel: '.metric-item' },
       'rows':        { el: dash,      sel: '[data-row-block]' },
-      'side-stack':  { el: sideStack, sel: '[data-side]' },
-      'charts-grid': { el: gridCharts, sel: '[data-chartcell]' }
+      // 11/12 (Manu) : les cartes de la pile latérale et de la grille charts s'échangent librement
+      'side-stack':  { el: sideStack, sel: '[data-side], [data-chartcell]' },
+      'charts-grid': { el: gridCharts, sel: '[data-side], [data-chartcell]' },
+      'side-stack-2': { el: document.getElementById('pnlSideStack'), sel: '[data-side], [data-chartcell]' },
+      // 11/12 (Manu) : colonne du calendrier, chaque carte (Évolution, par heure, régularité, durée…) s'y place librement
+      'left-col': { el: document.getElementById('dashLeftCol'), sel: '[data-side], [data-chartcell]' }
     };
   }
 
@@ -76,11 +91,11 @@
 
     // Rangées top-level (enfants directs de #dashboard)
     function tagRow(node, id) { var r = rowOf(node); if (r) { r.setAttribute('data-block-id', id); r.setAttribute('data-row-block', '1'); } }
-    tagRow(document.getElementById('mantraContainer'), 'mantra');
+    var mtr = document.getElementById('mantraContainer'); if (mtr) { mtr.setAttribute('data-block-id', 'mantra'); mtr.setAttribute('data-side', '1'); }   // carte de la colonne de droite (11/12)
     tagRow(banner, 'kpi-banner');
     tagRow(document.getElementById('calendarGrid'), 'grid-main');
-    tagRow(document.getElementById('dailyPnlChart'), 'grid-charts');
-    tagRow(document.getElementById('pnlDrawdownChart'), 'pnl-dd');
+    var cgEl = document.getElementById('dashChartsGrid'); if (cgEl) { cgEl.setAttribute('data-block-id', 'grid-charts'); cgEl.setAttribute('data-row-block', '1'); }
+    // 11/12 : Évolution P&L vit désormais dans la colonne du calendrier (plus de rangée à part)
 
     // Pile latérale (colonne droite de la grille calendrier)
     function tagSide(node, id) { var c = closestCard(node) || node; if (c) { c.setAttribute('data-block-id', id); c.setAttribute('data-side', '1'); } }
@@ -96,7 +111,8 @@
     tagCell(document.getElementById('tradeTimeChart'), 'trade-time');
     tagCell(document.getElementById('consistencyRatio'), 'consistency');
     tagCell(document.getElementById('dailyPnlChart'), 'daily-pnl');
-    tagCell(document.getElementById('durationChart'), 'duration'); // désormais cellule de la grille charts (#27, carré)
+    tagCell(document.getElementById('durationChart'), 'duration');
+    tagCell(document.getElementById('pnlDrawdownChart'), 'pnl-dd'); // Évolution P&L : carte déplaçable (11/12) // désormais cellule de la grille charts (#27, carré)
 
     _tagged = true;
     return true;
@@ -129,12 +145,20 @@
   }
   function applyLayout(layout) {
     var c = containers();
-    if (layout && layout.containers) {
+    // Pas de disposition, ou une disposition d avant le 11/12 : on part du modèle par défaut
+    // (les blocs masqués par l élève restent masqués).
+    if (!layout || (Number(layout.version) || 1) < 3) {
+      layout = { version: 3, hidden: layout ? hiddenOf(layout) : DEFAULT_LAYOUT.hidden, containers: DEFAULT_LAYOUT.containers };
+    }
+    if (layout && layout.containers && (Number(layout.version) || 1) >= 3) {
       Object.keys(layout.containers).forEach(function (cid) {
         var def = c[cid]; if (!def || !def.el) return;
         layout.containers[cid].forEach(function (bid) {
           var b = blockEl(bid);
-          if (b && b.parentElement === def.el) def.el.appendChild(b); // reorder in-place (même container)
+          if (!b) return;
+          if (bid === 'mantra' && window.T360MantraPos === 'top') return;   // citation posée tout en haut : sa place vient de sa préférence
+          var cardMove = (cid === 'side-stack' || cid === 'charts-grid' || cid === 'side-stack-2' || cid === 'left-col') && (b.hasAttribute('data-side') || b.hasAttribute('data-chartcell'));
+          if (b.parentElement === def.el || cardMove) def.el.appendChild(b); // réordonne, et les cartes peuvent changer de zone
         });
       });
     }
@@ -207,8 +231,10 @@
     }
     mk('kpi-head', '.dash-handle-kpi', { direction: 'horizontal' });
     mk('rows', '.dash-handle-row');
-    mk('side-stack', '.dash-handle-side');
-    mk('charts-grid', '.dash-handle-cell');
+    mk('side-stack', '.dash-handle-side, .dash-handle-cell', { group: 'dash-cards' });
+    mk('charts-grid', '.dash-handle-side, .dash-handle-cell', { group: 'dash-cards' });
+    mk('side-stack-2', '.dash-handle-side, .dash-handle-cell', { group: 'dash-cards', emptyInsertThreshold: 40 });
+    mk('left-col', '.dash-handle-side, .dash-handle-cell', { group: 'dash-cards' });
   }
   function destroySortables() { _sortables.forEach(function (s) { try { s.destroy(); } catch (e) {} }); _sortables = []; }
 

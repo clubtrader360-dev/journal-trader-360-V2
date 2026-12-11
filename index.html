@@ -1075,6 +1075,33 @@
         .account-info { flex: 1; min-width: 0; }
         .account-name { font-weight: 600; font-size: 14px; color: var(--sidebar-text); }
         .account-size { font-size: 12px; color: var(--sidebar-text-muted); }
+        /* Compte (Manu 11/12) : nom + crayon tout à droite, puis type en pastille et solde */
+        .acc-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .acc-row1 .account-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .acc-row1 .acc-type { flex-shrink: 0; }
+        .acc-row1 .account-edit-btn { margin-left: auto; }
+        .acc-row1 .account-edit-btn { flex-shrink: 0; padding: 4px 6px; font-size: 12px; margin-right: -14px; }
+        .acc-row2 { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+        .acc-type { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); border: 1px solid rgba(172,134,43,0.45); border-radius: 30px; padding: 1px 8px; white-space: nowrap; }
+        .acc-bal { font-size: 13px; font-weight: 600; color: var(--sidebar-text); font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 6px; }
+        /* Désactiver / Supprimer ce compte : même police qu'Enregistrer / Annuler, léger fond rouge (Manu 11/12) */
+        /* Fenêtres Modifier le compte et Désactiver ce compte, plus grandes et plus lisibles (Manu 11/12) */
+        .modal-content.acc-modal-big { max-width: 720px !important; width: min(720px, 94vw) !important; font-size: 16px; padding: 32px 36px; }
+        .acc-modal-big label { font-size: 15px !important; }
+        .acc-modal-big input, .acc-modal-big select { font-size: 16px !important; padding: 10px 12px !important; }
+        .acc-modal-big .trader-btn-secondary, .acc-modal-big .trader-btn { font-size: 16px !important; padding: 12px 16px !important; }
+        .deact-big p { font-size: 15px !important; line-height: 1.55 !important; }
+        .deact-big > div[style*="font-weight: 600"] { font-size: 14px !important; }
+        .deact-big .trader-btn, .deact-big .trader-btn-secondary { font-size: 15px !important; padding: 11px 14px !important; }
+        .deact-big [style*="grid"] > div { font-size: 15px; padding: 9px 12px !important; }
+        .deact-big code { font-size: 14px !important; }
+        /* Cases des frais : trois colonnes égales, libellés de même largeur, chiffres centrés (Manu 11/12) */
+        .fee-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; column-gap: 14px !important; row-gap: 10px !important; max-width: 420px; }
+        .fee-grid > div { display: grid !important; grid-template-columns: 44px 1fr; align-items: center; gap: 8px !important; }
+        .fee-grid > div > label { min-width: 0 !important; text-align: left; font-weight: 600; opacity: .85 !important; font-size: 13px !important; }
+        .fee-grid input[type="number"] { width: 100% !important; text-align: center !important; padding: 7px 6px !important; font-size: 15px !important; }
+        .acc-danger-btn { background: rgba(239,68,68,0.12) !important; color: #ef4444 !important; border-color: rgba(239,68,68,0.35) !important; }
+        .acc-danger-btn:hover { background: rgba(239,68,68,0.2) !important; }
         .account-indicator { width: 8px; height: 8px; border-radius: 50%; margin-left: 8px; }
 
         .account-delete-btn,
@@ -1310,6 +1337,10 @@
             border-radius: 8px;
         }
         #mainApp .account-item:hover { background: rgba(172,134,43,0.1); }
+        /* 11/12 (Manu) : comptes décalés vers la gauche, moins de vide noir */
+        #mainApp #accountsList { padding-left: 0 !important; padding-right: 0 !important; }
+        #mainApp #accountsList .account-item { padding-left: 4px; padding-right: 12px; }
+        #mainApp #accountsList .account-checkbox { margin-right: 10px; }
         #mainApp .account-size { color: var(--sidebar-text-muted); }
 
         /* =====================================================================
@@ -1550,6 +1581,7 @@
         .info-icon.active .tooltip { display: block; }
         /* #57 Mesure 1 : casse normale garantie sur le tooltip ET tous ses descendants */
         .tooltip, .tooltip * {
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif !important;
             text-transform: none !important;
             letter-spacing: normal !important;
             font-variant: normal !important;
@@ -1591,6 +1623,7 @@
 
         /* #55 — taille adaptative des valeurs dans les cellules calendrier.
            Le P&L (cell-pnl) reste TOUJOURS dominant ; les autres filtres rétrécissent selon leur nombre. */
+        .cell-pnl .pnl-short { display: none; }
         .cell-pnl {
             font-size: 1.5rem;
             font-weight: 700;
@@ -2226,7 +2259,10 @@
                touchant la case (le détail du jour s ouvre). */
             #calendarGrid > div { padding: 6px 2px !important; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
             #calendarGrid > div > .font-semibold { font-size: 11px; line-height: 1; opacity: .8; }
-            #calendarGrid .cell-pnl { font-size: clamp(11px, 3.4vw, 15px) !important; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin-top: 4px; white-space: nowrap; max-width: 100%; overflow: visible; }
+            #calendarGrid > div { height: 58px !important; min-height: 58px !important; box-sizing: border-box; }
+            #calendarGrid .cell-pnl .pnl-full { display: none; }
+            #calendarGrid .cell-pnl .pnl-short { display: inline; }
+            #calendarGrid .cell-pnl { font-size: clamp(10px, 3.1vw, 14px) !important; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin-top: 4px; white-space: nowrap; max-width: 100%; overflow: visible; }
             #calendarGrid .text-xs.mt-1 { margin-top: 0 !important; width: 100%; }
             #calendarGrid .cell-others-xl, #calendarGrid .cell-others-lg, #calendarGrid .cell-others-md, #calendarGrid .cell-others-sm { display: none; }
             #calendarGrid .flex.items-center.justify-center.gap-1.mt-1 { display: none; }
@@ -2427,7 +2463,7 @@
 <script src="/assets/coach-view.js"></script>
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261204j"></script>
-<script src="/supabase-trades.js"></script>
+<script src="/supabase-trades.js?v=20261211t"></script>
 <script src="/supabase-journal.js"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js"></script>
@@ -2759,6 +2795,7 @@ function showImportCSVModal() {
     if (modal) {
         modal.style.display = 'block';
         console.log('[OK] Modale importCSVModal affichée');
+        if (window.orderCSVAccountList) window.orderCSVAccountList();
     } else {
         console.error('[ERROR] Modale importCSVModal introuvable');
     }
@@ -3180,14 +3217,26 @@ console.log('[OK] Fonctions modales exposées globalement');
     window.T360_FEE_SYMBOLS = ['ES', 'MES', 'NQ', 'MNQ', 'GC', 'MGC'];
     // Frais aller-retour par contrat, par prop firm (Lucid = valeurs de Manu ; autres = recherche du 11/12/2026, à valider)
     window.FIRM_DEFAULT_FEES = {
-        'Apex':        { ES: 3.10, MES: 1.04, NQ: 3.10, MNQ: 1.04, GC: 3.54, MGC: 1.34 },
+        'Apex':        { ES: 3.10, MES: 1.04, NQ: 3.10, MNQ: 1.04 },
         'Earn2Trade':  { ES: 4.08, NQ: 4.08 },
         'FTMO':        {},
-        'Lucid':       { ES: 3, MES: 1, NQ: 3, MNQ: 1 },
-        'Phidias':     { ES: 4.40, MES: 1.58, NQ: 4.40, MNQ: 1.58 },
+        'Lucid':       { ES: 3.50, MES: 1.00, NQ: 3.50, MNQ: 1.00 },
+        'Phidias':     { ES: 4.40, MES: 1.58, NQ: 4.40, MNQ: 1.58, MGC: 1.88 },
         'Take Profit': { ES: 4.50, MES: 1.50, NQ: 4.50, MNQ: 1.50 },
         'Topstep':     { ES: 3.78, MES: 1.22, NQ: 3.78, MNQ: 1.22, GC: 4.32, MGC: 1.92 },
-        'Tradeify':    { ES: 5.76, MES: 1.82, NQ: 5.76, MNQ: 1.82, GC: 6.20, MGC: 2.12 }
+        'Tradeify':    { ES: 5.76, MES: 1.88, NQ: 5.76, MNQ: 1.88, GC: 6.20, MGC: 2.12 }
+    };
+    // Page officielle des frais de chaque prop firm (affichée en lien à côté du stylo / de la roue)
+    window.FIRM_FEES_URL = {
+        'Apex': 'https://apextraderfunding.com/help-center/tradovate/tradovate-commission-instruments',
+        'Phidias': 'https://phidiaspropfirm.com/rules',
+        'Topstep': 'https://help.topstep.com/en/articles/8284213-commissions-and-fees',
+        'Tradeify': 'https://help.tradeify.co/en/articles/10468315-trading-commission-fees'
+    };
+    window.setFeeLink = function (prefix, firm) {
+        const a = document.getElementById(prefix + 'Link'); if (!a) return;
+        const u = window.FIRM_FEES_URL[firm];
+        if (u) { a.href = u; a.style.display = 'inline'; } else { a.removeAttribute('href'); a.style.display = 'none'; }
     };
     window.lockFees = function (prefix, locked) {
         window.T360_FEE_SYMBOLS.forEach(function (sym) {
@@ -3207,6 +3256,7 @@ console.log('[OK] Fonctions modales exposées globalement');
     };
     window.applyFirmDefaultFees = function (firm, prefix) {
         var d = window.FIRM_DEFAULT_FEES[firm] || {};
+        window.setFeeLink(prefix, firm);
         window.T360_FEE_SYMBOLS.forEach(function (sym) {
             var el = document.getElementById(prefix + sym);
             if (el) el.value = (d[sym] !== undefined) ? d[sym] : '';
@@ -3231,7 +3281,7 @@ console.log('[OK] Fonctions modales exposées globalement');
         row.querySelector('button').onclick = function () { row.remove(); };
         box.appendChild(row);
     };
-    window.accountFeeFor = function (accountId, symbol, rawSymbol) {
+    window.accountFeeFor = function (accountId, symbol, rawSymbol, tradeDate) {
         try {
             var list = window.accounts || [];
             var acc = list.find(function (a) { return String(a.id) === String(accountId); });
@@ -3244,12 +3294,65 @@ console.log('[OK] Fonctions modales exposées globalement');
             if (m) keys.push(m[1]);
             keys.push(raw);
             for (var i = 0; i < keys.length; i++) {
-                var v = f[keys[i]];
-                if (v !== undefined && v !== null && isFinite(parseFloat(v))) return parseFloat(v);
+                var r = window.feeRate(f, keys[i], tradeDate);
+                if (r !== null) return r;
             }
         } catch (e) { console.warn('[FEES] accountFeeFor', e); }
         return null;
     };
+
+    // ---- Frais datés : le stylo corrige (rétroactif), la roue ajoute « nouveaux frais à partir du … » ----
+    window.feeRate = function (fees, sym, date) {
+        let f = fees; if (typeof f === 'string') { try { f = JSON.parse(f); } catch (e) { f = null; } }
+        if (!f) return null;
+        let rate = (f[sym] !== undefined && f[sym] !== null && isFinite(parseFloat(f[sym]))) ? parseFloat(f[sym]) : null;
+        const per = Array.isArray(f.__periods) ? f.__periods.slice().sort((a, b) => String(a.from).localeCompare(String(b.from))) : [];
+        const d = String(date || '').slice(0, 10);
+        per.forEach(p => { if (d && p.from && d >= p.from && p.fees && p.fees[sym] !== undefined && p.fees[sym] !== null && isFinite(parseFloat(p.fees[sym]))) rate = parseFloat(p.fees[sym]); });
+        return rate;
+    };
+    window.toggleFeePeriodPanel = function () {
+        const p = document.getElementById('editFeePeriodPanel'); if (!p) return;
+        p.style.display = p.style.display === 'none' ? 'block' : 'none';
+    };
+    window.readFeePeriod = function () {
+        const from = document.getElementById('editFeePeriodFrom')?.value || '';
+        if (!from) return null;
+        const fees = {}; let any = false;
+        window.T360_FEE_SYMBOLS.forEach(sym => { const el = document.getElementById('editFeePer' + sym); const v = el && el.value !== '' ? parseFloat(el.value) : NaN; if (isFinite(v) && v >= 0) { fees[sym] = v; any = true; } });
+        return any ? { from, fees } : null;
+    };
+    window.fillFeePeriods = function (fees) {
+        let f = fees; if (typeof f === 'string') { try { f = JSON.parse(f); } catch (e) { f = null; } }
+        const per = f && Array.isArray(f.__periods) ? f.__periods : [];
+        window.T360_FEE_SYMBOLS.forEach(sym => { const el = document.getElementById('editFeePer' + sym); if (el) el.value = ''; });
+        const d = document.getElementById('editFeePeriodFrom'); if (d) d.value = '';
+        const panel = document.getElementById('editFeePeriodPanel'); if (panel) panel.style.display = 'none';
+        const list = document.getElementById('editFeePeriodsList');
+        if (list) list.innerHTML = per.length ? 'Déjà programmés : ' + per.map(p => 'à partir du ' + window.escapeHtml(p.from) + ' (' + Object.keys(p.fees || {}).map(k => k + ' ' + Number(p.fees[k]).toFixed(2) + ' $').join(' · ') + ')').join(' ; ') : '';
+    };
+    // Recalcule les frais (et le P&L net) des trades du compte dont les frais venaient des anciens frais par défaut
+    window.recalcAccountTradeFees = async function (accountId, oldFees, newFees) {
+        if (!window.supabaseClient || !window.currentUser) return 0;
+        const list = (window.trades || []).filter(t => String(t.accountId) === String(accountId));
+        let n = 0;
+        for (const t of list) {
+            const sym = String(t.symbol || '').toUpperCase();
+            const q = parseFloat(t.quantity) || 1;
+            // Règle de Manu (11/12) : les frais réglés sur le compte valent pour TOUS ses trades,
+            // sauf période datée posée avec la roue (feeRate tient compte de la date du trade).
+            const newR = window.feeRate(newFees, sym, t.date);
+            if (newR === null) continue;
+            const cur = Number(t.fees || 0);
+            const nf = Math.round(newR * q * 100) / 100;
+            if (Math.abs(cur - nf) < 0.005) continue;
+            const np = Math.round((Number(t.pnl || 0) + cur - nf) * 100) / 100;
+            const { error } = await window.supabaseClient.from('trades').update({ fees: nf, manual_pnl: np }).eq('id', t.id).eq('user_id', window.currentUser.uuid);
+            if (!error) n++;
+        }
+        return n;
+    };
+
     window.readDefaultFees = function (prefix) {
         var out = {}, any = false;
         window.T360_FEE_SYMBOLS.forEach(function (sym) {
@@ -3276,7 +3379,7 @@ console.log('[OK] Fonctions modales exposées globalement');
         var box = document.getElementById(prefix + 'Extra');
         if (box) box.innerHTML = '';
         if (f) Object.keys(f).forEach(function (sym) {
-            if (window.T360_FEE_SYMBOLS.indexOf(sym) === -1) window.addFeeAsset(prefix, sym, f[sym]);
+            if (window.T360_FEE_SYMBOLS.indexOf(sym) === -1 && sym.indexOf('__') !== 0) window.addFeeAsset(prefix, sym, f[sym]);
         });
     };
 
@@ -3472,7 +3575,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261211zc">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -3482,7 +3585,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <link rel="stylesheet" href="/assets/formation-live.css">
     <!-- Le journal au style de l espace membre (14/10) : une peau, chargee en DERNIER,
          qui ne touche ni a la structure ni a l interieur des cartes. -->
-    <link rel="stylesheet" href="/assets/journal-or.css">
+    <link rel="stylesheet" href="/assets/journal-or.css?v=20261211j">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
     <link rel="stylesheet" href="/assets/communaute.css?v=20261209r2">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
@@ -4499,8 +4602,107 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="vacation-active-banner" id="vacationActiveBanner" aria-live="polite" style="margin: 0 20px;">
                     🌴 Mode Pause actif — tu n'apparaîtras pas comme inactif côté coach
                 </div>
+            </div>
+
+            <!-- Accounts Section -->
+            <div class="p-4 border-b border-gray-700">
+                <!-- Section Compte actif (avec accordion + drop zone) -->
+                <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('active')">
+                    <h3 class="font-semibold sidebar-section-title" style="white-space: nowrap; font-size: 0.9375rem; display: flex; align-items: center;">
+                        <i id="activeAccountsChevron" class="fas fa-chevron-down mr-2" style="font-size: 10px;"></i>
+                        Comptes actifs
+                    </h3>
+                    <div style="display: flex; align-items: center; gap: 6px; position: relative;" onclick="event.stopPropagation()">
+                        <style>
+                            .acc-hbtn { position: relative; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #ac862b; border-radius: 6px; color: #ac862b; background: transparent; cursor: pointer; font-size: 13px; line-height: 1; padding: 0; }
+                            .acc-hbtn:hover { background: rgba(172,134,43,0.12); }
+                            .acc-hbtn input { width: 14px; height: 14px; margin: 0; accent-color: #ac862b; cursor: pointer; }
+                            .acc-hbtn[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; white-space: nowrap; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 6px; background: #111; color: #f4e4c1; border: 1px solid rgba(212,175,55,0.35); z-index: 80; pointer-events: none; }
+                        </style>
+                        <label class="acc-hbtn" data-tip="Tout cocher">
+                            <input type="checkbox" id="selectAllSidebarAccounts" onchange="toggleAllSidebarAccounts(this.checked)">
+                        </label>
+                        <button type="button" class="acc-hbtn" id="accountsMenuBtn" onmouseenter="window.openAccountsMenu(this)" onmouseleave="window.closeAccountsMenuSoon()" onclick="event.stopPropagation(); window.toggleAccountsMenu(event)"><i class="fas fa-bars" style="font-size: 12px;"></i></button>
+                        <div id="accountsMenu" onmouseenter="window.cancelAccountsMenuClose()" onmouseleave="window.closeAccountsMenuSoon()" onclick="event.stopPropagation()" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; min-width: 220px; padding: 6px; border-radius: 10px; border: 1px solid rgba(212,175,55,0.35); background: var(--surface, #14161c); box-shadow: 0 8px 24px rgba(0,0,0,0.35); font-size: 13px;">
+                            <div onclick="document.getElementById('accountsMenu').style.display='none'; showAddAccountModal()" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-plus" style="width: 18px; color: #ac862b;"></i> Ajouter un compte</div>
+                            <div style="height: 1px; background: rgba(212,175,55,0.2); margin: 4px 6px;"></div>
+                            <div onclick="window.sortAccountsBy('name')" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-sort-alpha-down" style="width: 18px; color: #ac862b;"></i> Trier par nom</div>
+                            <div onclick="window.sortAccountsBy('firm')" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-layer-group" style="width: 18px; color: #ac862b;"></i> Regrouper par prop firm</div>
+                            <div style="padding: 6px 10px; opacity: .65; font-size: 12px; line-height: 1.35;">Ou glisse un compte pour le placer où tu veux.</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="accountsList" style="display: block; min-height: 60px; padding: 8px; border-radius: 6px; transition: background-color 0.2s;" 
+                     ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'active')" ondragleave="handleDragLeave(event)">
+                    <!-- Accounts will be populated here -->
+                </div>
+                
+
+            </div>
+            
+            <nav class="mt-6">
+                <div class="sidebar-item active" data-section="dashboard" onclick="showSection('dashboard')">
+                    <i class="fas fa-tachometer-alt mr-3"></i>Tableau de bord
+                </div>
+                <div class="sidebar-item" data-section="tradelog" onclick="showSection('tradelog')">
+                    <i class="fas fa-list mr-3"></i>Journal des Trades
+                </div>
+                <div class="sidebar-item" data-section="dailyjournal" onclick="showSection('dailyjournal')">
+                    <i class="fas fa-book mr-3"></i>Journal Quotidien
+                </div>
+                <div class="sidebar-item" data-section="checklist" onclick="showSection('checklist')">
+                    <i class="fas fa-clipboard-check mr-3"></i>Checklist
+                </div>
+                <div class="sidebar-item" data-section="accounting" onclick="showSection('accounting')">
+                    <i class="fas fa-wallet mr-3"></i>Comptabilité
+                </div>
+                <div class="sidebar-item" data-section="replays" onclick="showSection('replays')">
+                    <i class="fas fa-play-circle mr-3"></i>Replays
+                </div>
+                <div class="sidebar-item" data-section="myProfile" onclick="showSection('myProfile')">
+                    <i class="fas fa-user-cog mr-3"></i>Mon Profil
+                </div>
+                <!-- Analyse IA : une seule entrée ; la fenêtre propose d'abord d'exporter le journal (période à cocher) -->
+                <select id="exportPeriodSelect" aria-hidden="true" tabindex="-1" style="display: none;">
+                    <option value="all">Tout l'historique</option>
+                    <option value="last7">7 derniers jours</option>
+                    <option value="last30">30 derniers jours</option>
+                    <option value="thisMonth">Mois en cours</option>
+                    <option value="lastMonth">Mois précédent</option>
+                </select>
+                <div class="sidebar-item" onclick="window.openIAModal()" style="margin-top: 10px;">
+                    <i class="fas fa-brain mr-3"></i>Analyse IA
+                </div>
+                <!-- Paramètres (ex « Personnaliser mon dashboard ») : les 4 actions s'affichent dessous en mode édition -->
+                <div class="sidebar-item" onclick="window.personnaliserDashboard && window.personnaliserDashboard()">
+                    <i class="fas fa-cog mr-3" style="color: #ac862b;"></i>Paramètres
+                </div>
+                <div id="sidebarDashActions" style="display: none; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 20px 6px;">
+                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('add')"><i class="fas fa-plus"></i> Métrique</button>
+                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('reset')">Restaurer l'origine</button>
+                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('cancel')">Annuler</button>
+                        <button type="button" class="dash-btn dash-btn-gold" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('save')">Sauvegarder</button>
+                    </div>
+                <div class="sidebar-item" data-section="motivation" onclick="showSection('motivation')">
+                    <i class="fas fa-bullseye mr-3" style="color: #ac862b;"></i>Mon Pourquoi
+                </div>
+                <!-- Section Compte inactif, ex « Comptes Cramés » (Nadir, 27/10) - TOUJOURS VISIBLE -->
+                <div id="blownAccountsSection" style="display: block; margin: 10px 20px 0; padding-top: 12px; padding-bottom: 6px; border-top: 1px solid var(--sidebar-divider); border-bottom: 1px solid var(--sidebar-divider);">
+                    <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('blown')"
+                         ondragover="event.preventDefault()" ondrop="handleDrop(event, 'blown')">
+                        <h3 class="font-semibold sidebar-section-title" style="white-space: nowrap; font-size: 0.9375rem; display: flex; align-items: center;">
+                            <i id="blownAccountsChevron" class="fas fa-chevron-right mr-2" style="font-size: 10px;"></i>
+                            Comptes désactivés <i class="fas fa-arrow-trend-down" aria-hidden="true" style="margin-left: 6px; color: #ef4444; font-size: 12px;"></i>
+                        </h3>
+                    </div>
+                    <div id="blownAccountsList" style="display: none; min-height: 60px; padding: 8px; border-radius: 6px; transition: background-color 0.2s;" 
+                         ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'blown')" ondragleave="handleDragLeave(event)">
+                        <!-- Blown accounts will be populated here -->
+                    </div>
+                </div>
                 <!-- Bouton Partager Performances (#35 : dropdown 3 timeframes) -->
-                <div class="share-dropdown-wrapper" style="position: relative; margin-top: 15px; padding: 0 20px;">
+                <div class="share-dropdown-wrapper" style="position: relative; margin-top: 10px; padding: 0 20px;">
                     <button id="shareDropdownToggle" type="button" class="share-btn"
                             style="width: 100%; font-size: 13px; padding: 10px 16px; display: flex; align-items: center; justify-content: center; gap: 8px;"
                             onclick="toggleShareDropdown(event)">
@@ -4520,129 +4722,27 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </button>
                     </div>
                 </div>
-            </div>
-
-            <!-- Accounts Section -->
-            <div class="p-4 border-b border-gray-700">
-                <!-- Section Compte actif (avec accordion + drop zone) -->
-                <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('active')">
-                    <h3 class="text-sm font-semibold sidebar-section-title">
-                        <i id="activeAccountsChevron" class="fas fa-chevron-down mr-2" style="font-size: 10px;"></i>
-                        Compte actif
-                    </h3>
-                    <button onclick="event.stopPropagation(); showAddAccountModal()" class="text-xs bg-transparent border border-gold text-gold px-2 py-1 rounded hover:bg-gold hover:text-blue transition-colors" style="border-color: #ac862b; color: #ac862b;">
-                        +
-                    </button>
-                </div>
-                
-                <!-- Checkbox Tout cocher -->
-                <div class="mb-2" style="padding: 0 8px;">
-                    <label class="flex items-center cursor-pointer text-sm" style="color: #ac862b;">
-                        <input type="checkbox" 
-                               id="selectAllSidebarAccounts"
-                               onchange="toggleAllSidebarAccounts(this.checked)"
-                               class="mr-2"
-                               style="accent-color: #ac862b; width: 16px; height: 16px; cursor: pointer;">
-                        <span style="color: #ac862b; font-weight: 500;">Tout cocher</span>
-                    </label>
-                </div>
-                
-                <div id="accountsList" style="display: block; min-height: 60px; padding: 8px; border-radius: 6px; transition: background-color 0.2s;" 
-                     ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'active')" ondragleave="handleDragLeave(event)">
-                    <!-- Accounts will be populated here -->
-                </div>
-                
-                <!-- Section Compte inactif, ex « Comptes Cramés » (Nadir, 27/10) - TOUJOURS VISIBLE -->
-                <div id="blownAccountsSection" style="display: block; margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--sidebar-divider);">
-                    <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('blown')">
-                        <h3 class="text-sm font-semibold sidebar-section-title">
-                            <i id="blownAccountsChevron" class="fas fa-chevron-down mr-2" style="font-size: 10px;"></i>
-                            Compte inactif 🔥
-                        </h3>
-                    </div>
-                    <div id="blownAccountsList" style="display: block; min-height: 60px; padding: 8px; border-radius: 6px; transition: background-color 0.2s;" 
-                         ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'blown')" ondragleave="handleDragLeave(event)">
-                        <!-- Blown accounts will be populated here -->
-                    </div>
-                </div>
-            </div>
-            
-            <nav class="mt-6">
-                <div class="sidebar-item active" data-section="dashboard" onclick="showSection('dashboard')">
-                    <i class="fas fa-tachometer-alt mr-3"></i>Tableau de bord
-                </div>
-                <div class="sidebar-item" data-section="tradelog" onclick="showSection('tradelog')">
-                    <i class="fas fa-list mr-3"></i>Journal des Trades
-                </div>
-                <div class="sidebar-item" data-section="dailyjournal" onclick="showSection('dailyjournal')">
-                    <i class="fas fa-book mr-3"></i>Journal Quotidien
-                </div>
-                <div class="sidebar-item" data-section="accounting" onclick="showSection('accounting')">
-                    <i class="fas fa-wallet mr-3"></i>Comptabilité
-                </div>
-                <div class="sidebar-item" data-section="checklist" onclick="showSection('checklist')">
-                    <i class="fas fa-clipboard-check mr-3"></i>Checklist
-                </div>
-                <div class="sidebar-item" data-section="motivation" onclick="showSection('motivation')">
-                    <i class="fas fa-bullseye mr-3" style="color: #ac862b;"></i>Mon Pourquoi
-                </div>
-                <div class="sidebar-item" data-section="replays" onclick="showSection('replays')">
-                    <i class="fas fa-play-circle mr-3"></i>Replays
-                </div>
-                <div class="sidebar-item" data-section="myProfile" onclick="showSection('myProfile')">
-                    <i class="fas fa-user-cog mr-3"></i>Mon Profil
-                </div>
                 <div id="logoutBtn" class="sidebar-item logoutBtn" data-action="logout" style="display: none !important; margin-top: 20px; border-top: 1px solid var(--sidebar-divider); padding-top: 20px;">
                     <i class="fas fa-sign-out-alt mr-3"></i>Déconnexion
                 </div>
-                <div class="sidebar-item" onclick="exportAllDataToPDF()" style="margin-top: 10px;">
-                    <i class="fas fa-file-pdf mr-3"></i>Exporter PDF pour analyse IA
-                </div>
-                <!-- Période de l'export. Select NATIF : la sidebar est étroite, un composant
-                     custom y serait à l'étroit et coûterait en accessibilité pour rien.
-                     Tokens repris de .sidebar-item (couleur, graisse, padding horizontal). -->
-                <div style="padding: 0 22px 4px; margin-top: -2px;">
-                    <select id="exportPeriodSelect" aria-label="Période de l'export PDF"
-                            style="width:100%; padding:7px 8px; border-radius:8px; cursor:pointer;
-                                   font-size:0.8125rem; font-weight:500; color:var(--sidebar-text);
-                                   background:rgba(255,255,255,0.06); border:1px solid rgba(212,175,55,0.35);">
-                        <option value="all">Tout l'historique</option>
-                        <option value="last7">7 derniers jours</option>
-                        <option value="last30">30 derniers jours</option>
-                        <option value="thisMonth">Mois en cours</option>
-                        <option value="lastMonth">Mois précédent</option>
-                    </select>
-                </div>
-                <div class="sidebar-item" onclick="window.open('https://chatgpt.com/g/g-69690516bf0c819184d382d2dd56d04c-analyste-journal-de-trading', '_blank')" style="margin-top: 5px;">
-                    <i class="fas fa-brain mr-3"></i>Analyse IA
-                </div>
-                <!-- Connexion API : pas utilisée pour l instant (Nadir, 27/10), rangée sous Analyse IA. -->
-                <div class="sidebar-item" data-section="connections" onclick="showSection('connections')">
-                    <i class="fas fa-plug mr-3"></i>Connexion API
+                <!-- Connexion API : pas encore disponible, non cliquable -->
+                <div class="sidebar-item" aria-disabled="true" style="opacity: .45; cursor: default; pointer-events: none;">
+                    <i class="fas fa-plug mr-3"></i>Connexion API <span style="font-size: 11px; margin-left: 4px;">(bientôt)</span>
                 </div>
 
-                <!-- Lien Instagram -->
-                <div style="margin-top: 20px; padding: 10px 20px; text-align: center;">
-                    <a href="https://www.instagram.com/trader360_officiel/" target="_blank" rel="noopener noreferrer" 
-                       class="sidebar-instagram-link"
-                       style="display: flex; align-items: center; justify-content: center; gap: 8px; color: #e5e7eb; text-decoration: none; font-size: 14px;">
-                        <i class="fab fa-instagram" style="font-size: 20px; background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;"></i>
-                        <span style="font-weight: 500;">Notre Instagram</span>
-                    </a>
-                    <p style="color: #9ca3af; font-size: 11px; margin-top: 4px;">@trader360_officiel</p>
+                <!-- Réseaux Trader 360 (mêmes liens que les mails) -->
+                <div class="sidebar-reseaux" style="margin-top: 20px; padding: 10px 20px; display: flex; justify-content: center; gap: 18px;">
+                    <a href="https://www.instagram.com/trader360_officiel/" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Instagram"><i class="fab fa-instagram" style="font-size: 20px; color: #E4405F;"></i></a>
+                    <a href="https://www.youtube.com/@ClubTrader360" target="_blank" rel="noopener noreferrer" title="YouTube" aria-label="YouTube"><i class="fab fa-youtube" style="font-size: 20px; color: #FF0000;"></i></a>
+                    <a href="https://www.tiktok.com/@trader360_officiel" target="_blank" rel="noopener noreferrer" title="TikTok" aria-label="TikTok"><i class="fab fa-tiktok sidebar-tiktok" style="font-size: 19px;"></i></a>
+                    <a href="https://www.facebook.com/clubtrader360" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Facebook"><i class="fab fa-facebook" style="font-size: 20px; color: #1877F2;"></i></a>
                 </div>
+                <style>.sidebar-tiktok { color: #111; } body.dark-mode .sidebar-tiktok { color: #f4f4f4; } .sidebar-reseaux a { transition: transform .15s; } .sidebar-reseaux a:hover { transform: scale(1.15); }</style>
 
                 <!-- RÉGLAGES, tout en bas du menu (Nadir, 27/10/2026) : personnaliser le
                      tableau de bord, thème clair / sombre, zoom. Blocs déplacés tels quels. -->
                 <div class="sidebar-reglages" role="group" aria-label="Réglages">
                     <div class="sidebar-reglages-titre">Réglages</div>
-                    <!-- « Personnaliser mon dashboard » : ouvre le tableau de bord en mode
-                         édition ; la barre d enregistrement apparaît alors en haut du
-                         tableau de bord, comme avant. -->
-                    <button type="button" class="dash-btn dash-btn-ghost sidebar-perso"
-                            onclick="window.personnaliserDashboard && window.personnaliserDashboard()">
-                        <i class="fas fa-sliders-h" aria-hidden="true"></i> Personnaliser mon dashboard
-                    </button>
                     <!-- Theme Toggle + Zoom dans la Sidebar -->
                     <div class="sidebar-theme-toggle" style="margin-top: 15px; padding: 10px 20px; display: flex; align-items: center; gap: 10px; justify-content: center; flex-wrap: wrap;">
                         <i class="fas fa-sun theme-icon" style="color: #f59e0b; font-size: 16px;"></i>
@@ -4695,16 +4795,49 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <button type="button" class="t360-live-entrer" id="t360LiveEntrer">Entrer ›</button>
                 </div>
                 <!-- Citation/Mantra personnalisable (réduite de moitié, contour neutre) -->
+                <div id="mantraHome" style="display: contents;"></div>
                 <div id="mantraContainer" class="trader-card t360-citation-reduite">
                     <div class="flex items-center justify-between mb-1">
                         <h3 class="text-sm font-semibold flex items-center">
                             <i class="fas fa-quote-left text-purple-600 mr-2"></i>
                             Ma citation motivante
                         </h3>
-                        <button onclick="editMantra()" class="text-purple-600 hover:text-purple-800" title="Modifier">
-                            <i class="fas fa-edit"></i>
-                        </button>
+                        <span style="display: inline-flex; align-items: center; gap: 10px;">
+                            <button type="button" onclick="window.toggleMantraTop()" class="dash-mtop-btn" title="Tout en haut, sur toute la largeur / dans la colonne"><i class="fas fa-arrows-up-to-line" id="mantraTopIcon"></i></button>
+                            <button type="button" onclick="window.mantraSize(-1)" class="mantra-size-btn text-purple-600 hover:text-purple-800" title="Texte plus petit" style="font-size: 12px; font-weight: 700;">A−</button>
+                            <button type="button" onclick="window.mantraSize(1)" class="mantra-size-btn text-purple-600 hover:text-purple-800" title="Texte plus gros" style="font-size: 15px; font-weight: 700;">A+</button>
+                            <button onclick="editMantra()" class="text-purple-600 hover:text-purple-800" title="Modifier">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </span>
                     </div>
+                    <style>
+                        /* 11/12 (Manu) : citation centrée dans son bloc, taille au choix */
+                        /* La citation ET son auteur sont centrés sur toute la hauteur du bloc ; le titre reste en haut */
+                        #mantraContainer { display: flex; flex-direction: column; position: relative; min-height: 130px; }
+                        #mantraContainer > .flex:first-of-type { position: absolute; top: 12px; left: 16px; right: 16px; }
+                        #mantraDisplay { margin-top: auto; margin-bottom: auto; padding: 26px 0; }
+                        #mantraText { font-size: 28px; line-height: 1.35; }   /* modèle par défaut (Manu 11/12) */
+                    </style>
+                    <script>
+                        window.MANTRA_SIZES = [14, 16, 18, 21, 24, 28];
+                        window.applyMantraSize = function (px) {
+                            const t = document.getElementById('mantraText'); if (!t) return;
+                            t.style.fontSize = px ? px + 'px' : '';
+                            t.style.lineHeight = px ? '1.35' : '';
+                        };
+                        window.mantraSize = function (dir) {
+                            const L = window.MANTRA_SIZES;
+                            let cur = parseInt(window.T360MantraSize || 28, 10);
+                            let i = L.indexOf(cur); if (i < 0) i = 1;
+                            i = Math.max(0, Math.min(L.length - 1, i + dir));
+                            window.T360MantraSize = L[i];
+                            window.applyMantraSize(L[i]);
+                            try { localStorage.setItem('mantraSize', String(L[i])); } catch (e) {}
+                            window.saveJournalDisplay && window.saveJournalDisplay();
+                        };
+                        try { const v = parseInt(localStorage.getItem('mantraSize') || '', 10); if (v) { window.T360MantraSize = v; document.addEventListener('DOMContentLoaded', () => window.applyMantraSize(v)); } } catch (e) {}
+                    </script>
                     <div id="mantraDisplay" class="text-center">
                         <p class="text-base font-medium italic text-gray-700" id="mantraText">
                             "Le succès est la somme de petits efforts répétés jour après jour."
@@ -4811,38 +4944,35 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </div>
                         <div class="metric-main">
                             <div class="metric-value-medium" id="rrAtteintsValue">0 trades</div>
-                            <div style="display: flex; justify-content: center; gap: 15px; margin-top: 8px;">
-                                <div style="text-align: center;">
-                                    <div style="font-size: 14px; color: #ac862b;">RR1</div>
-                                    <div style="font-size: 18px; font-weight: 600; color: #ac862b;" id="rr1Count">0</div>
-                                </div>
-                                <div style="text-align: center;">
-                                    <div style="font-size: 14px; color: #10b981;">RR2</div>
-                                    <div style="font-size: 18px; font-weight: 600; color: #10b981;" id="rr2Count">0</div>
-                                </div>
+                            <!-- Deux petits carrés verts, RR1 et RR2 (Manu 11/12) -->
+                            <div class="kpi-squares">
+                                <div class="kpi-sq kpi-sq-ok"><span>RR1</span><b id="rr1Count">0</b></div>
+                                <div class="kpi-sq kpi-sq-ok"><span>RR2</span><b id="rr2Count">0</b></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Trades Méthode -->
+                    <!-- Trades dans la méthode (fusion Méthode / Hors méthode, Manu 11/12) -->
                     <div class="metric-item">
                         <div class="metric-header">
-                            Trades Méthode <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Nombre de trades réalisés en respectant votre méthode de trading.</span></i>
+                            Trades dans la méthode <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades réalisés en respectant votre méthode de trading.</span></i>
                         </div>
                         <div class="metric-main">
-                            <div class="metric-value-medium" style="color: #10b981;" id="tradesMethodeValue">0</div>
-                            <div style="font-size: 13px; color: #6b7280; margin-top: 4px;" id="tradesMethodePercent">0%</div>
+                            <div class="metric-value-medium" style="color: #10b981;" id="tradesMethodeValue">0%</div>
+                            <div id="tradesMethodeBar" style="display: flex; height: 8px; border-radius: 6px; overflow: hidden; background: rgba(150,150,150,0.2); margin: 10px 4px 0;"><div style="width: 0%; background: #10b981;"></div><div style="width: 0%; background: #ef4444;"></div></div>
+                            <div id="tradesMethodePercent" class="kpi-squares"></div>
                         </div>
                     </div>
 
-                    <!-- Trades Hors Méthode -->
-                    <div class="metric-item">
+                    <!-- Répartition par actif (camembert, Manu 11/12) -->
+                    <div class="metric-item" id="assetPieCard">
                         <div class="metric-header">
-                            Trades Hors Méthode <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Nombre de trades réalisés en dehors de votre méthode de trading.</span></i>
+                            Répartition par actif <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.</span></i>
                         </div>
-                        <div class="metric-main">
-                            <div class="metric-value-medium" style="color: #ef4444;" id="tradesHorsMethodeValue">0</div>
-                            <div style="font-size: 13px; color: #6b7280; margin-top: 4px;" id="tradesHorsMethodePercent">0%</div>
+                        <!-- Hauteur fixe : la carte ne grandit pas et ne décale pas les autres (Manu 11/12) -->
+                        <div class="metric-main pie-main" style="align-self: stretch; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; height: 118px; overflow: hidden;">
+                            <svg id="assetPieSvg" viewBox="0 0 42 42" style="flex: 0 0 auto; width: 118px; height: 118px; "></svg>
+                            <div id="assetPieLegend" style="position: absolute; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; font-size: 12px; font-weight: 600; line-height: 1.15;"></div>
                         </div>
                     </div>
                 </div>
@@ -4934,7 +5064,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             <style>
                                 .cal-hide-sun > :nth-child(7n+1) { display: none !important; }
                                 #calendarGrid .cal-ferie-us { outline: 2px dashed #111 !important; outline-offset: -3px; position: relative; }
-                                #calendarGrid .cal-ferie-us__nom { position: absolute; left: 4px; right: 4px; bottom: 3px; font-size: 9px; line-height: 1.1; color: #111; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+                                #calendarGrid .cal-ferie-us__nom { position: absolute; left: 4px; right: 4px; bottom: 4px; font-size: 12px; font-weight: 600; line-height: 1.15; color: #111; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
                                 body.dark-mode #calendarGrid .cal-ferie-us { outline-color: #d4af37 !important; }
                                 body.dark-mode #calendarGrid .cal-ferie-us__nom { color: #d4af37; }
                                 .cal-hide-sat > :nth-child(7n) { display: none !important; }
@@ -5140,21 +5270,26 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
 
                 <!-- Charts Section -->
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8">
+                <div id="dashChartsGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8">
                     <!-- Trader 360 Score : AFFICHÉ PAR DÉFAUT (Nadir, 27/10/2026). Sa visibilité
                          relève de « Personnaliser mon dashboard » (dashboard-customizer.js,
                          bloc `trader-score`), pas d un style écrit ici. -->
                     <div class="trader-card p-6">
-                        <h3 class="text-lg font-semibold mb-4 flex items-center">
+                        <h3 class="text-lg font-semibold mb-2 flex items-center">
                             Trader 360 Score <i class="fas fa-info-circle info-icon text-gray-400 ml-2"><span class="tooltip">Score global évaluant votre performance de trading sur plusieurs critères : win rate, profit factor, consistency, et gestion du risque.</span></i>
                         </h3>
-                        <div class="chart-container" style="height: 250px;">
+                        <div class="chart-container" style="height: 335px; display: flex; align-items: center; justify-content: center; margin-top: -18px;">
                             <canvas id="traderScoreChart"></canvas>
                         </div>
-                        <div class="mt-4 text-center">
-                            <div class="text-sm text-gray-600">Mon score Trader 360</div>
-                            <div class="text-3xl font-bold" id="traderScore" style="color: #d4af37; font-family: 'JetBrains Mono', monospace; font-feature-settings: 'tnum' 1;">0.0</div>
-                            <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                        <div class="mt-1 text-center">
+                            <!-- 11/12 (Manu) : le score se place au-dessus du curseur de la jauge, avec une petite flèche -->
+                            <div id="traderScoreMarkerZone" style="position: relative; height: 52px; margin: 0 4px;">
+                                <div id="traderScoreMarker" style="position: absolute; bottom: 0; left: 0%; transform: translateX(-50%); transition: left .6s cubic-bezier(0.16, 1, 0.3, 1); text-align: center; line-height: 1;">
+                                    <div class="text-4xl font-bold" id="traderScore" style="color: #d4af37; font-family: 'JetBrains Mono', monospace; font-feature-settings: 'tnum' 1;">0.0</div>
+                                    <i class="fas fa-caret-down" style="color: #d4af37; font-size: 14px; display: block; margin-top: 2px;"></i>
+                                </div>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2" style="margin-top: 2px;">
                                 <!-- ⚠️ La jauge suit le score (afficherScore360). Elle était figée à 75,2 %
                                      quelle que soit la valeur, invisible tant que la carte était masquée. -->
                                 <div id="traderScoreBar" class="bg-gradient-to-r from-red-500 via-yellow-500 to-green-500 h-2 rounded-full" style="width: 0%; transition: width .6s cubic-bezier(0.16, 1, 0.3, 1);"></div>
@@ -5180,17 +5315,19 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </div>
                     </div>
 
-                    <!-- Régularité des Profits (Consistency) -->
-                    <div class="trader-card p-6">
+                    <!-- Régularité des Profits (Consistency) : en long (compact, sur une ligne) ou en carré, au choix (Manu 11/12) -->
+                    <div class="trader-card p-6 cons-card">
                         <h3 class="text-lg font-semibold mb-4 flex items-center">
                             📊 Régularité des Profits <i class="fas fa-info-circle info-icon text-gray-400 ml-2"><span class="tooltip">Mesure la concentration de vos profits. Plus le pourcentage est faible, plus vos gains sont réguliers. Un pourcentage élevé signifie que vos profits dépendent fortement d'un seul jour.</span></i>
                         </h3>
                         
-                        <div class="text-center mt-6">
+                        <div class="text-center mt-2 cons-body">
+                          <div class="cons-left">
                             <!-- Pourcentage de concentration -->
                             <div class="text-5xl font-bold mb-2" id="consistencyRatio" style="color: #f59e0b;">0%</div>
                             <div class="text-sm text-gray-600 mb-4">de vos profits sur votre meilleur jour</div>
-                            
+                          </div>
+                          <div class="cons-right">
                             <!-- Barre de progression -->
                             <div class="w-full bg-gray-200 rounded-full h-4 mb-4">
                                 <div id="consistencyBar" class="h-4 rounded-full transition-all duration-500" style="width: 0%; background: linear-gradient(to right, #10b981, #f59e0b, #ef4444);"></div>
@@ -5201,6 +5338,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 <div class="text-sm font-semibold" id="consistencyLabel" style="color: var(--aube-text-primary, #1a1208);">Excellent</div>
                                 <div class="text-xs mt-1" id="consistencyDesc" style="color: var(--aube-text-secondary, rgba(0, 11, 37, 0.6));">Vos profits sont bien répartis sur plusieurs jours</div>
                             </div>
+                          </div>
                         </div>
                     </div>
 
@@ -5226,7 +5364,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
 
                 <!-- Évolution P&L et Drawdown (graphe fusionné paysage — remplace les 2 cards séparées #cumulativePnlChart + #drawdownChart) -->
-                <div class="trader-card p-6 mt-8 mb-6">
+                <!-- 11/12 (Manu) : même largeur que le calendrier ; la colonne de droite accueille des cartes en mode Paramètres -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8 mb-6">
+                <div class="trader-card p-6 lg:col-span-2">
                     <h3 class="text-lg font-semibold mb-4 flex items-center">
                         <i class="fas fa-chart-line mr-2" style="color: #ac862b;"></i>
                         Évolution P&L et Drawdown <i class="fas fa-info-circle info-icon text-gray-400 ml-2"><span class="tooltip">Votre P&L cumulé (equity) et votre drawdown (baisse depuis le dernier pic), agrégés par jour sur les 30 derniers jours de trading.</span></i>
@@ -5236,6 +5376,148 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <div id="pnlDrawdownEmpty" style="position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; color:#ac862b; font-size:0.9rem; padding:0 1rem;">Pas assez de données — au moins 2 jours de trading sont nécessaires pour afficher la courbe.</div>
                     </div>
                 </div>
+                    <div id="pnlSideStack" class="space-y-6" style="min-height: 60px;"></div>
+                </div>
+                <script>
+                (function () {
+                    var bar = document.getElementById('traderScoreBar'), mk = document.getElementById('traderScoreMarker'), zone = document.getElementById('traderScoreMarkerZone');
+                    if (!bar || !mk || !zone) return;
+                    function place() {
+                        var p = parseFloat(bar.style.width) || 0;
+                        p = Math.max(0, Math.min(100, p));
+                        mk.style.left = p + '%';
+                        // garde le chiffre dans le bloc aux extrémités, la flèche reste sur le curseur
+                        var w = mk.offsetWidth || 60, zw = zone.offsetWidth || 1, x = p / 100 * zw;
+                        var shift = x - w / 2 < 0 ? (w / 2 - x) : (x + w / 2 > zw ? (zw - x - w / 2) : 0);
+                        mk.firstElementChild.style.transform = 'translateX(' + shift + 'px)';
+                    }
+                    new MutationObserver(place).observe(bar, { attributes: true, attributeFilter: ['style'] });
+                    window.addEventListener('resize', place);
+                    place();
+                })();
+                </script>
+                <script>
+                // 11/12 (Manu) : bandeau des chiffres équilibré, quelle que soit la largeur de fenêtre.
+                // Ex. 8 cartes qui ne tiennent pas sur une ligne → 2 lignes de 4, jamais 7 + 1 avec un grand vide.
+                (function () {
+                    var b = document.querySelector('#dashboard .traderzella-banner');
+                    if (!b) return;
+                    function balance() {
+                        var cards = [].filter.call(b.children, function (c) { return c.classList.contains('metric-item') && getComputedStyle(c).display !== 'none'; });
+                        var n = cards.length; if (!n) return;
+                        var cs = getComputedStyle(b);
+                        var w = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                        var gap = parseFloat(cs.columnGap) || 16, minW = 150;
+                        var fit = Math.max(1, Math.floor((w + gap) / (minW + gap)));
+                        var rows = Math.ceil(n / fit), cols = Math.ceil(n / rows);
+                        var v = 'repeat(' + cols + ', minmax(0, 1fr))';
+                        if (b.style.gridTemplateColumns !== v) b.style.gridTemplateColumns = v;
+                    }
+                    if (window.ResizeObserver) new ResizeObserver(balance).observe(b);
+                    new MutationObserver(balance).observe(b, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+                    window.addEventListener('resize', balance);
+                    balance();
+                })();
+                </script>
+                <script>
+                // 11/12 (Manu) : pas de trou. Évolution P&L passe sous le calendrier (même colonne),
+                // la pile pnlSideStack sous la colonne de droite : chaque colonne remonte d'elle-même.
+                (function () {
+                    try {
+                        var evo = document.getElementById('pnlDrawdownChart').closest('.trader-card');
+                        var oldRow = evo.parentElement;
+                        var side2 = document.getElementById('pnlSideStack');
+                        var side = document.getElementById('warningsBanner').parentElement;
+                        var calRow = side.parentElement;
+                        var left = calRow.firstElementChild;
+                        if (!left || left === side) return;
+                        evo.classList.remove('lg:col-span-2');
+                        left.id = 'dashLeftCol';
+                        evo.classList.add('dash-colcard');
+                        
+                        left.appendChild(evo);
+                        var right = document.createElement('div');
+                        right.id = 'dashRightCol';
+                        calRow.insertBefore(right, side);
+                        right.appendChild(side);
+                        side2.style.marginTop = '1.5rem';
+                        right.appendChild(side2);
+                        oldRow.remove();
+                        // Plus de grosse rangée de graphiques sous le calendrier : chaque carte va dans une colonne,
+                        // puis se déplace où l'on veut en mode Paramètres (Manu 11/12)
+                        var card = function (id) { var e = document.getElementById(id); return e ? e.closest('.trader-card') : null; };
+                        ['tradeTimeChart', 'consistencyRatio'].forEach(function (id) { var c = card(id); if (c) { c.classList.add('dash-colcard'); left.appendChild(c); } });
+                        // Citation motivante juste au-dessus du score, à la largeur de la colonne de droite (Manu 11/12)
+                        // Citation motivante dans la colonne de droite, juste au-dessus du score (Manu 11/12, choix confirmé à 17h04)
+                        var mantra = document.getElementById('mantraContainer');
+                        if (mantra) side2.insertBefore(mantra, side2.firstChild);
+                        // Seul bloc qui peut aussi prendre toute la largeur, tout en haut (Manu 11/12)
+                        window.applyMantraPos = function () {
+                            var m = document.getElementById('mantraContainer'), home = document.getElementById('t360LiveRangee') || document.getElementById('mantraHome');   // tout en haut = sous la rangée Salle live, pleine largeur
+                            if (!m || !home) return;
+                            var top = window.T360MantraPos === 'top';
+                            if (top) { if (m.previousElementSibling !== home) home.parentNode.insertBefore(m, home.nextSibling); m.style.marginBottom = '24px'; m.style.marginTop = '16px'; m.style.width = '100%'; }
+                            else { if (m.parentElement === home.parentNode) { var s2 = document.getElementById('pnlSideStack'); if (s2) s2.insertBefore(m, s2.firstChild); } m.style.marginBottom = ''; m.style.marginTop = ''; m.style.width = ''; }
+                            var i = document.getElementById('mantraTopIcon'); if (i) i.className = top ? 'fas fa-arrows-down-to-line' : 'fas fa-arrows-up-to-line';
+                        };
+                        window.toggleMantraTop = function () {
+                            window.T360MantraPos = window.T360MantraPos === 'top' ? 'col' : 'top';
+                            window.applyMantraPos();
+                            try { localStorage.setItem('mantraPos', window.T360MantraPos); } catch (e) {}
+                            window.saveJournalDisplay && window.saveJournalDisplay();
+                        };
+                        window.T360MantraPos = 'top';   // modèle par défaut : citation tout en haut (Manu 11/12)
+                        try { window.T360MantraPos = localStorage.getItem('mantraPos') || 'top'; } catch (e) {}
+                        window.applyMantraPos();
+                        ['traderScoreChart', 'dailyPnlChart', 'durationChart'].forEach(function (id) { var c = card(id); if (c) side2.appendChild(c); });
+                        // Taille au choix des cartes de la colonne du calendrier : en long ou en carré (Manu 11/12)
+                        var SIZE_IDS = ['pnlDrawdownChart', 'tradeTimeChart', 'consistencyRatio', 'dailyPnlChart', 'durationChart', 'traderScoreChart', 'mantraText', 'recentTradesContainer', 'trendAnalysisContainer', 'protectionAnalysisContainer', 'warningsBanner'];
+                        var cardOf = function (id) { var e = document.getElementById(id); if (!e) return null; return id === 'warningsBanner' ? e : (e.closest('.trader-card') || e); };
+                        SIZE_IDS.forEach(function (id) {
+                            var c = cardOf(id); if (!c) return;
+                            c.dataset.sizeKey = id;
+                            if (c.querySelector(':scope > .dash-size-btn')) return;
+                            var h = c;
+                            var b = document.createElement('button');
+                            b.type = 'button'; b.className = 'dash-size-btn'; b.title = 'Afficher en carré ou en long';
+                            b.innerHTML = '<i class="fas fa-left-right"></i>';
+                            b.addEventListener('click', function (e) { e.stopPropagation(); window.toggleCardSize(c); });
+                            h.appendChild(b);
+                        });
+                        // Une carte posée sous le calendrier garde sa taille de carré, elle ne s'étire pas toute seule (Manu 11/12)
+                        var SIZE_DEFAULTS = { pnlDrawdownChart: 'sq', tradeTimeChart: 'sq', consistencyRatio: 'sq', dailyPnlChart: 'sq', durationChart: 'sq', traderScoreChart: 'sq', mantraText: 'long', recentTradesContainer: 'sq', trendAnalysisContainer: 'sq', protectionAnalysisContainer: 'sq', warningsBanner: 'sq' };
+                        window.T360CardSizes = Object.assign({}, SIZE_DEFAULTS, window.T360CardSizes || {});
+                        window.applyCardSizes = function () {
+                            SIZE_IDS.forEach(function (id) {
+                                var c = cardOf(id); if (!c) return;
+                                var sq = (window.T360CardSizes || {})[id] === 'sq';
+                                c.classList.toggle('dash-sq', sq);
+                                var i = c.querySelector('.dash-size-btn i'); if (i) i.className = sq ? 'fas fa-left-right' : 'fas fa-table-cells-large';
+                            });
+                            setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 30);
+                        };
+                        window.toggleCardSize = function (c) {
+                            var id = c.dataset.sizeKey; if (!id) return;
+                            window.T360CardSizes = window.T360CardSizes || {};
+                            var lc = document.getElementById('dashLeftCol');
+                            if (lc && !lc.contains(c)) {
+                                // Carte de la colonne de droite : l'élargir = la passer sous le calendrier, en long
+                                lc.appendChild(c);
+                                window.T360CardSizes[id] = 'long';
+                            } else {
+                                window.T360CardSizes[id] = c.classList.contains('dash-sq') ? 'long' : 'sq';
+                            }
+                            window.applyCardSizes();
+                            try { localStorage.setItem('cardSizes', JSON.stringify(window.T360CardSizes)); } catch (e) {}
+                            window.saveJournalDisplay && window.saveJournalDisplay();
+                        };
+                        try { var cs = JSON.parse(localStorage.getItem('cardSizes') || 'null'); if (cs) window.T360CardSizes = Object.assign({}, SIZE_DEFAULTS, cs); } catch (e) {}
+                        window.applyCardSizes();
+                        var cg = document.getElementById('dashChartsGrid');
+                        if (cg && !cg.querySelector('.trader-card')) cg.remove();
+                    } catch (e) { console.warn('[LAYOUT] colonnes', e); }
+                })();
+                </script>
             </div>
 
             <!-- Section Journal des Trades -->
@@ -6084,32 +6366,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </select>
                 </div>
                 <div class="form-group">
-                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="accFeePen" onclick="window.unlockFees('accFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button></label>
-                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px;">
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">ES</label>
-                            <input type="number" id="accFeeES" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">NQ</label>
-                            <input type="number" id="accFeeNQ" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">GC</label>
-                            <input type="number" id="accFeeGC" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">MES</label>
-                            <input type="number" id="accFeeMES" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">MNQ</label>
-                            <input type="number" id="accFeeMNQ" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">MGC</label>
-                            <input type="number" id="accFeeMGC" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
+                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="accFeePen" onclick="window.unlockFees('accFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button> <a id="accFeeLink" href="#" target="_blank" rel="noopener noreferrer" style="display: none; font-size: 12px; font-weight: 400; color: #d4af37; text-decoration: underline;">(lien officiel)</a></label>
+                    <div class="fee-grid" style="display: grid; grid-template-columns: repeat(3, max-content); column-gap: 18px; row-gap: 8px; margin-top: 8px;">
+                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">ES</label><input type="number" id="accFeeES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">NQ</label><input type="number" id="accFeeNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">GC</label><input type="number" id="accFeeGC" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MES</label><input type="number" id="accFeeMES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MNQ</label><input type="number" id="accFeeMNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MGC</label><input type="number" id="accFeeMGC" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                     </div>
                     <div id="accFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
                     <button type="button" onclick="window.addFeeAsset('accFee')" style="margin-top: 8px; padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
@@ -6132,7 +6396,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
     <!-- Edit Account Modal -->
     <div id="editAccountModal" class="modal">
-        <div class="modal-content">
+        <div class="modal-content acc-modal-big">
             <span class="close" onclick="closeModal('editAccountModal')">&times;</span>
             <h2 class="text-2xl font-bold mb-6 text-gray-800">Modifier le Compte</h2>
             
@@ -6171,35 +6435,30 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </select>
                 </div>
                 <div class="form-group">
-                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="editAccFeePen" onclick="window.unlockFees('editAccFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button></label>
-                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px;">
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">ES</label>
-                            <input type="number" id="editAccFeeES" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">NQ</label>
-                            <input type="number" id="editAccFeeNQ" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">GC</label>
-                            <input type="number" id="editAccFeeGC" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">MES</label>
-                            <input type="number" id="editAccFeeMES" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">MNQ</label>
-                            <input type="number" id="editAccFeeMNQ" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">MGC</label>
-                            <input type="number" id="editAccFeeMGC" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
+                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="editAccFeePen" onclick="window.unlockFees('editAccFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button> <button type="button" id="editAccFeeGear" onclick="window.toggleFeePeriodPanel()" title="Nouveaux frais à partir d'une date" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-cog"></i></button> <a id="editAccFeeLink" href="#" target="_blank" rel="noopener noreferrer" style="display: none; font-size: 12px; font-weight: 400; color: #d4af37; text-decoration: underline;">(lien officiel)</a></label>
+                    <div class="fee-grid" style="display: grid; grid-template-columns: repeat(3, max-content); column-gap: 18px; row-gap: 8px; margin-top: 8px;">
+                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">ES</label><input type="number" id="editAccFeeES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">NQ</label><input type="number" id="editAccFeeNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">GC</label><input type="number" id="editAccFeeGC" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MES</label><input type="number" id="editAccFeeMES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MNQ</label><input type="number" id="editAccFeeMNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MGC</label><input type="number" id="editAccFeeMGC" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                     </div>
                     <div id="editAccFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
                     <button type="button" onclick="window.addFeeAsset('editAccFee')" style="margin-top: 8px; padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
+                    <div id="editFeePeriodPanel" style="display: none; margin-top: 10px; padding: 10px; border: 1px dashed rgba(212,175,55,0.45); border-radius: 8px;">
+                        <div style="font-size: 12px; margin-bottom: 6px;">Les frais ci-dessus restent valables jusqu'à la veille de cette date. Nouveaux frais à partir du
+                            <input type="date" id="editFeePeriodFrom" style="padding: 2px 4px; font-size: 12px;"></div>
+                        <div class="fee-grid" style="display: grid; grid-template-columns: repeat(3, max-content); column-gap: 18px; row-gap: 8px;">
+                            <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">ES</label><input type="number" id="editFeePerES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                            <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">NQ</label><input type="number" id="editFeePerNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                            <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">GC</label><input type="number" id="editFeePerGC" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                            <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MES</label><input type="number" id="editFeePerMES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                            <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MNQ</label><input type="number" id="editFeePerMNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                            <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MGC</label><input type="number" id="editFeePerMGC" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                        </div>
+                        <div id="editFeePeriodsList" style="margin-top: 8px; font-size: 12px; opacity: 0.8;"></div>
+                    </div>
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
                 </div>
 
@@ -6212,6 +6471,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="flex gap-4 mt-6">
                     <button type="button" onclick="saveAccountEdit()" class="trader-btn-secondary flex-1">Enregistrer</button>
                     <button type="button" onclick="closeModal('editAccountModal')" class="trader-btn-secondary flex-1">Annuler</button>
+                </div>
+                <div class="flex gap-4 mt-3">
+                    <button type="button" onclick="window.deactivateAccountFromEdit()" class="trader-btn-secondary flex-1 acc-danger-btn">
+                        <i class="fas fa-arrow-trend-down" style="margin-right: 6px;"></i>Désactiver ce compte
+                    </button>
+                    <button type="button" onclick="window.deleteAccountFromEdit()" class="trader-btn-secondary flex-1 acc-danger-btn">
+                        <i class="fas fa-trash" style="margin-right: 6px;"></i>Supprimer ce compte
+                    </button>
                 </div>
             </form>
         </div>
@@ -6958,7 +7225,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <div>
                             <h3 class="font-semibold text-blue-900 mb-2">Format CSV attendu</h3>
                             <p class="text-sm text-blue-800 mb-2">Votre fichier CSV doit contenir au minimum ces colonnes :</p>
-                            <ul class="text-sm text-blue-800 list-disc list-inside space-y-1">
+                            <ul class="text-sm text-blue-800 list-disc list-inside" style="display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; row-gap: 4px;">
                                 <li><strong>Date</strong> (format: JJ/MM/AAAA ou AAAA-MM-JJ)</li>
                                 <li><strong>Symbole</strong> (ES, MES, ou autre)</li>
                                 <li><strong>Type</strong> (Long/Short ou Buy/Sell)</li>
@@ -6972,14 +7239,16 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </div>
                 </div>
 
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start;">
+                    <div>
                 <div class="form-group">
                     <label>Sélectionner le(s) compte(s) de destination <span class="text-xs text-gray-500">(Sélection multiple)</span></label>
                     <div class="relative">
-                        <div id="csvAccountDropdown" class="border border-gray-300 rounded px-3 py-2 cursor-pointer bg-white" onclick="toggleCSVAccountDropdown()">
+                        <div id="csvAccountDropdown" class="border border-gray-300 rounded px-3 py-2 cursor-pointer bg-white" onclick="toggleCSVAccountDropdown()" style="display: none;">
                             <span id="csvAccountSelected">Sélectionner un ou plusieurs comptes...</span>
                             <i class="fas fa-chevron-down float-right mt-1"></i>
                         </div>
-                        <div id="csvAccountList" class="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded shadow-lg max-h-60 overflow-y-auto" style="display: none;">
+                        <div id="csvAccountList" class="w-full border border-gray-300 rounded overflow-y-auto" style="display: block; max-height: 240px;">
                             <!-- Les checkboxes seront insérées ici dynamiquement -->
                         </div>
                     </div>
@@ -6987,35 +7256,22 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="hidden" id="csvTargetAccount" required>
                 </div>
 
-                <!-- ✅ NOUVEAU : Champ de saisie des frais par trade -->
-                <div class="form-group">
-                    <label for="csvDefaultFees">
-                        <i class="fas fa-dollar-sign mr-2" style="color: #ac862b;"></i>
-                        Frais par trade (optionnel)
-                        <span class="text-xs text-gray-500 ml-2">Si votre CSV ne contient pas de colonne Fees</span>
-                    </label>
-                    <div class="flex items-center gap-3">
-                        <div class="flex-1">
-                            <input
-                                type="number"
-                                id="csvDefaultFees"
-                                class="w-full csv-fees-input"
-                                placeholder="Ex: 4.50"
-                                step="0.01" 
-                                min="0"
-                                value="0"
-                            >
-                        </div>
-                        <div class="text-sm text-gray-600">
-                            <span class="font-semibold">$</span>
-                        </div>
                     </div>
-                    <p class="text-xs text-gray-500 mt-1">
-                        💡 Ces frais seront appliqués à <strong>tous</strong> les trades importés (sauf si le CSV contient déjà des frais)
-                    </p>
-                    <p class="text-xs text-gray-500 mt-1">
-                        🔒 Cette valeur sera <strong>enregistrée</strong> pour vos prochains imports
-                    </p>
+                    <div>
+                <!-- Frais par trade : petite case, utile seulement sans frais réglés sur le compte -->
+                <div class="form-group">
+                    <label for="csvDefaultFees" style="display: flex; align-items: center; gap: 8px; white-space: nowrap;">
+                        Frais par trade (optionnel)
+                        <span style="display: inline-flex; align-items: center; border: 1px solid rgba(212,175,55,0.45); border-radius: 6px; padding: 0 6px; gap: 2px;">
+                            <input type="number" id="csvDefaultFees" class="csv-fees-input" placeholder="0.00" step="0.01" min="0" value="0" style="width: 52px; padding: 3px 0; font-size: 13px; text-align: right; border: none !important; background: transparent !important; box-shadow: none !important; outline: none;">
+                            <span style="font-size: 13px; opacity: .75;">$</span>
+                        </span>
+                    </label>
+                    <p class="text-xs text-gray-500" style="margin-top: 4px; line-height: 1.35;">Pas besoin de la remplir si les frais sont déjà réglés par défaut sur le compte : ils sont appliqués tout seuls.</p>
+                    <div id="csvAccountFeesNote" style="display: none; margin-top: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(34,197,94,0.35); background: rgba(34,197,94,0.08); font-size: 12px; line-height: 1.4;"></div>
+                </div>
+
+                    </div>
                 </div>
 
                 <div id="csvDropZone" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gold transition-colors cursor-pointer" onclick="document.getElementById('csvFileInput').click()">
@@ -7614,9 +7870,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         // TopStepX : frais dans le CSV
                         fees = parseFloat(values[colIndices.fees]) || 0;
                         console.log('[CSV-TopStepX] Frais détectés dans le CSV:', fees, '$');
-                    } else if (window.accountFeeFor(targetAccountId, symbol, values[colIndices.symbol]) !== null) {
+                    } else if (window.accountFeeFor(targetAccountId, symbol, values[colIndices.symbol], tradeDate) !== null) {
                         // Frais par défaut du compte (par symbole) x nombre de contrats
-                        fees = window.accountFeeFor(targetAccountId, symbol, values[colIndices.symbol]) * (quantity || 1);
+                        fees = window.accountFeeFor(targetAccountId, symbol, values[colIndices.symbol], tradeDate) * (quantity || 1);
                         console.log('[CSV] ✅ Frais du compte appliqués:', fees, '$');
                     } else if (defaultFees > 0) {
                         // Appliquer les frais par défaut si aucun frais dans le CSV
@@ -8042,18 +8298,19 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 const out = [];
                 // Menu de gauche
                 const nav = document.querySelector('#mainApp nav');
-                const blown = document.getElementById('blownAccountsSection');
-                if (nav && blown && blown.parentElement) {
+                const accList = document.getElementById('accountsList');
+                if (nav && accList && accList.parentElement) {
+                    // Bloc « Compte actif » regroupé une fois (le bloc Compte inactif vit désormais dans le menu, à place fixe)
                     let act = document.getElementById('activeAccountsBlock');
-                    if (!act && blown.parentElement) {
-                        const par = blown.parentElement;
+                    if (!act) {
+                        const par = accList.parentElement;
                         act = document.createElement('div');
                         act.id = 'activeAccountsBlock';
-                        [...par.children].filter(k => k !== blown).forEach(k => act.appendChild(k));
-                        par.insertBefore(act, blown);
+                        [...par.children].forEach(k => act.appendChild(k));
+                        par.appendChild(act);
                     }
-                    const accPar = document.getElementById('activeAccountsBlock').parentElement;
-                    const sel = '.sidebar-item[data-section]:not([data-section="connections"]), #activeAccountsBlock, #blownAccountsSection';
+                    const accPar = act.parentElement;
+                    const sel = '.sidebar-item[data-section]:not([data-section="connections"]), #activeAccountsBlock';
                     out.push({ key: 'menu-comptes', el: accPar, sel, group: 'menu' });
                     out.push({ key: 'menu', el: nav, sel, group: 'menu' });
                 }
@@ -8123,6 +8380,171 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             };
         })();
 
+
+        // ===== Ordre des comptes dans le menu (glisser dans la même liste, ou trier via le menu ☰) =====
+        (function () {
+            window.T360AccountOrder = window.T360AccountOrder || { active: [], blown: [] };
+            const LISTS = { active: 'accountsList', blown: 'blownAccountsList' };
+            let applying = false;
+            function apply(zone) {
+                const el = document.getElementById(LISTS[zone]); if (!el) return;
+                const order = (window.T360AccountOrder[zone] || []).map(String);
+                const items = [...el.querySelectorAll(':scope > .account-item')];
+                if (!order.length || items.length < 2) return;
+                const rank = (it) => { const i = order.indexOf(String(it.dataset.accountId)); return i === -1 ? 1e6 : i; };
+                const sorted = items.slice().sort((a, b) => rank(a) - rank(b));
+                if (sorted.every((it, i) => it === items[i])) return;
+                applying = true;
+                sorted.forEach(it => el.appendChild(it));
+                applying = false;
+            }
+            window.applyAccountOrder = function () { apply('active'); apply('blown'); };
+            function save(zone) {
+                const el = document.getElementById(LISTS[zone]); if (!el) return;
+                window.T360AccountOrder[zone] = [...el.querySelectorAll(':scope > .account-item')].map(it => String(it.dataset.accountId));
+                window.saveJournalDisplay && window.saveJournalDisplay();
+            }
+            function wire() {
+                Object.keys(LISTS).forEach(zone => {
+                    const el = document.getElementById(LISTS[zone]);
+                    if (!el || el.dataset.orderWired) return;
+                    el.dataset.orderWired = '1';
+                    new MutationObserver(() => { if (!applying) apply(zone); }).observe(el, { childList: true });
+                    // Glisser dans la même liste = changer l'ordre (l'autre liste garde son rôle : actif / inactif)
+                    el.addEventListener('dragover', (e) => {
+                        if (typeof draggedFrom === 'undefined' || draggedFrom !== zone) return;
+                        e.preventDefault();
+                        const target = e.target.closest && e.target.closest('.account-item');
+                        const dragged = el.querySelector(`.account-item[data-account-id="${draggedAccountId}"]`);
+                        if (!target || !dragged || target === dragged) return;
+                        const r = target.getBoundingClientRect();
+                        const after = e.clientY > r.top + r.height / 2;
+                        applying = true;
+                        el.insertBefore(dragged, after ? target.nextSibling : target);
+                        applying = false;
+                    }, true);
+                    el.addEventListener('drop', () => { if (typeof draggedFrom !== 'undefined' && draggedFrom === zone) save(zone); }, true);
+                });
+                window.applyAccountOrder();
+            }
+            window.sortAccountsBy = function (how) {
+                const list = window.accounts || [];
+                Object.keys(LISTS).forEach(zone => {
+                    const el = document.getElementById(LISTS[zone]); if (!el) return;
+                    const items = [...el.querySelectorAll(':scope > .account-item')];
+                    const acc = (it) => list.find(a => String(a.id) === String(it.dataset.accountId)) || {};
+                    const name = (it) => String(acc(it).name || '');
+                    items.sort((a, b) => {
+                        if (how === 'firm') {
+                            const fa = acc(a).prop_firm || '~', fb = acc(b).prop_firm || '~';
+                            if (fa !== fb) return fa.localeCompare(fb, 'fr');
+                        }
+                        return name(a).localeCompare(name(b), 'fr', { numeric: true });
+                    });
+                    applying = true; items.forEach(it => el.appendChild(it)); applying = false;
+                    save(zone);
+                });
+                const m = document.getElementById('accountsMenu'); if (m) m.style.display = 'none';
+            };
+            // Survol du ☰ : le menu (Ajouter un compte / Trier) s'ouvre, et se ferme quand la souris s'en va (Manu 11/12)
+            let __accMenuT = null;
+            window.openAccountsMenu = function (btn) {
+                clearTimeout(__accMenuT);
+                const m = document.getElementById('accountsMenu'); if (!m || m.style.display === 'block') return;
+                window.toggleAccountsMenu({ currentTarget: btn });
+            };
+            window.closeAccountsMenuSoon = function () {
+                clearTimeout(__accMenuT);
+                __accMenuT = setTimeout(() => { const m = document.getElementById('accountsMenu'); if (m) m.style.display = 'none'; }, 250);
+            };
+            window.cancelAccountsMenuClose = function () { clearTimeout(__accMenuT); };
+            window.toggleAccountsMenu = function (ev) {
+                const m = document.getElementById('accountsMenu'); if (!m) return;
+                // Le menu vit dans <body> pour passer par-dessus la page, jamais coupé par le menu de gauche
+                if (m.parentElement !== document.body) { document.body.appendChild(m); m.style.zIndex = '10060'; }
+                if (m.style.display !== 'none') { m.style.display = 'none'; return; }
+                // Menu en position fixe pour ne jamais être coupé par le bord du menu de gauche
+                const btn = ev && (ev.currentTarget || ev.target);
+                const r = btn && btn.getBoundingClientRect ? btn.getBoundingClientRect() : null;
+                m.style.position = 'fixed';
+                m.style.display = 'block';
+                if (r) {
+                    const w = m.offsetWidth;
+                    // Menu ouvert à droite du bouton ☰, hors du menu de gauche (Manu 11/12)
+                    const roomRight = window.innerWidth - r.right - 10 >= w;
+                    m.style.top = Math.max(8, r.top - 6) + 'px';
+                    m.style.left = (roomRight ? r.right + 10 : Math.max(8, r.left - w - 10)) + 'px';
+                    m.style.right = 'auto';
+                }
+            };
+            // Après un glisser-déposer, le compte reprend son aspect normal
+            document.addEventListener('dragend', (e) => {
+                const it = e.target && e.target.closest && e.target.closest('.account-item');
+                if (!it) return;
+                it.style.opacity = it.closest('#blownAccountsList') ? '0.6' : '';
+                ['accountsList', 'blownAccountsList'].forEach(id => { const z = document.getElementById(id); if (z) { z.style.backgroundColor = ''; z.style.border = ''; } });
+            }, true);
+            document.addEventListener('click', () => { const m = document.getElementById('accountsMenu'); if (m) m.style.display = 'none'; });
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+            setTimeout(wire, 1500);
+        })();
+
+        // Paramètres (menu de gauche) : en mode édition du tableau de bord, les 4 actions s'affichent sous « Paramètres »
+        window.dashAct = function (act) {
+            const b = document.querySelector('#dashboard .dash-toolbar [data-act="' + act + '"]');
+            if (b) b.click();
+        };
+        (function () {
+            const st = document.createElement('style');
+            st.textContent = 'body.t360-dash-edit #dashboard .dash-toolbar .dash-toolbar-actions { display: none !important; }';
+            document.head.appendChild(st);
+            // Panneau flottant toujours visible pendant le réglage, déplaçable par sa poignée
+            const panel = document.createElement('div');
+            panel.id = 'dashFloatPanel';
+            panel.style.cssText = 'display: none; position: fixed; right: 24px; bottom: 24px; z-index: 10040; padding: 10px; border-radius: 12px; border: 1px solid rgba(212,175,55,0.55); background: var(--surface, #14161c); box-shadow: 0 12px 36px rgba(0,0,0,0.45); width: 250px;';
+            panel.innerHTML = '<div data-grip style="cursor: move; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #d4af37; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; user-select: none;"><i class="fas fa-grip-vertical"></i> Réglage du tableau de bord</div>'
+                + '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">'
+                + '<button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" data-a="add"><i class="fas fa-plus"></i> Métrique</button>'
+                + '<button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" data-a="reset">Restaurer l\'origine</button>'
+                + '<button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" data-a="cancel">Annuler</button>'
+                + '<button type="button" class="dash-btn dash-btn-gold" style="font-size: 11px; padding: 6px 4px; justify-content: center;" data-a="save">Sauvegarder</button>'
+                + '</div>';
+            panel.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) window.dashAct(b.dataset.a); });
+            (function drag() {
+                const grip = panel.querySelector('[data-grip]');
+                let sx, sy, ox, oy, on = false;
+                grip.addEventListener('pointerdown', (e) => { on = true; const r = panel.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; grip.setPointerCapture(e.pointerId); });
+                grip.addEventListener('pointermove', (e) => {
+                    if (!on) return;
+                    const x = Math.max(4, Math.min(window.innerWidth - panel.offsetWidth - 4, ox + e.clientX - sx));
+                    const y = Math.max(4, Math.min(window.innerHeight - panel.offsetHeight - 4, oy + e.clientY - sy));
+                    panel.style.left = x + 'px'; panel.style.top = y + 'px'; panel.style.right = 'auto'; panel.style.bottom = 'auto';
+                });
+                grip.addEventListener('pointerup', () => { on = false; });
+            })();
+            const sync = () => {
+                const d = document.getElementById('dashboard');
+                const on = !!(d && d.classList.contains('dash-edit'));
+                document.body.classList.toggle('t360-dash-edit', on);
+                const box = document.getElementById('sidebarDashActions');
+                if (box) box.style.display = 'none'; // un seul panneau, posé à côté de « Paramètres » (Manu 11/12)
+                if (!panel.isConnected) document.body.appendChild(panel);
+                const wasOn = panel.style.display === 'block';
+                panel.style.display = on ? 'block' : 'none';
+                if (on && !wasOn) {
+                    // Position par défaut : juste à droite de « Paramètres », dans le menu de gauche
+                    const it = document.querySelector('.sidebar-item[onclick*="personnaliserDashboard"]');
+                    if (it) {
+                        const r = it.getBoundingClientRect();
+                        const x = Math.min(window.innerWidth - panel.offsetWidth - 4, r.right + 10);
+                        const y = Math.max(4, Math.min(window.innerHeight - panel.offsetHeight - 4, r.top - 6));
+                        panel.style.left = x + 'px'; panel.style.top = y + 'px'; panel.style.right = 'auto'; panel.style.bottom = 'auto';
+                    }
+                }
+            };
+            const start = () => { const d = document.getElementById('dashboard'); if (d) { new MutationObserver(sync).observe(d, { attributes: true, attributeFilter: ['class'] }); sync(); } };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+        })();
         // ===== Réglages d'affichage enregistrés par compte utilisateur (retrouvés à chaque connexion) =====
         (function () {
             const IDS = ['showPnl', 'showTradeCount', 'showWinRate', 'showRR', 'showPercent', 'showPoints', 'showActionsErrors', 'calShowSat', 'calShowSun', 'colShowFees', 'colShowSetup', 'colShowMethode', 'colShowRR', 'colShowBE', 'tlShowLong', 'tlShowShort'];
@@ -8135,7 +8557,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     if (!u || !window.supabaseClient) return;
                     const checks = {};
                     IDS.forEach(id => { const el = document.getElementById(id); if (el) checks[id] = !!el.checked; });
-                    const val = { checks, assetExcl: window.getAssetExcl ? window.getAssetExcl() : [], layout: window.T360Layout || {}, tlSetupExcl: window.tlSetupExcl || [], tlSort: window.tlSort || null };
+                    const val = { checks, assetExcl: window.getAssetExcl ? window.getAssetExcl() : [], layout: window.T360Layout || {}, tlSetupExcl: window.tlSetupExcl || [], tlSort: window.tlSort || null, accountOrder: window.T360AccountOrder || null, mantraSize: window.T360MantraSize || null, cardSizes: window.T360CardSizes || null, mantraPos: window.T360MantraPos || null };
                     const { error } = await window.supabaseClient.from('user_preferences').upsert({ user_id: u, journal_display: val, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
                     if (error) console.warn('[PREFS] journal_display', error);
                 }, 400);
@@ -8152,6 +8574,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         if (window.applyCalendarWeekend) window.applyCalendarWeekend();
                         if (window.applyTradeCols) window.applyTradeCols();
                         window.T360Layout = v.layout || {};
+                        if (v.accountOrder) { window.T360AccountOrder = v.accountOrder; window.applyAccountOrder && window.applyAccountOrder(); }
+                        if (v.mantraPos) { window.T360MantraPos = v.mantraPos; window.applyMantraPos && window.applyMantraPos(); }
+                        if (v.cardSizes) { window.T360CardSizes = Object.assign({}, window.T360CardSizes || {}, v.cardSizes); window.applyCardSizes && window.applyCardSizes(); }
+                        if (v.mantraSize) { window.T360MantraSize = v.mantraSize; window.applyMantraSize && window.applyMantraSize(v.mantraSize); }
                         if (Array.isArray(v.tlSetupExcl)) window.tlSetupExcl = v.tlSetupExcl;
                         if (v.tlSort && v.tlSort.key) window.tlSort = v.tlSort;
                         const lbl = document.getElementById('assetFilterLogLabel');
@@ -9326,6 +9752,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             syncThemeColorMeta(isDark);
 
             console.log('[THEME] Thème changé:', isDark ? 'Sombre' : 'Clair');
+            try { if (typeof traderScoreChart !== 'undefined' && traderScoreChart) traderScoreChart.update('none'); } catch (e) {}
             updateSurfaceOpacityControlVisibility();  // #53 : curseur opacité visible en dark uniquement
         }
 
@@ -10256,16 +10683,16 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="checkbox" class="account-checkbox" ${account.active ? 'checked' : ''}
                            onchange="toggleAccount(${accountIdNum})"
                            title="Activer/Désactiver ce compte dans les métriques">
-                    <div class="account-info" style="flex: 1;">
-                        <div class="account-name">${window.escapeHtml(account.name)}</div>
-                        <div class="account-size text-xs">${window.escapeHtml(account.type)} - ${account.current_balance.toFixed(2)} USD</div>
-                    </div>
-                    <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier le nom" style="margin-right: 4px;">
-                        <i class="fas fa-pen"></i>
-                    </button>
-                    <button onclick="deleteAccount(${accountIdNum})" class="account-delete-btn" title="Supprimer">
-                        <i class="fas fa-trash"></i>
-                    </button>
+                    <div class="account-info" style="flex: 1; min-width: 0;">
+                                <div class="acc-row1">
+                                    <div class="account-name">${window.escapeHtml(account.name)}</div>
+                                    <span class="acc-type">${window.escapeHtml(account.type)}</span>
+                                    <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier"><i class="fas fa-pen"></i></button>
+                                </div>
+                                <div class="acc-row2">
+                                    <span class="acc-bal">${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</span>
+                                </div>
+                            </div>
                 </div>
             `;
             }).join('');
@@ -10542,6 +10969,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             window.fillDefaultFees('editAccFee', account.default_fees);
             { const sbEl = document.getElementById('editAccountStartBalance'); if (sbEl) sbEl.value = (account.start_balance !== null && account.start_balance !== undefined) ? account.start_balance : ''; }
             window.lockFees('editAccFee', true);
+            window.fillFeePeriods(account.default_fees);
+            window.setFeeLink('editAccFee', account.prop_firm || '');
+            window.__editOldFees = account.default_fees || null;
             const editRiskInput = document.getElementById('editRiskPerTrade');
             if (editRiskInput) editRiskInput.value = (account.risk_per_trade !== null && account.risk_per_trade !== undefined) ? account.risk_per_trade : '';
             
@@ -10578,18 +11008,32 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 return;
             }
             
+            // Frais : on garde les périodes déjà programmées et on ajoute celle de la roue
+            const oldFees = window.__editOldFees || null;
+            let newFees = window.readDefaultFees('editAccFee');
+            {
+                let of = oldFees; if (typeof of === 'string') { try { of = JSON.parse(of); } catch (e) { of = null; } }
+                const per = (of && Array.isArray(of.__periods)) ? of.__periods.slice() : [];
+                const np = window.readFeePeriod();
+                if (np) { const k = per.findIndex(p => p.from === np.from); if (k !== -1) per[k] = np; else per.push(np); }
+                if (per.length) { newFees = newFees || {}; newFees.__periods = per; }
+            }
             // Appeler la fonction updateAccount
             const result = await window.updateAccount(accountId, {
                 name: newName,
                 type: newType,
                 prop_firm: (document.getElementById('editAccountPropFirm') || {}).value || null,
-                default_fees: window.readDefaultFees('editAccFee'),
+                default_fees: newFees,
                 start_balance: (function () { var v = document.getElementById('editAccountStartBalance')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
                 risk_per_trade: newRisk
             });
             
             if (result && !result.error) {
                 console.log('[EDIT] ✅ Compte mis à jour:', result.data);
+                try {
+                    const n = await window.recalcAccountTradeFees(accountId, oldFees, newFees);
+                    if (n) console.log('[EDIT] Frais recalculés sur', n, 'trade(s)');
+                } catch (e) { console.warn('[EDIT] recalcul frais', e); }
                 
                 // Fermer la modal
                 closeModal('editAccountModal');
@@ -10605,6 +11049,39 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             }
         }
         
+
+        // Fenêtre « Modifier le compte » : désactiver (passe dans Compte désactivé) ou supprimer
+        window.deactivateAccountFromEdit = function () {
+            const id = parseInt(document.getElementById('editAccountId').value);
+            if (!id) return;
+            window.__deactivateId = id;
+            closeModal('editAccountModal');
+            const m = document.getElementById('deactivateModal');
+            if (m) m.style.display = 'flex';
+        };
+        window.confirmDeactivateAccount = async function () {
+            const id = window.__deactivateId;
+            const m = document.getElementById('deactivateModal');
+            if (m) m.style.display = 'none';
+            if (!id) return;
+            let blown = [];
+            try { blown = (JSON.parse(localStorage.getItem('blownAccounts') || '[]') || []).filter(x => x !== null && !isNaN(x)).map(x => parseInt(x)); } catch (e) {}
+            if (blown.indexOf(id) === -1) blown.push(id);
+            localStorage.setItem('blownAccounts', JSON.stringify(blown));
+            window.__deactivateId = null;
+            if (typeof window.loadAccounts === 'function') await window.loadAccounts();
+        };
+        window.copyPropCode = function (btn, code) {
+            try { navigator.clipboard.writeText(code); } catch (e) {}
+            const t = btn.innerHTML; btn.innerHTML = '<i class="fas fa-check"></i>'; setTimeout(() => { btn.innerHTML = t; }, 1200);
+        };
+        window.deleteAccountFromEdit = async function () {
+            const id = parseInt(document.getElementById('editAccountId').value);
+            if (!id || typeof window.deleteAccount !== 'function') return;
+            if (!window.confirm('Supprimer définitivement ce compte ? Cette action ne peut pas être annulée.')) return;
+            const r = await window.deleteAccount(id);
+            if (r && !r.error) closeModal('editAccountModal');
+        };
         // Exposition globale
         window.editAccountName = editAccountName;
         window.saveAccountEdit = saveAccountEdit;
@@ -12156,8 +12633,71 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             console.log('[UI] Formulaire addNote réinitialisé');
         }
 
+        // Import CSV : rappel des frais déjà réglés sur les comptes cochés
+        window.updateCSVFeesNote = function () {
+            const note = document.getElementById('csvAccountFeesNote'); if (!note) return;
+            const ids = [...document.querySelectorAll('.csv-account-checkbox:checked')].map(c => String(c.value));
+            const lines = ids.map(id => {
+                const a = (window.accounts || []).find(x => String(x.id) === id);
+                if (!a || !a.default_fees) return null;
+                let f = a.default_fees; if (typeof f === 'string') { try { f = JSON.parse(f); } catch (e) { f = null; } }
+                if (!f || !Object.keys(f).length) return null;
+                return `<strong>${window.escapeHtml(a.name)}</strong> : ` + Object.keys(f).filter(k => k.indexOf('__') !== 0).map(k => `${window.escapeHtml(k)} ${Number(f[k]).toFixed(2)} $`).join(' · ');
+            }).filter(Boolean);
+            if (!lines.length) { note.style.display = 'none'; note.innerHTML = ''; return; }
+            note.style.display = 'block';
+            note.innerHTML = '✅ Frais déjà réglés, pas besoin de remplir la case pour ces actifs :<br>' + lines.join('<br>');
+        };
+        document.addEventListener('change', (e) => { if (e.target && e.target.classList && e.target.classList.contains('csv-account-checkbox')) window.updateCSVFeesNote(); });
+        // Import CSV : comptes affichés directement en cases à cocher, dans l'ordre du menu de gauche (actifs puis inactifs)
+        window.orderCSVAccountList = function () {
+            const box = document.getElementById('csvAccountList');
+            if (!box) return;
+            box.style.display = 'block';
+            const ord = window.T360AccountOrder || {};
+            let blown = [];
+            try { blown = (JSON.parse(localStorage.getItem('blownAccounts') || '[]') || []).map(String); } catch (e) {}
+            const sideActive = [...document.querySelectorAll('#accountsList > .account-item')].map(it => String(it.dataset.accountId));
+            const order = (sideActive.length ? sideActive : (ord.active || []).map(String));
+            const labels = [...box.querySelectorAll('label')].filter(l => l.querySelector('.csv-account-checkbox'));
+            const rank = (l) => {
+                const id = String(l.querySelector('.csv-account-checkbox').value);
+                if (blown.indexOf(id) !== -1) return 2e6 + ((ord.blown || []).map(String).indexOf(id) + 1);
+                const i = order.indexOf(id);
+                return i === -1 ? 1e6 : i;
+            };
+            labels.sort((a, b) => rank(a) - rank(b));
+            // Une colonne par prop firm (sans titre), dans l'ordre où elles apparaissent dans le menu ; les inactifs à la fin
+            const firmOf = (l) => {
+                const id = String(l.querySelector('.csv-account-checkbox').value);
+                if (blown.indexOf(id) !== -1) return '~inactifs';
+                const a = (window.accounts || []).find(x => String(x.id) === id);
+                return (a && a.prop_firm) || '~autres';
+            };
+            const groups = [];
+            labels.forEach(l => {
+                const id = String(l.querySelector('.csv-account-checkbox').value);
+                l.style.opacity = blown.indexOf(id) !== -1 ? '0.55' : '';
+                l.classList.remove('px-3'); l.style.padding = '4px 6px'; l.style.whiteSpace = 'nowrap';
+                const k = firmOf(l);
+                let g = groups.find(x => x.k === k);
+                if (!g) { g = { k, items: [] }; groups.push(g); }
+                g.items.push(l);
+            });
+            groups.sort((a, b) => (a.k === '~inactifs') - (b.k === '~inactifs'));
+            box.innerHTML = '';
+            box.style.display = 'flex'; box.style.flexWrap = 'wrap'; box.style.gap = '4px 14px'; box.style.padding = '6px'; box.style.alignItems = 'flex-start';
+            groups.forEach(g => {
+                const col = document.createElement('div');
+                col.style.cssText = 'display: flex; flex-direction: column; min-width: 140px;';
+                g.items.forEach(l => col.appendChild(l));
+                box.appendChild(col);
+            });
+        };
         function showImportCSVModal() {
             document.getElementById('importCSVModal').style.display = 'block';
+            if (window.orderCSVAccountList) window.orderCSVAccountList();
+            if (window.updateCSVFeesNote) window.updateCSVFeesNote();
             
             // ✅ NOUVEAU : Charger les frais par défaut enregistrés
             const savedFees = loadCSVDefaultFees();
@@ -13565,10 +14105,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 document.getElementById('avgWinLossValue').textContent = '0.00';
                 document.getElementById('avgWinLabel').textContent = '$0';
                 document.getElementById('avgLossLabel').textContent = '$0';
-                document.getElementById('tradesMethodeValue').textContent = '0';
-                document.getElementById('tradesMethodePercent').textContent = '0%';
-                document.getElementById('tradesHorsMethodeValue').textContent = '0';
-                document.getElementById('tradesHorsMethodePercent').textContent = '0%';
+                window.setMethodeBanner && window.setMethodeBanner([]);
                 return;
             }
 
@@ -13621,14 +14158,73 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const methodePercent = filteredTrades.length > 0 ? (methodeTradesCount / filteredTrades.length * 100).toFixed(1) : 0;
             const horsMethodePercent = filteredTrades.length > 0 ? (horsMethodeTradesCount / filteredTrades.length * 100).toFixed(1) : 0;
             
-            document.getElementById('tradesMethodeValue').textContent = `${methodeTradesCount}`;
-            document.getElementById('tradesMethodePercent').textContent = `${methodePercent}%`;
-            document.getElementById('tradesHorsMethodeValue').textContent = `${horsMethodeTradesCount}`;
-            document.getElementById('tradesHorsMethodePercent').textContent = `${horsMethodePercent}%`;
+            window.setMethodeBanner && window.setMethodeBanner(filteredTrades);
             
             console.log("[BANNER] Mis à jour - Net P&L:", netPnl.toFixed(2), "| Win%:", tradeWinPercent.toFixed(1), "| Méthode:", methodeTradesCount, `(${methodePercent}%)`, "| Hors Méthode:", horsMethodeTradesCount, `(${horsMethodePercent}%)`);
         }
 
+
+        // Carte « Trades dans la méthode » + camembert « Répartition par actif » (Manu 11/12)
+        window.setMethodeBanner = function (list) {
+            list = list || [];
+            const total = list.length;
+            const m = list.filter(t => t.is_methode === true).length;
+            const h = list.filter(t => t.is_hors_methode === true).length;
+            const pct = total > 0 ? Math.round(m / total * 100) : 0;
+            const v = document.getElementById('tradesMethodeValue');
+            if (v) v.textContent = pct + '%';
+            const sub = document.getElementById('tradesMethodePercent');
+            if (sub) sub.innerHTML = `<div class="kpi-sq kpi-sq-ok" title="Dans la méthode"><b>${m}</b></div><div class="kpi-sq kpi-sq-ko" title="Hors méthode"><b>${h}</b></div>`;
+            const bar = document.getElementById('tradesMethodeBar');
+            if (bar && bar.children.length === 2) {
+                bar.children[0].style.width = (total ? m / total * 100 : 0) + '%';
+                bar.children[1].style.width = (total ? h / total * 100 : 0) + '%';
+            }
+            const svg = document.getElementById('assetPieSvg'), leg = document.getElementById('assetPieLegend');
+            if (!svg || !leg) return;
+            // Couleurs par actif (Manu 11/12) : ES bleu, NQ rouge, or jaune, les autres en couleurs distinctes
+            const COL = { ES: '#10b981', MES: '#6ee7b7', NQ: '#3b82f6', MNQ: '#60a5fa', GC: '#f59e0b', MGC: '#fcd34d', CL: '#a855f7', MCL: '#c084fc', RTY: '#ec4899', M2K: '#f472b6', YM: '#14b8a6', MYM: '#5eead4' };
+            const EXTRA = ['#8b5cf6', '#f97316', '#06b6d4', '#e11d48', '#84cc16'];
+            const counts = {};
+            list.forEach(t => { const a = (t.symbol || t.instrument || '').toUpperCase().trim() || 'Autre'; counts[a] = (counts[a] || 0) + 1; });
+            let rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+            if (rows.length > 4) { const rest = rows.slice(3).reduce((x, r) => x + r[1], 0); rows = rows.slice(0, 3).concat([['Autres', rest]]); }
+            let ex = 0;
+            const colors = rows.map(r => COL[r[0]] || EXTRA[ex++ % EXTRA.length]);
+            const dark = document.body.classList.contains('dark-mode');
+            const track = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+            const txt = dark ? '#f4e4c1' : '#2d281f';
+            // Anneau subtil : chaque part en fond léger avec un liseré, comme les petits carrés (Manu 11/12)
+            const R = 15.9155, SW = 8.5, r1 = R + SW / 2, r0 = R - SW / 2;
+            const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+            const pt = (r, ang) => `${(21 + r * Math.cos(ang)).toFixed(3)} ${(21 + r * Math.sin(ang)).toFixed(3)}`;
+            let out = `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${track}" stroke-width="${SW}"></circle>`;
+            let labels = '';
+            if (total) {
+                const gapA = rows.length > 1 ? 0.07 : 0;   // espace entre deux parts (radians)
+                let start = 0;
+                rows.forEach((r, i) => {
+                    const p = r[1] / total;
+                    let s0 = start * 2 * Math.PI - Math.PI / 2 + gapA / 2, s1 = (start + p) * 2 * Math.PI - Math.PI / 2 - gapA / 2;
+                    if (p >= 0.9999) { s0 = -Math.PI / 2; s1 = 1.5 * Math.PI - 0.0001; }
+                    if (s1 > s0) {
+                        const large = (s1 - s0) > Math.PI ? 1 : 0;
+                        const d = `M ${pt(r1, s0)} A ${r1} ${r1} 0 ${large} 1 ${pt(r1, s1)} L ${pt(r0, s1)} A ${r0} ${r0} 0 ${large} 0 ${pt(r0, s0)} Z`;
+                        out += `<path d="${d}" fill="${rgba(colors[i], 0.16)}" stroke="${rgba(colors[i], 0.6)}" stroke-width="0.45" stroke-linejoin="round"></path>`;
+                    }
+                    if (p >= 0.05) {
+                        const a = (start + p / 2) * 2 * Math.PI - Math.PI / 2;
+                        labels += `<text x="${(21 + R * Math.cos(a)).toFixed(2)}" y="${(21 + R * Math.sin(a)).toFixed(2)}" text-anchor="middle" dominant-baseline="central" style="font-size: 3.4px; font-weight: 800; fill: ${colors[i]};">${Math.round(p * 100)}%</text>`;
+                    }
+                    start += p;
+                });
+            }
+            out += labels;
+            out += `<text x="21" y="20.2" text-anchor="middle" dominant-baseline="middle" style="font-size: 7.5px; font-weight: 600; fill: #d4af37; font-family: 'JetBrains Mono', monospace;">${total}</text>`;
+            out += `<text x="21" y="25.6" text-anchor="middle" style="font-size: 2.3px; letter-spacing: .45px; fill: ${txt}; opacity: .6;">TRADES</text>`;
+            svg.innerHTML = out;
+            leg.innerHTML = total ? rows.map((r, i) => `<div style="display:flex;align-items:center;gap:7px;white-space:nowrap;"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${colors[i]};"></span>${window.escapeHtml ? window.escapeHtml(r[0]) : r[0]}</div>`).join('') : '<span style="opacity:.6;">Aucun trade</span>';
+        };
         window.updateDashboard = function() {
             console.log("  → updateDashboard() appelée");
             // Filtrer par comptes actifs (cochés)
@@ -13723,17 +14319,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const methodePercent = totalTrades > 0 ? (methodeTradesCount / totalTrades * 100).toFixed(1) : 0;
             const horsMethodePercent = totalTrades > 0 ? (horsMethodeTradesCount / totalTrades * 100).toFixed(1) : 0;
             
-            const tradesMethodeEl = document.getElementById('tradesMethodeValue');
-            if (tradesMethodeEl) tradesMethodeEl.textContent = `${methodeTradesCount}`;
-            
-            const tradesMethodePercentEl = document.getElementById('tradesMethodePercent');
-            if (tradesMethodePercentEl) tradesMethodePercentEl.textContent = `${methodePercent}%`;
-            
-            const tradesHorsMethodeEl = document.getElementById('tradesHorsMethodeValue');
-            if (tradesHorsMethodeEl) tradesHorsMethodeEl.textContent = `${horsMethodeTradesCount}`;
-            
-            const tradesHorsMethodePercentEl = document.getElementById('tradesHorsMethodePercent');
-            if (tradesHorsMethodePercentEl) tradesHorsMethodePercentEl.textContent = `${horsMethodePercent}%`;
+            window.setMethodeBanner && window.setMethodeBanner(filteredTrades);
             
             console.log('[BANNER] Trades Méthode:', methodeTradesCount, `(${methodePercent}%)`, '| Hors Méthode:', horsMethodeTradesCount, `(${horsMethodePercent}%)`);
         }
@@ -13759,17 +14345,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (rr2CountEl) rr2CountEl.textContent = '0';
             
             // ✅ AJOUT: Réinitialiser Méthode / Hors Méthode
-            const tradesMethodeEl = document.getElementById('tradesMethodeValue');
-            if (tradesMethodeEl) tradesMethodeEl.textContent = '0';
-            
-            const tradesMethodePercentEl = document.getElementById('tradesMethodePercent');
-            if (tradesMethodePercentEl) tradesMethodePercentEl.textContent = '0%';
-            
-            const tradesHorsMethodeEl = document.getElementById('tradesHorsMethodeValue');
-            if (tradesHorsMethodeEl) tradesHorsMethodeEl.textContent = '0';
-            
-            const tradesHorsMethodePercentEl = document.getElementById('tradesHorsMethodePercent');
-            if (tradesHorsMethodePercentEl) tradesHorsMethodePercentEl.textContent = '0%';
+            window.setMethodeBanner && window.setMethodeBanner([]);
         }
 
         // Calendar functions
@@ -13890,7 +14466,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
                     // Afficher selon les préférences
                     if (calendarDisplay.showPnl) {
-                        statsHtml += `<div class="cell-pnl">${dayPnl > 0 ? '+' : ''}${dayPnl.toFixed(0)}$</div>`;
+                        // Téléphone : version courte (ex. +1,4k$) pour que la somme tienne toujours dans la case (Manu 11/12)
+                        const __pnlSign = dayPnl > 0 ? '+' : (dayPnl < 0 ? '-' : '');
+                        const __pnlAbs = Math.abs(dayPnl);
+                        const __pnlShort = __pnlAbs >= 1000 ? (__pnlAbs / 1000).toFixed(__pnlAbs >= 10000 ? 0 : 1).replace('.', ',') + 'k' : __pnlAbs.toFixed(0);
+                        statsHtml += `<div class="cell-pnl"><span class="pnl-full">${dayPnl > 0 ? '+' : ''}${dayPnl.toFixed(0)}$</span><span class="pnl-short">${__pnlSign}${__pnlShort}$</span></div>`;
                     }
                     if (calendarDisplay.showTradeCount) {
                         statsHtml += `<div class="${otherSizeClass} opacity-75">${tradeCount} trade${tradeCount > 1 ? 's' : ''}</div>`;
@@ -15032,6 +15612,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    layout: { padding: 0 },
                     plugins: {
                         legend: {
                             display: false
@@ -15041,8 +15622,27 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         r: {
                             beginAtZero: true,
                             max: 100,
+                            // Hexagone bien visible, chiffres sans fond, libellés plus grands (Manu, 11/12)
                             grid: {
-                                color: 'rgba(0, 11, 37, 0.1)'
+                                color: () => document.body.classList.contains('dark-mode') ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 11, 37, 0.22)',
+                                lineWidth: 1
+                            },
+                            angleLines: {
+                                display: true,
+                                color: () => document.body.classList.contains('dark-mode') ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 11, 37, 0.22)'
+                            },
+                            ticks: {
+                                stepSize: 20,
+                                showLabelBackdrop: false,
+                                backdropColor: 'transparent',
+                                color: () => document.body.classList.contains('dark-mode') ? '#ffffff' : '#1f2937',
+                                font: { size: 13, weight: '600' },
+                                z: 1
+                            },
+                            pointLabels: {
+                                color: () => document.body.classList.contains('dark-mode') ? '#f4e4c1' : '#2d281f',
+                                font: { size: 14, weight: '600' },
+                                padding: 3
                             }
                         }
                     }
@@ -17655,7 +18255,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/mic-dictation.js" defer></script>
     <script src="/assets/candles-bg.js" defer></script>
     <script src="/assets/aube-bg.js" defer></script>
-    <script src="/assets/aube.js" defer></script>
+    <script src="/assets/aube.js?v=20261211w" defer></script>
     <!-- #33 FIX F — Modale drill-down d'une alerte "Points à surveiller" -->
     <div id="alertDetailModal" class="view-modal" style="display:none;">
         <div class="view-modal-content" style="max-width: 620px;">
@@ -17746,7 +18346,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
 
-    <script src="/assets/dashboard-customizer.js" defer></script>
+    <script src="/assets/dashboard-customizer.js?v=20261211x" defer></script>
     <!-- Export PDF « analyse IA » : jsPDF (cdnjs, cohérent avec la stack vanilla) +
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
@@ -17958,5 +18558,71 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/communaute-mp.js?v=20261207a"></script>
     <script src="/assets/communaute-tuto.js?v=20261204i"></script>
     <script src="/assets/communaute.js?v=20261209b"></script>
+
+    <!-- Fenêtre Analyse IA -->
+    <div id="deactivateModal" style="display: none; position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,0.55); align-items: center; justify-content: center;" onclick="if (event.target === this) this.style.display='none'">
+        <div class="deact-big" style="background: var(--surface, #14161c); color: inherit; border: 1px solid rgba(212,175,55,0.4); border-radius: 16px; padding: 26px 30px; width: min(560px, 94vw); box-shadow: 0 16px 48px rgba(0,0,0,0.45);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h3 style="font-size: 20px; font-weight: 700; margin: 0;"><i class="fas fa-arrow-trend-down" style="color: #ef4444; margin-right: 8px;"></i>Désactiver ce compte</h3>
+                <button type="button" onclick="document.getElementById('deactivateModal').style.display='none'" style="background: transparent; border: none; font-size: 18px; cursor: pointer; color: inherit; opacity: .7;">✕</button>
+            </div>
+            <p style="font-size: 13px; line-height: 1.45; margin: 0 0 10px;">N'oublie pas, avant de tourner la page, étudie ce qui n'a pas fonctionné sur ce compte. Tu as tous les outils pour ça, fais analyser ton journal par l'IA.</p>
+            <button type="button" class="trader-btn" style="width: 100%; justify-content: center; font-size: 13px; margin-bottom: 14px;" onclick="document.getElementById('deactivateModal').style.display='none'; window.openIAModal();"><i class="fas fa-brain" style="margin-right: 6px;"></i>Faire analyser mon compte</button>
+            <div style="font-size: 12px; font-weight: 600; margin-bottom: 6px;">Une fois l'analyse faite, si tu veux reprendre un compte, nos codes</div>
+            <div style="display: grid; gap: 6px; font-size: 13px; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid rgba(212,175,55,0.25); border-radius: 8px;">
+                    <a href="https://apextraderfunding.com" target="_blank" rel="noopener noreferrer" style="font-weight: 600; color: #d4af37; text-decoration: underline;">Apex</a>
+                    <span style="display: flex; align-items: center; gap: 6px;"><code style="font-size: 12px;">TRADER360</code><span style="font-size: 11px; opacity: .75;">-80 %</span><button type="button" onclick="window.copyPropCode(this, 'TRADER360')" title="Copier le code" style="background: transparent; border: none; cursor: pointer; color: inherit; opacity: .7;"><i class="fas fa-copy"></i></button></span>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid rgba(212,175,55,0.25); border-radius: 8px;">
+                    <a href="https://tradeify.co" target="_blank" rel="noopener noreferrer" style="font-weight: 600; color: #d4af37; text-decoration: underline;">Tradeify</a>
+                    <span style="display: flex; align-items: center; gap: 6px;"><code style="font-size: 12px;">Trader360</code><button type="button" onclick="window.copyPropCode(this, 'Trader360')" title="Copier le code" style="background: transparent; border: none; cursor: pointer; color: inherit; opacity: .7;"><i class="fas fa-copy"></i></button></span>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid rgba(212,175,55,0.25); border-radius: 8px;">
+                    <a href="https://www.topstep.com" target="_blank" rel="noopener noreferrer" style="font-weight: 600; color: #d4af37; text-decoration: underline;">Topstep</a>
+                    <span style="display: flex; align-items: center; gap: 6px;"><code style="font-size: 12px;">TS-7EMRN3KBRPXYC</code><button type="button" onclick="window.copyPropCode(this, 'TS-7EMRN3KBRPXYC')" title="Copier le code" style="background: transparent; border: none; cursor: pointer; color: inherit; opacity: .7;"><i class="fas fa-copy"></i></button></span>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid rgba(212,175,55,0.25); border-radius: 8px;">
+                    <a href="https://phidiaspropfirm.com" target="_blank" rel="noopener noreferrer" style="font-weight: 600; color: #d4af37; text-decoration: underline;">Phidias</a>
+                    <span style="display: flex; align-items: center; gap: 6px;"><code style="font-size: 12px;">TRADER360</code><span style="font-size: 11px; opacity: .75;">-50 à -80 % selon le programme</span><button type="button" onclick="window.copyPropCode(this, 'TRADER360')" title="Copier le code" style="background: transparent; border: none; cursor: pointer; color: inherit; opacity: .7;"><i class="fas fa-copy"></i></button></span>
+                </div>
+            </div>
+            <p style="font-size: 11px; opacity: .65; margin: 0 0 14px;">Trader 360 n'est pas responsable des règles ni des décisions des prop firms. Vérifie toujours leurs conditions avant de t'inscrire.</p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <button type="button" class="trader-btn-secondary" style="justify-content: center; font-size: 13px;" onclick="document.getElementById('deactivateModal').style.display='none'">Annuler</button>
+                <button type="button" class="trader-btn-secondary" style="justify-content: center; font-size: 13px; color: #ef4444; border-color: rgba(239,68,68,0.5);" onclick="window.confirmDeactivateAccount()">Désactiver le compte</button>
+            </div>
+        </div>
+    </div>
+    <div id="iaModal" style="display: none; position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,0.55); align-items: center; justify-content: center;" onclick="if (event.target === this) this.style.display='none'">
+        <div style="background: var(--surface, #14161c); color: inherit; border: 1px solid rgba(212,175,55,0.4); border-radius: 14px; padding: 20px 22px; width: min(420px, 92vw); box-shadow: 0 16px 48px rgba(0,0,0,0.45);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <h3 style="font-size: 16px; font-weight: 700; margin: 0;"><i class="fas fa-brain" style="color: #d4af37; margin-right: 8px;"></i>Analyse IA</h3>
+                <button type="button" onclick="document.getElementById('iaModal').style.display='none'" style="background: transparent; border: none; font-size: 18px; cursor: pointer; color: inherit; opacity: .7;">✕</button>
+            </div>
+            <p style="font-size: 13px; line-height: 1.45; margin: 0 0 12px;">Avant de faire ton analyse IA, exporte ton journal en PDF, puis donne ce fichier à l'analyste.</p>
+            <div style="font-size: 12px; font-weight: 600; margin-bottom: 6px;">Période à exporter</div>
+            <div id="iaPeriods" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-bottom: 14px; font-size: 13px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="all" checked style="accent-color: #ac862b;">Tout l'historique</label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="last7" style="accent-color: #ac862b;">7 derniers jours</label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="last30" style="accent-color: #ac862b;">30 derniers jours</label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="thisMonth" style="accent-color: #ac862b;">Mois en cours</label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="lastMonth" style="accent-color: #ac862b;">Mois précédent</label>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <button type="button" class="trader-btn-secondary" style="justify-content: center; font-size: 13px;" onclick="window.iaExport()"><i class="fas fa-file-pdf" style="margin-right: 6px;"></i>1. Exporter le PDF</button>
+                <button type="button" class="trader-btn" style="justify-content: center; font-size: 13px;" onclick="window.open('https://chatgpt.com/g/g-69690516bf0c819184d382d2dd56d04c-analyste-journal-de-trading', '_blank')"><i class="fas fa-brain" style="margin-right: 6px;"></i>2. Ouvrir l'analyse IA</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        window.openIAModal = function () { const m = document.getElementById('iaModal'); if (m) m.style.display = 'flex'; };
+        window.iaExport = function () {
+            const v = (document.querySelector('input[name="iaPeriod"]:checked') || {}).value || 'all';
+            const sel = document.getElementById('exportPeriodSelect'); if (sel) sel.value = v;
+            if (typeof window.exportAllDataToPDF === 'function') window.exportAllDataToPDF();
+            else if (typeof exportAllDataToPDF === 'function') exportAllDataToPDF();
+        };
+    </script>
 </body>
 </html>

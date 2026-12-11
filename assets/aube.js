@@ -187,7 +187,7 @@
     days = days.slice(-SPARK_WINDOW);           // 30 derniers jours de trading
 
     var cumProfit = 0, cumLoss = 0, cumWins = 0, cumLossCnt = 0, cumDecided = 0,
-        cumWinDays = 0, cumDays = 0, cumPnl = 0, cumRR = 0, cumMeth = 0, cumHors = 0;
+        cumWinDays = 0, cumDays = 0, cumPnl = 0, cumRR = 0, cumMeth = 0, cumHors = 0, cumN = 0;
     var netPnl = [], tradeWin = [], dayWin = [], pf = [], awl = [], rr = [], meth = [], hors = [];
 
     days.forEach(function (d) {
@@ -199,6 +199,7 @@
         else if (pnl < 0) { cumLoss += Math.abs(pnl); cumLossCnt++; cumDecided++; }
         if (t.type && t.type.indexOf('RR1 atteint') !== -1) cumRR++;
         if (t.type && t.type.indexOf('RR2 atteint') !== -1) cumRR++;
+        cumN++;
         if (t.is_methode === true) cumMeth++;
         if (t.is_hors_methode === true) cumHors++;
       });
@@ -214,7 +215,7 @@
       pf.push(cumLoss > 0 ? cumProfit / cumLoss : (cumProfit > 0 ? 99.99 : 0));
       awl.push(avgLoss > 0 ? avgWin / avgLoss : (avgWin > 0 ? 99.99 : 0));
       rr.push(cumRR);
-      meth.push(cumMeth);
+      meth.push(cumN > 0 ? cumMeth / cumN * 100 : 0);
       hors.push(cumHors);
     });
 
@@ -226,7 +227,7 @@
     if (old) old.remove();                      // re-render propre (changement de comptes, etc.)
 
     var raw = series && series[idx];
-    var W = 100, H = 34, pts, color;
+    var W = 100, H = 24, pts, color;
 
     if (raw && raw.length >= 2) {
       var min = Math.min.apply(null, raw), max = Math.max.apply(null, raw), span = max - min;
@@ -272,7 +273,13 @@
     if (!cards.length) return;
     var series = computeKpiSeries();
     var animate = !_sparkAnimated && !!series;  // anime au 1er rendu où on a de vraies données
-    cards.forEach(function (c, i) { if (i < 8) buildSparkline(c, i, series, animate); });
+    // Courbe choisie selon le contenu de la carte, pas sa position : les cartes peuvent être réordonnées (11/12)
+    var SPARK_BY = [['netPnlValue', 0], ['tradeWinValue', 1], ['dayWinValue', 2], ['profitFactorValue', 3], ['avgWinLossValue', 4], ['rrAtteintsValue', 5]];
+    cards.forEach(function (c) {
+      var idx = -1;
+      SPARK_BY.forEach(function (p) { if (idx < 0 && c.querySelector('#' + p[0])) idx = p[1]; });
+      if (idx >= 0) buildSparkline(c, idx, series, animate); else { var o = c.querySelector('.aube-spark'); if (o) o.remove(); }
+    });
     if (animate) _sparkAnimated = true;
   }
   window.aubeRenderSparklines = renderSparklines;   // exposé si besoin d'un re-render externe

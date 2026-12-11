@@ -142,16 +142,16 @@ async function loadAccounts() {
                             <input type="checkbox" class="account-checkbox" ${isActive ? 'checked' : ''}
                                    onchange="toggleAccount(${accountIdNum})"
                                    title="Activer/Désactiver ce compte dans les métriques">
-                            <div class="account-info" style="flex: 1;">
-                                <div class="account-name">${window.escapeHtml(account.name)}</div>
-                                <div class="account-size text-xs">${window.escapeHtml(account.type)} - ${account.current_balance.toFixed(2)} USD</div>
+                            <div class="account-info" style="flex: 1; min-width: 0;">
+                                <div class="acc-row1">
+                                    <div class="account-name">${window.escapeHtml(account.name)}</div>
+                                    <span class="acc-type">${window.escapeHtml(account.type)}</span>
+                                    <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier"><i class="fas fa-pen"></i></button>
+                                </div>
+                                <div class="acc-row2">
+                                    <span class="acc-bal">${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</span>
+                                </div>
                             </div>
-                            <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier" style="margin-right: 4px;">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            <button onclick="deleteAccount(${accountIdNum})" class="account-delete-btn" title="Supprimer">
-                                <i class="fas fa-trash"></i>
-                            </button>
                         </div>
                     `;
                 }).join('');
@@ -168,7 +168,7 @@ async function loadAccounts() {
                             <div class="account-item" draggable="true" data-account-id="${accountIdNum}" ondragstart="handleDragStart(event, ${accountIdNum}, 'blown')" style="opacity: 0.6; cursor: move;">
                                 <div class="account-info" style="flex: 1;">
                                     <div class="account-name" style="text-decoration: line-through; color: #6b7280;">${window.escapeHtml(account.name)}</div>
-                                    <div class="account-size text-xs" style="color: #9ca3af;">${window.escapeHtml(account.type)} - ${account.current_balance.toFixed(2)} USD</div>
+                                    <div class="account-size text-xs" style="color: #9ca3af;">${window.escapeHtml(account.type)} - ${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</div>
                                 </div>
                                 <button onclick="deleteAccount(${accountIdNum})" class="account-delete-btn" title="Supprimer">
                                     <i class="fas fa-trash"></i>
