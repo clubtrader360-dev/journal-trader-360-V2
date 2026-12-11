@@ -202,7 +202,7 @@ body:not(.dark-mode) #mainApp .metric-item {
   background: rgba(255, 250, 240, 0.75) !important; color: #1a1208 !important;
 }
 /* Sparklines KPI (injectées par aube.js) : mini-courbe sous le chiffre */
-.metric-item .aube-spark { display: block; width: 100%; height: 34px; margin-top: 10px; }
+.metric-item .aube-spark { display: block; width: 100%; height: 18px; margin-top: auto; padding-top: 8px; box-sizing: content-box; opacity: .9; }   /* 11/12 : courbe basse, posée en bas de la carte */   /* 11/12 : un tiers de la carte, pas la moitié */
 
 /* ===== FIX 1 — wrapper head metrics (.traderzella-banner) quasi-transparent :
    laisse voir l'image de fond ENTRE et AUTOUR des 8 cards KPI (qui gardent leur fond 0.55).
@@ -1857,3 +1857,117 @@ body.dark-mode #coachMembersTable .cm-chip { color: rgba(255,255,255,0.86); back
 body.dark-mode #coachMembersTable .cm-chip:hover { border-color: rgba(232,184,75,0.65); }
 body.dark-mode #coachMembersTable .cm-chip.active { color: #fff; background: rgba(232,184,75,0.22); border-color: rgba(232,184,75,0.85); }
 body.dark-mode #coachMembersTable .cm-count { color: rgba(255,255,255,0.65); }
+
+/* 11/12 (Manu) : la poignée d'une RANGÉE entière ne recouvre plus celle de la carte en haut à gauche
+   (ex. Trader 360 Score) : elle sort du cadre, au milieu du bord gauche */
+.dash-handle.dash-handle-row { top: 50%; left: -16px; transform: translateY(-50%); width: 22px; height: 34px; border-style: dashed; }
+/* Zone libre à droite de « Évolution P&L et Drawdown » : visible seulement en mode réglage quand elle est vide */
+#dashboard.dash-edit #pnlSideStack:empty { outline: 2px dashed rgba(212,175,55,0.5); outline-offset: 3px; border-radius: 12px; min-height: 200px; display: flex; align-items: center; justify-content: center; }
+#dashboard.dash-edit #pnlSideStack:empty::before { content: "Glisse une carte ici"; font-size: 12px; opacity: .6; }
+
+/* 11/12 (Manu) : les blocs remontent, pas de case vide entre le calendrier et la suite */
+[data-block-id="grid-charts"] { grid-auto-flow: row dense; }
+#dashboard:not(.dash-edit) [data-block-id="grid-charts"]:not(:has(> [data-chartcell]:not([data-dash-hidden="1"]))) { display: none; }
+#dashboard:not(.dash-edit) #pnlSideStack:empty { display: none; }
+
+/* 11/12 (Manu) : le bloc du pignon du journal des trades, en plus grand */
+#assetFilterLogBox { min-width: 440px !important; padding: 18px 20px !important; }
+#assetFilterLogBox > div[style*="font-weight: 600"] { font-size: 15px !important; margin-bottom: 8px !important; }
+#assetFilterLogBox label { font-size: 15px !important; gap: 8px !important; margin: 4px 16px 4px 0 !important; }
+#assetFilterLogBox input[type="checkbox"] { width: 17px; height: 17px; }
+#assetFilterLogBox input[type="date"] { font-size: 14px !important; padding: 5px 8px !important; }
+#assetFilterLogBox > div:not([id]) { font-size: 14px !important; }
+#assetFilterLogBox #tlSetupFilter, #assetFilterLogBox #assetFilterLog { font-size: 15px; }
+
+/* 11/12 (Manu) : cartes posées dans la colonne du calendrier, espacées comme le reste */
+#dashLeftCol > [data-chartcell], #dashLeftCol > [data-side], #dashLeftCol > .dash-colcard { margin-top: 2rem; }
+#dashRightCol #pnlSideStack > .trader-card, #dashLeftCol > .trader-card { width: 100%; }
+/* 11/12 (Manu) : dans les cartes du bandeau, le chiffre et sa jauge au centre de la carte */
+/* Titres un peu plus grands, sur une hauteur fixe : tous les chiffres tombent sur la même ligne */
+#dashboard .traderzella-banner .metric-header { font-size: 17px !important; font-weight: 600; min-height: 42px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.25; }
+#dashboard .traderzella-banner .metric-item .metric-main { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-start; width: 100%; margin-top: 2px; gap: 6px; }
+#dashboard .traderzella-banner .metric-value-large, #dashboard .traderzella-banner .metric-value-medium { font-size: 27px !important; line-height: 1.15; }
+#dashboard .traderzella-banner .pie-main { margin-top: -6px; }
+#dashboard .traderzella-banner #assetPieCard .metric-header { min-height: 0 !important; margin-bottom: 0; align-items: flex-start; }
+#dashboard .traderzella-banner #tradesMethodeBar { margin-top: 4px !important; }
+#dashboard .traderzella-banner .meth-chips { margin-top: 2px; }
+
+/* 11/12 (Manu) : colonne du calendrier, cartes en long (pleine largeur) ou en carré (deux côte à côte) */
+#dashLeftCol { display: flex; flex-wrap: wrap; column-gap: 2rem; align-content: flex-start; align-items: stretch; }
+#dashLeftCol > * { flex: 0 0 100%; min-width: 0; }
+@media (min-width: 1024px) { #dashLeftCol > .dash-sq { flex: 0 0 calc(50% - 1rem); } }
+.dash-size-btn { display: none; margin-left: auto; width: 26px; height: 26px; align-items: center; justify-content: center; border: 1px solid rgba(172,134,43,0.45); border-radius: 6px; color: #ac862b; background: transparent; cursor: pointer; font-size: 12px; }
+.dash-size-btn:hover { background: rgba(172,134,43,0.12); }
+/* 11/12 (Manu) : boutons de taille et « tout en haut » à côté de la poignée de déplacement, en mode Paramètres seulement */
+.dash-mtop-btn { display: none; }
+#dashboard.dash-edit .dash-size-btn,
+#dashboard.dash-edit .dash-mtop-btn {
+  display: inline-flex; position: absolute; top: 38px; left: 6px; z-index: 30; margin: 0;   /* sous la poignée, pour ne rien cacher du titre */
+  width: 26px; height: 26px; align-items: center; justify-content: center; font-size: 12px;
+  color: var(--color-gold, #d4af37); background: rgba(10,15,28,0.78); border: 1px solid rgba(212,175,55,0.5); border-radius: 8px; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+body:not(.dark-mode) #dashboard.dash-edit .dash-size-btn,
+body:not(.dark-mode) #dashboard.dash-edit .dash-mtop-btn { background: rgba(255,255,255,0.92); }
+#dashboard.dash-edit .dash-mtop-btn { top: 70px; left: 6px; }
+/* Régularité des profits en long : chiffre à gauche, jauge et lecture à droite, sur une ligne */
+#dashLeftCol > .cons-card:not(.dash-sq) .cons-body { display: grid; grid-template-columns: minmax(160px, auto) 1fr; gap: 28px; align-items: center; text-align: left; }
+#dashLeftCol > .cons-card:not(.dash-sq) .cons-left .text-sm { margin-bottom: 0; }
+#dashLeftCol > .cons-card:not(.dash-sq) .cons-right > div:first-child { margin-bottom: 10px; }
+#dashLeftCol > .cons-card:not(.dash-sq) #consistencyInterpretation { margin-top: 0; padding: 10px 14px; }
+/* Trades dans la méthode : deux pastilles lisibles */
+.meth-chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.meth-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; padding: 4px 10px; border-radius: 30px; white-space: nowrap; }
+.meth-chip i { font-size: 10px; }
+.meth-ok { color: #34d399; background: rgba(16,185,129,0.14); }
+.meth-ko { color: #f87171; background: rgba(239,68,68,0.14); }
+body:not(.dark-mode) .meth-ok { color: #047857; }
+body:not(.dark-mode) .meth-ko { color: #b91c1c; }
+/* A− / A+ de la citation : visibles seulement en mode Paramètres (Manu 11/12) */
+#dashboard:not(.dash-edit) .mantra-size-btn { display: none !important; }
+/* Petits carrés de chiffres : vert = dans la méthode / RR atteint, rouge = hors méthode (Manu 11/12) */
+.kpi-squares { display: flex; justify-content: center; gap: 10px; margin-top: 4px; }
+.kpi-sq { min-width: 44px; height: 40px; padding: 0 8px; border-radius: 9px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+.kpi-sq b { font-size: 17px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+.kpi-sq span { font-size: 10px; font-weight: 700; letter-spacing: .06em; opacity: .85; }
+.kpi-sq-ok { color: #34d399; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.45); }
+.kpi-sq-ko { color: #f87171; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.45); }
+body:not(.dark-mode) .kpi-sq-ok { color: #047857; }
+body:not(.dark-mode) .kpi-sq-ko { color: #b91c1c; }
+
+/* ===== Téléphone / application (Manu 11/12) ===== */
+#mobileDashEditBtn { display: none; }
+@media (max-width: 1023.98px) {
+  /* Petit carré « Modifier les blocs », en haut à droite, seulement sur le tableau de bord */
+  #mobileDashEditBtn.mdb-on {
+    display: inline-flex; position: fixed; top: 10px; right: 10px; z-index: 10030;
+    width: 40px; height: 40px; align-items: center; justify-content: center;
+    border: 1px solid #ac862b; border-radius: 10px; color: #d4af37; font-size: 15px;
+    background: rgba(17,19,24,.88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  body:not(.dark-mode) #mobileDashEditBtn { background: rgba(255,253,248,.92); }
+  body.t360-dash-edit #mobileDashEditBtn { background: #ac862b !important; color: #fff !important; }
+  /* Ordre par défaut : sous le calendrier, d abord le Trader 360 Score puis les Points à surveiller */
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #dashLeftCol,
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #dashRightCol,
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #dashRightCol > div { display: contents; }
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #dashLeftCol > *,
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #dashRightCol > div > * { order: 10; margin-top: 0 !important; }
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #dashLeftCol > :first-child { order: 1; }
+  body:not(.t360-custom-layout):not(.t360-dash-edit) #warningsBanner { order: 2; }   /* Points à surveiller juste sous le calendrier (Manu 11/12 18h52) */
+  body:not(.t360-custom-layout):not(.t360-dash-edit) .trader-card:has(#traderScoreChart) { order: 3; }   /* puis le Trader 360 Score */
+}
+@media (max-width: 1023.98px) {
+  /* Répartition par actif sur téléphone : le rond au-dessus, la légende en ligne dessous, sans chevauchement */
+  #dashboard .traderzella-banner .pie-main { flex-direction: column !important; height: auto !important; gap: 4px; }
+  #dashboard .traderzella-banner .pie-main #assetPieSvg { width: 92px !important; height: 92px !important; }
+  #dashboard .traderzella-banner .pie-main #assetPieLegend { position: static !important; flex-direction: row !important; flex-wrap: wrap; justify-content: center; gap: 2px 10px !important; }
+}
+
+/* 11/12 (Manu) : appli sur téléphone, tableau de bord en mode Paramètres. Pas de bouton carré / long (une seule colonne),
+   poignée de déplacement plus grande, dans la carte, que le doigt attrape du premier coup. */
+html.t360-appli #dashboard.dash-edit .dash-size-btn { display: none !important; }
+html.t360-appli #dashboard.dash-edit .dash-handle { width: 40px; height: 40px; top: 6px; left: 6px; touch-action: none; border-radius: 10px; }
+html.t360-appli #dashboard.dash-edit .dash-handle svg { width: 20px; height: 20px; }
+html.t360-appli #dashboard.dash-edit .dash-handle.dash-handle-row { top: 50%; left: 4px; transform: translateY(-50%); width: 40px; height: 48px; }
+html.t360-appli #dashboard.dash-edit .dash-mtop-btn { top: 52px; left: 6px; width: 40px; height: 40px; }

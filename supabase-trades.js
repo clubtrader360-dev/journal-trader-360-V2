@@ -34,7 +34,7 @@ async function loadAccounts() {
     try {
         const { data, error } = await supabase
             .from('accounts')
-            .select('id, name, type, initial_balance, current_balance, active, risk_per_trade')
+            .select('id, name, type, initial_balance, current_balance, active, risk_per_trade, prop_firm, default_fees, start_balance')
             .eq('user_id', window.currentUser.uuid)
             .order('created_at', { ascending: false });
         
@@ -142,16 +142,16 @@ async function loadAccounts() {
                             <input type="checkbox" class="account-checkbox" ${isActive ? 'checked' : ''}
                                    onchange="toggleAccount(${accountIdNum})"
                                    title="Activer/Désactiver ce compte dans les métriques">
-                            <div class="account-info" style="flex: 1;">
-                                <div class="account-name">${window.escapeHtml(account.name)}</div>
-                                <div class="account-size text-xs">${window.escapeHtml(account.type)} - ${account.current_balance.toFixed(2)} USD</div>
+                            <div class="account-info" style="flex: 1; min-width: 0;">
+                                <div class="acc-row1">
+                                    <div class="account-name">${window.escapeHtml(account.name)}</div>
+                                    <span class="acc-type">${window.escapeHtml(account.type)}</span>
+                                    <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier"><i class="fas fa-pen"></i></button>
+                                </div>
+                                <div class="acc-row2">
+                                    <span class="acc-bal">${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</span>
+                                </div>
                             </div>
-                            <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier" style="margin-right: 4px;">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            <button onclick="deleteAccount(${accountIdNum})" class="account-delete-btn" title="Supprimer">
-                                <i class="fas fa-trash"></i>
-                            </button>
                         </div>
                     `;
                 }).join('');
@@ -168,7 +168,7 @@ async function loadAccounts() {
                             <div class="account-item" draggable="true" data-account-id="${accountIdNum}" ondragstart="handleDragStart(event, ${accountIdNum}, 'blown')" style="opacity: 0.6; cursor: move;">
                                 <div class="account-info" style="flex: 1;">
                                     <div class="account-name" style="text-decoration: line-through; color: #6b7280;">${window.escapeHtml(account.name)}</div>
-                                    <div class="account-size text-xs" style="color: #9ca3af;">${window.escapeHtml(account.type)} - ${account.current_balance.toFixed(2)} USD</div>
+                                    <div class="account-size text-xs" style="color: #9ca3af;">${window.escapeHtml(account.type)} - ${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</div>
                                 </div>
                                 <button onclick="deleteAccount(${accountIdNum})" class="account-delete-btn" title="Supprimer">
                                     <i class="fas fa-trash"></i>
@@ -247,6 +247,9 @@ async function loadAccounts() {
         name: nameInput.value.trim(),
         type: typeSelect ? typeSelect.value : 'demo', // Récupérer depuis le DOM ou valeur par défaut
         initial_balance: parseFloat(sizeInput.value),
+        prop_firm: (document.getElementById('accountPropFirm') || {}).value || null,
+        default_fees: (window.readDefaultFees ? window.readDefaultFees('accFee') : null),
+        start_balance: (function () { var v = document.getElementById('accountStartBalance')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
         risk_per_trade: riskInput && riskInput.value !== '' ? (parseFloat(riskInput.value) || null) : null
       };
 
@@ -273,6 +276,9 @@ async function loadAccounts() {
       type: accountData.type || 'demo',
       initial_balance: accountData.initial_balance,
       current_balance: accountData.current_balance || accountData.initial_balance,
+      prop_firm: accountData.prop_firm || null,
+      default_fees: accountData.default_fees || null,
+      start_balance: (accountData.start_balance !== undefined && accountData.start_balance !== null) ? accountData.start_balance : null,
       risk_per_trade: (accountData.risk_per_trade !== undefined && accountData.risk_per_trade !== null && !isNaN(accountData.risk_per_trade)) ? parseFloat(accountData.risk_per_trade) : null
     };
 
@@ -286,7 +292,7 @@ async function loadAccounts() {
       const { data, error } = await supabase
         .from('accounts')
         .insert([payloadFinal])
-        .select('id, name, type, initial_balance, current_balance, active, risk_per_trade')
+        .select('id, name, type, initial_balance, current_balance, active, risk_per_trade, prop_firm, default_fees, start_balance')
         .single();
 
       if (error) {
@@ -481,6 +487,7 @@ async function loadAccounts() {
       trade_date: tradeData.trade_date || null,
       stop_loss: tradeData.stop_loss || null,
       take_profit: tradeData.take_profit || null,
+      theoretical_r: (tradeData.theoretical_r !== undefined && tradeData.theoretical_r !== null) ? tradeData.theoretical_r : null,
       setup: tradeData.setup || null,
       notes: tradeData.notes || null,
       // #45 FIX : préserver un P&L = 0 (trade neutre). Avant : `calculated_pnl || null` transformait 0 en
