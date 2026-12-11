@@ -6003,14 +6003,16 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <label>Setup</label>
                         <input type="hidden" id="setup" value="">
                         <div id="setupChecks" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px;">
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Breakout" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Breakout</span></label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Cassure" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Cassure</span></label>
                             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Pullback" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Pullback</span></label>
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Reversal" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Reversal</span></label>
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Range Trading" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Range Trading</span></label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Retournement" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Retournement</span></label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Range" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Range</span></label>
                         </div>
                         <script>
                         (function () {
-                            var known = ['Breakout', 'Pullback', 'Reversal', 'Range Trading'];
+                            var known = ['Cassure', 'Pullback', 'Retournement', 'Range'];
+                            // Anciennes valeurs anglaises des trades déjà enregistrés
+                            var legacy = { 'Breakout': 'Cassure', 'Reversal': 'Retournement', 'Range Trading': 'Range' };
                             // Coche -> champ caché #setup (valeurs séparées par une virgule)
                             window.syncSetupFromChecks = function () {
                                 var h = document.getElementById('setup');
@@ -6022,8 +6024,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             // Valeur -> cases (réinitialisation et édition d'un trade)
                             window.setSetupChecks = function (v) {
                                 var h = document.getElementById('setup');
-                                if (h) h.value = v || '';
-                                var arr = (v || '').split(',').map(function (x) { return x.trim(); });
+                                if (h) h.value = (v || '').split(',').map(function (x) { x = x.trim(); return legacy[x] || x; }).filter(Boolean).join(', ');
+                                var arr = (v || '').split(',').map(function (x) { x = x.trim(); return legacy[x] || x; });
                                 document.querySelectorAll('#setupChecks .setup-cb').forEach(function (c) { c.checked = arr.indexOf(c.value) !== -1; });
                             };
                         })();
