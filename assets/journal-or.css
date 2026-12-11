@@ -328,3 +328,18 @@ body:not(.dark-mode):has(#mainApp[style*="display: flex"], #coachApp[style*="dis
 body:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) .aube-clock { color: #9c9b94; }
 body:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) .aube-nav-indicator { background: linear-gradient(180deg, #f3d585, #e8b84b); box-shadow: 0 0 12px rgba(232, 184, 75, .5); }
 #coachAppSidebar a.sidebar-item { text-decoration: none; }
+
+/* 11/12 (Manu) : plus de trait ni d'espace vide au-dessus de Trading / Pause */
+#mainAppSidebar .sidebar-vacation-toggle { border-top: none !important; margin-top: 6px !important; padding-top: 10px !important; }
+#mainAppSidebar #userInfo:empty { display: none; }
+/* Titre « Réglages » retiré du bas du menu (thème et zoom restent) */
+#mainAppSidebar .sidebar-reglages-titre { display: none !important; }
+/* Flèche devant Compte actif / Compte inactif : plus visible, dorée, qui pivote */
+#activeAccountsChevron, #blownAccountsChevron {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 1px solid rgba(212,175,55,0.55); color: #d4af37;
+  font-size: 9px !important; transition: transform .2s ease, background .2s ease;
+}
+#activeAccountsChevron.fa-chevron-right, #blownAccountsChevron.fa-chevron-right { transform: rotate(0deg); }
+#activeAccountsChevron.fa-chevron-down, #blownAccountsChevron.fa-chevron-down { background: rgba(212,175,55,0.12); }
