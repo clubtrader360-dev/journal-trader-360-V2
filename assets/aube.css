@@ -1857,3 +1857,7 @@ body.dark-mode #coachMembersTable .cm-chip { color: rgba(255,255,255,0.86); back
 body.dark-mode #coachMembersTable .cm-chip:hover { border-color: rgba(232,184,75,0.65); }
 body.dark-mode #coachMembersTable .cm-chip.active { color: #fff; background: rgba(232,184,75,0.22); border-color: rgba(232,184,75,0.85); }
 body.dark-mode #coachMembersTable .cm-count { color: rgba(255,255,255,0.65); }
+
+/* 11/12 (Manu) : la poignée d'une RANGÉE entière ne recouvre plus celle de la carte en haut à gauche
+   (ex. Trader 360 Score) : elle sort du cadre, au milieu du bord gauche */
+.dash-handle.dash-handle-row { top: 50%; left: -16px; transform: translateY(-50%); width: 22px; height: 34px; border-style: dashed; }
