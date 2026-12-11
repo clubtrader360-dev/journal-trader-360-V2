@@ -5210,7 +5210,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <h3 class="text-lg font-semibold mb-4 flex items-center">
                             Trader 360 Score <i class="fas fa-info-circle info-icon text-gray-400 ml-2"><span class="tooltip">Score global évaluant votre performance de trading sur plusieurs critères : win rate, profit factor, consistency, et gestion du risque.</span></i>
                         </h3>
-                        <div class="chart-container" style="height: 250px;">
+                        <div class="chart-container" style="height: 320px; display: flex; align-items: center; justify-content: center;">
                             <canvas id="traderScoreChart"></canvas>
                         </div>
                         <div class="mt-4 text-center">
@@ -15280,6 +15280,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    layout: { padding: 4 },
                     plugins: {
                         legend: {
                             display: false
@@ -15308,8 +15309,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             },
                             pointLabels: {
                                 color: () => document.body.classList.contains('dark-mode') ? '#f4e4c1' : '#2d281f',
-                                font: { size: 13, weight: '600' },
-                                padding: 8
+                                font: { size: 14, weight: '600' },
+                                padding: 6
                             }
                         }
                     }
