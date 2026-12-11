@@ -1864,3 +1864,8 @@ body.dark-mode #coachMembersTable .cm-count { color: rgba(255,255,255,0.65); }
 /* Zone libre à droite de « Évolution P&L et Drawdown » : visible seulement en mode réglage quand elle est vide */
 #dashboard.dash-edit #pnlSideStack:empty { outline: 2px dashed rgba(212,175,55,0.5); outline-offset: 3px; border-radius: 12px; min-height: 200px; display: flex; align-items: center; justify-content: center; }
 #dashboard.dash-edit #pnlSideStack:empty::before { content: "Glisse une carte ici"; font-size: 12px; opacity: .6; }
+
+/* 11/12 (Manu) : les blocs remontent, pas de case vide entre le calendrier et la suite */
+[data-block-id="grid-charts"] { grid-auto-flow: row dense; }
+#dashboard:not(.dash-edit) [data-block-id="grid-charts"]:not(:has(> [data-chartcell]:not([data-dash-hidden="1"]))) { display: none; }
+#dashboard:not(.dash-edit) #pnlSideStack:empty { display: none; }

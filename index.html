@@ -1075,6 +1075,13 @@
         .account-info { flex: 1; min-width: 0; }
         .account-name { font-weight: 600; font-size: 14px; color: var(--sidebar-text); }
         .account-size { font-size: 12px; color: var(--sidebar-text-muted); }
+        /* Compte (Manu 11/12) : nom + crayon tout à droite, puis type en pastille et solde */
+        .acc-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .acc-row1 .account-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .acc-row1 .account-edit-btn { flex-shrink: 0; padding: 4px 6px; font-size: 12px; }
+        .acc-row2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 3px; }
+        .acc-type { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); border: 1px solid rgba(172,134,43,0.45); border-radius: 30px; padding: 1px 8px; white-space: nowrap; }
+        .acc-bal { font-size: 13px; font-weight: 600; color: var(--sidebar-text); font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 6px; }
         .account-indicator { width: 8px; height: 8px; border-radius: 50%; margin-left: 8px; }
 
         .account-delete-btn,
@@ -2427,7 +2434,7 @@
 <script src="/assets/coach-view.js"></script>
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261204j"></script>
-<script src="/supabase-trades.js?v=20261211e"></script>
+<script src="/supabase-trades.js?v=20261211f"></script>
 <script src="/supabase-journal.js"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js"></script>
@@ -3539,7 +3546,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261211g">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -10439,14 +10446,15 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                            onchange="toggleAccount(${accountIdNum})"
                            title="Activer/Désactiver ce compte dans les métriques">
                     <div class="account-info" style="flex: 1; min-width: 0;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                            <div class="account-name" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(account.name)}</div>
-                            <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier" style="flex-shrink: 0; padding: 0 2px; margin-left: auto;">
-                                <i class="fas fa-pen"></i>
-                            </button>
-                        </div>
-                        <div class="account-size text-xs" style="white-space: nowrap;">${window.escapeHtml(account.type)} - ${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</div>
-                    </div>
+                                <div class="acc-row1">
+                                    <div class="account-name">${window.escapeHtml(account.name)}</div>
+                                    <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier"><i class="fas fa-pen"></i></button>
+                                </div>
+                                <div class="acc-row2">
+                                    <span class="acc-type">${window.escapeHtml(account.type)}</span>
+                                    <span class="acc-bal">${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</span>
+                                </div>
+                            </div>
                 </div>
             `;
             }).join('');
@@ -18077,7 +18085,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
 
-    <script src="/assets/dashboard-customizer.js" defer></script>
+    <script src="/assets/dashboard-customizer.js?v=20261211g" defer></script>
     <!-- Export PDF « analyse IA » : jsPDF (cdnjs, cohérent avec la stack vanilla) +
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>

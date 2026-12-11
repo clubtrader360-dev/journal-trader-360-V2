@@ -143,13 +143,14 @@ async function loadAccounts() {
                                    onchange="toggleAccount(${accountIdNum})"
                                    title="Activer/Désactiver ce compte dans les métriques">
                             <div class="account-info" style="flex: 1; min-width: 0;">
-                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                                    <div class="account-name" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(account.name)}</div>
-                                    <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier" style="flex-shrink: 0; padding: 0 2px; margin-left: auto;">
-                                        <i class="fas fa-edit"></i>
-                                    </button>
+                                <div class="acc-row1">
+                                    <div class="account-name">${window.escapeHtml(account.name)}</div>
+                                    <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier"><i class="fas fa-pen"></i></button>
                                 </div>
-                                <div class="account-size text-xs" style="white-space: nowrap;">${window.escapeHtml(account.type)} - ${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</div>
+                                <div class="acc-row2">
+                                    <span class="acc-type">${window.escapeHtml(account.type)}</span>
+                                    <span class="acc-bal">${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</span>
+                                </div>
                             </div>
                         </div>
                     `;
