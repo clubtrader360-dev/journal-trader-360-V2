@@ -8396,9 +8396,20 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 const on = !!(d && d.classList.contains('dash-edit'));
                 document.body.classList.toggle('t360-dash-edit', on);
                 const box = document.getElementById('sidebarDashActions');
-                if (box) box.style.display = on ? 'grid' : 'none';
+                if (box) box.style.display = 'none'; // un seul panneau, posé à côté de « Paramètres » (Manu 11/12)
                 if (!panel.isConnected) document.body.appendChild(panel);
+                const wasOn = panel.style.display === 'block';
                 panel.style.display = on ? 'block' : 'none';
+                if (on && !wasOn) {
+                    // Position par défaut : juste à droite de « Paramètres », dans le menu de gauche
+                    const it = document.querySelector('.sidebar-item[onclick*="personnaliserDashboard"]');
+                    if (it) {
+                        const r = it.getBoundingClientRect();
+                        const x = Math.min(window.innerWidth - panel.offsetWidth - 4, r.right + 10);
+                        const y = Math.max(4, Math.min(window.innerHeight - panel.offsetHeight - 4, r.top - 6));
+                        panel.style.left = x + 'px'; panel.style.top = y + 'px'; panel.style.right = 'auto'; panel.style.bottom = 'auto';
+                    }
+                }
             };
             const start = () => { const d = document.getElementById('dashboard'); if (d) { new MutationObserver(sync).observe(d, { attributes: true, attributeFilter: ['class'] }); sync(); } };
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
