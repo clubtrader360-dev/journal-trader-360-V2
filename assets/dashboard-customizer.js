@@ -147,6 +147,8 @@
     var c = containers();
     // Pas de disposition, ou une disposition d avant le 11/12 : on part du modèle par défaut
     // (les blocs masqués par l élève restent masqués).
+    // Rangement perso de l élève (v3) : sur téléphone, son ordre passe avant l ordre par défaut (11/12)
+    document.body.classList.toggle('t360-custom-layout', !!(layout && (Number(layout.version) || 1) >= 3));
     if (!layout || (Number(layout.version) || 1) < 3) {
       layout = { version: 3, hidden: layout ? hiddenOf(layout) : DEFAULT_LAYOUT.hidden, containers: DEFAULT_LAYOUT.containers };
     }
@@ -223,7 +225,8 @@
   function initSortables() {
     if (!window.Sortable) { console.warn('[DASH] Sortable.js absent'); return; }
     destroySortables();
-    var base = { animation: motionOk() ? 150 : 0, ghostClass: 'dash-ghost', onEnd: function () { resizeCharts(); } };
+    // Téléphone : on reste appuyé sur un bloc pour le déplacer (le défilement normal reste possible) (11/12)
+    var base = { animation: motionOk() ? 150 : 0, ghostClass: 'dash-ghost', delay: 280, delayOnTouchOnly: true, touchStartThreshold: 6, onEnd: function () { resizeCharts(); } };
     var c = containers();
     function mk(cid, handle, extra) {
       var def = c[cid]; if (!def || !def.el) return;

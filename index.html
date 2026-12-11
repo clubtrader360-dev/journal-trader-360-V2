@@ -3575,7 +3575,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261211zc">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261211ze">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -8531,7 +8531,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 if (!panel.isConnected) document.body.appendChild(panel);
                 const wasOn = panel.style.display === 'block';
                 panel.style.display = on ? 'block' : 'none';
-                if (on && !wasOn) {
+                if (on && !wasOn && window.innerWidth < 1024) {
+                    // Téléphone : panneau en bas, centré, toujours à portée du pouce
+                    panel.style.left = Math.max(4, (window.innerWidth - panel.offsetWidth) / 2) + 'px';
+                    panel.style.top = Math.max(4, window.innerHeight - panel.offsetHeight - 16) + 'px';
+                    panel.style.right = 'auto'; panel.style.bottom = 'auto';
+                } else if (on && !wasOn) {
                     // Position par défaut : juste à droite de « Paramètres », dans le menu de gauche
                     const it = document.querySelector('.sidebar-item[onclick*="personnaliserDashboard"]');
                     if (it) {
@@ -8544,6 +8549,16 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             };
             const start = () => { const d = document.getElementById('dashboard'); if (d) { new MutationObserver(sync).observe(d, { attributes: true, attributeFilter: ['class'] }); sync(); } };
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+        })();
+        // Téléphone / application : petit carré en haut à droite pour modifier les blocs (Manu 11/12)
+        (function () {
+            const b = document.createElement('button');
+            b.type = 'button'; b.id = 'mobileDashEditBtn'; b.title = 'Modifier les blocs';
+            b.setAttribute('aria-label', 'Modifier les blocs');
+            b.innerHTML = '<i class="fas fa-table-cells-large"></i>';
+            b.addEventListener('click', () => { window.personnaliserDashboard && window.personnaliserDashboard(); });
+            const add = () => { if (!b.isConnected) document.body.appendChild(b); };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
         })();
         // ===== Réglages d'affichage enregistrés par compte utilisateur (retrouvés à chaque connexion) =====
         (function () {
@@ -18346,7 +18361,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
 
-    <script src="/assets/dashboard-customizer.js?v=20261211x" defer></script>
+    <script src="/assets/dashboard-customizer.js?v=20261211y" defer></script>
     <!-- Export PDF « analyse IA » : jsPDF (cdnjs, cohérent avec la stack vanilla) +
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
