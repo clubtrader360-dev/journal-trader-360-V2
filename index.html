@@ -3174,15 +3174,45 @@ console.log('[OK] Fonctions modales exposées globalement');
 
     // ---- Frais par défaut par symbole (compte) ----
     window.T360_FEE_SYMBOLS = ['ES', 'MES', 'NQ', 'MNQ', 'GC', 'MGC'];
-    window.FIRM_DEFAULT_FEES = { 'Lucid': { ES: 3, NQ: 3, MES: 1, MNQ: 1 } };
-    window.applyFirmDefaultFees = function (firm, prefix) {
-        var d = window.FIRM_DEFAULT_FEES[firm];
-        if (!d) return;
-        Object.keys(d).forEach(function (sym) {
-            var el = document.getElementById(prefix + sym);
-            if (el && el.value === '') el.value = d[sym];
-        });
+    // Frais aller-retour par contrat, par prop firm (Lucid = valeurs de Manu ; autres = recherche du 11/12/2026, à valider)
+    window.FIRM_DEFAULT_FEES = {
+        'Apex':        { ES: 3.10, MES: 1.04, NQ: 3.10, MNQ: 1.04, GC: 3.54, MGC: 1.34 },
+        'Earn2Trade':  { ES: 4.08, NQ: 4.08 },
+        'FTMO':        {},
+        'Lucid':       { ES: 3, MES: 1, NQ: 3, MNQ: 1 },
+        'Phidias':     { ES: 4.40, MES: 1.58, NQ: 4.40, MNQ: 1.58 },
+        'Take Profit': { ES: 4.50, MES: 1.50, NQ: 4.50, MNQ: 1.50 },
+        'Topstep':     { ES: 3.78, MES: 1.22, NQ: 3.78, MNQ: 1.22, GC: 4.32, MGC: 1.92 },
+        'Tradeify':    { ES: 5.76, MES: 1.82, NQ: 5.76, MNQ: 1.82, GC: 6.20, MGC: 2.12 }
     };
+    window.lockFees = function (prefix, locked) {
+        window.T360_FEE_SYMBOLS.forEach(function (sym) {
+            var el = document.getElementById(prefix + sym);
+            if (!el) return;
+            el.readOnly = locked;
+            el.style.opacity = locked ? '0.75' : '1';
+            el.style.cursor = locked ? 'default' : 'text';
+        });
+        var pen = document.getElementById(prefix + 'Pen');
+        if (pen) pen.style.opacity = locked ? '1' : '0.4';
+    };
+    window.unlockFees = function (prefix) {
+        window.lockFees(prefix, false);
+        var el = document.getElementById(prefix + 'ES');
+        if (el) el.focus();
+    };
+    window.applyFirmDefaultFees = function (firm, prefix) {
+        var d = window.FIRM_DEFAULT_FEES[firm] || {};
+        window.T360_FEE_SYMBOLS.forEach(function (sym) {
+            var el = document.getElementById(prefix + sym);
+            if (el) el.value = (d[sym] !== undefined) ? d[sym] : '';
+        });
+        window.lockFees(prefix, true);
+    };
+    document.addEventListener('DOMContentLoaded', function () {
+        window.lockFees('accFee', true);
+        window.lockFees('editAccFee', true);
+    });
     window.addFeeAsset = function (prefix, sym, val) {
         var box = document.getElementById(prefix + 'Extra');
         if (!box) return;
@@ -5985,6 +6015,15 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </select>
                 </div>
                 <div class="form-group">
+                    <label>Taille du compte</label>
+                    <input type="number" id="accountSize" placeholder="Ex: 100000" required>
+                </div>
+                <div class="form-group">
+                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">— optionnel, pour les filtres Performance RR</span></label>
+                    <input type="number" id="riskPerTrade" min="1" step="any" placeholder="Ex: 500">
+                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Ex : compte 150K avec R = 1000$.</small>
+                </div>
+                <div class="form-group">
                     <label>Prop firm</label>
                     <select id="accountPropFirm" onchange="window.applyFirmDefaultFees(this.value, 'accFee')" required>
                         <option value="">Choisir...</option>
@@ -5999,16 +6038,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Taille du compte</label>
-                    <input type="number" id="accountSize" placeholder="Ex: 100000" required>
-                </div>
-                <div class="form-group">
-                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">— optionnel, pour les filtres Performance RR</span></label>
-                    <input type="number" id="riskPerTrade" min="1" step="any" placeholder="Ex: 500">
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Ex : compte 150K avec R = 1000$.</small>
-                </div>
-                <div class="form-group">
-                    <label>Frais par défaut ($ par contrat, aller-retour) <span style="font-weight: 400; opacity: 0.7;">— optionnel</span></label>
+                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="accFeePen" onclick="window.unlockFees('accFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button></label>
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px;">
                         <div>
                             <label style="font-size: 12px; opacity: 0.8;">ES</label>
@@ -6070,6 +6100,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </select>
                 </div>
                 <div class="form-group">
+                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">— optionnel, pour les filtres Performance RR</span></label>
+                    <input type="number" id="editRiskPerTrade" min="1" step="any" placeholder="Ex: 500">
+                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Laisser vide = pas de calcul RR.</small>
+                </div>
+                <div class="form-group">
                     <label>Prop firm</label>
                     <select id="editAccountPropFirm" onchange="window.applyFirmDefaultFees(this.value, 'editAccFee')" required>
                         <option value="">Choisir...</option>
@@ -6084,12 +6119,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">— optionnel, pour les filtres Performance RR</span></label>
-                    <input type="number" id="editRiskPerTrade" min="1" step="any" placeholder="Ex: 500">
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Laisser vide = pas de calcul RR.</small>
-                </div>
-                <div class="form-group">
-                    <label>Frais par défaut ($ par contrat, aller-retour) <span style="font-weight: 400; opacity: 0.7;">— optionnel</span></label>
+                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="editAccFeePen" onclick="window.unlockFees('editAccFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button></label>
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px;">
                         <div>
                             <label style="font-size: 12px; opacity: 0.8;">ES</label>
@@ -9998,6 +10028,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const editPF = document.getElementById('editAccountPropFirm');
             if (editPF) editPF.value = account.prop_firm || '';
             window.fillDefaultFees('editAccFee', account.default_fees);
+            window.lockFees('editAccFee', true);
             const editRiskInput = document.getElementById('editRiskPerTrade');
             if (editRiskInput) editRiskInput.value = (account.risk_per_trade !== null && account.risk_per_trade !== undefined) ? account.risk_per_trade : '';
             
