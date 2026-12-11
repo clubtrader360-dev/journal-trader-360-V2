@@ -177,8 +177,8 @@ const LIGNES_ZONES = [
  * zones = { es: {cloture, poc, R2, R1, P, S1, S2}, cfd: {cloture, R2, R1, P, S1, S2},
  *           psy: [nombres], vix: {cloture, seance}, vixLecture }
  */
-/** « ESZ2026 » → « ESZ6 » : le contrat affiché entre parenthèses (Manu, 10/12/2026). */
-const contratCourt = (c) => (typeof c === 'string' ? c.replace(/^(ES[A-Z])\d{3}(\d)$/, '$1$2') : '');
+/** « ESZ2026 » → « Z6 » : le contrat affiché entre parenthèses, « ES (Z6) » (Manu, 11/12/2026). */
+const contratCourt = (c) => (typeof c === 'string' ? c.replace(/^ES([A-Z])\d{3}(\d)$/, '$1$2') : '');
 
 function blocZones(z) {
   // Semaine de transition : une colonne de plus, celle du contrat suivant. Sans transition,
