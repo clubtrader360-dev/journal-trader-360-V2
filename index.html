@@ -2656,6 +2656,7 @@ async function addTradeUI() {
         trade_date,
         stop_loss: stop_loss ? parseFloat(stop_loss) : null,
         take_profit: take_profit ? parseFloat(take_profit) : null,
+        theoretical_r: (function () { var v = document.getElementById('tpTheoR')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
         setup: setup || null,
         notes: notes || null,
         manual_pnl: calculated_pnl,  // ✅ null en mode édition → recalcul auto
@@ -6242,13 +6243,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <input type="number" step="0.01" id="tradeFees" placeholder="Ex: 4.20" value="0">
                         <small style="color: #666; font-size: 0.85em; display: block; margin-top: 4px;">📌 Les frais seront automatiquement déduits du P&L</small>
                     </div>
+                    <input type="hidden" id="stopLoss">
+                    <input type="hidden" id="takeProfit">
                     <div class="form-group">
-                        <label>Stop Loss</label>
-                        <input type="number" step="0.01" id="stopLoss">
-                    </div>
-                    <div class="form-group">
-                        <label>Take Profit</label>
-                        <input type="number" step="0.01" id="takeProfit">
+                        <label>Take profit théorique (R)</label>
+                        <input type="number" step="0.1" min="0" id="tpTheoR" placeholder="Ex: 3">
+                        <small style="color: #666; font-size: 0.85em; display: block; margin-top: 4px;">Combien de R la position aurait pu faire au maximum</small>
                     </div>
                     <div class="form-group">
                         <label>Setup</label>
@@ -9306,6 +9306,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     trade_date,
                     stop_loss: stop_loss ? parseFloat(stop_loss) : null,
                     take_profit: take_profit ? parseFloat(take_profit) : null,
+                    theoretical_r: (function () { var v = document.getElementById('tpTheoR')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
                     setup: setup || null,
                     notes: notes || null,
                     // ✅ Fix #41 : en mode édition, TOUJOURS laisser le serveur recalculer le P&L
@@ -11601,6 +11602,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             document.getElementById('quantity').value = '';
             document.getElementById('stopLoss').value = '';
             document.getElementById('takeProfit').value = '';
+            if (document.getElementById('tpTheoR')) document.getElementById('tpTheoR').value = '';
             window.setSetupChecks('');
             document.getElementById('tradeNotes').value = '';
             
@@ -12106,6 +12108,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             document.getElementById('tradeFees').value = trade.fees || 0;  // ✅ AJOUT: Charger les frais
             document.getElementById('stopLoss').value = trade.stopLoss || '';
             document.getElementById('takeProfit').value = trade.takeProfit || '';
+            if (document.getElementById('tpTheoR')) document.getElementById('tpTheoR').value = (trade.theoreticalR ?? '');
             window.setSetupChecks(trade.setup || '');
             document.getElementById('tradeNotes').value = trade.notes || '';
             
@@ -12875,6 +12878,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             fees: fees,  // ✅ AJOUT: Conserver les frais
                             stopLoss: trade.stop_loss,
                             takeProfit: trade.take_profit,
+                            theoreticalR: trade.theoretical_r,
                             setup: trade.setup || 'N/A',
                             protections: trade.protections || [],  // ✅ Ajouter les protections (ARRAY)
                             notes: trade.notes || '',
@@ -16393,7 +16397,15 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
             `;
 
-            if (trade.stopLoss || trade.takeProfit) {
+            if (trade.theoreticalR !== null && trade.theoreticalR !== undefined && trade.theoreticalR !== '') {
+                html += `
+                    <div class="view-modal-section">
+                        <span class="view-modal-label">Take profit théorique</span>
+                        <div class="view-modal-value">${window.escapeHtml(trade.theoreticalR)} R</div>
+                    </div>
+                `;
+            }
+            if (false && (trade.stopLoss || trade.takeProfit)) {
                 html += `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">`;
                 if (trade.stopLoss) {
                     html += `

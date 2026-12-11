@@ -485,6 +485,7 @@ async function loadAccounts() {
       trade_date: tradeData.trade_date || null,
       stop_loss: tradeData.stop_loss || null,
       take_profit: tradeData.take_profit || null,
+      theoretical_r: (tradeData.theoretical_r !== undefined && tradeData.theoretical_r !== null) ? tradeData.theoretical_r : null,
       setup: tradeData.setup || null,
       notes: tradeData.notes || null,
       // #45 FIX : préserver un P&L = 0 (trade neutre). Avant : `calculated_pnl || null` transformait 0 en
