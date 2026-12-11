@@ -3197,6 +3197,25 @@ console.log('[OK] Fonctions modales exposées globalement');
         row.querySelector('button').onclick = function () { row.remove(); };
         box.appendChild(row);
     };
+    window.accountFeeFor = function (accountId, symbol, rawSymbol) {
+        try {
+            var list = window.accounts || [];
+            var acc = list.find(function (a) { return String(a.id) === String(accountId); });
+            if (!acc || !acc.default_fees) return null;
+            var f = acc.default_fees;
+            if (typeof f === 'string') f = JSON.parse(f);
+            var keys = [String(symbol || '').toUpperCase()];
+            var raw = String(rawSymbol || '').toUpperCase().trim();
+            var m = raw.match(/^([A-Z0-9]+?)[FGHJKMNQUVXZ]\d{1,2}$/);
+            if (m) keys.push(m[1]);
+            keys.push(raw);
+            for (var i = 0; i < keys.length; i++) {
+                var v = f[keys[i]];
+                if (v !== undefined && v !== null && isFinite(parseFloat(v))) return parseFloat(v);
+            }
+        } catch (e) { console.warn('[FEES] accountFeeFor', e); }
+        return null;
+    };
     window.readDefaultFees = function (prefix) {
         var out = {}, any = false;
         window.T360_FEE_SYMBOLS.forEach(function (sym) {
@@ -5984,6 +6003,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="number" id="accountSize" placeholder="Ex: 100000" required>
                 </div>
                 <div class="form-group">
+                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">— optionnel, pour les filtres Performance RR</span></label>
+                    <input type="number" id="riskPerTrade" min="1" step="any" placeholder="Ex: 500">
+                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Ex : compte 150K avec R = 1000$.</small>
+                </div>
+                <div class="form-group">
                     <label>Frais par défaut ($ par contrat, aller-retour) <span style="font-weight: 400; opacity: 0.7;">— optionnel</span></label>
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px;">
                         <div>
@@ -6014,11 +6038,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <div id="accFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
                     <button type="button" onclick="window.addFeeAsset('accFee')" style="margin-top: 8px; padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
-                </div>
-                <div class="form-group">
-                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">— optionnel, pour les filtres Performance RR</span></label>
-                    <input type="number" id="riskPerTrade" min="1" step="any" placeholder="Ex: 500">
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Ex : compte 150K avec R = 1000$.</small>
                 </div>
 
                 <div class="flex gap-4 mt-6">
@@ -6065,6 +6084,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </select>
                 </div>
                 <div class="form-group">
+                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">— optionnel, pour les filtres Performance RR</span></label>
+                    <input type="number" id="editRiskPerTrade" min="1" step="any" placeholder="Ex: 500">
+                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Laisser vide = pas de calcul RR.</small>
+                </div>
+                <div class="form-group">
                     <label>Frais par défaut ($ par contrat, aller-retour) <span style="font-weight: 400; opacity: 0.7;">— optionnel</span></label>
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px;">
                         <div>
@@ -6095,11 +6119,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <div id="editAccFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
                     <button type="button" onclick="window.addFeeAsset('editAccFee')" style="margin-top: 8px; padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
-                </div>
-                <div class="form-group">
-                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">— optionnel, pour les filtres Performance RR</span></label>
-                    <input type="number" id="editRiskPerTrade" min="1" step="any" placeholder="Ex: 500">
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Laisser vide = pas de calcul RR.</small>
                 </div>
 
                 <div class="flex gap-4 mt-6">
@@ -7498,6 +7517,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         // TopStepX : frais dans le CSV
                         fees = parseFloat(values[colIndices.fees]) || 0;
                         console.log('[CSV-TopStepX] Frais détectés dans le CSV:', fees, '$');
+                    } else if (window.accountFeeFor(targetAccountId, symbol, values[colIndices.symbol]) !== null) {
+                        // Frais par défaut du compte (par symbole) x nombre de contrats
+                        fees = window.accountFeeFor(targetAccountId, symbol, values[colIndices.symbol]) * (quantity || 1);
+                        console.log('[CSV] ✅ Frais du compte appliqués:', fees, '$');
                     } else if (defaultFees > 0) {
                         // Appliquer les frais par défaut si aucun frais dans le CSV
                         fees = defaultFees;
