@@ -988,8 +988,11 @@
     const tic = () => {
       const el = document.querySelector('#t360Nav [data-nav-heure]'); if (!el) return;
       const d = new Date();
-      const jour = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
-      el.textContent = jour.charAt(0).toUpperCase() + jour.slice(1) + ' · ' + d.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour12: false }) + ' Paris';
+      // Fenêtre étroite : date courte (« Ven. 11 déc. · 12:57 ») au lieu de casser les onglets sur deux lignes
+      const court = window.innerWidth < 1500;
+      const jour = d.toLocaleDateString('fr-FR', court ? { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' } : { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+      const heure = d.toLocaleTimeString('fr-FR', court ? { timeZone: 'Europe/Paris', hour12: false, hour: '2-digit', minute: '2-digit' } : { timeZone: 'Europe/Paris', hour12: false });
+      el.textContent = jour.charAt(0).toUpperCase() + jour.slice(1) + ' · ' + heure + (court ? '' : ' Paris');
     };
     tic(); horloge.minuteur = setInterval(tic, 1000);
   }
