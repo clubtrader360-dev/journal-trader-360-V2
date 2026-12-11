@@ -5250,7 +5250,20 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             <button onclick="window.toggleAssetFilterLog(event)" class="trader-btn-secondary" title="Filtrer par actif">
                                 <i class="fas fa-cog"></i><span id="assetFilterLogLabel" style="display: none;"></span>
                             </button>
-                            <div id="assetFilterLogBox" onclick="event.stopPropagation()" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 220px; padding: 12px; border-radius: 10px; border: 1px solid rgba(212,175,55,0.35); background: var(--surface, #14161c); box-shadow: 0 8px 24px rgba(0,0,0,0.35);">
+                            <div id="assetFilterLogBox" onclick="event.stopPropagation()" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 300px; padding: 12px; border-radius: 10px; border: 1px solid rgba(212,175,55,0.35); background: var(--surface, #14161c); box-shadow: 0 8px 24px rgba(0,0,0,0.35);">
+                                <div style="font-weight: 600; font-size: 13px; margin-bottom: 6px;">Période</div>
+                                <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 10px; font-size: 12px;">
+                                    du <input type="date" id="tlDateFrom" onchange="window.tlFilterChanged()" style="padding: 2px 4px; font-size: 12px;">
+                                    au <input type="date" id="tlDateTo" onchange="window.tlFilterChanged()" style="padding: 2px 4px; font-size: 12px;">
+                                    <button type="button" onclick="document.getElementById('tlDateFrom').value='';document.getElementById('tlDateTo').value='';window.tlFilterChanged();" title="Effacer" style="background: transparent; border: none; color: #d4af37; cursor: pointer;">✕</button>
+                                </div>
+                                <div style="font-weight: 600; font-size: 13px; margin-bottom: 6px;">Sens</div>
+                                <div style="margin-bottom: 10px;">
+                                    <label style="display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 2px 0; cursor: pointer; font-size: 13px;"><input type="checkbox" id="tlShowLong" checked onchange="window.tlFilterChanged()" style="accent-color: #ac862b;">Long</label>
+                                    <label style="display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 2px 0; cursor: pointer; font-size: 13px;"><input type="checkbox" id="tlShowShort" checked onchange="window.tlFilterChanged()" style="accent-color: #ac862b;">Short</label>
+                                </div>
+                                <div style="font-weight: 600; font-size: 13px; margin-bottom: 6px;">Setup</div>
+                                <div id="tlSetupFilter" style="margin-bottom: 10px;"></div>
                                 <div style="font-weight: 600; font-size: 13px; margin-bottom: 6px;">Actifs affichés</div>
                                 <div id="assetFilterLog"></div>
                                 <div style="font-weight: 600; font-size: 13px; margin: 10px 0 6px;">Colonnes affichées</div>
@@ -5276,20 +5289,20 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <table class="w-full">
                             <thead>
                                 <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Heure</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase" data-sort="date" onclick="window.sortTrades('date')" style="cursor: pointer; user-select: none;">Date <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase" data-sort="time" onclick="window.sortTrades('time')" style="cursor: pointer; user-select: none;">Heure <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Compte</th>
-                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Symb.</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase" data-sort="symbol" onclick="window.sortTrades('symbol')" style="cursor: pointer; user-select: none;">Symb. <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase" data-sort="type" onclick="window.sortTrades('type')" style="cursor: pointer; user-select: none;">Type <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Entrée</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Sortie</th>
-                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Qté</th>
-                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase col-fees">Frais</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Points</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">P&L</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase col-rr">RR</th>
-                                    <th class="pl-6 pr-2 py-3 text-left text-xs font-medium text-gray-500 uppercase col-setup" style="width: 1%; white-space: nowrap;">Setup</th>
-                                    <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase col-methode" style="width: 1%; white-space: nowrap;">Méthode</th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase" data-sort="qty" onclick="window.sortTrades('qty')" style="cursor: pointer; user-select: none;">Qté <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase col-fees" data-sort="fees" onclick="window.sortTrades('fees')" style="cursor: pointer; user-select: none;">Frais <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase" data-sort="points" onclick="window.sortTrades('points')" style="cursor: pointer; user-select: none;">Points <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase" data-sort="pnl" onclick="window.sortTrades('pnl')" style="cursor: pointer; user-select: none;">P&L <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase col-rr" data-sort="rr" onclick="window.sortTrades('rr')" style="cursor: pointer; user-select: none;">RR <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
+                                    <th class="pl-6 pr-2 py-3 text-left text-xs font-medium text-gray-500 uppercase col-setup" style="cursor: pointer; user-select: none; width: 1%; white-space: nowrap;" data-sort="setup" onclick="window.sortTrades('setup')">Setup <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
+                                    <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase col-methode" style="cursor: pointer; user-select: none; width: 1%; white-space: nowrap;" data-sort="methode" onclick="window.sortTrades('methode')">Méthode <span class="t360-sort-ar" style="opacity:.45;font-size:9px;"></span></th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
                                 </tr>
                             </thead>
@@ -8005,7 +8018,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 if (!box) return;
                 const open = box.style.display === 'none';
                 box.style.display = open ? 'block' : 'none';
-                if (open) window.renderAssetFilter('assetFilterLog');
+                if (open) { window.renderAssetFilter('assetFilterLog'); window.renderSetupFilter && window.renderSetupFilter(); }
             };
             document.addEventListener('click', () => { const b = document.getElementById('assetFilterLogBox'); if (b) b.style.display = 'none'; });
             const setLbl = () => { const l = document.getElementById('assetFilterLogLabel'); if (l) l.textContent = excl.length ? 'Actifs filtrés' : 'Tous les actifs'; };
@@ -8106,7 +8119,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
         // ===== Réglages d'affichage enregistrés par compte utilisateur (retrouvés à chaque connexion) =====
         (function () {
-            const IDS = ['showPnl', 'showTradeCount', 'showWinRate', 'showRR', 'showPercent', 'showPoints', 'showActionsErrors', 'calShowSat', 'calShowSun', 'colShowFees', 'colShowSetup', 'colShowMethode', 'colShowRR'];
+            const IDS = ['showPnl', 'showTradeCount', 'showWinRate', 'showRR', 'showPercent', 'showPoints', 'showActionsErrors', 'calShowSat', 'calShowSun', 'colShowFees', 'colShowSetup', 'colShowMethode', 'colShowRR', 'tlShowLong', 'tlShowShort'];
             let loaded = false, timer = null;
             window.saveJournalDisplay = function () {
                 if (!loaded) return;
@@ -8116,7 +8129,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     if (!u || !window.supabaseClient) return;
                     const checks = {};
                     IDS.forEach(id => { const el = document.getElementById(id); if (el) checks[id] = !!el.checked; });
-                    const val = { checks, assetExcl: window.getAssetExcl ? window.getAssetExcl() : [], layout: window.T360Layout || {} };
+                    const val = { checks, assetExcl: window.getAssetExcl ? window.getAssetExcl() : [], layout: window.T360Layout || {}, tlSetupExcl: window.tlSetupExcl || [], tlSort: window.tlSort || null };
                     const { error } = await window.supabaseClient.from('user_preferences').upsert({ user_id: u, journal_display: val, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
                     if (error) console.warn('[PREFS] journal_display', error);
                 }, 400);
@@ -8133,6 +8146,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         if (window.applyCalendarWeekend) window.applyCalendarWeekend();
                         if (window.applyTradeCols) window.applyTradeCols();
                         window.T360Layout = v.layout || {};
+                        if (Array.isArray(v.tlSetupExcl)) window.tlSetupExcl = v.tlSetupExcl;
+                        if (v.tlSort && v.tlSort.key) window.tlSort = v.tlSort;
                         const lbl = document.getElementById('assetFilterLogLabel');
                         if (lbl) lbl.textContent = (v.assetExcl || []).length ? 'Actifs filtrés' : 'Tous les actifs';
                         ['updateCalendarDisplay', 'updateTradesTable', 'updateDashboard', 'updateBanner', 'updateCharts', 'updateCalendar'].forEach(fn => { try { if (typeof window[fn] === 'function') window[fn](); } catch (e) {} });
@@ -8346,6 +8361,89 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 return all[dateStr] || null;
             };
         })();
+
+        // ===== Journal des trades : filtres (période, sens, setup) et tri par colonne =====
+        (function () {
+            window.tlSort = { key: 'date', dir: 'desc' };
+            window.tlSetupExcl = [];
+            const dir = (t) => (window.getTradeDirection ? window.getTradeDirection(t.type) : String(t.type || '').toUpperCase());
+            const setupsOf = (t) => (t.setup && t.setup !== 'N/A') ? t.setup.split(',').map(x => x.trim()).filter(x => x && x !== 'N/A') : [];
+            const rrOf = (t) => { const a = (window.accounts || []).find(x => x.id === t.accountId); const r = a && a.risk_per_trade ? parseFloat(a.risk_per_trade) : 0; return r ? (parseFloat(t.pnl) || 0) / r : -Infinity; };
+            const ptsOf = (t) => { const d = Math.abs((parseFloat(t.exitPrice) || 0) - (parseFloat(t.entryPrice) || 0)); return (parseFloat(t.pnl) || 0) < 0 ? -d : d; };
+            const val = {
+                date: t => t.date + ' ' + (t.entryTime || '00:00'),
+                time: t => (t.entryTime || '00:00') + ' ' + t.date,
+                symbol: t => String(t.symbol || ''),
+                type: t => dir(t),
+                qty: t => parseFloat(t.quantity) || 0,
+                fees: t => parseFloat(t.fees) || 0,
+                points: ptsOf,
+                pnl: t => parseFloat(t.pnl) || 0,
+                rr: rrOf,
+                setup: t => setupsOf(t).join(', ') || '~',
+                methode: t => t.is_methode ? 2 : (t.is_hors_methode ? 0 : 1)
+            };
+            window.tlSortTrades = function (list) {
+                const k = window.tlSort.key, f = val[k] || val.date, m = window.tlSort.dir === 'asc' ? 1 : -1;
+                return list.slice().sort((a, b) => {
+                    const x = f(a), y = f(b);
+                    const c = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x).localeCompare(String(y), 'fr');
+                    return c !== 0 ? c * m : (val.date(b) > val.date(a) ? 1 : -1);
+                });
+            };
+            window.sortTrades = function (key) {
+                if (window.tlSort.key === key) window.tlSort.dir = window.tlSort.dir === 'asc' ? 'desc' : 'asc';
+                else window.tlSort = { key, dir: (key === 'symbol' || key === 'setup' || key === 'type' || key === 'time') ? 'asc' : 'desc' };
+                if (typeof currentTradePage !== 'undefined') { try { currentTradePage = 1; } catch (e) {} }
+                window.updateTradesTable && window.updateTradesTable();
+                window.saveJournalDisplay && window.saveJournalDisplay();
+            };
+            window.tlPaintSortArrows = function () {
+                document.querySelectorAll('th[data-sort]').forEach(th => {
+                    const ar = th.querySelector('.t360-sort-ar'); if (!ar) return;
+                    const on = th.dataset.sort === window.tlSort.key;
+                    ar.textContent = on ? (window.tlSort.dir === 'asc' ? '▲' : '▼') : '⇅';
+                    ar.style.opacity = on ? '1' : '.35';
+                    ar.style.color = on ? '#d4af37' : '';
+                });
+            };
+            window.tlApplyFilters = function (list) {
+                const from = document.getElementById('tlDateFrom')?.value || '';
+                const to = document.getElementById('tlDateTo')?.value || '';
+                const showL = document.getElementById('tlShowLong')?.checked !== false;
+                const showS = document.getElementById('tlShowShort')?.checked !== false;
+                const ex = window.tlSetupExcl || [];
+                return list.filter(t => {
+                    const d = String(t.date || '').slice(0, 10);
+                    if (from && d < from) return false;
+                    if (to && d > to) return false;
+                    const di = dir(t);
+                    if (di === 'LONG' && !showL) return false;
+                    if (di === 'SHORT' && !showS) return false;
+                    if (ex.length) {
+                        const su = setupsOf(t);
+                        if (!su.length) { if (ex.indexOf('n/d') !== -1) return false; }
+                        else if (su.every(x => ex.indexOf(x) !== -1)) return false;
+                    }
+                    return true;
+                });
+            };
+            window.renderSetupFilter = function () {
+                const c = document.getElementById('tlSetupFilter'); if (!c) return;
+                const ex = window.tlSetupExcl || [];
+                c.innerHTML = (window.T360_SETUPS || []).concat(['n/d']).map(sv => `<label style="display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 2px 0; cursor: pointer; font-size: 13px;"><input type="checkbox" ${ex.indexOf(sv) === -1 ? 'checked' : ''} onchange="window.tlToggleSetup('${sv}', this.checked)" style="accent-color: #ac862b;">${sv}</label>`).join('');
+            };
+            window.tlToggleSetup = function (sv, on) {
+                window.tlSetupExcl = (window.tlSetupExcl || []).filter(x => x !== sv);
+                if (!on) window.tlSetupExcl.push(sv);
+                window.tlFilterChanged();
+            };
+            window.tlFilterChanged = function () {
+                if (typeof currentTradePage !== 'undefined') { try { currentTradePage = 1; } catch (e) {} }
+                window.updateTradesTable && window.updateTradesTable();
+                window.saveJournalDisplay && window.saveJournalDisplay();
+            };
+        })();
         window.updateTradesTable = function() {
             console.log("  → updateTradesTable() appelée");
             const tbody = document.getElementById('tradesTableBody');
@@ -8354,13 +8452,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             // Filtrer par comptes actifs (cochés)
             const activeAccounts = accounts.filter(a => a.active === true).map(a => a.id);
             let filteredTrades = trades.filter(trade => activeAccounts.includes(trade.accountId) && window.assetAllowed(trade.symbol));
+            filteredTrades = window.tlApplyFilters(filteredTrades);
             
-            // Trier par date et heure (du plus récent au plus ancien)
-            filteredTrades = filteredTrades.sort((a, b) => {
-                const dateA = new Date(a.date + ' ' + (a.entryTime || '00:00:00'));
-                const dateB = new Date(b.date + ' ' + (b.entryTime || '00:00:00'));
-                return dateB - dateA;
-            });
+            // Trier (par défaut : date et heure, du plus récent au plus ancien ; sinon colonne choisie)
+            filteredTrades = window.tlSortTrades(filteredTrades);
+            window.tlPaintSortArrows && window.tlPaintSortArrows();
             
             const totalTrades = filteredTrades.length;
             
