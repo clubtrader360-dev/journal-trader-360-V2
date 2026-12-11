@@ -4887,25 +4887,25 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </div>
                     </div>
 
-                    <!-- Trades Méthode -->
+                    <!-- Trades dans la méthode (fusion Méthode / Hors méthode, Manu 11/12) -->
                     <div class="metric-item">
                         <div class="metric-header">
-                            Trades Méthode <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Nombre de trades réalisés en respectant votre méthode de trading.</span></i>
+                            Trades dans la méthode <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades réalisés en respectant votre méthode de trading.</span></i>
                         </div>
                         <div class="metric-main">
-                            <div class="metric-value-medium" style="color: #10b981;" id="tradesMethodeValue">0</div>
-                            <div style="font-size: 13px; color: #6b7280; margin-top: 4px;" id="tradesMethodePercent">0%</div>
+                            <div class="metric-value-medium" style="color: #10b981;" id="tradesMethodeValue">0%</div>
+                            <div style="font-size: 12px; color: #6b7280; margin-top: 4px;" id="tradesMethodePercent"><span style="color:#10b981;">0 méthode</span> · <span style="color:#ef4444;">0 hors méthode</span></div>
                         </div>
                     </div>
 
-                    <!-- Trades Hors Méthode -->
-                    <div class="metric-item">
+                    <!-- Répartition par actif (camembert, Manu 11/12) -->
+                    <div class="metric-item" id="assetPieCard">
                         <div class="metric-header">
-                            Trades Hors Méthode <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Nombre de trades réalisés en dehors de votre méthode de trading.</span></i>
+                            Répartition par actif <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.</span></i>
                         </div>
-                        <div class="metric-main">
-                            <div class="metric-value-medium" style="color: #ef4444;" id="tradesHorsMethodeValue">0</div>
-                            <div style="font-size: 13px; color: #6b7280; margin-top: 4px;" id="tradesHorsMethodePercent">0%</div>
+                        <div class="metric-main" style="display: flex; align-items: center; justify-content: center; gap: 10px;">
+                            <svg id="assetPieSvg" width="64" height="64" viewBox="0 0 42 42" style="flex-shrink: 0;"></svg>
+                            <div id="assetPieLegend" style="font-size: 11px; line-height: 1.5; text-align: left;"></div>
                         </div>
                     </div>
                 </div>
@@ -13859,10 +13859,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 document.getElementById('avgWinLossValue').textContent = '0.00';
                 document.getElementById('avgWinLabel').textContent = '$0';
                 document.getElementById('avgLossLabel').textContent = '$0';
-                document.getElementById('tradesMethodeValue').textContent = '0';
-                document.getElementById('tradesMethodePercent').textContent = '0%';
-                document.getElementById('tradesHorsMethodeValue').textContent = '0';
-                document.getElementById('tradesHorsMethodePercent').textContent = '0%';
+                window.setMethodeBanner && window.setMethodeBanner([]);
                 return;
             }
 
@@ -13915,14 +13912,40 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const methodePercent = filteredTrades.length > 0 ? (methodeTradesCount / filteredTrades.length * 100).toFixed(1) : 0;
             const horsMethodePercent = filteredTrades.length > 0 ? (horsMethodeTradesCount / filteredTrades.length * 100).toFixed(1) : 0;
             
-            document.getElementById('tradesMethodeValue').textContent = `${methodeTradesCount}`;
-            document.getElementById('tradesMethodePercent').textContent = `${methodePercent}%`;
-            document.getElementById('tradesHorsMethodeValue').textContent = `${horsMethodeTradesCount}`;
-            document.getElementById('tradesHorsMethodePercent').textContent = `${horsMethodePercent}%`;
+            window.setMethodeBanner && window.setMethodeBanner(filteredTrades);
             
             console.log("[BANNER] Mis à jour - Net P&L:", netPnl.toFixed(2), "| Win%:", tradeWinPercent.toFixed(1), "| Méthode:", methodeTradesCount, `(${methodePercent}%)`, "| Hors Méthode:", horsMethodeTradesCount, `(${horsMethodePercent}%)`);
         }
 
+
+        // Carte « Trades dans la méthode » + camembert « Répartition par actif » (Manu 11/12)
+        window.setMethodeBanner = function (list) {
+            list = list || [];
+            const total = list.length;
+            const m = list.filter(t => t.is_methode === true).length;
+            const h = list.filter(t => t.is_hors_methode === true).length;
+            const pct = total > 0 ? Math.round(m / total * 100) : 0;
+            const v = document.getElementById('tradesMethodeValue');
+            if (v) v.textContent = pct + '%';
+            const sub = document.getElementById('tradesMethodePercent');
+            if (sub) sub.innerHTML = `<span style="color:#10b981;">${m} méthode</span> · <span style="color:#ef4444;">${h} hors méthode</span>`;
+            const svg = document.getElementById('assetPieSvg'), leg = document.getElementById('assetPieLegend');
+            if (!svg || !leg) return;
+            const counts = {};
+            list.forEach(t => { const a = (t.symbol || t.instrument || '').toUpperCase().trim() || 'Autre'; counts[a] = (counts[a] || 0) + 1; });
+            let rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+            if (rows.length > 5) { const rest = rows.slice(4).reduce((s, r) => s + r[1], 0); rows = rows.slice(0, 4).concat([['Autres', rest]]); }
+            const colors = ['#d4af37', '#10b981', '#3b82f6', '#ef4444', '#a855f7'];
+            if (!total) { svg.innerHTML = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="rgba(150,150,150,.3)" stroke-width="7"></circle>'; leg.innerHTML = '<span style="opacity:.6;">Aucun trade</span>'; return; }
+            let off = 25, out = '';
+            rows.forEach((r, i) => {
+                const p = r[1] / total * 100;
+                out += `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${colors[i]}" stroke-width="7" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="${off}"></circle>`;
+                off -= p;
+            });
+            svg.innerHTML = out;
+            leg.innerHTML = rows.map((r, i) => `<div style="white-space:nowrap;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${colors[i]};margin-right:5px;"></span>${window.escapeHtml ? window.escapeHtml(r[0]) : r[0]} <b>${Math.round(r[1] / total * 100)}%</b></div>`).join('');
+        };
         window.updateDashboard = function() {
             console.log("  → updateDashboard() appelée");
             // Filtrer par comptes actifs (cochés)
@@ -14017,17 +14040,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const methodePercent = totalTrades > 0 ? (methodeTradesCount / totalTrades * 100).toFixed(1) : 0;
             const horsMethodePercent = totalTrades > 0 ? (horsMethodeTradesCount / totalTrades * 100).toFixed(1) : 0;
             
-            const tradesMethodeEl = document.getElementById('tradesMethodeValue');
-            if (tradesMethodeEl) tradesMethodeEl.textContent = `${methodeTradesCount}`;
-            
-            const tradesMethodePercentEl = document.getElementById('tradesMethodePercent');
-            if (tradesMethodePercentEl) tradesMethodePercentEl.textContent = `${methodePercent}%`;
-            
-            const tradesHorsMethodeEl = document.getElementById('tradesHorsMethodeValue');
-            if (tradesHorsMethodeEl) tradesHorsMethodeEl.textContent = `${horsMethodeTradesCount}`;
-            
-            const tradesHorsMethodePercentEl = document.getElementById('tradesHorsMethodePercent');
-            if (tradesHorsMethodePercentEl) tradesHorsMethodePercentEl.textContent = `${horsMethodePercent}%`;
+            window.setMethodeBanner && window.setMethodeBanner(filteredTrades);
             
             console.log('[BANNER] Trades Méthode:', methodeTradesCount, `(${methodePercent}%)`, '| Hors Méthode:', horsMethodeTradesCount, `(${horsMethodePercent}%)`);
         }
@@ -14053,17 +14066,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (rr2CountEl) rr2CountEl.textContent = '0';
             
             // ✅ AJOUT: Réinitialiser Méthode / Hors Méthode
-            const tradesMethodeEl = document.getElementById('tradesMethodeValue');
-            if (tradesMethodeEl) tradesMethodeEl.textContent = '0';
-            
-            const tradesMethodePercentEl = document.getElementById('tradesMethodePercent');
-            if (tradesMethodePercentEl) tradesMethodePercentEl.textContent = '0%';
-            
-            const tradesHorsMethodeEl = document.getElementById('tradesHorsMethodeValue');
-            if (tradesHorsMethodeEl) tradesHorsMethodeEl.textContent = '0';
-            
-            const tradesHorsMethodePercentEl = document.getElementById('tradesHorsMethodePercent');
-            if (tradesHorsMethodePercentEl) tradesHorsMethodePercentEl.textContent = '0%';
+            window.setMethodeBanner && window.setMethodeBanner([]);
         }
 
         // Calendar functions
@@ -17969,7 +17972,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/mic-dictation.js" defer></script>
     <script src="/assets/candles-bg.js" defer></script>
     <script src="/assets/aube-bg.js" defer></script>
-    <script src="/assets/aube.js" defer></script>
+    <script src="/assets/aube.js?v=20261211c" defer></script>
     <!-- #33 FIX F — Modale drill-down d'une alerte "Points à surveiller" -->
     <div id="alertDetailModal" class="view-modal" style="display:none;">
         <div class="view-modal-content" style="max-width: 620px;">
