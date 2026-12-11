@@ -4953,7 +4953,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </div>
                         <!-- Hauteur fixe : la carte ne grandit pas et ne décale pas les autres (Manu 11/12) -->
                         <div class="metric-main pie-main" style="align-self: stretch; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; height: 118px; overflow: hidden;">
-                            <svg id="assetPieSvg" viewBox="0 0 42 42" style="flex: 0 0 auto; width: 118px; height: 118px; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.25));"></svg>
+                            <svg id="assetPieSvg" viewBox="0 0 42 42" style="flex: 0 0 auto; width: 118px; height: 118px; "></svg>
                             <div id="assetPieLegend" style="position: absolute; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; font-size: 12px; font-weight: 600; line-height: 1.15;"></div>
                         </div>
                     </div>
@@ -14164,22 +14164,27 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const dark = document.body.classList.contains('dark-mode');
             const track = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
             const txt = dark ? '#f4e4c1' : '#2d281f';
-            // Anneau « premium » : extrémités arrondies, fins espaces entre les parts, total doré au centre (Manu 11/12)
-            const R = 15.9155, SW = 8;
+            // Anneau subtil : chaque part en fond léger avec un liseré, comme les petits carrés (Manu 11/12)
+            const R = 15.9155, SW = 8.5, r1 = R + SW / 2, r0 = R - SW / 2;
+            const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+            const pt = (r, ang) => `${(21 + r * Math.cos(ang)).toFixed(3)} ${(21 + r * Math.sin(ang)).toFixed(3)}`;
             let out = `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${track}" stroke-width="${SW}"></circle>`;
-            out += `<circle cx="21" cy="21" r="${R - SW / 2 - 0.6}" fill="none" stroke="rgba(212,175,55,0.35)" stroke-width="0.25"></circle>`;
             let labels = '';
             if (total) {
-                const multi = rows.length > 1;
-                const gap = multi ? 4.5 : 0;   // espace visible entre deux parts (les bouts arrondis débordent)
+                const gapA = rows.length > 1 ? 0.07 : 0;   // espace entre deux parts (radians)
                 let start = 0;
                 rows.forEach((r, i) => {
-                    const p = r[1] / total * 100;
-                    const len = Math.max(p - gap, 0.4);
-                    out += `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${colors[i]}" stroke-width="${SW}" stroke-linecap="${multi ? 'round' : 'butt'}" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${25 - start - (multi ? gap / 2 : 0)}"></circle>`;
-                    if (p >= 5) {
-                        const a = ((start + p / 2) / 100) * 2 * Math.PI - Math.PI / 2;
-                        labels += `<text x="${(21 + R * Math.cos(a)).toFixed(2)}" y="${(21 + R * Math.sin(a)).toFixed(2)}" text-anchor="middle" dominant-baseline="central" style="font-size: 3.4px; font-weight: 800; fill: #fff; letter-spacing: -.05px;">${Math.round(p)}%</text>`;
+                    const p = r[1] / total;
+                    let s0 = start * 2 * Math.PI - Math.PI / 2 + gapA / 2, s1 = (start + p) * 2 * Math.PI - Math.PI / 2 - gapA / 2;
+                    if (p >= 0.9999) { s0 = -Math.PI / 2; s1 = 1.5 * Math.PI - 0.0001; }
+                    if (s1 > s0) {
+                        const large = (s1 - s0) > Math.PI ? 1 : 0;
+                        const d = `M ${pt(r1, s0)} A ${r1} ${r1} 0 ${large} 1 ${pt(r1, s1)} L ${pt(r0, s1)} A ${r0} ${r0} 0 ${large} 0 ${pt(r0, s0)} Z`;
+                        out += `<path d="${d}" fill="${rgba(colors[i], 0.16)}" stroke="${rgba(colors[i], 0.6)}" stroke-width="0.45" stroke-linejoin="round"></path>`;
+                    }
+                    if (p >= 0.05) {
+                        const a = (start + p / 2) * 2 * Math.PI - Math.PI / 2;
+                        labels += `<text x="${(21 + R * Math.cos(a)).toFixed(2)}" y="${(21 + R * Math.sin(a)).toFixed(2)}" text-anchor="middle" dominant-baseline="central" style="font-size: 3.4px; font-weight: 800; fill: ${colors[i]};">${Math.round(p * 100)}%</text>`;
                     }
                     start += p;
                 });
