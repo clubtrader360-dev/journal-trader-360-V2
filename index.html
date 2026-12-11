@@ -5281,8 +5281,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Points</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">P&L</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">RR</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Setup</th>
-                                    <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase">Méthode</th>
+                                    <th class="pl-6 pr-2 py-3 text-left text-xs font-medium text-gray-500 uppercase">Setup</th>
+                                    <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase">Méthode</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
                                 </tr>
                             </thead>
@@ -8137,7 +8137,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // ===== Édition directe dans le tableau des trades (méthode, frais, tendance) =====
         window.inlineTradeCells = function (trade) {
             const id = Number(trade.id);
-            return `<td class="px-3 py-4 text-center"><input type="checkbox" title="Trade dans la méthode" ${trade.is_methode ? 'checked' : ''} onchange="window.saveInlineTrade(${id}, 'methode', this.checked)" style="width: 14px; height: 14px; cursor: pointer; accent-color: #22c55e;"></td>`;
+            return trade.is_methode
+                ? `<td class="px-2 py-4 text-center" title="Dans la méthode"><i class="fas fa-check" style="color: #22c55e; font-size: 13px;"></i></td>`
+                : `<td class="px-2 py-4 text-center" title="Hors méthode"><i class="fas fa-times" style="color: #ef4444; font-size: 13px;"></i></td>`;
         };
         window.inlineFeeInput = function (trade) {
             const id = Number(trade.id);
@@ -8311,7 +8313,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             ${trade.pnl >= 0 ? '+' : ''}${trade.pnl.toFixed(2)} $
                         </td>
                         <td class="px-6 py-4 text-sm">${window.formatTradeRR(trade)}</td>
-                        <td class="px-6 py-4 text-sm text-gray-500">${window.inlineSetupCell(trade)}</td>
+                        <td class="pl-6 pr-2 py-4 text-sm text-gray-500">${window.inlineSetupCell(trade)}</td>
                         ${window.inlineTradeCells(trade)}
                         <td class="px-6 py-4 text-sm">
                             <div class="flex items-center gap-2">
