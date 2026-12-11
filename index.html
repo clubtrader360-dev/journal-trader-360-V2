@@ -3209,10 +3209,10 @@ console.log('[OK] Fonctions modales exposées globalement');
         });
         window.lockFees(prefix, true);
     };
-    document.addEventListener('DOMContentLoaded', function () {
-        window.lockFees('accFee', true);
-        window.lockFees('editAccFee', true);
-    });
+    (function () {
+        var go = function () { window.lockFees('accFee', true); window.lockFees('editAccFee', true); };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    })();
     window.addFeeAsset = function (prefix, sym, val) {
         var box = document.getElementById(prefix + 'Extra');
         if (!box) return;
