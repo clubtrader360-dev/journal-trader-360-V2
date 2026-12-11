@@ -63,7 +63,7 @@
   function containers() {
     var dash = DASH(); if (!dash) return {};
     var banner = dash.querySelector('.traderzella-banner');
-    var sideStack = (document.getElementById('warningsBanner') || {}).parentElement || null;
+    var sideStack = document.getElementById('dashSideStack') || (document.getElementById('warningsBanner') || {}).parentElement || null;
     var gridCharts = document.getElementById('dashChartsGrid');   // retirée quand toutes ses cartes sont rangées en colonnes (11/12)
     return {
       'kpi-head':    { el: banner,    sel: '.metric-item' },
@@ -149,6 +149,15 @@
     // (les blocs masqués par l élève restent masqués).
     // Rangement perso de l élève (v3) : sur téléphone, son ordre passe avant l ordre par défaut (11/12)
     document.body.classList.toggle('t360-custom-layout', !!(layout && (Number(layout.version) || 1) >= 3));
+    // Disposition abîmée (un même bloc rangé dans deux zones, bug corrigé le 11/12 20h20) : on repart du modèle
+    if (layout && layout.containers && (Number(layout.version) || 1) >= 3) {
+      var seen = {}, broken = false;
+      Object.keys(layout.containers).forEach(function (cid) {
+        if (cid === 'rows' || cid === 'kpi-head') return;
+        (layout.containers[cid] || []).forEach(function (bid) { if (seen[bid]) broken = true; seen[bid] = true; });
+      });
+      if (broken) { layout = { version: 2, hidden: hiddenOf(layout) }; document.body.classList.remove('t360-custom-layout'); }
+    }
     if (!layout || (Number(layout.version) || 1) < 3) {
       layout = { version: 3, hidden: layout ? hiddenOf(layout) : DEFAULT_LAYOUT.hidden, containers: DEFAULT_LAYOUT.containers };
     }
