@@ -4928,6 +4928,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             </div>
                             <style>
                                 .cal-hide-sun > :nth-child(7n+1) { display: none !important; }
+                                #calendarGrid .cal-ferie-us { outline: 2px dashed #60a5fa !important; outline-offset: -3px; position: relative; }
+                                #calendarGrid .cal-ferie-us__nom { position: absolute; left: 4px; right: 4px; bottom: 3px; font-size: 9px; line-height: 1.1; color: #60a5fa; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
                                 .cal-hide-sat > :nth-child(7n) { display: none !important; }
                             </style>
                             <script>
@@ -8062,6 +8064,40 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (error) { console.error('[INLINE] ❌', error); alert('❌ Modification non enregistrée : ' + (error.message || '')); return; }
             if (typeof window.refreshAllModules === 'function') window.refreshAllModules();
         };
+
+        // ===== Jours fériés US (fédéraux + Vendredi saint), calculés pour n'importe quelle année =====
+        window.usHolidayName = (function () {
+            const cache = {};
+            const p = (n) => String(n).padStart(2, '0');
+            const key = (y, m, d) => `${y}-${p(m + 1)}-${p(d)}`;
+            const nth = (y, m, wd, n) => { const d = new Date(y, m, 1); const off = (wd - d.getDay() + 7) % 7; return 1 + off + (n - 1) * 7; };
+            const last = (y, m, wd) => { const d = new Date(y, m + 1, 0); return d.getDate() - ((d.getDay() - wd + 7) % 7); };
+            const observed = (y, m, d) => { const w = new Date(y, m, d).getDay(); const t = new Date(y, m, d + (w === 6 ? -1 : w === 0 ? 1 : 0)); return key(t.getFullYear(), t.getMonth(), t.getDate()); };
+            const easter = (y) => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); };
+            function build(y) {
+                const h = {};
+                h[observed(y, 0, 1)] = "Nouvel An";
+                h[key(y, 0, nth(y, 0, 1, 3))] = "Martin Luther King Day";
+                h[key(y, 1, nth(y, 1, 1, 3))] = "Presidents Day";
+                const e = easter(y); const gf = new Date(e.getFullYear(), e.getMonth(), e.getDate() - 2);
+                h[key(gf.getFullYear(), gf.getMonth(), gf.getDate())] = "Vendredi saint";
+                h[key(y, 4, last(y, 4, 1))] = "Memorial Day";
+                h[observed(y, 5, 19)] = "Juneteenth";
+                h[observed(y, 6, 4)] = "Independence Day";
+                h[key(y, 8, nth(y, 8, 1, 1))] = "Labor Day";
+                h[key(y, 9, nth(y, 9, 1, 2))] = "Columbus Day";
+                h[observed(y, 10, 11)] = "Veterans Day";
+                h[key(y, 10, nth(y, 10, 4, 4))] = "Thanksgiving";
+                h[observed(y, 11, 25)] = "Noël";
+                return h;
+            }
+            return function (dateStr) {
+                const y = parseInt(String(dateStr).slice(0, 4), 10);
+                if (!y) return null;
+                const all = Object.assign({}, cache[y] || (cache[y] = build(y)), cache[y + 1] || (cache[y + 1] = build(y + 1)));
+                return all[dateStr] || null;
+            };
+        })();
         window.updateTradesTable = function() {
             console.log("  → updateTradesTable() appelée");
             const tbody = document.getElementById('tradesTableBody');
@@ -13593,6 +13629,16 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 }
                 
                 // ✅ Afficher TOUS les jours (même ceux hors du mois, grisés)
+                // Jours fériés US (liseré + nom au survol)
+                const ferieUS = window.usHolidayName && window.usHolidayName(dateString);
+                if (ferieUS) {
+                    dayElement.classList.add('cal-ferie-us');
+                    const tag = document.createElement('div');
+                    tag.className = 'cal-ferie-us__nom';
+                    tag.textContent = ferieUS;
+                    dayElement.appendChild(tag);
+                    if (!dayElement.title) dayElement.title = 'Férié US : ' + ferieUS;
+                }
                 calendarGrid.appendChild(dayElement);
             }
             
