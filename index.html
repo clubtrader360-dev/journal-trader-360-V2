@@ -5281,8 +5281,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Points</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">P&L</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">RR</th>
-                                    <th class="pl-6 pr-2 py-3 text-left text-xs font-medium text-gray-500 uppercase">Setup</th>
-                                    <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase">Méthode</th>
+                                    <th class="pl-6 pr-2 py-3 text-left text-xs font-medium text-gray-500 uppercase" style="width: 1%; white-space: nowrap;">Setup</th>
+                                    <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase" style="width: 1%; white-space: nowrap;">Méthode</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
                                 </tr>
                             </thead>
@@ -8141,9 +8141,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // ===== Édition directe dans le tableau des trades (méthode, frais, tendance) =====
         window.inlineTradeCells = function (trade) {
             const id = Number(trade.id);
-            return trade.is_methode
-                ? `<td class="px-2 py-4 text-center" title="Dans la méthode"><i class="fas fa-check" style="color: #22c55e; font-size: 13px;"></i></td>`
-                : `<td class="px-2 py-4 text-center" title="Hors méthode"><i class="fas fa-times" style="color: #ef4444; font-size: 13px;"></i></td>`;
+            if (trade.is_methode) return `<td class="px-2 py-4 text-center" title="Dans la méthode"><i class="fas fa-check" style="color: #22c55e; font-size: 13px;"></i></td>`;
+            if (trade.is_hors_methode) return `<td class="px-2 py-4 text-center" title="Hors méthode"><i class="fas fa-times" style="color: #ef4444; font-size: 13px;"></i></td>`;
+            return `<td class="px-2 py-4 text-center text-sm text-gray-500" title="Non renseigné">N/D</td>`;
         };
         window.inlineFeeInput = function (trade) {
             const id = Number(trade.id);
@@ -8153,7 +8153,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         window.inlineSetupCell = function (trade) {
             const id = Number(trade.id);
             const v = (trade.setup && trade.setup !== 'N/A') ? trade.setup : '';
-            return `<span onclick="window.openSetupPicker(event, ${id})" title="Cliquer pour choisir le setup" style="cursor: pointer; border-bottom: 1px dashed rgba(212,175,55,0.35);">${window.escapeHtml(v || 'ND')}</span>`;
+            return `<span onclick="window.openSetupPicker(event, ${id})" title="Cliquer pour choisir le setup" style="cursor: pointer; border-bottom: 1px dashed rgba(212,175,55,0.35);">${window.escapeHtml(v || 'N/D')}</span>`;
         };
         window.openSetupPicker = function (ev, tradeId) {
             ev.stopPropagation();
@@ -8317,7 +8317,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             ${trade.pnl >= 0 ? '+' : ''}${trade.pnl.toFixed(2)} $
                         </td>
                         <td class="px-6 py-4 text-sm">${window.formatTradeRR(trade)}</td>
-                        <td class="pl-6 pr-2 py-4 text-sm text-gray-500">${window.inlineSetupCell(trade)}</td>
+                        <td class="pl-6 pr-2 py-4 text-sm text-gray-500" style="white-space: nowrap;">${window.inlineSetupCell(trade)}</td>
                         ${window.inlineTradeCells(trade)}
                         <td class="px-6 py-4 text-sm">
                             <div class="flex items-center gap-2">
@@ -14316,7 +14316,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     const bgColor = stats.totalPnl > 0 ? 'bg-green-50' : 'bg-red-50';
                     
                     // Icône selon le type de protection
-                    const icon = protType === 'VWAP' ? 'fa-chart-line' :
+                    const icon = protType === 'Extrémité bougie' ? 'fa-grip-lines-vertical' : protType === 'VWAP' ? 'fa-chart-line' :
                                 protType === 'MM20' ? 'fa-wave-square' :
                                 protType === 'Pivot' ? 'fa-crosshairs' :
                                 protType === 'Clôture veille' ? 'fa-history' :
