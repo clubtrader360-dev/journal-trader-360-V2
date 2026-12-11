@@ -1897,7 +1897,18 @@ body.dark-mode #coachMembersTable .cm-count { color: rgba(255,255,255,0.65); }
 @media (min-width: 1024px) { #dashLeftCol > .dash-sq { flex: 0 0 calc(50% - 1rem); } }
 .dash-size-btn { display: none; margin-left: auto; width: 26px; height: 26px; align-items: center; justify-content: center; border: 1px solid rgba(172,134,43,0.45); border-radius: 6px; color: #ac862b; background: transparent; cursor: pointer; font-size: 12px; }
 .dash-size-btn:hover { background: rgba(172,134,43,0.12); }
-#dashLeftCol .dash-size-btn { display: inline-flex; }
+/* 11/12 (Manu) : boutons de taille et « tout en haut » à côté de la poignée de déplacement, en mode Paramètres seulement */
+.dash-mtop-btn { display: none; }
+#dashboard.dash-edit #dashLeftCol .dash-size-btn,
+#dashboard.dash-edit .dash-mtop-btn {
+  display: inline-flex; position: absolute; top: 6px; left: 38px; z-index: 30; margin: 0;
+  width: 26px; height: 26px; align-items: center; justify-content: center; font-size: 12px;
+  color: var(--color-gold, #d4af37); background: rgba(10,15,28,0.78); border: 1px solid rgba(212,175,55,0.5); border-radius: 8px; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+body:not(.dark-mode) #dashboard.dash-edit #dashLeftCol .dash-size-btn,
+body:not(.dark-mode) #dashboard.dash-edit .dash-mtop-btn { background: rgba(255,255,255,0.92); }
+#dashboard.dash-edit #dashLeftCol #mantraContainer .dash-mtop-btn { left: 70px; }
 /* Régularité des profits en long : chiffre à gauche, jauge et lecture à droite, sur une ligne */
 #dashLeftCol > .cons-card:not(.dash-sq) .cons-body { display: grid; grid-template-columns: minmax(160px, auto) 1fr; gap: 28px; align-items: center; text-align: left; }
 #dashLeftCol > .cons-card:not(.dash-sq) .cons-left .text-sm { margin-bottom: 0; }
