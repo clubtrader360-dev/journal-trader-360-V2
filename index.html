@@ -5260,7 +5260,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Entrée</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Sortie</th>
-                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Qté / Frais</th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Qté</th>
+                                    <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase">Frais</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Points</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">P&L</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">RR</th>
@@ -5271,7 +5272,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             </thead>
                             <tbody id="tradesTableBody">
                                 <tr>
-                                    <td colspan="14" class="px-6 py-4 text-center text-gray-500">
+                                    <td colspan="15" class="px-6 py-4 text-center text-gray-500">
                                         Aucun trade enregistré. Cliquez sur "Ajouter un Trade" pour commencer.
                                     </td>
                                 </tr>
@@ -8037,7 +8038,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         window.inlineSetupCell = function (trade) {
             const id = Number(trade.id);
             const v = (trade.setup && trade.setup !== 'N/A') ? trade.setup : '';
-            return `<span onclick="window.openSetupPicker(event, ${id})" title="Cliquer pour choisir le setup" style="cursor: pointer; border-bottom: 1px dashed rgba(212,175,55,0.35);">${window.escapeHtml(v || 'Choisir')}</span>`;
+            return `<span onclick="window.openSetupPicker(event, ${id})" title="Cliquer pour choisir le setup" style="cursor: pointer; border-bottom: 1px dashed rgba(212,175,55,0.35);">${window.escapeHtml(v || 'ND')}</span>`;
         };
         window.openSetupPicker = function (ev, tradeId) {
             ev.stopPropagation();
@@ -8134,7 +8135,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (totalTrades === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="14" class="px-6 py-4 text-center text-gray-500">
+                        <td colspan="15" class="px-6 py-4 text-center text-gray-500">
                             Aucun trade enregistré pour les comptes sélectionnés.
                         </td>
                     </tr>`;
@@ -8192,7 +8193,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-900">${window.escapeHtml(trade.entryPrice)}</td>
                         <td class="px-6 py-4 text-sm text-gray-900">${window.escapeHtml(trade.exitPrice)}</td>
-                        <td class="px-3 py-4 text-sm text-gray-900 whitespace-nowrap">${window.escapeHtml(trade.quantity)} ${window.inlineFeeInput(trade)}</td>
+                        <td class="px-3 py-4 text-sm text-gray-900">${window.escapeHtml(trade.quantity)}</td>
+                        <td class="px-3 py-4 text-sm whitespace-nowrap" style="opacity: 0.75;">${Number(trade.fees || 0).toFixed(2)} $</td>
                         <td class="px-6 py-4 text-sm font-medium ${pointsClass}">
                             ${pointsSign}${points.toFixed(2)} pts
                         </td>
