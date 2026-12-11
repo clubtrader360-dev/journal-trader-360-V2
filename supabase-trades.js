@@ -145,10 +145,10 @@ async function loadAccounts() {
                             <div class="account-info" style="flex: 1; min-width: 0;">
                                 <div class="acc-row1">
                                     <div class="account-name">${window.escapeHtml(account.name)}</div>
+                                    <span class="acc-type">${window.escapeHtml(account.type)}</span>
                                     <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier"><i class="fas fa-pen"></i></button>
                                 </div>
                                 <div class="acc-row2">
-                                    <span class="acc-type">${window.escapeHtml(account.type)}</span>
                                     <span class="acc-bal">${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</span>
                                 </div>
                             </div>

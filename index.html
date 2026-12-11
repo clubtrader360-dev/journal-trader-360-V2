@@ -1077,9 +1077,11 @@
         .account-size { font-size: 12px; color: var(--sidebar-text-muted); }
         /* Compte (Manu 11/12) : nom + crayon tout à droite, puis type en pastille et solde */
         .acc-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-        .acc-row1 .account-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .acc-row1 .account-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .acc-row1 .acc-type { flex-shrink: 0; }
+        .acc-row1 .account-edit-btn { margin-left: auto; }
         .acc-row1 .account-edit-btn { flex-shrink: 0; padding: 4px 6px; font-size: 12px; margin-right: -14px; }
-        .acc-row2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 3px; }
+        .acc-row2 { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
         .acc-type { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); border: 1px solid rgba(172,134,43,0.45); border-radius: 30px; padding: 1px 8px; white-space: nowrap; }
         .acc-bal { font-size: 13px; font-weight: 600; color: var(--sidebar-text); font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 6px; }
         .account-indicator { width: 8px; height: 8px; border-radius: 50%; margin-left: 8px; }
@@ -2443,7 +2445,7 @@
 <script src="/assets/coach-view.js"></script>
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261204j"></script>
-<script src="/supabase-trades.js?v=20261211f"></script>
+<script src="/supabase-trades.js?v=20261211t"></script>
 <script src="/supabase-journal.js"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js"></script>
@@ -4951,9 +4953,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             Répartition par actif <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.</span></i>
                         </div>
                         <!-- Hauteur fixe : la carte ne grandit pas et ne décale pas les autres (Manu 11/12) -->
-                        <div class="metric-main" style="align-self: stretch; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 108px; overflow: hidden;">
-                            <svg id="assetPieSvg" viewBox="0 0 42 42" style="flex: 0 0 auto; width: 84px; height: 84px;"></svg>
-                            <div id="assetPieLegend" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 12px; line-height: 1.2;"></div>
+                        <div class="metric-main" style="align-self: stretch; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; height: 112px; overflow: hidden; margin-bottom: -6px;">
+                            <svg id="assetPieSvg" viewBox="0 0 42 42" style="flex: 0 0 auto; width: 92px; height: 92px;"></svg>
+                            <div id="assetPieLegend" style="display: flex; flex-wrap: nowrap; justify-content: center; gap: 4px 12px; font-size: 13px; font-weight: 600; line-height: 1.2;"></div>
                         </div>
                     </div>
                 </div>
@@ -10637,10 +10639,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <div class="account-info" style="flex: 1; min-width: 0;">
                                 <div class="acc-row1">
                                     <div class="account-name">${window.escapeHtml(account.name)}</div>
+                                    <span class="acc-type">${window.escapeHtml(account.type)}</span>
                                     <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier"><i class="fas fa-pen"></i></button>
                                 </div>
                                 <div class="acc-row2">
-                                    <span class="acc-type">${window.escapeHtml(account.type)}</span>
                                     <span class="acc-bal">${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</span>
                                 </div>
                             </div>
