@@ -201,14 +201,27 @@ export async function collecterZones(dateBrief, { maintenant = new Date(), sourc
       const suiv = sourcesSuivant || sourcesZones(dateBrief, { suivant: true });
       const n = await niveauxEs(suiv, seance, maintenant);
       r.contratSuivant = suiv.front.contrat;
+      // Garde : deux contrats trimestriels voisins ont, sur la même séance, une amplitude
+      // proche. Un écart de plus de 25 % trahit des barres incomplètes (contrat peu échangé) :
+      // la colonne affiche n/d plutôt que des niveaux faux.
+      const ampP = principal.es.haut - principal.es.bas;
+      const ampS = n.es.haut - n.es.bas;
+      if (Number.isFinite(ampP) && Number.isFinite(ampS) && Math.abs(ampS - ampP) > 0.25 * ampP) {
+        r.esSuivant = {};
+        r.motifsSuivant = { cloture: `contrat suivant écarté : amplitude ${ampS} pts contre ${ampP} pts sur le contrat principal, barres incomplètes` };
+        r.detail.esSuivant = { ...n.detail.es, nd: true, motif: r.motifsSuivant.cloture };
+        throw new Error('__garde_amplitude__');
+      }
       r.esSuivant = n.es;
       r.motifsSuivant = n.motifs;
       r.detail.esSuivant = n.detail.es;
       if (n.detail.poc) r.detail.pocSuivant = n.detail.poc;
     } catch (e) {
+      if (e.message === '__garde_amplitude__') { /* déjà posé ci-dessus */ } else {
       r.contratSuivant = sources.front.suivant?.contrat || null;
       r.esSuivant = {};
       r.motifsSuivant = { cloture: `contrat suivant indisponible (${e.message})` };
+      }
     }
   }
 

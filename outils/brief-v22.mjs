@@ -123,7 +123,7 @@ async function main() {
     if (cmd === 'assembler') {
       fs.writeFileSync(a[2], r.corps);
       console.log(`✅ Corps assemblé et contrôlé (${Buffer.byteLength(r.corps)} octets)`);
-      console.log(`🔎 En-têtes ES dans le corps : ${[...new Set(r.corps.match(/ES \\([A-Z]\\d\\)/g) || [])].join(' · ') || 'aucun'}`);
+      console.log(`🔎 En-têtes ES dans le corps : ${[...new Set(r.corps.match(/ES \([A-Z]\d\)/g) || [])].join(' · ') || 'aucun'}`);
       // Prose survolable : mesures et corrections du gras, au journal (jamais un refus).
       if (r.mesures) console.log(`📏 Prose : ${JSON.stringify(r.mesures)}`);
       for (const c of r.corrections || []) console.log(`✂️ ${c}`);
