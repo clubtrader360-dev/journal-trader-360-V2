@@ -1887,7 +1887,8 @@ body.dark-mode #coachMembersTable .cm-count { color: rgba(255,255,255,0.65); }
 #dashboard .traderzella-banner .metric-header { font-size: 17px !important; font-weight: 600; min-height: 42px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.25; }
 #dashboard .traderzella-banner .metric-item .metric-main { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-start; width: 100%; margin-top: 2px; gap: 6px; }
 #dashboard .traderzella-banner .metric-value-large, #dashboard .traderzella-banner .metric-value-medium { font-size: 27px !important; line-height: 1.15; }
-#dashboard .traderzella-banner .pie-main { margin-top: -10px; }
+#dashboard .traderzella-banner .pie-main { margin-top: -6px; }
+#dashboard .traderzella-banner #assetPieCard .metric-header { min-height: 0 !important; margin-bottom: 0; align-items: flex-start; }
 #dashboard .traderzella-banner #tradesMethodeBar { margin-top: 4px !important; }
 #dashboard .traderzella-banner .meth-chips { margin-top: 2px; }
 
@@ -1922,3 +1923,5 @@ body:not(.dark-mode) #dashboard.dash-edit .dash-mtop-btn { background: rgba(255,
 .meth-ko { color: #f87171; background: rgba(239,68,68,0.14); }
 body:not(.dark-mode) .meth-ok { color: #047857; }
 body:not(.dark-mode) .meth-ko { color: #b91c1c; }
+/* A− / A+ de la citation : visibles seulement en mode Paramètres (Manu 11/12) */
+#dashboard:not(.dash-edit) .mantra-size-btn { display: none !important; }

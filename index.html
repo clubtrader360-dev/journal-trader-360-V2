@@ -3557,7 +3557,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261211x">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261211z">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -4786,8 +4786,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </h3>
                         <span style="display: inline-flex; align-items: center; gap: 10px;">
                             <button type="button" onclick="window.toggleMantraTop()" class="dash-mtop-btn" title="Tout en haut, sur toute la largeur / dans la colonne"><i class="fas fa-arrows-up-to-line" id="mantraTopIcon"></i></button>
-                            <button type="button" onclick="window.mantraSize(-1)" class="text-purple-600 hover:text-purple-800" title="Texte plus petit" style="font-size: 12px; font-weight: 700;">A−</button>
-                            <button type="button" onclick="window.mantraSize(1)" class="text-purple-600 hover:text-purple-800" title="Texte plus gros" style="font-size: 15px; font-weight: 700;">A+</button>
+                            <button type="button" onclick="window.mantraSize(-1)" class="mantra-size-btn text-purple-600 hover:text-purple-800" title="Texte plus petit" style="font-size: 12px; font-weight: 700;">A−</button>
+                            <button type="button" onclick="window.mantraSize(1)" class="mantra-size-btn text-purple-600 hover:text-purple-800" title="Texte plus gros" style="font-size: 15px; font-weight: 700;">A+</button>
                             <button onclick="editMantra()" class="text-purple-600 hover:text-purple-800" title="Modifier">
                                 <i class="fas fa-edit"></i>
                             </button>
@@ -4957,8 +4957,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             Répartition par actif <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.</span></i>
                         </div>
                         <!-- Hauteur fixe : la carte ne grandit pas et ne décale pas les autres (Manu 11/12) -->
-                        <div class="metric-main pie-main" style="align-self: stretch; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; height: 100px; overflow: hidden;">
-                            <svg id="assetPieSvg" viewBox="0 0 42 42" style="flex: 0 0 auto; width: 100px; height: 100px;"></svg>
+                        <div class="metric-main pie-main" style="align-self: stretch; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; height: 118px; overflow: hidden;">
+                            <svg id="assetPieSvg" viewBox="0 0 42 42" style="flex: 0 0 auto; width: 118px; height: 118px; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.25));"></svg>
                             <div id="assetPieLegend" style="position: absolute; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; font-size: 12px; font-weight: 600; line-height: 1.15;"></div>
                         </div>
                     </div>
@@ -14169,27 +14169,29 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const dark = document.body.classList.contains('dark-mode');
             const track = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
             const txt = dark ? '#f4e4c1' : '#2d281f';
-            const R = 15.9155, SW = 9;
+            // Anneau « premium » : extrémités arrondies, fins espaces entre les parts, total doré au centre (Manu 11/12)
+            const R = 15.9155, SW = 8;
             let out = `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${track}" stroke-width="${SW}"></circle>`;
+            out += `<circle cx="21" cy="21" r="${R - SW / 2 - 0.6}" fill="none" stroke="rgba(212,175,55,0.35)" stroke-width="0.25"></circle>`;
             let labels = '';
             if (total) {
-                const gap = rows.length > 1 ? 1 : 0;
+                const multi = rows.length > 1;
+                const gap = multi ? 4.5 : 0;   // espace visible entre deux parts (les bouts arrondis débordent)
                 let start = 0;
                 rows.forEach((r, i) => {
                     const p = r[1] / total * 100;
-                    const len = Math.max(p - gap, 0.6);
-                    out += `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${colors[i]}" stroke-width="${SW}" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${25 - start}"></circle>`;
-                    // Pourcentage écrit dans sa part de l'anneau, sauf sous 5 % (pas la place)
+                    const len = Math.max(p - gap, 0.4);
+                    out += `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${colors[i]}" stroke-width="${SW}" stroke-linecap="${multi ? 'round' : 'butt'}" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${25 - start - (multi ? gap / 2 : 0)}"></circle>`;
                     if (p >= 5) {
                         const a = ((start + p / 2) / 100) * 2 * Math.PI - Math.PI / 2;
-                        labels += `<text x="${(21 + R * Math.cos(a)).toFixed(2)}" y="${(21 + R * Math.sin(a)).toFixed(2)}" text-anchor="middle" dominant-baseline="central" style="font-size: 3.9px; font-weight: 800; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.25); stroke-width: .4px;">${Math.round(p)}%</text>`;
+                        labels += `<text x="${(21 + R * Math.cos(a)).toFixed(2)}" y="${(21 + R * Math.sin(a)).toFixed(2)}" text-anchor="middle" dominant-baseline="central" style="font-size: 3.4px; font-weight: 800; fill: #fff; letter-spacing: -.05px;">${Math.round(p)}%</text>`;
                     }
                     start += p;
                 });
             }
             out += labels;
-            out += `<text x="21" y="20" text-anchor="middle" dominant-baseline="middle" style="font-size: 6.5px; font-weight: 700; fill: ${txt};">${total}</text>`;
-            out += `<text x="21" y="25.5" text-anchor="middle" style="font-size: 3px; fill: ${txt}; opacity: .65;">trades</text>`;
+            out += `<text x="21" y="20.2" text-anchor="middle" dominant-baseline="middle" style="font-size: 7.5px; font-weight: 600; fill: #d4af37; font-family: 'JetBrains Mono', monospace;">${total}</text>`;
+            out += `<text x="21" y="25.6" text-anchor="middle" style="font-size: 2.3px; letter-spacing: .45px; fill: ${txt}; opacity: .6;">TRADES</text>`;
             svg.innerHTML = out;
             leg.innerHTML = total ? rows.map((r, i) => `<div style="display:flex;align-items:center;gap:7px;white-space:nowrap;"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${colors[i]};"></span>${window.escapeHtml ? window.escapeHtml(r[0]) : r[0]}</div>`).join('') : '<span style="opacity:.6;">Aucun trade</span>';
         };
