@@ -2427,7 +2427,7 @@
 <script src="/assets/coach-view.js"></script>
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261204j"></script>
-<script src="/supabase-trades.js?v=20261211d"></script>
+<script src="/supabase-trades.js?v=20261211e"></script>
 <script src="/supabase-journal.js"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js"></script>
@@ -4904,8 +4904,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             Répartition par actif <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.</span></i>
                         </div>
                         <div class="metric-main" style="display: flex; align-items: center; justify-content: center; gap: 10px;">
-                            <svg id="assetPieSvg" width="64" height="64" viewBox="0 0 42 42" style="flex-shrink: 0;"></svg>
-                            <div id="assetPieLegend" style="font-size: 11px; line-height: 1.5; text-align: left;"></div>
+                            <svg id="assetPieSvg" width="84" height="84" viewBox="0 0 42 42" style="flex-shrink: 0;"></svg>
+                            <div id="assetPieLegend" style="font-size: 12px; line-height: 1.7; text-align: left; min-width: 74px;"></div>
                         </div>
                     </div>
                 </div>
@@ -10439,9 +10439,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                            onchange="toggleAccount(${accountIdNum})"
                            title="Activer/Désactiver ce compte dans les métriques">
                     <div class="account-info" style="flex: 1; min-width: 0;">
-                        <div style="display: flex; align-items: center; gap: 6px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
                             <div class="account-name" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(account.name)}</div>
-                            <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier" style="flex-shrink: 0; padding: 0 2px;">
+                            <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier" style="flex-shrink: 0; padding: 0 2px; margin-left: auto;">
                                 <i class="fas fa-pen"></i>
                             </button>
                         </div>
@@ -13931,20 +13931,34 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (sub) sub.innerHTML = `<span style="color:#10b981;">${m} méthode</span> · <span style="color:#ef4444;">${h} hors méthode</span>`;
             const svg = document.getElementById('assetPieSvg'), leg = document.getElementById('assetPieLegend');
             if (!svg || !leg) return;
+            // Couleurs par actif (Manu 11/12) : ES bleu, NQ rouge, or jaune, les autres en couleurs distinctes
+            const COL = { ES: '#3b82f6', MES: '#60a5fa', NQ: '#dc2626', MNQ: '#ef4444', GC: '#eab308', MGC: '#facc15' };
+            const EXTRA = ['#10b981', '#a855f7', '#f97316', '#14b8a6', '#ec4899'];
             const counts = {};
             list.forEach(t => { const a = (t.symbol || t.instrument || '').toUpperCase().trim() || 'Autre'; counts[a] = (counts[a] || 0) + 1; });
             let rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-            if (rows.length > 5) { const rest = rows.slice(4).reduce((s, r) => s + r[1], 0); rows = rows.slice(0, 4).concat([['Autres', rest]]); }
-            const colors = ['#d4af37', '#10b981', '#3b82f6', '#ef4444', '#a855f7'];
-            if (!total) { svg.innerHTML = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="rgba(150,150,150,.3)" stroke-width="7"></circle>'; leg.innerHTML = '<span style="opacity:.6;">Aucun trade</span>'; return; }
-            let off = 25, out = '';
-            rows.forEach((r, i) => {
-                const p = r[1] / total * 100;
-                out += `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${colors[i]}" stroke-width="7" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="${off}"></circle>`;
-                off -= p;
-            });
+            if (rows.length > 6) { const rest = rows.slice(5).reduce((x, r) => x + r[1], 0); rows = rows.slice(0, 5).concat([['Autres', rest]]); }
+            let ex = 0;
+            const colors = rows.map(r => COL[r[0]] || EXTRA[ex++ % EXTRA.length]);
+            const dark = document.body.classList.contains('dark-mode');
+            const track = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+            const txt = dark ? '#f4e4c1' : '#2d281f';
+            const R = 15.9155, SW = 5.5;
+            let out = `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${track}" stroke-width="${SW}"></circle>`;
+            if (total) {
+                const gap = rows.length > 1 ? 1.2 : 0;
+                let start = 0;
+                rows.forEach((r, i) => {
+                    const p = r[1] / total * 100;
+                    const len = Math.max(p - gap, 0.6);
+                    out += `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${colors[i]}" stroke-width="${SW}" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${25 - start}"></circle>`;
+                    start += p;
+                });
+            }
+            out += `<text x="21" y="20.5" text-anchor="middle" dominant-baseline="middle" style="font-size: 8px; font-weight: 700; fill: ${txt};">${total}</text>`;
+            out += `<text x="21" y="27" text-anchor="middle" style="font-size: 3.6px; fill: ${txt}; opacity: .65;">trades</text>`;
             svg.innerHTML = out;
-            leg.innerHTML = rows.map((r, i) => `<div style="white-space:nowrap;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${colors[i]};margin-right:5px;"></span>${window.escapeHtml ? window.escapeHtml(r[0]) : r[0]} <b>${Math.round(r[1] / total * 100)}%</b></div>`).join('');
+            leg.innerHTML = total ? rows.map((r, i) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;white-space:nowrap;"><span style="display:flex;align-items:center;gap:6px;"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${colors[i]};"></span>${window.escapeHtml ? window.escapeHtml(r[0]) : r[0]}</span><b>${Math.round(r[1] / total * 100)}%</b></div>`).join('') : '<span style="opacity:.6;">Aucun trade</span>';
         };
         window.updateDashboard = function() {
             console.log("  → updateDashboard() appelée");

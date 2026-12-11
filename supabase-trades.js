@@ -143,9 +143,9 @@ async function loadAccounts() {
                                    onchange="toggleAccount(${accountIdNum})"
                                    title="Activer/Désactiver ce compte dans les métriques">
                             <div class="account-info" style="flex: 1; min-width: 0;">
-                                <div style="display: flex; align-items: center; gap: 6px;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
                                     <div class="account-name" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(account.name)}</div>
-                                    <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier" style="flex-shrink: 0; padding: 0 2px;">
+                                    <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier" style="flex-shrink: 0; padding: 0 2px; margin-left: auto;">
                                         <i class="fas fa-edit"></i>
                                     </button>
                                 </div>
