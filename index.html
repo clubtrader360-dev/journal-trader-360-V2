@@ -3183,12 +3183,33 @@ console.log('[OK] Fonctions modales exposées globalement');
             if (el && el.value === '') el.value = d[sym];
         });
     };
+    window.addFeeAsset = function (prefix, sym, val) {
+        var box = document.getElementById(prefix + 'Extra');
+        if (!box) return;
+        var row = document.createElement('div');
+        row.className = 'fee-extra-row';
+        row.style.display = 'contents';
+        row.innerHTML = '<input type="text" class="fee-extra-sym" placeholder="Symbole (ex. CL)" style="text-transform: uppercase;">'
+            + '<input type="number" class="fee-extra-val" min="0" step="any" placeholder="0.00" style="text-align: right;">'
+            + '<button type="button" title="Retirer" style="background: transparent; border: none; color: #ef4444; cursor: pointer; font-size: 16px;">✕</button>';
+        row.querySelector('.fee-extra-sym').value = sym || '';
+        row.querySelector('.fee-extra-val').value = (val !== undefined && val !== null) ? val : '';
+        row.querySelector('button').onclick = function () { row.remove(); };
+        box.appendChild(row);
+    };
     window.readDefaultFees = function (prefix) {
         var out = {}, any = false;
         window.T360_FEE_SYMBOLS.forEach(function (sym) {
             var el = document.getElementById(prefix + sym);
             var v = el && el.value !== '' ? parseFloat(el.value) : NaN;
             if (isFinite(v) && v >= 0) { out[sym] = v; any = true; }
+        });
+        var box = document.getElementById(prefix + 'Extra');
+        if (box) box.querySelectorAll('.fee-extra-row').forEach(function (row) {
+            var sym = (row.querySelector('.fee-extra-sym').value || '').trim().toUpperCase();
+            var raw = row.querySelector('.fee-extra-val').value;
+            var v = raw !== '' ? parseFloat(raw) : NaN;
+            if (sym && isFinite(v) && v >= 0) { out[sym] = v; any = true; }
         });
         return any ? out : null;
     };
@@ -3198,6 +3219,11 @@ console.log('[OK] Fonctions modales exposées globalement');
         window.T360_FEE_SYMBOLS.forEach(function (sym) {
             var el = document.getElementById(prefix + sym);
             if (el) el.value = (f && f[sym] !== undefined && f[sym] !== null) ? f[sym] : '';
+        });
+        var box = document.getElementById(prefix + 'Extra');
+        if (box) box.innerHTML = '';
+        if (f) Object.keys(f).forEach(function (sym) {
+            if (window.T360_FEE_SYMBOLS.indexOf(sym) === -1) window.addFeeAsset(prefix, sym, f[sym]);
         });
     };
 
@@ -5928,26 +5954,28 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             <input type="number" id="accFeeES" min="0" step="any" placeholder="0.00" style="text-align: right;">
                         </div>
                         <div>
-                            <label style="font-size: 12px; opacity: 0.8;">MES</label>
-                            <input type="number" id="accFeeMES" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
                             <label style="font-size: 12px; opacity: 0.8;">NQ</label>
                             <input type="number" id="accFeeNQ" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">MNQ</label>
-                            <input type="number" id="accFeeMNQ" min="0" step="any" placeholder="0.00" style="text-align: right;">
                         </div>
                         <div>
                             <label style="font-size: 12px; opacity: 0.8;">GC</label>
                             <input type="number" id="accFeeGC" min="0" step="any" placeholder="0.00" style="text-align: right;">
                         </div>
                         <div>
+                            <label style="font-size: 12px; opacity: 0.8;">MES</label>
+                            <input type="number" id="accFeeMES" min="0" step="any" placeholder="0.00" style="text-align: right;">
+                        </div>
+                        <div>
+                            <label style="font-size: 12px; opacity: 0.8;">MNQ</label>
+                            <input type="number" id="accFeeMNQ" min="0" step="any" placeholder="0.00" style="text-align: right;">
+                        </div>
+                        <div>
                             <label style="font-size: 12px; opacity: 0.8;">MGC</label>
                             <input type="number" id="accFeeMGC" min="0" step="any" placeholder="0.00" style="text-align: right;">
                         </div>
                     </div>
+                    <div id="accFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
+                    <button type="button" onclick="window.addFeeAsset('accFee')" style="margin-top: 8px; padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
                 </div>
                 <div class="form-group">
@@ -6007,26 +6035,28 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             <input type="number" id="editAccFeeES" min="0" step="any" placeholder="0.00" style="text-align: right;">
                         </div>
                         <div>
-                            <label style="font-size: 12px; opacity: 0.8;">MES</label>
-                            <input type="number" id="editAccFeeMES" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
                             <label style="font-size: 12px; opacity: 0.8;">NQ</label>
                             <input type="number" id="editAccFeeNQ" min="0" step="any" placeholder="0.00" style="text-align: right;">
-                        </div>
-                        <div>
-                            <label style="font-size: 12px; opacity: 0.8;">MNQ</label>
-                            <input type="number" id="editAccFeeMNQ" min="0" step="any" placeholder="0.00" style="text-align: right;">
                         </div>
                         <div>
                             <label style="font-size: 12px; opacity: 0.8;">GC</label>
                             <input type="number" id="editAccFeeGC" min="0" step="any" placeholder="0.00" style="text-align: right;">
                         </div>
                         <div>
+                            <label style="font-size: 12px; opacity: 0.8;">MES</label>
+                            <input type="number" id="editAccFeeMES" min="0" step="any" placeholder="0.00" style="text-align: right;">
+                        </div>
+                        <div>
+                            <label style="font-size: 12px; opacity: 0.8;">MNQ</label>
+                            <input type="number" id="editAccFeeMNQ" min="0" step="any" placeholder="0.00" style="text-align: right;">
+                        </div>
+                        <div>
                             <label style="font-size: 12px; opacity: 0.8;">MGC</label>
                             <input type="number" id="editAccFeeMGC" min="0" step="any" placeholder="0.00" style="text-align: right;">
                         </div>
                     </div>
+                    <div id="editAccFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
+                    <button type="button" onclick="window.addFeeAsset('editAccFee')" style="margin-top: 8px; padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
                 </div>
                 <div class="form-group">
