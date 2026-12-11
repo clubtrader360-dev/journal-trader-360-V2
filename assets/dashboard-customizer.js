@@ -227,6 +227,11 @@
     destroySortables();
     // Téléphone : on reste appuyé sur un bloc pour le déplacer (le défilement normal reste possible) (11/12)
     var base = { animation: motionOk() ? 150 : 0, ghostClass: 'dash-ghost', delay: 280, delayOnTouchOnly: true, touchStartThreshold: 6, onEnd: function () { resizeCharts(); } };
+    // Appli sur téléphone (Manu, 11/12) : on ne glisse que par la poignée, donc aucun appui long ; le mode « secours »
+    // de Sortable suit le doigt de façon fiable sur iPhone et fait défiler la page quand on approche d'un bord.
+    if (document.documentElement.classList.contains('t360-appli')) {
+      base = Object.assign({}, base, { delay: 0, forceFallback: true, fallbackTolerance: 3, scroll: true, scrollSensitivity: 90, scrollSpeed: 14, bubbleScroll: true });
+    }
     var c = containers();
     function mk(cid, handle, extra) {
       var def = c[cid]; if (!def || !def.el) return;
