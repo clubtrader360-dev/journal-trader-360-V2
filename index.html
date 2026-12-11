@@ -4601,20 +4601,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <!-- Accounts will be populated here -->
                 </div>
                 
-                <!-- Section Compte inactif, ex « Comptes Cramés » (Nadir, 27/10) - TOUJOURS VISIBLE -->
-                <div id="blownAccountsSection" style="display: block; margin-top: 20px; padding-top: 15px; padding-bottom: 6px; border-top: 1px solid var(--sidebar-divider); border-bottom: 1px solid var(--sidebar-divider);">
-                    <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('blown')"
-                         ondragover="event.preventDefault()" ondrop="handleDrop(event, 'blown')">
-                        <h3 class="text-sm font-semibold sidebar-section-title">
-                            <i id="blownAccountsChevron" class="fas fa-chevron-right mr-2" style="font-size: 10px;"></i>
-                            Compte inactif <i class="fas fa-arrow-trend-down" aria-hidden="true" style="margin-left: 6px; color: #ef4444; font-size: 12px;"></i>
-                        </h3>
-                    </div>
-                    <div id="blownAccountsList" style="display: none; min-height: 60px; padding: 8px; border-radius: 6px; transition: background-color 0.2s;" 
-                         ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'blown')" ondragleave="handleDragLeave(event)">
-                        <!-- Blown accounts will be populated here -->
-                    </div>
-                </div>
+
             </div>
             
             <nav class="mt-6">
@@ -4639,12 +4626,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="sidebar-item" data-section="myProfile" onclick="showSection('myProfile')">
                     <i class="fas fa-user-cog mr-3"></i>Mon Profil
                 </div>
-                <div class="sidebar-item" data-section="motivation" onclick="showSection('motivation')">
-                    <i class="fas fa-bullseye mr-3" style="color: #ac862b;"></i>Mon Pourquoi
-                </div>
-                <div id="logoutBtn" class="sidebar-item logoutBtn" data-action="logout" style="display: none !important; margin-top: 20px; border-top: 1px solid var(--sidebar-divider); padding-top: 20px;">
-                    <i class="fas fa-sign-out-alt mr-3"></i>Déconnexion
-                </div>
                 <!-- Analyse IA : une seule entrée ; la fenêtre propose d'abord d'exporter le journal (période à cocher) -->
                 <select id="exportPeriodSelect" aria-hidden="true" tabindex="-1" style="display: none;">
                     <option value="all">Tout l'historique</option>
@@ -4666,6 +4647,23 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('cancel')">Annuler</button>
                         <button type="button" class="dash-btn dash-btn-gold" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('save')">Sauvegarder</button>
                     </div>
+                <div class="sidebar-item" data-section="motivation" onclick="showSection('motivation')">
+                    <i class="fas fa-bullseye mr-3" style="color: #ac862b;"></i>Mon Pourquoi
+                </div>
+                <!-- Section Compte inactif, ex « Comptes Cramés » (Nadir, 27/10) - TOUJOURS VISIBLE -->
+                <div id="blownAccountsSection" style="display: block; margin: 10px 20px 0; padding-top: 12px; padding-bottom: 6px; border-top: 1px solid var(--sidebar-divider); border-bottom: 1px solid var(--sidebar-divider);">
+                    <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('blown')"
+                         ondragover="event.preventDefault()" ondrop="handleDrop(event, 'blown')">
+                        <h3 class="text-sm font-semibold sidebar-section-title">
+                            <i id="blownAccountsChevron" class="fas fa-chevron-right mr-2" style="font-size: 10px;"></i>
+                            Compte inactif <i class="fas fa-arrow-trend-down" aria-hidden="true" style="margin-left: 6px; color: #ef4444; font-size: 12px;"></i>
+                        </h3>
+                    </div>
+                    <div id="blownAccountsList" style="display: none; min-height: 60px; padding: 8px; border-radius: 6px; transition: background-color 0.2s;" 
+                         ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'blown')" ondragleave="handleDragLeave(event)">
+                        <!-- Blown accounts will be populated here -->
+                    </div>
+                </div>
                 <!-- Bouton Partager Performances (#35 : dropdown 3 timeframes) -->
                 <div class="share-dropdown-wrapper" style="position: relative; margin-top: 10px; padding: 0 20px;">
                     <button id="shareDropdownToggle" type="button" class="share-btn"
@@ -4686,6 +4684,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             <i class="fas fa-calendar-alt"></i> Performance du mois
                         </button>
                     </div>
+                </div>
+                <div id="logoutBtn" class="sidebar-item logoutBtn" data-action="logout" style="display: none !important; margin-top: 20px; border-top: 1px solid var(--sidebar-divider); padding-top: 20px;">
+                    <i class="fas fa-sign-out-alt mr-3"></i>Déconnexion
                 </div>
                 <!-- Connexion API : pas encore disponible, non cliquable -->
                 <div class="sidebar-item" aria-disabled="true" style="opacity: .45; cursor: default; pointer-events: none;">
@@ -5207,13 +5208,13 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                          relève de « Personnaliser mon dashboard » (dashboard-customizer.js,
                          bloc `trader-score`), pas d un style écrit ici. -->
                     <div class="trader-card p-6">
-                        <h3 class="text-lg font-semibold mb-4 flex items-center">
+                        <h3 class="text-lg font-semibold mb-2 flex items-center">
                             Trader 360 Score <i class="fas fa-info-circle info-icon text-gray-400 ml-2"><span class="tooltip">Score global évaluant votre performance de trading sur plusieurs critères : win rate, profit factor, consistency, et gestion du risque.</span></i>
                         </h3>
-                        <div class="chart-container" style="height: 320px; display: flex; align-items: center; justify-content: center;">
+                        <div class="chart-container" style="height: 350px; display: flex; align-items: center; justify-content: center; margin-top: -8px;">
                             <canvas id="traderScoreChart"></canvas>
                         </div>
-                        <div class="mt-4 text-center">
+                        <div class="mt-1 text-center">
                             <div class="text-sm text-gray-600">Mon score Trader 360</div>
                             <div class="text-3xl font-bold" id="traderScore" style="color: #d4af37; font-family: 'JetBrains Mono', monospace; font-feature-settings: 'tnum' 1;">0.0</div>
                             <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
@@ -8074,18 +8075,19 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 const out = [];
                 // Menu de gauche
                 const nav = document.querySelector('#mainApp nav');
-                const blown = document.getElementById('blownAccountsSection');
-                if (nav && blown && blown.parentElement) {
+                const accList = document.getElementById('accountsList');
+                if (nav && accList && accList.parentElement) {
+                    // Bloc « Compte actif » regroupé une fois (le bloc Compte inactif vit désormais dans le menu, à place fixe)
                     let act = document.getElementById('activeAccountsBlock');
-                    if (!act && blown.parentElement) {
-                        const par = blown.parentElement;
+                    if (!act) {
+                        const par = accList.parentElement;
                         act = document.createElement('div');
                         act.id = 'activeAccountsBlock';
-                        [...par.children].filter(k => k !== blown).forEach(k => act.appendChild(k));
-                        par.insertBefore(act, blown);
+                        [...par.children].forEach(k => act.appendChild(k));
+                        par.appendChild(act);
                     }
-                    const accPar = document.getElementById('activeAccountsBlock').parentElement;
-                    const sel = '.sidebar-item[data-section]:not([data-section="connections"]), #activeAccountsBlock, #blownAccountsSection';
+                    const accPar = act.parentElement;
+                    const sel = '.sidebar-item[data-section]:not([data-section="connections"]), #activeAccountsBlock';
                     out.push({ key: 'menu-comptes', el: accPar, sel, group: 'menu' });
                     out.push({ key: 'menu', el: nav, sel, group: 'menu' });
                 }
@@ -15284,7 +15286,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    layout: { padding: 4 },
+                    layout: { padding: 0 },
                     plugins: {
                         legend: {
                             display: false
@@ -15314,7 +15316,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             pointLabels: {
                                 color: () => document.body.classList.contains('dark-mode') ? '#f4e4c1' : '#2d281f',
                                 font: { size: 14, weight: '600' },
-                                padding: 6
+                                padding: 3
                             }
                         }
                     }
