@@ -5463,7 +5463,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             b.addEventListener('click', function (e) { e.stopPropagation(); window.toggleCardSize(c); });
                             h.appendChild(b);
                         });
-                        window.T360CardSizes = window.T360CardSizes || { consistencyRatio: 'long' };
+                        // Une carte posée sous le calendrier garde sa taille de carré, elle ne s'étire pas toute seule (Manu 11/12)
+                        var SIZE_DEFAULTS = { pnlDrawdownChart: 'long', tradeTimeChart: 'long', consistencyRatio: 'long', dailyPnlChart: 'sq', durationChart: 'sq', traderScoreChart: 'sq', mantraText: 'sq' };
+                        window.T360CardSizes = Object.assign({}, SIZE_DEFAULTS, window.T360CardSizes || {});
                         window.applyCardSizes = function () {
                             SIZE_IDS.forEach(function (id) {
                                 var c = card(id); if (!c) return;
@@ -5481,7 +5483,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             try { localStorage.setItem('cardSizes', JSON.stringify(window.T360CardSizes)); } catch (e) {}
                             window.saveJournalDisplay && window.saveJournalDisplay();
                         };
-                        try { var cs = JSON.parse(localStorage.getItem('cardSizes') || 'null'); if (cs) window.T360CardSizes = cs; } catch (e) {}
+                        try { var cs = JSON.parse(localStorage.getItem('cardSizes') || 'null'); if (cs) window.T360CardSizes = Object.assign({}, SIZE_DEFAULTS, cs); } catch (e) {}
                         window.applyCardSizes();
                         var cg = document.getElementById('dashChartsGrid');
                         if (cg && !cg.querySelector('.trader-card')) cg.remove();
@@ -8546,7 +8548,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         window.T360Layout = v.layout || {};
                         if (v.accountOrder) { window.T360AccountOrder = v.accountOrder; window.applyAccountOrder && window.applyAccountOrder(); }
                         if (v.mantraPos) { window.T360MantraPos = v.mantraPos; window.applyMantraPos && window.applyMantraPos(); }
-                        if (v.cardSizes) { window.T360CardSizes = v.cardSizes; window.applyCardSizes && window.applyCardSizes(); }
+                        if (v.cardSizes) { window.T360CardSizes = Object.assign({}, window.T360CardSizes || {}, v.cardSizes); window.applyCardSizes && window.applyCardSizes(); }
                         if (v.mantraSize) { window.T360MantraSize = v.mantraSize; window.applyMantraSize && window.applyMantraSize(v.mantraSize); }
                         if (Array.isArray(v.tlSetupExcl)) window.tlSetupExcl = v.tlSetupExcl;
                         if (v.tlSort && v.tlSort.key) window.tlSort = v.tlSort;
