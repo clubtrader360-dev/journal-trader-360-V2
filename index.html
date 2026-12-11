@@ -4845,6 +4845,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                                 <input type="checkbox" id="showActionsErrors" checked onchange="updateCalendarDisplay()" class="mr-2" style="accent-color: #ac862b;">
                                                 <span class="text-sm">Actions / Erreurs (✅/❌)</span>
                                             </label>
+                                            <label class="flex items-center cursor-pointer hover:bg-gray-50 p-2 rounded">
+                                                <input type="checkbox" id="calShowSat" checked onchange="window.applyCalendarWeekend()" class="mr-2" style="accent-color: #ac862b;">
+                                                <span class="text-sm">Afficher le samedi</span>
+                                            </label>
+                                            <label class="flex items-center cursor-pointer hover:bg-gray-50 p-2 rounded">
+                                                <input type="checkbox" id="calShowSun" checked onchange="window.applyCalendarWeekend()" class="mr-2" style="accent-color: #ac862b;">
+                                                <span class="text-sm">Afficher le dimanche</span>
+                                            </label>
                                         </div>
                                     </div>
                                 </div>
@@ -4853,7 +4861,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 </button>
                             </div>
 
-                            <div class="grid grid-cols-7 gap-2 mb-4">
+                            <div id="calendarHeader" class="grid grid-cols-7 gap-2 mb-4">
                                 <div class="text-center font-semibold text-gray-600 py-2">Dim</div>
                                 <div class="text-center font-semibold text-gray-600 py-2">Lun</div>
                                 <div class="text-center font-semibold text-gray-600 py-2">Mar</div>
@@ -4866,6 +4874,35 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             <div id="calendarGrid" class="grid grid-cols-7 gap-2">
                                 <!-- Calendar will be populated by JavaScript -->
                             </div>
+                            <style>
+                                .cal-hide-sun > :nth-child(7n+1) { display: none !important; }
+                                .cal-hide-sat > :nth-child(7n) { display: none !important; }
+                            </style>
+                            <script>
+                                window.applyCalendarWeekend = function () {
+                                    var sat = document.getElementById('calShowSat'), sun = document.getElementById('calShowSun');
+                                    if (!sat || !sun) return;
+                                    try { localStorage.setItem('calWeekend', JSON.stringify({ sat: sat.checked, sun: sun.checked })); } catch (e) {}
+                                    var cols = 7 - (sat.checked ? 0 : 1) - (sun.checked ? 0 : 1);
+                                    ['calendarHeader', 'calendarGrid'].forEach(function (id) {
+                                        var g = document.getElementById(id);
+                                        if (!g) return;
+                                        g.classList.toggle('cal-hide-sat', !sat.checked);
+                                        g.classList.toggle('cal-hide-sun', !sun.checked);
+                                        g.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+                                    });
+                                };
+                                (function () {
+                                    try {
+                                        var w = JSON.parse(localStorage.getItem('calWeekend') || 'null');
+                                        if (w) {
+                                            document.getElementById('calShowSat').checked = w.sat !== false;
+                                            document.getElementById('calShowSun').checked = w.sun !== false;
+                                        }
+                                    } catch (e) {}
+                                    window.applyCalendarWeekend();
+                                })();
+                            </script>
 
                             <!-- Weekly Performance Summary -->
                             <div class="mt-6 traderzella-banner weekly-stats-banner" id="weeklyStatsContainer">
