@@ -1480,10 +1480,23 @@ html.t360-nav #t360LiveBloc { display: none !important; }
 html.t360-nav #t360LiveRangee { grid-template-columns: minmax(0, 1fr) !important; }
 
 /* La salle de Manu, intégrée sous le menu du haut : le menu reste, les sorties aussi. */
-#communauteApp .lv-salle { position: fixed; inset: var(--t360-nav-haut, 0px) 0 var(--t360-nav-bas, 0px) 0; z-index: 81; background: #050506; }
-#communauteApp .lv-salle iframe { width: 100%; height: 100%; border: 0; display: block; background: #050506; }
+#communauteApp .lv-salle, #lvGarde.lv-salle { position: fixed; inset: var(--t360-nav-haut, 0px) 0 var(--t360-nav-bas, 0px) 0; z-index: 81; background: #050506; }
+/* 11/12 (Manu) : hors de la page Live, la salle reste connectée au fond (invisible, son et micro actifs). */
+#lvGarde.lv-fond { visibility: hidden; pointer-events: none; z-index: -1; }
+#lvGarde iframe, #communauteApp .lv-salle iframe { width: 100%; height: 100%; border: 0; display: block; background: #050506; }
 #communauteApp .lv-salle__vide { display: flex; height: 100%; align-items: center; justify-content: center; color: #c9c9cc; font-size: 15px; padding: 24px; text-align: center; }
 #communauteApp .lv-entrer { margin-top: 10px; }
+/* Pastille « En live » quand la salle est au fond, comme la barre « Voix connectée » de Discord. */
+#lvRetour { position: fixed; right: 16px; bottom: calc(16px + var(--t360-nav-bas, 0px)); z-index: 9000; display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px 8px 14px; border-radius: 999px; background: #0b0f1c; border: 1px solid rgba(212,175,55,.55); box-shadow: 0 10px 30px -10px rgba(0,0,0,.6);
+  font: 500 13px/1 Inter, system-ui, sans-serif; color: #f2f2f2; }
+#lvRetour[hidden] { display: none; }
+#lvRetour .lvr-point { width: 8px; height: 8px; border-radius: 50%; background: #d4af37; animation: lvrPulse 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+@keyframes lvrPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+#lvRetour button { border: 0; border-radius: 999px; padding: 7px 12px; font: inherit; cursor: pointer; transition: background .2s cubic-bezier(0.16, 1, 0.3, 1); }
+#lvRetour .lvr-revenir { background: #d4af37; color: #000b25; font-weight: 600; }
+#lvRetour .lvr-quitter { background: transparent; color: #c9c9cc; border: 1px solid rgba(255,255,255,.18); }
+#lvRetour .lvr-quitter:hover { background: rgba(255,255,255,.08); }
 
 /* ── LE TOUR DU NOUVEL ESPACE (lot 6, 03/12) : la vidéo de bienvenue ──────────
    Une salle de projection : fond sombre dans les deux thèmes, la vidéo au centre, deux choix.
