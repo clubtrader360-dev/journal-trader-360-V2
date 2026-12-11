@@ -82,7 +82,7 @@
     tagRow(banner, 'kpi-banner');
     tagRow(document.getElementById('calendarGrid'), 'grid-main');
     tagRow(document.getElementById('dailyPnlChart'), 'grid-charts');
-    tagRow(document.getElementById('pnlDrawdownChart'), 'pnl-dd');
+    // 11/12 : Évolution P&L vit désormais dans la colonne du calendrier (plus de rangée à part)
 
     // Pile latérale (colonne droite de la grille calendrier)
     function tagSide(node, id) { var c = closestCard(node) || node; if (c) { c.setAttribute('data-block-id', id); c.setAttribute('data-side', '1'); } }

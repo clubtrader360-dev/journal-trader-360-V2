@@ -1078,7 +1078,7 @@
         /* Compte (Manu 11/12) : nom + crayon tout à droite, puis type en pastille et solde */
         .acc-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .acc-row1 .account-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .acc-row1 .account-edit-btn { flex-shrink: 0; padding: 4px 6px; font-size: 12px; }
+        .acc-row1 .account-edit-btn { flex-shrink: 0; padding: 4px 6px; font-size: 12px; margin-right: -14px; }
         .acc-row2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 3px; }
         .acc-type { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); border: 1px solid rgba(172,134,43,0.45); border-radius: 30px; padding: 1px 8px; white-space: nowrap; }
         .acc-bal { font-size: 13px; font-weight: 600; color: var(--sidebar-text); font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 6px; }
@@ -4579,7 +4579,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             <div class="p-4 border-b border-gray-700">
                 <!-- Section Compte actif (avec accordion + drop zone) -->
                 <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('active')">
-                    <h3 class="text-sm font-semibold sidebar-section-title">
+                    <h3 class="text-sm font-semibold sidebar-section-title" style="white-space: nowrap;">
                         <i id="activeAccountsChevron" class="fas fa-chevron-down mr-2" style="font-size: 10px;"></i>
                         Comptes actifs
                     </h3>
@@ -5310,6 +5310,31 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                     <div id="pnlSideStack" class="space-y-6" style="min-height: 60px;"></div>
                 </div>
+                <script>
+                // 11/12 (Manu) : pas de trou. Évolution P&L passe sous le calendrier (même colonne),
+                // la pile pnlSideStack sous la colonne de droite : chaque colonne remonte d'elle-même.
+                (function () {
+                    try {
+                        var evo = document.getElementById('pnlDrawdownChart').closest('.trader-card');
+                        var oldRow = evo.parentElement;
+                        var side2 = document.getElementById('pnlSideStack');
+                        var side = document.getElementById('warningsBanner').parentElement;
+                        var calRow = side.parentElement;
+                        var left = calRow.firstElementChild;
+                        if (!left || left === side) return;
+                        evo.classList.remove('lg:col-span-2');
+                        evo.style.marginTop = '2rem';
+                        left.appendChild(evo);
+                        var right = document.createElement('div');
+                        right.id = 'dashRightCol';
+                        calRow.insertBefore(right, side);
+                        right.appendChild(side);
+                        side2.style.marginTop = '1.5rem';
+                        right.appendChild(side2);
+                        oldRow.remove();
+                    } catch (e) { console.warn('[LAYOUT] colonnes', e); }
+                })();
+                </script>
             </div>
 
             <!-- Section Journal des Trades -->
@@ -13940,8 +13965,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const svg = document.getElementById('assetPieSvg'), leg = document.getElementById('assetPieLegend');
             if (!svg || !leg) return;
             // Couleurs par actif (Manu 11/12) : ES bleu, NQ rouge, or jaune, les autres en couleurs distinctes
-            const COL = { ES: '#3b82f6', MES: '#60a5fa', NQ: '#dc2626', MNQ: '#ef4444', GC: '#eab308', MGC: '#facc15' };
-            const EXTRA = ['#10b981', '#a855f7', '#f97316', '#14b8a6', '#ec4899'];
+            const COL = { ES: '#10b981', MES: '#6ee7b7', NQ: '#3b82f6', MNQ: '#60a5fa', GC: '#f59e0b', MGC: '#fcd34d', CL: '#a855f7', MCL: '#c084fc', RTY: '#ec4899', M2K: '#f472b6', YM: '#14b8a6', MYM: '#5eead4' };
+            const EXTRA = ['#8b5cf6', '#f97316', '#06b6d4', '#e11d48', '#84cc16'];
             const counts = {};
             list.forEach(t => { const a = (t.symbol || t.instrument || '').toUpperCase().trim() || 'Autre'; counts[a] = (counts[a] || 0) + 1; });
             let rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
@@ -18085,7 +18110,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
 
-    <script src="/assets/dashboard-customizer.js?v=20261211g" defer></script>
+    <script src="/assets/dashboard-customizer.js?v=20261211i" defer></script>
     <!-- Export PDF « analyse IA » : jsPDF (cdnjs, cohérent avec la stack vanilla) +
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
