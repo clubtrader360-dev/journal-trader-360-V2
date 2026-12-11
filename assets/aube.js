@@ -227,7 +227,7 @@
     if (old) old.remove();                      // re-render propre (changement de comptes, etc.)
 
     var raw = series && series[idx];
-    var W = 100, H = 34, pts, color;
+    var W = 100, H = 24, pts, color;
 
     if (raw && raw.length >= 2) {
       var min = Math.min.apply(null, raw), max = Math.max.apply(null, raw), span = max - min;
@@ -273,7 +273,7 @@
     if (!cards.length) return;
     var series = computeKpiSeries();
     var animate = !_sparkAnimated && !!series;  // anime au 1er rendu où on a de vraies données
-    cards.forEach(function (c, i) { if (i < 7) buildSparkline(c, i, series, animate); });   // la 8e carte est le camembert des actifs
+    cards.forEach(function (c, i) { if (i < 6) buildSparkline(c, i, series, animate); else { var o = c.querySelector('.aube-spark'); if (o) o.remove(); } });   // méthode = barre verte/rouge, actifs = camembert   // la 8e carte est le camembert des actifs
     if (animate) _sparkAnimated = true;
   }
   window.aubeRenderSparklines = renderSparklines;   // exposé si besoin d'un re-render externe

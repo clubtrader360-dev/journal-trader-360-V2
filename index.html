@@ -3550,7 +3550,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261211h">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261211k">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -4906,7 +4906,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </div>
                         <div class="metric-main">
                             <div class="metric-value-medium" style="color: #10b981;" id="tradesMethodeValue">0%</div>
-                            <div style="font-size: 12px; color: #6b7280; margin-top: 4px;" id="tradesMethodePercent"><span style="color:#10b981;">0 méthode</span> · <span style="color:#ef4444;">0 hors méthode</span></div>
+                            <div id="tradesMethodeBar" style="display: flex; height: 8px; border-radius: 6px; overflow: hidden; background: rgba(150,150,150,0.2); margin: 10px 4px 0;"><div style="width: 0%; background: #10b981;"></div><div style="width: 0%; background: #ef4444;"></div></div>
+                            <div id="tradesMethodePercent" style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin: 6px 4px 0;"><span style="color:#10b981;">0 méthode</span><span style="color:#ef4444;">0 hors</span></div>
                         </div>
                     </div>
 
@@ -4916,9 +4917,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             Répartition par actif <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.</span></i>
                         </div>
                         <!-- Hauteur fixe : la carte ne grandit pas et ne décale pas les autres (Manu 11/12) -->
-                        <div class="metric-main" style="display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: 80px; overflow: hidden; padding-left: 4px;">
-                            <svg id="assetPieSvg" viewBox="0 0 42 42" style="flex: 0 0 auto; width: 78px; height: 78px;"></svg>
-                            <div id="assetPieLegend" style="flex: 1 1 auto; min-width: 0; font-size: 11px; line-height: 1.45; text-align: left;"></div>
+                        <div class="metric-main" style="display: flex; align-items: center; justify-content: flex-start; gap: 14px; height: 108px; overflow: hidden; padding-left: 2px;">
+                            <svg id="assetPieSvg" viewBox="0 0 42 42" style="flex: 0 0 auto; width: 104px; height: 104px;"></svg>
+                            <div id="assetPieLegend" style="flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 1.6; text-align: left;"></div>
                         </div>
                     </div>
                 </div>
@@ -5375,7 +5376,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         var left = calRow.firstElementChild;
                         if (!left || left === side) return;
                         evo.classList.remove('lg:col-span-2');
-                        evo.style.marginTop = '2rem';
+                        left.id = 'dashLeftCol';
+                        
                         left.appendChild(evo);
                         var right = document.createElement('div');
                         right.id = 'dashRightCol';
@@ -14027,7 +14029,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const v = document.getElementById('tradesMethodeValue');
             if (v) v.textContent = pct + '%';
             const sub = document.getElementById('tradesMethodePercent');
-            if (sub) sub.innerHTML = `<span style="color:#10b981;">${m} méthode</span> · <span style="color:#ef4444;">${h} hors méthode</span>`;
+            if (sub) sub.innerHTML = `<span style="color:#10b981;">${m} méthode</span><span style="color:#ef4444;">${h} hors</span>`;
+            const bar = document.getElementById('tradesMethodeBar');
+            if (bar && bar.children.length === 2) {
+                bar.children[0].style.width = (total ? m / total * 100 : 0) + '%';
+                bar.children[1].style.width = (total ? h / total * 100 : 0) + '%';
+            }
             const svg = document.getElementById('assetPieSvg'), leg = document.getElementById('assetPieLegend');
             if (!svg || !leg) return;
             // Couleurs par actif (Manu 11/12) : ES bleu, NQ rouge, or jaune, les autres en couleurs distinctes
@@ -18089,7 +18096,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/mic-dictation.js" defer></script>
     <script src="/assets/candles-bg.js" defer></script>
     <script src="/assets/aube-bg.js" defer></script>
-    <script src="/assets/aube.js?v=20261211c" defer></script>
+    <script src="/assets/aube.js?v=20261211k" defer></script>
     <!-- #33 FIX F — Modale drill-down d'une alerte "Points à surveiller" -->
     <div id="alertDetailModal" class="view-modal" style="display:none;">
         <div class="view-modal-content" style="max-width: 620px;">
@@ -18180,7 +18187,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
 
-    <script src="/assets/dashboard-customizer.js?v=20261211i" defer></script>
+    <script src="/assets/dashboard-customizer.js?v=20261211k" defer></script>
     <!-- Export PDF « analyse IA » : jsPDF (cdnjs, cohérent avec la stack vanilla) +
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>

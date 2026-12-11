@@ -60,7 +60,9 @@
       // 11/12 (Manu) : les cartes de la pile latérale et de la grille charts s'échangent librement
       'side-stack':  { el: sideStack, sel: '[data-side], [data-chartcell]' },
       'charts-grid': { el: gridCharts, sel: '[data-side], [data-chartcell]' },
-      'side-stack-2': { el: document.getElementById('pnlSideStack'), sel: '[data-side], [data-chartcell]' }
+      'side-stack-2': { el: document.getElementById('pnlSideStack'), sel: '[data-side], [data-chartcell]' },
+      // 11/12 (Manu) : colonne du calendrier, chaque carte (Évolution, par heure, régularité, durée…) s'y place librement
+      'left-col': { el: document.getElementById('dashLeftCol'), sel: '[data-side], [data-chartcell]' }
     };
   }
 
@@ -98,7 +100,8 @@
     tagCell(document.getElementById('tradeTimeChart'), 'trade-time');
     tagCell(document.getElementById('consistencyRatio'), 'consistency');
     tagCell(document.getElementById('dailyPnlChart'), 'daily-pnl');
-    tagCell(document.getElementById('durationChart'), 'duration'); // désormais cellule de la grille charts (#27, carré)
+    tagCell(document.getElementById('durationChart'), 'duration');
+    tagCell(document.getElementById('pnlDrawdownChart'), 'pnl-dd'); // Évolution P&L : carte déplaçable (11/12) // désormais cellule de la grille charts (#27, carré)
 
     _tagged = true;
     return true;
@@ -137,7 +140,7 @@
         layout.containers[cid].forEach(function (bid) {
           var b = blockEl(bid);
           if (!b) return;
-          var cardMove = (cid === 'side-stack' || cid === 'charts-grid' || cid === 'side-stack-2') && (b.hasAttribute('data-side') || b.hasAttribute('data-chartcell'));
+          var cardMove = (cid === 'side-stack' || cid === 'charts-grid' || cid === 'side-stack-2' || cid === 'left-col') && (b.hasAttribute('data-side') || b.hasAttribute('data-chartcell'));
           if (b.parentElement === def.el || cardMove) def.el.appendChild(b); // réordonne, et les cartes peuvent changer de zone
         });
       });
@@ -214,6 +217,7 @@
     mk('side-stack', '.dash-handle-side, .dash-handle-cell', { group: 'dash-cards' });
     mk('charts-grid', '.dash-handle-side, .dash-handle-cell', { group: 'dash-cards' });
     mk('side-stack-2', '.dash-handle-side, .dash-handle-cell', { group: 'dash-cards', emptyInsertThreshold: 40 });
+    mk('left-col', '.dash-handle-side, .dash-handle-cell', { group: 'dash-cards' });
   }
   function destroySortables() { _sortables.forEach(function (s) { try { s.destroy(); } catch (e) {} }); _sortables = []; }
 

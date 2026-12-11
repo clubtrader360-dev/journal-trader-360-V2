@@ -202,7 +202,7 @@ body:not(.dark-mode) #mainApp .metric-item {
   background: rgba(255, 250, 240, 0.75) !important; color: #1a1208 !important;
 }
 /* Sparklines KPI (injectées par aube.js) : mini-courbe sous le chiffre */
-.metric-item .aube-spark { display: block; width: 100%; height: 34px; margin-top: 10px; }
+.metric-item .aube-spark { display: block; width: 100%; height: 24px; margin-top: 8px; }   /* 11/12 : un tiers de la carte, pas la moitié */
 
 /* ===== FIX 1 — wrapper head metrics (.traderzella-banner) quasi-transparent :
    laisse voir l'image de fond ENTRE et AUTOUR des 8 cards KPI (qui gardent leur fond 0.55).
@@ -1878,3 +1878,6 @@ body.dark-mode #coachMembersTable .cm-count { color: rgba(255,255,255,0.65); }
 #assetFilterLogBox input[type="date"] { font-size: 14px !important; padding: 5px 8px !important; }
 #assetFilterLogBox > div:not([id]) { font-size: 14px !important; }
 #assetFilterLogBox #tlSetupFilter, #assetFilterLogBox #assetFilterLog { font-size: 15px; }
+
+/* 11/12 (Manu) : cartes posées dans la colonne du calendrier, espacées comme le reste */
+#dashLeftCol > [data-chartcell], #dashLeftCol > [data-side] { margin-top: 2rem; }
