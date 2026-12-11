@@ -4530,21 +4530,24 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <i id="activeAccountsChevron" class="fas fa-chevron-down mr-2" style="font-size: 10px;"></i>
                         Compte actif
                     </h3>
-                    <button onclick="event.stopPropagation(); showAddAccountModal()" class="text-xs bg-transparent border border-gold text-gold px-2 py-1 rounded hover:bg-gold hover:text-blue transition-colors" style="border-color: #ac862b; color: #ac862b;">
-                        +
-                    </button>
-                </div>
-                
-                <!-- Checkbox Tout cocher -->
-                <div class="mb-2" style="padding: 0 8px;">
-                    <label class="flex items-center cursor-pointer text-sm" style="color: #ac862b;">
-                        <input type="checkbox" 
+                    <div style="display: flex; align-items: center; gap: 8px; position: relative;" onclick="event.stopPropagation()">
+                        <input type="checkbox"
                                id="selectAllSidebarAccounts"
                                onchange="toggleAllSidebarAccounts(this.checked)"
-                               class="mr-2"
+                               title="Tout cocher / tout décocher"
                                style="accent-color: #ac862b; width: 16px; height: 16px; cursor: pointer;">
-                        <span style="color: #ac862b; font-weight: 500;">Tout cocher</span>
-                    </label>
+                        <button onclick="event.stopPropagation(); showAddAccountModal()" title="Ajouter un compte" class="text-xs bg-transparent border border-gold text-gold px-2 py-1 rounded hover:bg-gold hover:text-blue transition-colors" style="border-color: #ac862b; color: #ac862b;">
+                            +
+                        </button>
+                        <button onclick="event.stopPropagation(); window.toggleAccountsMenu(event)" title="Trier les comptes" class="text-xs bg-transparent border px-2 py-1 rounded" style="border-color: #ac862b; color: #ac862b; line-height: 1;">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                        <div id="accountsMenu" onclick="event.stopPropagation()" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; min-width: 220px; padding: 6px; border-radius: 10px; border: 1px solid rgba(212,175,55,0.35); background: var(--surface, #14161c); box-shadow: 0 8px 24px rgba(0,0,0,0.35); font-size: 13px;">
+                            <div onclick="window.sortAccountsBy('name')" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-sort-alpha-down" style="width: 18px; color: #ac862b;"></i> Trier par nom</div>
+                            <div onclick="window.sortAccountsBy('firm')" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-layer-group" style="width: 18px; color: #ac862b;"></i> Regrouper par prop firm</div>
+                            <div style="padding: 6px 10px; opacity: .65; font-size: 12px; line-height: 1.35;">Ou glisse un compte pour le placer où tu veux.</div>
+                        </div>
+                    </div>
                 </div>
                 
                 <div id="accountsList" style="display: block; min-height: 60px; padding: 8px; border-radius: 6px; transition: background-color 0.2s;" 
@@ -8123,6 +8126,80 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             };
         })();
 
+
+        // ===== Ordre des comptes dans le menu (glisser dans la même liste, ou trier via le menu ☰) =====
+        (function () {
+            window.T360AccountOrder = window.T360AccountOrder || { active: [], blown: [] };
+            const LISTS = { active: 'accountsList', blown: 'blownAccountsList' };
+            let applying = false;
+            function apply(zone) {
+                const el = document.getElementById(LISTS[zone]); if (!el) return;
+                const order = (window.T360AccountOrder[zone] || []).map(String);
+                const items = [...el.querySelectorAll(':scope > .account-item')];
+                if (!order.length || items.length < 2) return;
+                const rank = (it) => { const i = order.indexOf(String(it.dataset.accountId)); return i === -1 ? 1e6 : i; };
+                const sorted = items.slice().sort((a, b) => rank(a) - rank(b));
+                if (sorted.every((it, i) => it === items[i])) return;
+                applying = true;
+                sorted.forEach(it => el.appendChild(it));
+                applying = false;
+            }
+            window.applyAccountOrder = function () { apply('active'); apply('blown'); };
+            function save(zone) {
+                const el = document.getElementById(LISTS[zone]); if (!el) return;
+                window.T360AccountOrder[zone] = [...el.querySelectorAll(':scope > .account-item')].map(it => String(it.dataset.accountId));
+                window.saveJournalDisplay && window.saveJournalDisplay();
+            }
+            function wire() {
+                Object.keys(LISTS).forEach(zone => {
+                    const el = document.getElementById(LISTS[zone]);
+                    if (!el || el.dataset.orderWired) return;
+                    el.dataset.orderWired = '1';
+                    new MutationObserver(() => { if (!applying) apply(zone); }).observe(el, { childList: true });
+                    // Glisser dans la même liste = changer l'ordre (l'autre liste garde son rôle : actif / inactif)
+                    el.addEventListener('dragover', (e) => {
+                        if (typeof draggedFrom === 'undefined' || draggedFrom !== zone) return;
+                        e.preventDefault();
+                        const target = e.target.closest && e.target.closest('.account-item');
+                        const dragged = el.querySelector(`.account-item[data-account-id="${draggedAccountId}"]`);
+                        if (!target || !dragged || target === dragged) return;
+                        const r = target.getBoundingClientRect();
+                        const after = e.clientY > r.top + r.height / 2;
+                        applying = true;
+                        el.insertBefore(dragged, after ? target.nextSibling : target);
+                        applying = false;
+                    }, true);
+                    el.addEventListener('drop', () => { if (typeof draggedFrom !== 'undefined' && draggedFrom === zone) save(zone); }, true);
+                });
+                window.applyAccountOrder();
+            }
+            window.sortAccountsBy = function (how) {
+                const list = window.accounts || [];
+                Object.keys(LISTS).forEach(zone => {
+                    const el = document.getElementById(LISTS[zone]); if (!el) return;
+                    const items = [...el.querySelectorAll(':scope > .account-item')];
+                    const acc = (it) => list.find(a => String(a.id) === String(it.dataset.accountId)) || {};
+                    const name = (it) => String(acc(it).name || '');
+                    items.sort((a, b) => {
+                        if (how === 'firm') {
+                            const fa = acc(a).prop_firm || '~', fb = acc(b).prop_firm || '~';
+                            if (fa !== fb) return fa.localeCompare(fb, 'fr');
+                        }
+                        return name(a).localeCompare(name(b), 'fr', { numeric: true });
+                    });
+                    applying = true; items.forEach(it => el.appendChild(it)); applying = false;
+                    save(zone);
+                });
+                const m = document.getElementById('accountsMenu'); if (m) m.style.display = 'none';
+            };
+            window.toggleAccountsMenu = function () {
+                const m = document.getElementById('accountsMenu'); if (!m) return;
+                m.style.display = m.style.display === 'none' ? 'block' : 'none';
+            };
+            document.addEventListener('click', () => { const m = document.getElementById('accountsMenu'); if (m) m.style.display = 'none'; });
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+            setTimeout(wire, 1500);
+        })();
         // ===== Réglages d'affichage enregistrés par compte utilisateur (retrouvés à chaque connexion) =====
         (function () {
             const IDS = ['showPnl', 'showTradeCount', 'showWinRate', 'showRR', 'showPercent', 'showPoints', 'showActionsErrors', 'calShowSat', 'calShowSun', 'colShowFees', 'colShowSetup', 'colShowMethode', 'colShowRR', 'colShowBE', 'tlShowLong', 'tlShowShort'];
@@ -8135,7 +8212,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     if (!u || !window.supabaseClient) return;
                     const checks = {};
                     IDS.forEach(id => { const el = document.getElementById(id); if (el) checks[id] = !!el.checked; });
-                    const val = { checks, assetExcl: window.getAssetExcl ? window.getAssetExcl() : [], layout: window.T360Layout || {}, tlSetupExcl: window.tlSetupExcl || [], tlSort: window.tlSort || null };
+                    const val = { checks, assetExcl: window.getAssetExcl ? window.getAssetExcl() : [], layout: window.T360Layout || {}, tlSetupExcl: window.tlSetupExcl || [], tlSort: window.tlSort || null, accountOrder: window.T360AccountOrder || null };
                     const { error } = await window.supabaseClient.from('user_preferences').upsert({ user_id: u, journal_display: val, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
                     if (error) console.warn('[PREFS] journal_display', error);
                 }, 400);
@@ -8152,6 +8229,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         if (window.applyCalendarWeekend) window.applyCalendarWeekend();
                         if (window.applyTradeCols) window.applyTradeCols();
                         window.T360Layout = v.layout || {};
+                        if (v.accountOrder) { window.T360AccountOrder = v.accountOrder; window.applyAccountOrder && window.applyAccountOrder(); }
                         if (Array.isArray(v.tlSetupExcl)) window.tlSetupExcl = v.tlSetupExcl;
                         if (v.tlSort && v.tlSort.key) window.tlSort = v.tlSort;
                         const lbl = document.getElementById('assetFilterLogLabel');
