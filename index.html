@@ -8051,7 +8051,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         par.insertBefore(act, blown);
                     }
                     const accPar = document.getElementById('activeAccountsBlock').parentElement;
-                    const sel = '.sidebar-item[data-section], #activeAccountsBlock, #blownAccountsSection';
+                    const sel = '.sidebar-item[data-section]:not([data-section="connections"]), #activeAccountsBlock, #blownAccountsSection';
                     out.push({ key: 'menu-comptes', el: accPar, sel, group: 'menu' });
                     out.push({ key: 'menu', el: nav, sel, group: 'menu' });
                 }
@@ -8073,9 +8073,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     if (!Array.isArray(order)) return;
                     const pool = {};
                     gs.filter(x => x.group === g.group).forEach(x => [...x.el.children].filter(k => k.matches(x.sel)).forEach(it => { const k = keyOf(it); if (k) pool[k] = it; }));
-                    const own = [...g.el.children].filter(k => k.matches(g.sel));
-                    const anchor = own.length ? own[own.length - 1].nextSibling : null;
-                    order.forEach(k => { if (pool[k]) g.el.insertBefore(pool[k], anchor && anchor.parentElement === g.el ? anchor : null); });
+                    // Les blocs se rangent avant le premier élément fixe qui suit la zone (ex. Déconnexion / Exporter PDF / Analyse IA / Connexion API),
+                    // jamais derrière.
+                    const kids = [...g.el.children];
+                    const first = kids.findIndex(k => k.matches(g.sel));
+                    const anchor = first === -1 ? null : (kids.slice(first).find(k => !k.matches(g.sel)) || null);
+                    order.map(k => pool[k]).filter(Boolean).forEach(it => g.el.insertBefore(it, anchor));
                 });
             }
             function saveAll(gs) {
