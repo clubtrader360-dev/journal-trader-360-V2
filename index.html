@@ -6939,6 +6939,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </div>
                 </div>
 
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start;">
+                    <div>
                 <div class="form-group">
                     <label>Sélectionner le(s) compte(s) de destination <span class="text-xs text-gray-500">(Sélection multiple)</span></label>
                     <div class="relative">
@@ -6954,12 +6956,13 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="hidden" id="csvTargetAccount" required>
                 </div>
 
+                    </div>
+                    <div>
                 <!-- ✅ NOUVEAU : Champ de saisie des frais par trade -->
                 <div class="form-group">
                     <label for="csvDefaultFees">
                         <i class="fas fa-dollar-sign mr-2" style="color: #ac862b;"></i>
                         Frais par trade (optionnel)
-                        <span class="text-xs text-gray-500 ml-2">Si votre CSV ne contient pas de colonne Fees</span>
                     </label>
                     <div class="flex items-center gap-3">
                         <div class="flex-1">
@@ -6978,11 +6981,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </div>
                     </div>
                     <p class="text-xs text-gray-500 mt-1">
-                        💡 Ces frais seront appliqués à <strong>tous</strong> les trades importés (sauf si le CSV contient déjà des frais)
+                        💡 Utile seulement si le CSV n'a pas de colonne frais et que le compte n'a pas de frais par défaut pour cet actif
                     </p>
                     <p class="text-xs text-gray-500 mt-1">
                         🔒 Cette valeur sera <strong>enregistrée</strong> pour vos prochains imports
                     </p>
+                </div>
+
+                    </div>
                 </div>
 
                 <div id="csvDropZone" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gold transition-colors cursor-pointer" onclick="document.getElementById('csvFileInput').click()">
