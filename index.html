@@ -3575,7 +3575,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261211ze">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261211zf">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -8556,9 +8556,20 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             b.type = 'button'; b.id = 'mobileDashEditBtn'; b.title = 'Modifier les blocs';
             b.setAttribute('aria-label', 'Modifier les blocs');
             b.innerHTML = '<i class="fas fa-table-cells-large"></i>';
-            b.addEventListener('click', () => { window.personnaliserDashboard && window.personnaliserDashboard(); });
+            // Un appui ouvre le réglage, un second appui le referme en enregistrant (Manu 11/12 19h41)
+            b.addEventListener('click', () => {
+                if (document.body.classList.contains('t360-dash-edit')) { window.dashAct && window.dashAct('save'); }
+                else { window.personnaliserDashboard && window.personnaliserDashboard(); }
+            });
             const add = () => { if (!b.isConnected) document.body.appendChild(b); };
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
+            // Visible seulement quand on est vraiment sur le journal (tableau de bord à l'écran)
+            const shown = (el) => !!(el && el.offsetParent !== null && el.getClientRects().length);
+            setInterval(() => {
+                const d = document.getElementById('dashboard');
+                const onJournal = shown(document.getElementById('mainApp')) && shown(d) && !(d.classList.contains('hidden'));
+                b.classList.toggle('mdb-on', onJournal);
+            }, 400);
         })();
         // ===== Réglages d'affichage enregistrés par compte utilisateur (retrouvés à chaque connexion) =====
         (function () {

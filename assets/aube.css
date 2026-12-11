@@ -1939,7 +1939,7 @@ body:not(.dark-mode) .kpi-sq-ko { color: #b91c1c; }
 #mobileDashEditBtn { display: none; }
 @media (max-width: 1023.98px) {
   /* Petit carré « Modifier les blocs », en haut à droite, seulement sur le tableau de bord */
-  body:has(#dashboard:not(.hidden)) #mobileDashEditBtn {
+  #mobileDashEditBtn.mdb-on {
     display: inline-flex; position: fixed; top: 10px; right: 10px; z-index: 10030;
     width: 40px; height: 40px; align-items: center; justify-content: center;
     border: 1px solid #ac862b; border-radius: 10px; color: #d4af37; font-size: 15px;
@@ -1956,4 +1956,10 @@ body:not(.dark-mode) .kpi-sq-ko { color: #b91c1c; }
   body:not(.t360-custom-layout):not(.t360-dash-edit) #dashLeftCol > :first-child { order: 1; }
   body:not(.t360-custom-layout):not(.t360-dash-edit) #warningsBanner { order: 2; }   /* Points à surveiller juste sous le calendrier (Manu 11/12 18h52) */
   body:not(.t360-custom-layout):not(.t360-dash-edit) .trader-card:has(#traderScoreChart) { order: 3; }   /* puis le Trader 360 Score */
+}
+@media (max-width: 1023.98px) {
+  /* Répartition par actif sur téléphone : le rond au-dessus, la légende en ligne dessous, sans chevauchement */
+  #dashboard .traderzella-banner .pie-main { flex-direction: column !important; height: auto !important; gap: 4px; }
+  #dashboard .traderzella-banner .pie-main #assetPieSvg { width: 92px !important; height: 92px !important; }
+  #dashboard .traderzella-banner .pie-main #assetPieLegend { position: static !important; flex-direction: row !important; flex-wrap: wrap; justify-content: center; gap: 2px 10px !important; }
 }
