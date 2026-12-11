@@ -1892,6 +1892,8 @@
         body.dark-mode #csvPreviewTable td { color: var(--aube-text-primary, #f4e4c1) !important; }
         /* TEST : badges LONG / SHORT lisibles en mode foncé (fond plein, texte sombre) */
         body.dark-mode span.bg-blue-100.text-blue-700 { background: #60a5fa !important; color: #0b1220 !important; font-weight: 600; border: none !important; }
+        body.dark-mode span.bg-green-100.text-green-800 { background: #4ade80 !important; color: #052e16 !important; font-weight: 600; }
+        body.dark-mode span.bg-red-100.text-red-800 { background: #f87171 !important; color: #2a0707 !important; font-weight: 600; }
         body.dark-mode span.bg-orange-100.text-orange-700 { background: #fb923c !important; color: #1a0f05 !important; font-weight: 600; border: none !important; }
         body.dark-mode #importCSVModal tbody tr:hover,
         body.dark-mode #csvPreviewTable tbody tr:hover { background: rgba(212, 175, 55, 0.08) !important; }
@@ -6243,8 +6245,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <input type="number" step="0.01" id="tradeFees" placeholder="Ex: 4.20" value="0">
                         <small style="color: #666; font-size: 0.85em; display: block; margin-top: 4px;">📌 Les frais seront automatiquement déduits du P&L</small>
                     </div>
-                    <input type="hidden" id="stopLoss">
-                    <input type="hidden" id="takeProfit">
+                    <div class="form-group">
+                        <label>Stop Loss</label>
+                        <input type="number" step="0.01" id="stopLoss">
+                    </div>
+                    <div class="form-group">
+                        <label>Take Profit</label>
+                        <input type="number" step="0.01" id="takeProfit">
+                    </div>
                     <div class="form-group">
                         <label>Take profit théorique (R)</label>
                         <input type="number" step="0.1" min="0" id="tpTheoR" placeholder="Ex: 3">
@@ -16405,7 +16413,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </div>
                 `;
             }
-            if (false && (trade.stopLoss || trade.takeProfit)) {
+            if (trade.stopLoss || trade.takeProfit) {
                 html += `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">`;
                 if (trade.stopLoss) {
                     html += `
