@@ -3190,6 +3190,18 @@ console.log('[OK] Fonctions modales exposées globalement');
         'Topstep':     { ES: 3.78, MES: 1.22, NQ: 3.78, MNQ: 1.22, GC: 4.32, MGC: 1.92 },
         'Tradeify':    { ES: 5.76, MES: 1.88, NQ: 5.76, MNQ: 1.88, GC: 6.20, MGC: 2.12 }
     };
+    // Page officielle des frais de chaque prop firm (affichée en lien à côté du stylo / de la roue)
+    window.FIRM_FEES_URL = {
+        'Apex': 'https://apextraderfunding.com/help-center/tradovate/tradovate-commission-instruments',
+        'Phidias': 'https://phidiaspropfirm.com/rules',
+        'Topstep': 'https://help.topstep.com/en/articles/8284213-commissions-and-fees',
+        'Tradeify': 'https://help.tradeify.co/en/articles/10468315-trading-commission-fees'
+    };
+    window.setFeeLink = function (prefix, firm) {
+        const a = document.getElementById(prefix + 'Link'); if (!a) return;
+        const u = window.FIRM_FEES_URL[firm];
+        if (u) { a.href = u; a.style.display = 'inline'; } else { a.removeAttribute('href'); a.style.display = 'none'; }
+    };
     window.lockFees = function (prefix, locked) {
         window.T360_FEE_SYMBOLS.forEach(function (sym) {
             var el = document.getElementById(prefix + sym);
@@ -3208,6 +3220,7 @@ console.log('[OK] Fonctions modales exposées globalement');
     };
     window.applyFirmDefaultFees = function (firm, prefix) {
         var d = window.FIRM_DEFAULT_FEES[firm] || {};
+        window.setFeeLink(prefix, firm);
         window.T360_FEE_SYMBOLS.forEach(function (sym) {
             var el = document.getElementById(prefix + sym);
             if (el) el.value = (d[sym] !== undefined) ? d[sym] : '';
@@ -6143,7 +6156,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </select>
                 </div>
                 <div class="form-group">
-                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="accFeePen" onclick="window.unlockFees('accFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button></label>
+                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="accFeePen" onclick="window.unlockFees('accFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button> <a id="accFeeLink" href="#" target="_blank" rel="noopener noreferrer" style="display: none; font-size: 12px; font-weight: 400; color: #d4af37; text-decoration: underline;">(lien officiel)</a></label>
                     <div style="display: grid; grid-template-columns: repeat(3, max-content); column-gap: 18px; row-gap: 8px; margin-top: 8px;">
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">ES</label><input type="number" id="accFeeES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">NQ</label><input type="number" id="accFeeNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
@@ -6212,7 +6225,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </select>
                 </div>
                 <div class="form-group">
-                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="editAccFeePen" onclick="window.unlockFees('editAccFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button> <button type="button" id="editAccFeeGear" onclick="window.toggleFeePeriodPanel()" title="Nouveaux frais à partir d'une date" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-cog"></i></button></label>
+                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="editAccFeePen" onclick="window.unlockFees('editAccFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button> <button type="button" id="editAccFeeGear" onclick="window.toggleFeePeriodPanel()" title="Nouveaux frais à partir d'une date" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-cog"></i></button> <a id="editAccFeeLink" href="#" target="_blank" rel="noopener noreferrer" style="display: none; font-size: 12px; font-weight: 400; color: #d4af37; text-decoration: underline;">(lien officiel)</a></label>
                     <div style="display: grid; grid-template-columns: repeat(3, max-content); column-gap: 18px; row-gap: 8px; margin-top: 8px;">
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">ES</label><input type="number" id="editAccFeeES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">NQ</label><input type="number" id="editAccFeeNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
@@ -10679,6 +10692,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             { const sbEl = document.getElementById('editAccountStartBalance'); if (sbEl) sbEl.value = (account.start_balance !== null && account.start_balance !== undefined) ? account.start_balance : ''; }
             window.lockFees('editAccFee', true);
             window.fillFeePeriods(account.default_fees);
+            window.setFeeLink('editAccFee', account.prop_firm || '');
             window.__editOldFees = account.default_fees || null;
             const editRiskInput = document.getElementById('editRiskPerTrade');
             if (editRiskInput) editRiskInput.value = (account.risk_per_trade !== null && account.risk_per_trade !== undefined) ? account.risk_per_trade : '';
