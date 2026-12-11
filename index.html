@@ -1598,6 +1598,7 @@
 
         /* #55 — taille adaptative des valeurs dans les cellules calendrier.
            Le P&L (cell-pnl) reste TOUJOURS dominant ; les autres filtres rétrécissent selon leur nombre. */
+        .cell-pnl .pnl-short { display: none; }
         .cell-pnl {
             font-size: 1.5rem;
             font-weight: 700;
@@ -2233,7 +2234,10 @@
                touchant la case (le détail du jour s ouvre). */
             #calendarGrid > div { padding: 6px 2px !important; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
             #calendarGrid > div > .font-semibold { font-size: 11px; line-height: 1; opacity: .8; }
-            #calendarGrid .cell-pnl { font-size: clamp(11px, 3.4vw, 15px) !important; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin-top: 4px; white-space: nowrap; max-width: 100%; overflow: visible; }
+            #calendarGrid > div { height: 58px !important; min-height: 58px !important; box-sizing: border-box; }
+            #calendarGrid .cell-pnl .pnl-full { display: none; }
+            #calendarGrid .cell-pnl .pnl-short { display: inline; }
+            #calendarGrid .cell-pnl { font-size: clamp(10px, 3.1vw, 14px) !important; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin-top: 4px; white-space: nowrap; max-width: 100%; overflow: visible; }
             #calendarGrid .text-xs.mt-1 { margin-top: 0 !important; width: 100%; }
             #calendarGrid .cell-others-xl, #calendarGrid .cell-others-lg, #calendarGrid .cell-others-md, #calendarGrid .cell-others-sm { display: none; }
             #calendarGrid .flex.items-center.justify-center.gap-1.mt-1 { display: none; }
@@ -14294,7 +14298,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
                     // Afficher selon les préférences
                     if (calendarDisplay.showPnl) {
-                        statsHtml += `<div class="cell-pnl">${dayPnl > 0 ? '+' : ''}${dayPnl.toFixed(0)}$</div>`;
+                        // Téléphone : version courte (ex. +1,4k$) pour que la somme tienne toujours dans la case (Manu 11/12)
+                        const __pnlSign = dayPnl > 0 ? '+' : (dayPnl < 0 ? '-' : '');
+                        const __pnlAbs = Math.abs(dayPnl);
+                        const __pnlShort = __pnlAbs >= 1000 ? (__pnlAbs / 1000).toFixed(__pnlAbs >= 10000 ? 0 : 1).replace('.', ',') + 'k' : __pnlAbs.toFixed(0);
+                        statsHtml += `<div class="cell-pnl"><span class="pnl-full">${dayPnl > 0 ? '+' : ''}${dayPnl.toFixed(0)}$</span><span class="pnl-short">${__pnlSign}${__pnlShort}$</span></div>`;
                     }
                     if (calendarDisplay.showTradeCount) {
                         statsHtml += `<div class="${otherSizeClass} opacity-75">${tradeCount} trade${tradeCount > 1 ? 's' : ''}</div>`;
