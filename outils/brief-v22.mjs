@@ -43,6 +43,8 @@ function resume(d) {
   }
   const es = d.zones.es; const cfd = d.zones.cfd;
   if (typeof es.P === 'number') out.push(`  ES  : clôture ${es.cloture} · POC ${es.poc ?? 'MANQUANT'} · R2 ${es.R2} · R1 ${es.R1} · P ${es.P} · S1 ${es.S1} · S2 ${es.S2}`);
+  const sv = d.zones.esSuivant;
+  if (d.zones.contratSuivant) out.push(typeof sv?.P === 'number' ? `  ES suivant ${d.zones.contratSuivant} : clôture ${sv.cloture} · POC ${sv.poc ?? 'MANQUANT'} · R2 ${sv.R2} · R1 ${sv.R1} · P ${sv.P} · S1 ${sv.S1} · S2 ${sv.S2}` : `  ES suivant ${d.zones.contratSuivant} : indisponible (colonne n/d)`);
   if (typeof cfd.P === 'number') out.push(`  CFD : clôture ${cfd.cloture} · R2 ${cfd.R2} · R1 ${cfd.R1} · P ${cfd.P} · S1 ${cfd.S1} · S2 ${cfd.S2}`);
   if (d.detailZones.poc) out.push(`  POC : ${d.detailZones.poc.valeur ?? d.detailZones.poc.motif}${d.detailZones.poc.source ? ` (${d.detailZones.poc.minutes || 0} barres, ${d.detailZones.poc.source} [${d.detailZones.poc.role}])` : ''}`);
   out.push(d.complet ? '  → COMPLET' : `  → INCOMPLET${d.echeance ? ' À L\'ÉCHÉANCE, partent en n/d' : ''} : ${d.manquants.map((m) => m.valeur).join(' ; ')}`);
@@ -121,6 +123,7 @@ async function main() {
     if (cmd === 'assembler') {
       fs.writeFileSync(a[2], r.corps);
       console.log(`✅ Corps assemblé et contrôlé (${Buffer.byteLength(r.corps)} octets)`);
+      console.log(`🔎 En-têtes ES dans le corps : ${[...new Set(r.corps.match(/ES \\([A-Z]\\d\\)/g) || [])].join(' · ') || 'aucun'}`);
       // Prose survolable : mesures et corrections du gras, au journal (jamais un refus).
       if (r.mesures) console.log(`📏 Prose : ${JSON.stringify(r.mesures)}`);
       for (const c of r.corrections || []) console.log(`✂️ ${c}`);
