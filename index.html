@@ -3232,7 +3232,7 @@ console.log('[OK] Fonctions modales exposées globalement');
         row.querySelector('button').onclick = function () { row.remove(); };
         box.appendChild(row);
     };
-    window.accountFeeFor = function (accountId, symbol, rawSymbol) {
+    window.accountFeeFor = function (accountId, symbol, rawSymbol, tradeDate) {
         try {
             var list = window.accounts || [];
             var acc = list.find(function (a) { return String(a.id) === String(accountId); });
@@ -3245,12 +3245,63 @@ console.log('[OK] Fonctions modales exposées globalement');
             if (m) keys.push(m[1]);
             keys.push(raw);
             for (var i = 0; i < keys.length; i++) {
-                var v = f[keys[i]];
-                if (v !== undefined && v !== null && isFinite(parseFloat(v))) return parseFloat(v);
+                var r = window.feeRate(f, keys[i], tradeDate);
+                if (r !== null) return r;
             }
         } catch (e) { console.warn('[FEES] accountFeeFor', e); }
         return null;
     };
+
+    // ---- Frais datés : le stylo corrige (rétroactif), la roue ajoute « nouveaux frais à partir du … » ----
+    window.feeRate = function (fees, sym, date) {
+        let f = fees; if (typeof f === 'string') { try { f = JSON.parse(f); } catch (e) { f = null; } }
+        if (!f) return null;
+        let rate = (f[sym] !== undefined && f[sym] !== null && isFinite(parseFloat(f[sym]))) ? parseFloat(f[sym]) : null;
+        const per = Array.isArray(f.__periods) ? f.__periods.slice().sort((a, b) => String(a.from).localeCompare(String(b.from))) : [];
+        const d = String(date || '').slice(0, 10);
+        per.forEach(p => { if (d && p.from && d >= p.from && p.fees && p.fees[sym] !== undefined && p.fees[sym] !== null && isFinite(parseFloat(p.fees[sym]))) rate = parseFloat(p.fees[sym]); });
+        return rate;
+    };
+    window.toggleFeePeriodPanel = function () {
+        const p = document.getElementById('editFeePeriodPanel'); if (!p) return;
+        p.style.display = p.style.display === 'none' ? 'block' : 'none';
+    };
+    window.readFeePeriod = function () {
+        const from = document.getElementById('editFeePeriodFrom')?.value || '';
+        if (!from) return null;
+        const fees = {}; let any = false;
+        window.T360_FEE_SYMBOLS.forEach(sym => { const el = document.getElementById('editFeePer' + sym); const v = el && el.value !== '' ? parseFloat(el.value) : NaN; if (isFinite(v) && v >= 0) { fees[sym] = v; any = true; } });
+        return any ? { from, fees } : null;
+    };
+    window.fillFeePeriods = function (fees) {
+        let f = fees; if (typeof f === 'string') { try { f = JSON.parse(f); } catch (e) { f = null; } }
+        const per = f && Array.isArray(f.__periods) ? f.__periods : [];
+        window.T360_FEE_SYMBOLS.forEach(sym => { const el = document.getElementById('editFeePer' + sym); if (el) el.value = ''; });
+        const d = document.getElementById('editFeePeriodFrom'); if (d) d.value = '';
+        const panel = document.getElementById('editFeePeriodPanel'); if (panel) panel.style.display = 'none';
+        const list = document.getElementById('editFeePeriodsList');
+        if (list) list.innerHTML = per.length ? 'Déjà programmés : ' + per.map(p => 'à partir du ' + window.escapeHtml(p.from) + ' (' + Object.keys(p.fees || {}).map(k => k + ' ' + Number(p.fees[k]).toFixed(2) + ' $').join(' · ') + ')').join(' ; ') : '';
+    };
+    // Recalcule les frais (et le P&L net) des trades du compte dont les frais venaient des anciens frais par défaut
+    window.recalcAccountTradeFees = async function (accountId, oldFees, newFees) {
+        if (!window.supabaseClient || !window.currentUser) return 0;
+        const list = (window.trades || []).filter(t => String(t.accountId) === String(accountId));
+        let n = 0;
+        for (const t of list) {
+            const sym = String(t.symbol || '').toUpperCase();
+            const q = parseFloat(t.quantity) || 1;
+            const oldR = window.feeRate(oldFees, sym, t.date), newR = window.feeRate(newFees, sym, t.date);
+            if (oldR === null || newR === null || Math.abs(oldR - newR) < 1e-9) continue;
+            const cur = Number(t.fees || 0);
+            if (Math.abs(cur - oldR * q) > 0.005) continue; // frais venus du CSV ou saisis à la main : on n'y touche pas
+            const nf = Math.round(newR * q * 100) / 100;
+            const np = Math.round((Number(t.pnl || 0) + cur - nf) * 100) / 100;
+            const { error } = await window.supabaseClient.from('trades').update({ fees: nf, manual_pnl: np }).eq('id', t.id).eq('user_id', window.currentUser.uuid);
+            if (!error) n++;
+        }
+        return n;
+    };
+
     window.readDefaultFees = function (prefix) {
         var out = {}, any = false;
         window.T360_FEE_SYMBOLS.forEach(function (sym) {
@@ -3277,7 +3328,7 @@ console.log('[OK] Fonctions modales exposées globalement');
         var box = document.getElementById(prefix + 'Extra');
         if (box) box.innerHTML = '';
         if (f) Object.keys(f).forEach(function (sym) {
-            if (window.T360_FEE_SYMBOLS.indexOf(sym) === -1) window.addFeeAsset(prefix, sym, f[sym]);
+            if (window.T360_FEE_SYMBOLS.indexOf(sym) === -1 && sym.indexOf('__') !== 0) window.addFeeAsset(prefix, sym, f[sym]);
         });
     };
 
@@ -6161,7 +6212,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </select>
                 </div>
                 <div class="form-group">
-                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="editAccFeePen" onclick="window.unlockFees('editAccFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button></label>
+                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="editAccFeePen" onclick="window.unlockFees('editAccFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button> <button type="button" id="editAccFeeGear" onclick="window.toggleFeePeriodPanel()" title="Nouveaux frais à partir d'une date" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-cog"></i></button></label>
                     <div style="display: grid; grid-template-columns: repeat(3, max-content); column-gap: 18px; row-gap: 8px; margin-top: 8px;">
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">ES</label><input type="number" id="editAccFeeES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">NQ</label><input type="number" id="editAccFeeNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
@@ -6172,6 +6223,19 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </div>
                     <div id="editAccFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
                     <button type="button" onclick="window.addFeeAsset('editAccFee')" style="margin-top: 8px; padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
+                    <div id="editFeePeriodPanel" style="display: none; margin-top: 10px; padding: 10px; border: 1px dashed rgba(212,175,55,0.45); border-radius: 8px;">
+                        <div style="font-size: 12px; margin-bottom: 6px;">Les frais ci-dessus restent valables jusqu'à la veille de cette date. Nouveaux frais à partir du
+                            <input type="date" id="editFeePeriodFrom" style="padding: 2px 4px; font-size: 12px;"></div>
+                        <div style="display: grid; grid-template-columns: repeat(3, max-content); column-gap: 18px; row-gap: 8px;">
+                            <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">ES</label><input type="number" id="editFeePerES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                            <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">NQ</label><input type="number" id="editFeePerNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                            <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">GC</label><input type="number" id="editFeePerGC" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                            <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MES</label><input type="number" id="editFeePerMES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                            <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MNQ</label><input type="number" id="editFeePerMNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                            <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MGC</label><input type="number" id="editFeePerMGC" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                        </div>
+                        <div id="editFeePeriodsList" style="margin-top: 8px; font-size: 12px; opacity: 0.8;"></div>
+                    </div>
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
                 </div>
 
@@ -7593,9 +7657,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         // TopStepX : frais dans le CSV
                         fees = parseFloat(values[colIndices.fees]) || 0;
                         console.log('[CSV-TopStepX] Frais détectés dans le CSV:', fees, '$');
-                    } else if (window.accountFeeFor(targetAccountId, symbol, values[colIndices.symbol]) !== null) {
+                    } else if (window.accountFeeFor(targetAccountId, symbol, values[colIndices.symbol], tradeDate) !== null) {
                         // Frais par défaut du compte (par symbole) x nombre de contrats
-                        fees = window.accountFeeFor(targetAccountId, symbol, values[colIndices.symbol]) * (quantity || 1);
+                        fees = window.accountFeeFor(targetAccountId, symbol, values[colIndices.symbol], tradeDate) * (quantity || 1);
                         console.log('[CSV] ✅ Frais du compte appliqués:', fees, '$');
                     } else if (defaultFees > 0) {
                         // Appliquer les frais par défaut si aucun frais dans le CSV
@@ -10634,6 +10698,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             window.fillDefaultFees('editAccFee', account.default_fees);
             { const sbEl = document.getElementById('editAccountStartBalance'); if (sbEl) sbEl.value = (account.start_balance !== null && account.start_balance !== undefined) ? account.start_balance : ''; }
             window.lockFees('editAccFee', true);
+            window.fillFeePeriods(account.default_fees);
+            window.__editOldFees = account.default_fees || null;
             const editRiskInput = document.getElementById('editRiskPerTrade');
             if (editRiskInput) editRiskInput.value = (account.risk_per_trade !== null && account.risk_per_trade !== undefined) ? account.risk_per_trade : '';
             
@@ -10670,18 +10736,32 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 return;
             }
             
+            // Frais : on garde les périodes déjà programmées et on ajoute celle de la roue
+            const oldFees = window.__editOldFees || null;
+            let newFees = window.readDefaultFees('editAccFee');
+            {
+                let of = oldFees; if (typeof of === 'string') { try { of = JSON.parse(of); } catch (e) { of = null; } }
+                const per = (of && Array.isArray(of.__periods)) ? of.__periods.slice() : [];
+                const np = window.readFeePeriod();
+                if (np) { const k = per.findIndex(p => p.from === np.from); if (k !== -1) per[k] = np; else per.push(np); }
+                if (per.length) { newFees = newFees || {}; newFees.__periods = per; }
+            }
             // Appeler la fonction updateAccount
             const result = await window.updateAccount(accountId, {
                 name: newName,
                 type: newType,
                 prop_firm: (document.getElementById('editAccountPropFirm') || {}).value || null,
-                default_fees: window.readDefaultFees('editAccFee'),
+                default_fees: newFees,
                 start_balance: (function () { var v = document.getElementById('editAccountStartBalance')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
                 risk_per_trade: newRisk
             });
             
             if (result && !result.error) {
                 console.log('[EDIT] ✅ Compte mis à jour:', result.data);
+                try {
+                    const n = await window.recalcAccountTradeFees(accountId, oldFees, newFees);
+                    if (n) console.log('[EDIT] Frais recalculés sur', n, 'trade(s)');
+                } catch (e) { console.warn('[EDIT] recalcul frais', e); }
                 
                 // Fermer la modal
                 closeModal('editAccountModal');
@@ -12257,7 +12337,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 if (!a || !a.default_fees) return null;
                 let f = a.default_fees; if (typeof f === 'string') { try { f = JSON.parse(f); } catch (e) { f = null; } }
                 if (!f || !Object.keys(f).length) return null;
-                return `<strong>${window.escapeHtml(a.name)}</strong> : ` + Object.keys(f).map(k => `${window.escapeHtml(k)} ${Number(f[k]).toFixed(2)} $`).join(' · ');
+                return `<strong>${window.escapeHtml(a.name)}</strong> : ` + Object.keys(f).filter(k => k.indexOf('__') !== 0).map(k => `${window.escapeHtml(k)} ${Number(f[k]).toFixed(2)} $`).join(' · ');
             }).filter(Boolean);
             if (!lines.length) { note.style.display = 'none'; note.innerHTML = ''; return; }
             note.style.display = 'block';
