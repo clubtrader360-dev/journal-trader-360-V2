@@ -3556,7 +3556,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <link rel="stylesheet" href="/assets/formation-live.css">
     <!-- Le journal au style de l espace membre (14/10) : une peau, chargee en DERNIER,
          qui ne touche ni a la structure ni a l interieur des cartes. -->
-    <link rel="stylesheet" href="/assets/journal-or.css">
+    <link rel="stylesheet" href="/assets/journal-or.css?v=20261211j">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
     <link rel="stylesheet" href="/assets/communaute.css?v=20261209r2">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
@@ -4579,7 +4579,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             <div class="p-4 border-b border-gray-700">
                 <!-- Section Compte actif (avec accordion + drop zone) -->
                 <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('active')">
-                    <h3 class="text-sm font-semibold sidebar-section-title" style="white-space: nowrap;">
+                    <h3 class="font-semibold sidebar-section-title" style="white-space: nowrap; font-size: 0.9375rem; display: flex; align-items: center;">
                         <i id="activeAccountsChevron" class="fas fa-chevron-down mr-2" style="font-size: 10px;"></i>
                         Comptes actifs
                     </h3>
@@ -4593,9 +4593,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <label class="acc-hbtn" data-tip="Tout cocher">
                             <input type="checkbox" id="selectAllSidebarAccounts" onchange="toggleAllSidebarAccounts(this.checked)">
                         </label>
-                        <button type="button" class="acc-hbtn" data-tip="Ajouter un compte" onclick="event.stopPropagation(); showAddAccountModal()">+</button>
-                        <button type="button" class="acc-hbtn" data-tip="Trier les comptes" onclick="event.stopPropagation(); window.toggleAccountsMenu(event)"><i class="fas fa-bars" style="font-size: 12px;"></i></button>
-                        <div id="accountsMenu" onclick="event.stopPropagation()" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; min-width: 220px; padding: 6px; border-radius: 10px; border: 1px solid rgba(212,175,55,0.35); background: var(--surface, #14161c); box-shadow: 0 8px 24px rgba(0,0,0,0.35); font-size: 13px;">
+                        <button type="button" class="acc-hbtn" id="accountsMenuBtn" onmouseenter="window.openAccountsMenu(this)" onmouseleave="window.closeAccountsMenuSoon()" onclick="event.stopPropagation(); window.toggleAccountsMenu(event)"><i class="fas fa-bars" style="font-size: 12px;"></i></button>
+                        <div id="accountsMenu" onmouseenter="window.cancelAccountsMenuClose()" onmouseleave="window.closeAccountsMenuSoon()" onclick="event.stopPropagation()" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; min-width: 220px; padding: 6px; border-radius: 10px; border: 1px solid rgba(212,175,55,0.35); background: var(--surface, #14161c); box-shadow: 0 8px 24px rgba(0,0,0,0.35); font-size: 13px;">
+                            <div onclick="document.getElementById('accountsMenu').style.display='none'; showAddAccountModal()" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-plus" style="width: 18px; color: #ac862b;"></i> Ajouter un compte</div>
+                            <div style="height: 1px; background: rgba(212,175,55,0.2); margin: 4px 6px;"></div>
                             <div onclick="window.sortAccountsBy('name')" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-sort-alpha-down" style="width: 18px; color: #ac862b;"></i> Trier par nom</div>
                             <div onclick="window.sortAccountsBy('firm')" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-layer-group" style="width: 18px; color: #ac862b;"></i> Regrouper par prop firm</div>
                             <div style="padding: 6px 10px; opacity: .65; font-size: 12px; line-height: 1.35;">Ou glisse un compte pour le placer où tu veux.</div>
@@ -4661,7 +4662,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div id="blownAccountsSection" style="display: block; margin: 10px 20px 0; padding-top: 12px; padding-bottom: 6px; border-top: 1px solid var(--sidebar-divider); border-bottom: 1px solid var(--sidebar-divider);">
                     <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('blown')"
                          ondragover="event.preventDefault()" ondrop="handleDrop(event, 'blown')">
-                        <h3 class="text-sm font-semibold sidebar-section-title">
+                        <h3 class="font-semibold sidebar-section-title" style="white-space: nowrap; font-size: 0.9375rem; display: flex; align-items: center;">
                             <i id="blownAccountsChevron" class="fas fa-chevron-right mr-2" style="font-size: 10px;"></i>
                             Comptes désactivés <i class="fas fa-arrow-trend-down" aria-hidden="true" style="margin-left: 6px; color: #ef4444; font-size: 12px;"></i>
                         </h3>
@@ -8286,6 +8287,18 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 });
                 const m = document.getElementById('accountsMenu'); if (m) m.style.display = 'none';
             };
+            // Survol du ☰ : le menu (Ajouter un compte / Trier) s'ouvre, et se ferme quand la souris s'en va (Manu 11/12)
+            let __accMenuT = null;
+            window.openAccountsMenu = function (btn) {
+                clearTimeout(__accMenuT);
+                const m = document.getElementById('accountsMenu'); if (!m || m.style.display === 'block') return;
+                window.toggleAccountsMenu({ currentTarget: btn });
+            };
+            window.closeAccountsMenuSoon = function () {
+                clearTimeout(__accMenuT);
+                __accMenuT = setTimeout(() => { const m = document.getElementById('accountsMenu'); if (m) m.style.display = 'none'; }, 250);
+            };
+            window.cancelAccountsMenuClose = function () { clearTimeout(__accMenuT); };
             window.toggleAccountsMenu = function (ev) {
                 const m = document.getElementById('accountsMenu'); if (!m) return;
                 if (m.style.display !== 'none') { m.style.display = 'none'; return; }

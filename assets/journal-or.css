@@ -337,9 +337,9 @@ body:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) .a
 /* Flèche devant Compte actif / Compte inactif : plus visible, dorée, qui pivote */
 #activeAccountsChevron, #blownAccountsChevron {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 18px; height: 18px; border-radius: 50%;
-  border: 1px solid rgba(212,175,55,0.55); color: #d4af37;
-  font-size: 9px !important; transition: transform .2s ease, background .2s ease;
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 1px solid rgba(212,175,55,0.6); color: #d4af37;
+  font-size: 11px !important; transition: transform .2s ease, background .2s ease;
 }
 #activeAccountsChevron.fa-chevron-right, #blownAccountsChevron.fa-chevron-right { transform: rotate(0deg); }
 #activeAccountsChevron.fa-chevron-down, #blownAccountsChevron.fa-chevron-down { background: rgba(212,175,55,0.12); }
