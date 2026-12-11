@@ -257,7 +257,10 @@
     if (!window.Sortable) { console.warn('[DASH] Sortable.js absent'); return; }
     destroySortables();
     // Téléphone : on reste appuyé sur un bloc pour le déplacer (le défilement normal reste possible) (11/12)
-    var base = { animation: motionOk() ? 150 : 0, ghostClass: 'dash-ghost', delay: 280, delayOnTouchOnly: true, touchStartThreshold: 6, onEnd: function () { resizeCharts(); } };
+    var base = { animation: motionOk() ? 150 : 0, ghostClass: 'dash-ghost', delay: 280, delayOnTouchOnly: true, touchStartThreshold: 6,
+      // La page défile toute seule quand on approche du bas ou du haut avec un bloc (Manu 11/12 20h22)
+      forceFallback: true, fallbackOnBody: true, scroll: true, bubbleScroll: true, forceAutoScrollFallback: true, scrollSensitivity: 140, scrollSpeed: 22,
+      onEnd: function () { resizeCharts(); } };
     var c = containers();
     function mk(cid, handle, extra) {
       var def = c[cid]; if (!def || !def.el) return;
