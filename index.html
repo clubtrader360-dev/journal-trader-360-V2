@@ -8253,12 +8253,38 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const st = document.createElement('style');
             st.textContent = 'body.t360-dash-edit #dashboard .dash-toolbar .dash-toolbar-actions { display: none !important; }';
             document.head.appendChild(st);
+            // Panneau flottant toujours visible pendant le réglage, déplaçable par sa poignée
+            const panel = document.createElement('div');
+            panel.id = 'dashFloatPanel';
+            panel.style.cssText = 'display: none; position: fixed; right: 24px; bottom: 24px; z-index: 10040; padding: 10px; border-radius: 12px; border: 1px solid rgba(212,175,55,0.55); background: var(--surface, #14161c); box-shadow: 0 12px 36px rgba(0,0,0,0.45); width: 250px;';
+            panel.innerHTML = '<div data-grip style="cursor: move; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #d4af37; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; user-select: none;"><i class="fas fa-grip-vertical"></i> Réglage du tableau de bord</div>'
+                + '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">'
+                + '<button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" data-a="add"><i class="fas fa-plus"></i> Métrique</button>'
+                + '<button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" data-a="reset">Restaurer l\'origine</button>'
+                + '<button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" data-a="cancel">Annuler</button>'
+                + '<button type="button" class="dash-btn dash-btn-gold" style="font-size: 11px; padding: 6px 4px; justify-content: center;" data-a="save">Sauvegarder</button>'
+                + '</div>';
+            panel.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) window.dashAct(b.dataset.a); });
+            (function drag() {
+                const grip = panel.querySelector('[data-grip]');
+                let sx, sy, ox, oy, on = false;
+                grip.addEventListener('pointerdown', (e) => { on = true; const r = panel.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; grip.setPointerCapture(e.pointerId); });
+                grip.addEventListener('pointermove', (e) => {
+                    if (!on) return;
+                    const x = Math.max(4, Math.min(window.innerWidth - panel.offsetWidth - 4, ox + e.clientX - sx));
+                    const y = Math.max(4, Math.min(window.innerHeight - panel.offsetHeight - 4, oy + e.clientY - sy));
+                    panel.style.left = x + 'px'; panel.style.top = y + 'px'; panel.style.right = 'auto'; panel.style.bottom = 'auto';
+                });
+                grip.addEventListener('pointerup', () => { on = false; });
+            })();
             const sync = () => {
                 const d = document.getElementById('dashboard');
                 const on = !!(d && d.classList.contains('dash-edit'));
                 document.body.classList.toggle('t360-dash-edit', on);
                 const box = document.getElementById('sidebarDashActions');
                 if (box) box.style.display = on ? 'grid' : 'none';
+                if (!panel.isConnected) document.body.appendChild(panel);
+                panel.style.display = on ? 'block' : 'none';
             };
             const start = () => { const d = document.getElementById('dashboard'); if (d) { new MutationObserver(sync).observe(d, { attributes: true, attributeFilter: ['class'] }); sync(); } };
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
