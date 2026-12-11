@@ -4867,6 +4867,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                     
                                     <!-- Menu des paramètres d'affichage -->
                                     <div id="calendarSettings" style="display: none;" class="absolute right-0 mt-2 bg-white rounded-lg shadow-lg border border-gray-200 p-4 z-50" style="min-width: 250px;">
+                                        <h4 class="font-bold text-gray-700 mb-2">Actifs</h4>
+                                        <div id="assetFilterDash" class="mb-3"></div>
                                         <h4 class="font-bold text-gray-700 mb-3">Affichage du calendrier</h4>
                                         <div class="space-y-2">
                                             <label class="flex items-center cursor-pointer hover:bg-gray-50 p-2 rounded">
@@ -5239,6 +5241,15 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <p class="text-gray-600">Gérez vos positions SP500</p>
                     </div>
                     <div class="flex gap-3">
+                        <div style="position: relative;">
+                            <button onclick="window.toggleAssetFilterLog(event)" class="trader-btn-secondary" title="Filtrer par actif">
+                                <i class="fas fa-cog mr-2"></i><span id="assetFilterLogLabel">Tous les actifs</span>
+                            </button>
+                            <div id="assetFilterLogBox" onclick="event.stopPropagation()" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 220px; padding: 12px; border-radius: 10px; border: 1px solid rgba(212,175,55,0.35); background: var(--surface, #14161c); box-shadow: 0 8px 24px rgba(0,0,0,0.35);">
+                                <div style="font-weight: 600; font-size: 13px; margin-bottom: 6px;">Actifs affichés</div>
+                                <div id="assetFilterLog"></div>
+                            </div>
+                        </div>
                         <button onclick="showImportCSVModal()" class="trader-btn-secondary">
                             <i class="fas fa-file-csv mr-2"></i>Importer CSV
                         </button>
@@ -7930,19 +7941,58 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         }
 
         // FONCTION HELPER: Obtenir les trades filtrés par compte
+
+        // ===== Filtre par actif (ES, MES, NQ, MNQ...) : tableau de bord + journal des trades =====
+        (function () {
+            let excl = [];
+            try { excl = JSON.parse(localStorage.getItem('t360AssetExcl') || '[]') || []; } catch (e) {}
+            window.assetAllowed = function (sym) { return excl.indexOf(String(sym || '').toUpperCase()) === -1; };
+            window.assetList = function () {
+                const set = new Set(['ES', 'MES', 'NQ', 'MNQ']);
+                (window.trades || []).forEach(t => t.symbol && set.add(String(t.symbol).toUpperCase()));
+                return [...set];
+            };
+            window.renderAssetFilter = function (containerId) {
+                const c = document.getElementById(containerId);
+                if (!c) return;
+                c.innerHTML = window.assetList().map(sym => `<label style="display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 2px 0; cursor: pointer; font-size: 13px;"><input type="checkbox" ${excl.indexOf(sym) === -1 ? 'checked' : ''} onchange="window.toggleAsset('${sym}', this.checked)" style="accent-color: #ac862b;">${sym}</label>`).join('');
+            };
+            window.toggleAsset = function (sym, on) {
+                excl = excl.filter(x => x !== sym);
+                if (!on) excl.push(sym);
+                try { localStorage.setItem('t360AssetExcl', JSON.stringify(excl)); } catch (e) {}
+                ['assetFilterDash', 'assetFilterLog'].forEach(id => window.renderAssetFilter(id));
+                const lbl = document.getElementById('assetFilterLogLabel');
+                if (lbl) lbl.textContent = excl.length ? 'Actifs filtrés' : 'Tous les actifs';
+                ['updateTradesTable', 'updateDashboard', 'updateBanner', 'updateCharts', 'updateCalendar', 'updateRecentTrades', 'updateProtectionAnalysis', 'updateTrendAnalysis'].forEach(fn => {
+                    try { const f = window[fn] || (typeof eval(fn) === 'function' ? eval(fn) : null); if (typeof f === 'function') f(); } catch (e) {}
+                });
+            };
+            window.toggleAssetFilterLog = function (ev) {
+                ev && ev.stopPropagation();
+                const box = document.getElementById('assetFilterLogBox');
+                if (!box) return;
+                const open = box.style.display === 'none';
+                box.style.display = open ? 'block' : 'none';
+                if (open) window.renderAssetFilter('assetFilterLog');
+            };
+            document.addEventListener('click', () => { const b = document.getElementById('assetFilterLogBox'); if (b) b.style.display = 'none'; });
+            const setLbl = () => { const l = document.getElementById('assetFilterLogLabel'); if (l) l.textContent = excl.length ? 'Actifs filtrés' : 'Tous les actifs'; };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setLbl); else setLbl();
+        })();
         function getFilteredTrades() {
             // ✅ FIX: Utiliser window.accounts pour garantir la synchronisation avec toggleAllSidebarAccounts
             const accountsToUse = window.accounts || accounts;
             
             // Si aucun compte n'existe, retourner tous les trades
             if (accountsToUse.length === 0) {
-                return trades.filter(t => t.exitPrice != null);
+                return trades.filter(t => t.exitPrice != null && window.assetAllowed(t.symbol));
             }
             // Sinon, filtrer par comptes actifs (cochés)
             // ✅ FIX: Utiliser === true pour éviter undefined
             const activeAccountIds = accountsToUse.filter(a => a.active === true).map(a => a.id);
             console.log('[FILTER] getFilteredTrades() - Comptes actifs:', activeAccountIds, '| Total trades:', trades.length, '(source:', window.accounts ? 'window.accounts' : 'accounts', ')');
-            const filtered = trades.filter(t => activeAccountIds.includes(t.accountId) && t.exitPrice != null);
+            const filtered = trades.filter(t => activeAccountIds.includes(t.accountId) && t.exitPrice != null && window.assetAllowed(t.symbol));
             console.log('[FILTER] getFilteredTrades() - Trades filtrés:', filtered.length);
             return filtered;
         }
@@ -8121,7 +8171,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             
             // Filtrer par comptes actifs (cochés)
             const activeAccounts = accounts.filter(a => a.active === true).map(a => a.id);
-            let filteredTrades = trades.filter(trade => activeAccounts.includes(trade.accountId));
+            let filteredTrades = trades.filter(trade => activeAccounts.includes(trade.accountId) && window.assetAllowed(trade.symbol));
             
             // Trier par date et heure (du plus récent au plus ancien)
             filteredTrades = filteredTrades.sort((a, b) => {
@@ -13930,6 +13980,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const settingsMenu = document.getElementById('calendarSettings');
             if (settingsMenu.style.display === 'none') {
                 settingsMenu.style.display = 'block';
+                if (window.renderAssetFilter) window.renderAssetFilter('assetFilterDash');
             } else {
                 settingsMenu.style.display = 'none';
             }
