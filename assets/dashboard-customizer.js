@@ -80,7 +80,7 @@
 
     // Rangées top-level (enfants directs de #dashboard)
     function tagRow(node, id) { var r = rowOf(node); if (r) { r.setAttribute('data-block-id', id); r.setAttribute('data-row-block', '1'); } }
-    tagRow(document.getElementById('mantraContainer'), 'mantra');
+    var mtr = document.getElementById('mantraContainer'); if (mtr) { mtr.setAttribute('data-block-id', 'mantra'); mtr.setAttribute('data-side', '1'); }   // carte de la colonne de droite (11/12)
     tagRow(banner, 'kpi-banner');
     tagRow(document.getElementById('calendarGrid'), 'grid-main');
     var cgEl = document.getElementById('dashChartsGrid'); if (cgEl) { cgEl.setAttribute('data-block-id', 'grid-charts'); cgEl.setAttribute('data-row-block', '1'); }

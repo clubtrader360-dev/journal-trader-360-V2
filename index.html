@@ -4793,6 +4793,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         /* 11/12 (Manu) : citation centrée dans son bloc, taille au choix */
                         #mantraContainer { display: flex; flex-direction: column; }
                         #mantraDisplay { margin-top: auto; margin-bottom: auto; padding: 4px 0; }
+                        #mantraText { font-size: 18px; line-height: 1.4; }   /* un peu plus gros par défaut (Manu 11/12) */
                     </style>
                     <script>
                         window.MANTRA_SIZES = [14, 16, 18, 21, 24, 28];
@@ -4803,7 +4804,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         };
                         window.mantraSize = function (dir) {
                             const L = window.MANTRA_SIZES;
-                            let cur = parseInt(window.T360MantraSize || 16, 10);
+                            let cur = parseInt(window.T360MantraSize || 18, 10);
                             let i = L.indexOf(cur); if (i < 0) i = 1;
                             i = Math.max(0, Math.min(L.length - 1, i + dir));
                             window.T360MantraSize = L[i];
@@ -5428,6 +5429,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         var card = function (id) { var e = document.getElementById(id); return e ? e.closest('.trader-card') : null; };
                         ['tradeTimeChart', 'consistencyRatio'].forEach(function (id) { var c = card(id); if (c) { c.classList.add('dash-colcard'); left.appendChild(c); } });
                         // Citation motivante juste au-dessus du score, à la largeur de la colonne de droite (Manu 11/12)
+                        // Citation motivante dans la colonne de droite, juste au-dessus du score (Manu 11/12, choix confirmé à 17h04)
+                        var mantra = document.getElementById('mantraContainer');
+                        if (mantra) side2.appendChild(mantra);
                         ['traderScoreChart', 'dailyPnlChart', 'durationChart'].forEach(function (id) { var c = card(id); if (c) side2.appendChild(c); });
                         // Taille au choix des cartes de la colonne du calendrier : en long ou en carré (Manu 11/12)
                         var SIZE_IDS = ['pnlDrawdownChart', 'tradeTimeChart', 'consistencyRatio', 'dailyPnlChart', 'durationChart', 'traderScoreChart'];
@@ -18286,7 +18290,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
 
-    <script src="/assets/dashboard-customizer.js?v=20261211q" defer></script>
+    <script src="/assets/dashboard-customizer.js?v=20261211s" defer></script>
     <!-- Export PDF « analyse IA » : jsPDF (cdnjs, cohérent avec la stack vanilla) +
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
