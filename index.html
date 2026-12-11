@@ -4663,19 +4663,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </button>
                     </div>
                 </div>
-                <!-- Paramètres (ex « Personnaliser mon dashboard ») : les 4 actions s'affichent dessous en mode édition -->
-                <div class="sidebar-params" style="padding: 8px 20px 0;">
-                    <button type="button" class="dash-btn dash-btn-ghost sidebar-perso" style="width: 100%; justify-content: center; font-size: 13px;"
-                            onclick="window.personnaliserDashboard && window.personnaliserDashboard()">
-                        <i class="fas fa-cog" aria-hidden="true"></i> Paramètres
-                    </button>
-                    <div id="sidebarDashActions" style="display: none; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;">
-                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('add')"><i class="fas fa-plus"></i> Métrique</button>
-                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('reset')">Restaurer l'origine</button>
-                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('cancel')">Annuler</button>
-                        <button type="button" class="dash-btn dash-btn-gold" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('save')">Sauvegarder</button>
-                    </div>
-                </div>
                 <div id="logoutBtn" class="sidebar-item logoutBtn" data-action="logout" style="display: none !important; margin-top: 20px; border-top: 1px solid var(--sidebar-divider); padding-top: 20px;">
                     <i class="fas fa-sign-out-alt mr-3"></i>Déconnexion
                 </div>
@@ -4690,9 +4677,19 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="sidebar-item" onclick="window.openIAModal()" style="margin-top: 10px;">
                     <i class="fas fa-brain mr-3"></i>Analyse IA
                 </div>
-                <!-- Connexion API : pas utilisée pour l instant (Nadir, 27/10), rangée sous Analyse IA. -->
-                <div class="sidebar-item" data-section="connections" onclick="showSection('connections')">
-                    <i class="fas fa-plug mr-3"></i>Connexion API
+                <!-- Paramètres (ex « Personnaliser mon dashboard ») : les 4 actions s'affichent dessous en mode édition -->
+                <div class="sidebar-item" onclick="window.personnaliserDashboard && window.personnaliserDashboard()">
+                    <i class="fas fa-cog mr-3" style="color: #ac862b;"></i>Paramètres
+                </div>
+                <div id="sidebarDashActions" style="display: none; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 20px 6px;">
+                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('add')"><i class="fas fa-plus"></i> Métrique</button>
+                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('reset')">Restaurer l'origine</button>
+                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('cancel')">Annuler</button>
+                        <button type="button" class="dash-btn dash-btn-gold" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('save')">Sauvegarder</button>
+                    </div>
+                <!-- Connexion API : pas encore disponible, non cliquable -->
+                <div class="sidebar-item" aria-disabled="true" style="opacity: .45; cursor: default; pointer-events: none;">
+                    <i class="fas fa-plug mr-3"></i>Connexion API <span style="font-size: 11px; margin-left: 4px;">(bientôt)</span>
                 </div>
 
                 <!-- Réseaux Trader 360 (mêmes liens que les mails) -->
@@ -9470,6 +9467,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             syncThemeColorMeta(isDark);
 
             console.log('[THEME] Thème changé:', isDark ? 'Sombre' : 'Clair');
+            try { if (typeof traderScoreChart !== 'undefined' && traderScoreChart) traderScoreChart.update('none'); } catch (e) {}
             updateSurfaceOpacityControlVisibility();  // #53 : curseur opacité visible en dark uniquement
         }
 
@@ -15265,8 +15263,27 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         r: {
                             beginAtZero: true,
                             max: 100,
+                            // Hexagone bien visible, chiffres sans fond, libellés plus grands (Manu, 11/12)
                             grid: {
-                                color: 'rgba(0, 11, 37, 0.1)'
+                                color: () => document.body.classList.contains('dark-mode') ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 11, 37, 0.22)',
+                                lineWidth: 1
+                            },
+                            angleLines: {
+                                display: true,
+                                color: () => document.body.classList.contains('dark-mode') ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 11, 37, 0.22)'
+                            },
+                            ticks: {
+                                stepSize: 20,
+                                showLabelBackdrop: false,
+                                backdropColor: 'transparent',
+                                color: () => document.body.classList.contains('dark-mode') ? '#ffffff' : '#1f2937',
+                                font: { size: 11, weight: '600' },
+                                z: 1
+                            },
+                            pointLabels: {
+                                color: () => document.body.classList.contains('dark-mode') ? '#f4e4c1' : '#2d281f',
+                                font: { size: 13, weight: '600' },
+                                padding: 8
                             }
                         }
                     }
