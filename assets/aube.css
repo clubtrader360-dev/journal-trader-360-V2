@@ -1884,10 +1884,12 @@ body.dark-mode #coachMembersTable .cm-count { color: rgba(255,255,255,0.65); }
 #dashRightCol #pnlSideStack > .trader-card, #dashLeftCol > .trader-card { width: 100%; }
 /* 11/12 (Manu) : dans les cartes du bandeau, le chiffre et sa jauge au centre de la carte */
 /* Titres un peu plus grands, sur une hauteur fixe : tous les chiffres tombent sur la même ligne */
-#dashboard .traderzella-banner .metric-header { font-size: 17px !important; font-weight: 600; min-height: 46px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.25; }
-#dashboard .traderzella-banner .metric-item .metric-main { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-start; width: 100%; margin-top: 4px; }
+#dashboard .traderzella-banner .metric-header { font-size: 17px !important; font-weight: 600; min-height: 42px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.25; }
+#dashboard .traderzella-banner .metric-item .metric-main { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-start; width: 100%; margin-top: 2px; gap: 6px; }
 #dashboard .traderzella-banner .metric-value-large, #dashboard .traderzella-banner .metric-value-medium { font-size: 27px !important; line-height: 1.15; }
-#dashboard .traderzella-banner .pie-main { margin-top: -4px; }
+#dashboard .traderzella-banner .pie-main { margin-top: -10px; }
+#dashboard .traderzella-banner #tradesMethodeBar { margin-top: 4px !important; }
+#dashboard .traderzella-banner .meth-chips { margin-top: 2px; }
 
 /* 11/12 (Manu) : colonne du calendrier, cartes en long (pleine largeur) ou en carré (deux côte à côte) */
 #dashLeftCol { display: flex; flex-wrap: wrap; column-gap: 2rem; align-content: flex-start; align-items: stretch; }
