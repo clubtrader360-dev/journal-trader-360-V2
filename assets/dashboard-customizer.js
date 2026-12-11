@@ -40,13 +40,13 @@
   // enregistrée avant (version 1 ou 2) garde ses blocs masqués, mais plus ses emplacements : chacun
   // repart du nouveau modèle et le réarrange comme il veut. Rien n est effacé en base.
   var LAYOUT_VERSION = 3;
-  // Modèle par défaut pour tout le monde = disposition de Manu sauvegardée le 11/12 à 17h33 (« c'est bon » à 17h36).
+  // Modèle par défaut pour tout le monde = disposition de Manu sauvegardée le 11/12 à 17h38 (validée à 17h38).
   var DEFAULT_LAYOUT = { version: 3, hidden: [], containers: {
     'rows': ['kpi-banner', 'grid-main'],
     'kpi-head': ['net-pnl', 'trade-win', 'day-win', 'profit-factor', 'avg-winloss', 'trades-method', 'trades-no-method', 'rr1-rr2'],
-    'left-col': ['pnl-dd', 'trade-time', 'consistency'],
-    'side-stack': ['points-watch', 'recent-trades', 'protection', 'trend'],
-    'side-stack-2': ['trader-score', 'daily-pnl', 'duration']
+    'left-col': ['trade-time', 'consistency', 'daily-pnl', 'duration'],
+    'side-stack': ['trader-score', 'points-watch', 'pnl-dd', 'protection', 'trend', 'recent-trades'],
+    'side-stack-2': []
   } };
   function hiddenOf(layout) {
     if (!layout || !Array.isArray(layout.hidden)) return DEFAULT_HIDDEN;
