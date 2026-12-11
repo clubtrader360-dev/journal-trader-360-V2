@@ -4515,7 +4515,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             .acc-hbtn { position: relative; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #ac862b; border-radius: 6px; color: #ac862b; background: transparent; cursor: pointer; font-size: 13px; line-height: 1; padding: 0; }
                             .acc-hbtn:hover { background: rgba(172,134,43,0.12); }
                             .acc-hbtn input { width: 14px; height: 14px; margin: 0; accent-color: #ac862b; cursor: pointer; }
-                            .acc-hbtn[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 6px; background: #111; color: #f4e4c1; border: 1px solid rgba(212,175,55,0.35); z-index: 80; pointer-events: none; }
+                            .acc-hbtn[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; white-space: nowrap; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 6px; background: #111; color: #f4e4c1; border: 1px solid rgba(212,175,55,0.35); z-index: 80; pointer-events: none; }
                         </style>
                         <label class="acc-hbtn" data-tip="Tout cocher">
                             <input type="checkbox" id="selectAllSidebarAccounts" onchange="toggleAllSidebarAccounts(this.checked)">
@@ -8168,10 +8168,28 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 });
                 const m = document.getElementById('accountsMenu'); if (m) m.style.display = 'none';
             };
-            window.toggleAccountsMenu = function () {
+            window.toggleAccountsMenu = function (ev) {
                 const m = document.getElementById('accountsMenu'); if (!m) return;
-                m.style.display = m.style.display === 'none' ? 'block' : 'none';
+                if (m.style.display !== 'none') { m.style.display = 'none'; return; }
+                // Menu en position fixe pour ne jamais être coupé par le bord du menu de gauche
+                const btn = ev && (ev.currentTarget || ev.target);
+                const r = btn && btn.getBoundingClientRect ? btn.getBoundingClientRect() : null;
+                m.style.position = 'fixed';
+                m.style.display = 'block';
+                if (r) {
+                    const w = m.offsetWidth;
+                    m.style.top = (r.bottom + 6) + 'px';
+                    m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
+                    m.style.right = 'auto';
+                }
             };
+            // Après un glisser-déposer, le compte reprend son aspect normal
+            document.addEventListener('dragend', (e) => {
+                const it = e.target && e.target.closest && e.target.closest('.account-item');
+                if (!it) return;
+                it.style.opacity = it.closest('#blownAccountsList') ? '0.6' : '';
+                ['accountsList', 'blownAccountsList'].forEach(id => { const z = document.getElementById(id); if (z) { z.style.backgroundColor = ''; z.style.border = ''; } });
+            }, true);
             document.addEventListener('click', () => { const m = document.getElementById('accountsMenu'); if (m) m.style.display = 'none'; });
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
             setTimeout(wire, 1500);
