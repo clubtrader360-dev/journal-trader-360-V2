@@ -53,7 +53,7 @@
     var dash = DASH(); if (!dash) return {};
     var banner = dash.querySelector('.traderzella-banner');
     var sideStack = (document.getElementById('warningsBanner') || {}).parentElement || null;
-    var gridCharts = rowOf(document.getElementById('dailyPnlChart'));
+    var gridCharts = document.getElementById('dashChartsGrid');   // retirée quand toutes ses cartes sont rangées en colonnes (11/12)
     return {
       'kpi-head':    { el: banner,    sel: '.metric-item' },
       'rows':        { el: dash,      sel: '[data-row-block]' },
@@ -83,7 +83,7 @@
     tagRow(document.getElementById('mantraContainer'), 'mantra');
     tagRow(banner, 'kpi-banner');
     tagRow(document.getElementById('calendarGrid'), 'grid-main');
-    tagRow(document.getElementById('dailyPnlChart'), 'grid-charts');
+    var cgEl = document.getElementById('dashChartsGrid'); if (cgEl) { cgEl.setAttribute('data-block-id', 'grid-charts'); cgEl.setAttribute('data-row-block', '1'); }
     // 11/12 : Évolution P&L vit désormais dans la colonne du calendrier (plus de rangée à part)
 
     // Pile latérale (colonne droite de la grille calendrier)

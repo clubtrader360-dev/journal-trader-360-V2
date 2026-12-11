@@ -1557,6 +1557,7 @@
         .info-icon.active .tooltip { display: block; }
         /* #57 Mesure 1 : casse normale garantie sur le tooltip ET tous ses descendants */
         .tooltip, .tooltip * {
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif !important;
             text-transform: none !important;
             letter-spacing: normal !important;
             font-variant: normal !important;
@@ -3550,7 +3551,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261211k">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261211m">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -4917,7 +4918,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             Répartition par actif <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.</span></i>
                         </div>
                         <!-- Hauteur fixe : la carte ne grandit pas et ne décale pas les autres (Manu 11/12) -->
-                        <div class="metric-main" style="display: flex; align-items: center; justify-content: flex-start; gap: 14px; height: 108px; overflow: hidden; padding-left: 2px;">
+                        <div class="metric-main" style="align-self: stretch; width: 100%; display: grid; grid-template-columns: 104px 1fr; align-items: center; column-gap: 14px; height: 108px; overflow: hidden; padding-left: 2px;">
                             <svg id="assetPieSvg" viewBox="0 0 42 42" style="flex: 0 0 auto; width: 104px; height: 104px;"></svg>
                             <div id="assetPieLegend" style="flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 1.6; text-align: left;"></div>
                         </div>
@@ -5217,7 +5218,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
 
                 <!-- Charts Section -->
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8">
+                <div id="dashChartsGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8">
                     <!-- Trader 360 Score : AFFICHÉ PAR DÉFAUT (Nadir, 27/10/2026). Sa visibilité
                          relève de « Personnaliser mon dashboard » (dashboard-customizer.js,
                          bloc `trader-score`), pas d un style écrit ici. -->
@@ -5377,6 +5378,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         if (!left || left === side) return;
                         evo.classList.remove('lg:col-span-2');
                         left.id = 'dashLeftCol';
+                        evo.classList.add('dash-colcard');
                         
                         left.appendChild(evo);
                         var right = document.createElement('div');
@@ -5386,6 +5388,13 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         side2.style.marginTop = '1.5rem';
                         right.appendChild(side2);
                         oldRow.remove();
+                        // Plus de grosse rangée de graphiques sous le calendrier : chaque carte va dans une colonne,
+                        // puis se déplace où l'on veut en mode Paramètres (Manu 11/12)
+                        var card = function (id) { var e = document.getElementById(id); return e ? e.closest('.trader-card') : null; };
+                        ['tradeTimeChart', 'consistencyRatio'].forEach(function (id) { var c = card(id); if (c) { c.classList.add('dash-colcard'); left.appendChild(c); } });
+                        ['traderScoreChart', 'dailyPnlChart', 'durationChart'].forEach(function (id) { var c = card(id); if (c) side2.appendChild(c); });
+                        var cg = document.getElementById('dashChartsGrid');
+                        if (cg && !cg.querySelector('.trader-card')) cg.remove();
                     } catch (e) { console.warn('[LAYOUT] colonnes', e); }
                 })();
                 </script>
@@ -8331,6 +8340,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             window.cancelAccountsMenuClose = function () { clearTimeout(__accMenuT); };
             window.toggleAccountsMenu = function (ev) {
                 const m = document.getElementById('accountsMenu'); if (!m) return;
+                // Le menu vit dans <body> pour passer par-dessus la page, jamais coupé par le menu de gauche
+                if (m.parentElement !== document.body) { document.body.appendChild(m); m.style.zIndex = '10060'; }
                 if (m.style.display !== 'none') { m.style.display = 'none'; return; }
                 // Menu en position fixe pour ne jamais être coupé par le bord du menu de gauche
                 const btn = ev && (ev.currentTarget || ev.target);
@@ -18198,7 +18209,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
 
-    <script src="/assets/dashboard-customizer.js?v=20261211k" defer></script>
+    <script src="/assets/dashboard-customizer.js?v=20261211m" defer></script>
     <!-- Export PDF « analyse IA » : jsPDF (cdnjs, cohérent avec la stack vanilla) +
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
