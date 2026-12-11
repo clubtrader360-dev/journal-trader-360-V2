@@ -1084,6 +1084,9 @@
         .acc-row2 { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
         .acc-type { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); border: 1px solid rgba(172,134,43,0.45); border-radius: 30px; padding: 1px 8px; white-space: nowrap; }
         .acc-bal { font-size: 13px; font-weight: 600; color: var(--sidebar-text); font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 6px; }
+        /* Désactiver / Supprimer ce compte : même police qu'Enregistrer / Annuler, léger fond rouge (Manu 11/12) */
+        .acc-danger-btn { background: rgba(239,68,68,0.12) !important; color: #ef4444 !important; border-color: rgba(239,68,68,0.35) !important; }
+        .acc-danger-btn:hover { background: rgba(239,68,68,0.2) !important; }
         .account-indicator { width: 8px; height: 8px; border-radius: 50%; margin-left: 8px; }
 
         .account-delete-btn,
@@ -6454,10 +6457,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <button type="button" onclick="closeModal('editAccountModal')" class="trader-btn-secondary flex-1">Annuler</button>
                 </div>
                 <div class="flex gap-4 mt-3">
-                    <button type="button" onclick="window.deactivateAccountFromEdit()" class="trader-btn-secondary flex-1" style="font-size: 13px; opacity: .9;">
-                        <i class="fas fa-arrow-trend-down" style="margin-right: 6px; color: #ef4444;"></i>Désactiver ce compte
+                    <button type="button" onclick="window.deactivateAccountFromEdit()" class="trader-btn-secondary flex-1 acc-danger-btn">
+                        <i class="fas fa-arrow-trend-down" style="margin-right: 6px;"></i>Désactiver ce compte
                     </button>
-                    <button type="button" onclick="window.deleteAccountFromEdit()" class="trader-btn-secondary flex-1" style="font-size: 13px; color: #ef4444; border-color: rgba(239,68,68,0.5);">
+                    <button type="button" onclick="window.deleteAccountFromEdit()" class="trader-btn-secondary flex-1 acc-danger-btn">
                         <i class="fas fa-trash" style="margin-right: 6px;"></i>Supprimer ce compte
                     </button>
                 </div>
