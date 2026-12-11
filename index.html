@@ -2563,7 +2563,7 @@ async function addTradeUI() {
     
     // Protections (checkboxes)
     const protections = [];
-    ['protectionVWAP', 'protectionMM20', 'protectionPivot', 'protectionClotureVeille', 'protectionLiquidite'].forEach(id => {
+    ['protectionVWAP', 'protectionMM20', 'protectionPivot', 'protectionClotureVeille', 'protectionLiquidite', 'protectionLiquidite1m', 'protectionLiquidite5m'].forEach(id => {
         const el = document.getElementById(id);
         if (el?.checked) protections.push(el.value);
     });
@@ -6001,13 +6001,33 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </div>
                     <div class="form-group">
                         <label>Setup</label>
-                        <select id="setup" required>
-                            <option value="">Sélectionner...</option>
-                            <option value="Breakout">Breakout</option>
-                            <option value="Pullback">Pullback</option>
-                            <option value="Reversal">Reversal</option>
-                            <option value="Range Trading">Range Trading</option>
-                        </select>
+                        <input type="hidden" id="setup" value="">
+                        <div id="setupChecks" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px;">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Breakout" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Breakout</span></label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Pullback" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Pullback</span></label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Reversal" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Reversal</span></label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="checkbox" class="setup-cb" value="Range Trading" onchange="window.syncSetupFromChecks()" style="width: 18px; height: 18px; accent-color: #ac862b;"><span>Range Trading</span></label>
+                        </div>
+                        <script>
+                        (function () {
+                            var known = ['Breakout', 'Pullback', 'Reversal', 'Range Trading'];
+                            // Coche -> champ caché #setup (valeurs séparées par une virgule)
+                            window.syncSetupFromChecks = function () {
+                                var h = document.getElementById('setup');
+                                if (!h) return;
+                                var extra = (h.value || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && known.indexOf(x) === -1; });
+                                var checked = Array.prototype.map.call(document.querySelectorAll('#setupChecks .setup-cb:checked'), function (c) { return c.value; });
+                                h.value = checked.concat(extra).join(', ');
+                            };
+                            // Valeur -> cases (réinitialisation et édition d'un trade)
+                            window.setSetupChecks = function (v) {
+                                var h = document.getElementById('setup');
+                                if (h) h.value = v || '';
+                                var arr = (v || '').split(',').map(function (x) { return x.trim(); });
+                                document.querySelectorAll('#setupChecks .setup-cb').forEach(function (c) { c.checked = arr.indexOf(c.value) !== -1; });
+                            };
+                        })();
+                        </script>
                     </div>
                 </div>
                 
@@ -6038,6 +6058,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                             <input type="checkbox" id="protectionLiquidite" value="Liquidité 30m/H1/H4" style="width: 18px; height: 18px; accent-color: #ac862b;">
                             <span>Liquidité 30m/H1/H4</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="protectionLiquidite1m" value="Liquidité 1m" style="width: 18px; height: 18px; accent-color: #ac862b;">
+                            <span>Liquidité 1m</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" id="protectionLiquidite5m" value="Liquidité 5m" style="width: 18px; height: 18px; accent-color: #ac862b;">
+                            <span>Liquidité 5m</span>
                         </label>
                     </div>
                 </div>
@@ -8913,7 +8941,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 
                 // Protections (checkboxes)
                 const protections = [];
-                ['protectionVWAP', 'protectionMM20', 'protectionPivot', 'protectionClotureVeille', 'protectionLiquidite'].forEach(id => {
+                ['protectionVWAP', 'protectionMM20', 'protectionPivot', 'protectionClotureVeille', 'protectionLiquidite', 'protectionLiquidite1m', 'protectionLiquidite5m'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el?.checked) protections.push(el.value);
                 });
@@ -11264,7 +11292,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             document.getElementById('quantity').value = '';
             document.getElementById('stopLoss').value = '';
             document.getElementById('takeProfit').value = '';
-            document.getElementById('setup').value = '';
+            window.setSetupChecks('');
             document.getElementById('tradeNotes').value = '';
             
             // ✅ Décocher toutes les protections
@@ -11273,6 +11301,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             document.getElementById('protectionPivot').checked = false;
             document.getElementById('protectionClotureVeille').checked = false;
             document.getElementById('protectionLiquidite').checked = false;
+            if (document.getElementById('protectionLiquidite1m')) document.getElementById('protectionLiquidite1m').checked = false;
+            if (document.getElementById('protectionLiquidite5m')) document.getElementById('protectionLiquidite5m').checked = false;
             
             // ✅ Décocher les types de trade
             if (document.getElementById('tradeTendance')) document.getElementById('tradeTendance').checked = false;
@@ -11599,6 +11629,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (document.getElementById('protectionPivot').checked) protections.push('Pivot');
             if (document.getElementById('protectionClotureVeille').checked) protections.push('Clôture veille');
             if (document.getElementById('protectionLiquidite').checked) protections.push('Liquidité 30m/H1/H4');
+            if (document.getElementById('protectionLiquidite1m')?.checked) protections.push('Liquidité 1m');
+            if (document.getElementById('protectionLiquidite5m')?.checked) protections.push('Liquidité 5m');
             
             // Collecter le type de trade (Tendance/Contre-tendance)
             const tradeTypes = [];
@@ -11765,7 +11797,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             document.getElementById('tradeFees').value = trade.fees || 0;  // ✅ AJOUT: Charger les frais
             document.getElementById('stopLoss').value = trade.stopLoss || '';
             document.getElementById('takeProfit').value = trade.takeProfit || '';
-            document.getElementById('setup').value = trade.setup || '';
+            window.setSetupChecks(trade.setup || '');
             document.getElementById('tradeNotes').value = trade.notes || '';
             
             // ✅ D'ABORD : Décocher TOUTES les protections
@@ -11774,6 +11806,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             document.getElementById('protectionPivot').checked = false;
             document.getElementById('protectionClotureVeille').checked = false;
             document.getElementById('protectionLiquidite').checked = false;
+            if (document.getElementById('protectionLiquidite1m')) document.getElementById('protectionLiquidite1m').checked = false;
+            if (document.getElementById('protectionLiquidite5m')) document.getElementById('protectionLiquidite5m').checked = false;
             
             // ✅ ENSUITE : Cocher les protections du trade
             console.log('[EDIT] Protections du trade:', trade.protections, 'Type:', typeof trade.protections, 'Array?', Array.isArray(trade.protections));
@@ -11799,6 +11833,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     document.getElementById('protectionPivot').checked = protectionsArray.includes('Pivot');
                     document.getElementById('protectionClotureVeille').checked = protectionsArray.includes('Clôture veille');
                     document.getElementById('protectionLiquidite').checked = protectionsArray.includes('Liquidité 30m/H1/H4');
+                    if (document.getElementById('protectionLiquidite1m')) document.getElementById('protectionLiquidite1m').checked = protectionsArray.includes('Liquidité 1m');
+                    if (document.getElementById('protectionLiquidite5m')) document.getElementById('protectionLiquidite5m').checked = protectionsArray.includes('Liquidité 5m');
                     
                     // Log de vérification
                     console.log('[EDIT] Protections cochées:', {
@@ -13691,7 +13727,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             }
             
             // Analyser chaque type de protection
-            const protectionTypes = ['VWAP', 'MM20', 'Pivot', 'Clôture veille', 'Liquidité 30m/H1/H4'];
+            const protectionTypes = ['VWAP', 'MM20', 'Pivot', 'Clôture veille', 'Liquidité 30m/H1/H4', 'Liquidité 1m', 'Liquidité 5m'];
             const protectionStats = {};
             
             protectionTypes.forEach(protType => {
@@ -13763,7 +13799,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 protType === 'MM20' ? 'fa-wave-square' :
                                 protType === 'Pivot' ? 'fa-crosshairs' :
                                 protType === 'Clôture veille' ? 'fa-history' :
-                                protType === 'Liquidité 30m/H1/H4' ? 'fa-tint' :
+                                (protType === 'Liquidité 30m/H1/H4' || protType === 'Liquidité 1m' || protType === 'Liquidité 5m') ? 'fa-tint' :
                                 'fa-ban'; // Sans protection
                     
                     return `
@@ -13981,7 +14017,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 if (typeof t.protections === 'string') return t.protections.includes(prot);
                 return false;
             };
-            ['VWAP','MM20','Pivot','Clôture veille','Liquidité 30m/H1/H4'].forEach(prot => {
+            ['VWAP','MM20','Pivot','Clôture veille','Liquidité 30m/H1/H4','Liquidité 1m','Liquidité 5m'].forEach(prot => {
                 pushWrAlert(`Protection ${prot} — WR`, '🛡️', recent.filter(t => hasProt(t, prot)), historical.filter(t => hasProt(t, prot)));
             });
 
