@@ -186,18 +186,40 @@
 
   // ---------- Persistance Supabase ----------
   function userId() { return (window.currentUser && window.currentUser.uuid) || null; }
+  // Téléphone et site séparés (Manu 11/12 20h20) : le site lit/écrit la disposition principale,
+  // le téléphone (écran < 1024 px) lit/écrit la sienne dans dashboard_layout.mobile. L une ne touche jamais l autre.
+  var _full = null;
+  function isMobile() { return window.innerWidth < 1024; }
   function loadLayout() {
     var s = SUPA(), uid = userId();
     if (!s || !uid) return Promise.resolve(null);
     return s.from('user_preferences').select('dashboard_layout').eq('user_id', uid).maybeSingle()
-      .then(function (r) { return r && r.data ? r.data.dashboard_layout : null; })
+      .then(function (r) {
+        var raw = r && r.data ? r.data.dashboard_layout : null;
+        _full = raw;
+        if (!raw) return null;
+        if (isMobile()) return raw.mobile || null;
+        var desk = Object.assign({}, raw); delete desk.mobile;
+        return desk.containers || desk.hidden ? desk : null;
+      })
       .catch(function (e) { console.warn('[DASH] loadLayout', e); return null; });
   }
   function persist(layout) {
     var s = SUPA(), uid = userId();
     if (!s || !uid) { return Promise.resolve(false); }
-    return s.from('user_preferences').upsert({ user_id: uid, dashboard_layout: layout, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
-      .then(function (r) { return !r.error; })
+    var prevMobile = _full && _full.mobile ? _full.mobile : null;
+    var full;
+    if (isMobile()) {
+      var desk = _full ? Object.assign({}, _full) : {}; delete desk.mobile;
+      full = Object.assign({}, desk);
+      if (layout) full.mobile = layout;
+      if (!full.containers && !full.hidden && !full.mobile) full = null;
+    } else {
+      full = layout ? Object.assign({}, layout) : null;
+      if (prevMobile) { full = full || {}; full.mobile = prevMobile; }
+    }
+    return s.from('user_preferences').upsert({ user_id: uid, dashboard_layout: full, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .then(function (r) { if (!r.error) _full = full; return !r.error; })
       .catch(function (e) { console.warn('[DASH] persist', e); return false; });
   }
 
