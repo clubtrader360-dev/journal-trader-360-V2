@@ -5131,7 +5131,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 window.applyCalendarWeekend = function () {
                                     var sat = document.getElementById('calShowSat'), sun = document.getElementById('calShowSun');
                                     if (!sat || !sun) return;
-                                    try { localStorage.setItem('calWeekend', JSON.stringify({ sat: sat.checked, sun: sun.checked })); } catch (e) {}
+                                    // 12/12 19h27 (Manu) : samedi et dimanche décochés par défaut pour tous ; nouvelle clé pour repartir de zéro.
+                                    try { localStorage.setItem('calWeekend2', JSON.stringify({ sat: sat.checked, sun: sun.checked })); } catch (e) {}
                                     // 12/12 18h23 (Manu) : samedi masqué, la colonne du samedi devient la colonne des semaines.
                                     var cols = 7 - (sat.checked ? 0 : 1) - (sun.checked ? 0 : 1) + (sat.checked ? 0 : 1);
                                     ['calendarHeader', 'calendarGrid'].forEach(function (id) {
@@ -5225,7 +5226,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 };
                                 (function () {
                                     try {
-                                        var w = JSON.parse(localStorage.getItem('calWeekend') || 'null');
+                                        var w = JSON.parse(localStorage.getItem('calWeekend2') || 'null');
                                         if (w) {
                                             document.getElementById('calShowSat').checked = w.sat !== false;
                                             document.getElementById('calShowSun').checked = w.sun !== false;
