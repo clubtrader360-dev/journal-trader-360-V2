@@ -2489,7 +2489,8 @@
 <script src="/supabase-formation.js"></script>
 <script src="/assets/formation-live.js"></script>
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
-<script src="/assets/appli-trader360.js?v=258"></script>
+<script src="/assets/admin-fil.js?v=20261212a"></script>
+<script src="/assets/appli-trader360.js?v=262"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -3575,7 +3576,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261211zf">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261211zg">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -5428,6 +5429,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         var oldRow = evo.parentElement;
                         var side2 = document.getElementById('pnlSideStack');
                         var side = document.getElementById('warningsBanner').parentElement;
+                        side.id = 'dashSideStack';   // repère fixe : la pile de droite ne se confond plus avec la colonne où l'on dépose « Points à surveiller »
                         var calRow = side.parentElement;
                         var left = calRow.firstElementChild;
                         if (!left || left === side) return;
@@ -18372,7 +18374,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
 
-    <script src="/assets/dashboard-customizer.js?v=20261211y" defer></script>
+    <script src="/assets/dashboard-customizer.js?v=20261211z3" defer></script>
     <!-- Export PDF « analyse IA » : jsPDF (cdnjs, cohérent avec la stack vanilla) +
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
@@ -18576,7 +18578,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
          latérale du journal et de l espace coach, et depuis l en-tête de la formation. -->
     <script src="/assets/communaute-emoji.js?v=20261204i"></script>
     <script src="/assets/communaute-profil.js?v=20261209r2"></script>
-    <script src="/assets/communaute-accueil.js?v=20261209p1"></script>
+    <script src="/assets/communaute-accueil.js?v=20261212a"></script>
     <script src="/assets/carte-france.js?v=20261204i"></script>
     <script src="/assets/communaute-salons.js?v=20261208r"></script>
     <script src="/assets/communaute-admin.js?v=20261204i"></script>
