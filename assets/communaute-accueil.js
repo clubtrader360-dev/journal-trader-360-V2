@@ -348,7 +348,7 @@
         </div>
         <div class="ac-card ac-kpi2">
           <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Respect de la méthode</span><span class="ac-l__court">Méthode</span></span>${KI.methode}</div>
-          ${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">aucun trade classé cette semaine</div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}
+          ${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h"><span class="ac-l__long">aucun trade classé cette semaine</span><span class="ac-l__court">aucun trade classé</span></div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}
         </div>
       </section>` : '';
 
