@@ -281,7 +281,7 @@
       <button type="button" class="cm-salon cm-salon--mp ${S.vue === 'messages' ? 'est-actif' : ''}" data-cm-salon="messages" data-cm-aller="messages">
         <span class="cm-salon__ic">💬</span><span class="cm-salon__nom">Messages privés</span><span class="cm-salon__nb" hidden>0</span></button>
       ${groupes.map((g) => `
-        <div class="cm-groupe">${esc(g.nom)}</div>
+        <div class="cm-groupe" ${S.admin ? `data-cm-menu-groupe="${esc(g.nom)}" title="Clic droit : déplacer la catégorie"` : ''}>${esc(g.nom)}</div>
         ${g.salons.map((s) => s.lien ? `
           <a class="cm-salon" href="${esc(s.lien)}" target="_blank" rel="noopener"><span class="cm-salon__ic">${esc(s.icone)}</span><span class="cm-salon__nom">${esc(s.nom)}</span><span class="cm-salon__ext" aria-hidden="true">↗</span></a>` : `
           <button type="button" class="cm-salon ${S.vue === s.id ? 'est-actif' : ''} ${estCoupe(s.id) ? 'est-coupe' : ''}" data-cm-salon="${esc(s.id)}" data-cm-aller="${esc(s.id)}" data-cm-menu-salon="${esc(s.id)}">
@@ -523,7 +523,44 @@
     if (d.msAdmin) { fermerMenuSalon(); S.cibleAdmin = { salon: s.id, action: d.msAdmin }; aller('admin'); return; }
   }
   /* Ouverture : clic droit, ou appui long au doigt (iOS n envoie pas de clic droit). */
+  /* Le menu d une catégorie (12/12, Manu : « comme Discord ») : administrateurs seulement. Monter ou
+     descendre la catégorie s enregistre aussitôt (même fonction que l administration). */
+  function ouvrirMenuGroupe(nom, x, y) {
+    const groupes = [...new Set(S.salons.map((z) => z.groupe))];
+    const i = groupes.indexOf(nom); if (i < 0) return;
+    fermerMenuSalon();
+    const etroit = window.matchMedia('(max-width: 700px)').matches;
+    const voile = document.createElement('div'); voile.className = 'cm-menu-salon__voile' + (etroit ? ' est-sombre' : '');
+    const m = document.createElement('div'); m.className = 'cm-menu-salon' + (etroit ? ' est-feuille' : ''); m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Options de la catégorie ' + nom);
+    m.innerHTML = `<div class="cm-menu-salon__t"><b>${esc(nom)}</b></div><div class="cm-menu-salon__g">Catégorie</div>
+      <button type="button" role="menuitem" data-mg="-1" ${i === 0 ? 'disabled' : ''}><span class="cm-menu-salon__coche">↑</span><span><b>Monter la catégorie</b></span></button>
+      <button type="button" role="menuitem" data-mg="1" ${i === groupes.length - 1 ? 'disabled' : ''}><span class="cm-menu-salon__coche">↓</span><span><b>Descendre la catégorie</b></span></button>
+      <div class="cm-menu-salon__sep"></div>
+      <button type="button" role="menuitem" data-mg-admin><span class="cm-menu-salon__coche"></span><span><b>Ouvrir l’administration</b><small>Renommer, droits, nouvelle catégorie</small></span></button>
+      <p class="cm-menu-salon__info" hidden></p>`;
+    voile.addEventListener('click', () => { if (S.appuiLong && Date.now() - S.appuiLong < 700) return; fermerMenuSalon(); });
+    voile.addEventListener('contextmenu', (e) => { e.preventDefault(); fermerMenuSalon(); });
+    (document.getElementById('communauteApp') || document.body).append(voile, m);
+    if (!etroit) { const r = m.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px'; }
+    document.addEventListener('keydown', echapMenuSalon, true);
+    m.addEventListener('click', async (e) => {
+      if (S.appuiLong && Date.now() - S.appuiLong < 700) return;
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.mgAdmin !== undefined) { fermerMenuSalon(); aller('admin'); return; }
+      const info = m.querySelector('.cm-menu-salon__info');
+      m.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+      info.hidden = false; info.textContent = 'Enregistrement…';
+      const r = window.CommunauteAdmin && window.CommunauteAdmin.deplacerCategorie ? await window.CommunauteAdmin.deplacerCategorie({ sb }, nom, Number(b.dataset.mg)) : { erreur: 'administration indisponible' };
+      if (r.erreur) { info.textContent = 'Rien n’a été enregistré : ' + r.erreur; return; }
+      fermerMenuSalon(); await chargerSalons(); rendreSalons();
+    });
+    const premier = m.querySelector('button:not([disabled])'); if (premier) premier.focus({ preventScroll: true });
+  }
   function brancherMenuSalon(el) {
+    el.addEventListener('contextmenu', (e) => {
+      const g = e.target.closest('[data-cm-menu-groupe]');
+      if (g) { e.preventDefault(); ouvrirMenuGroupe(g.dataset.cmMenuGroupe, e.clientX || g.getBoundingClientRect().left + 12, e.clientY || g.getBoundingClientRect().bottom); return; }
+    });
     el.addEventListener('contextmenu', (e) => {
       const b = e.target.closest('[data-cm-menu-salon]'); if (!b) return;
       e.preventDefault();
@@ -534,12 +571,13 @@
     let minuteur = null, depart = null;
     el.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') return;
-      const b = e.target.closest('[data-cm-menu-salon]'); if (!b) return;
+      const b = e.target.closest('[data-cm-menu-salon], [data-cm-menu-groupe]'); if (!b) return;
       depart = { x: e.clientX, y: e.clientY };
       minuteur = setTimeout(() => {
         minuteur = null; S.appuiLong = Date.now();
         if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) { /* rien */ }
-        ouvrirMenuSalon(b.dataset.cmMenuSalon, depart.x, depart.y);
+        if (b.dataset.cmMenuGroupe) ouvrirMenuGroupe(b.dataset.cmMenuGroupe, depart.x, depart.y);
+        else ouvrirMenuSalon(b.dataset.cmMenuSalon, depart.x, depart.y);
       }, 480);
     });
     const annuler = () => { if (minuteur) { clearTimeout(minuteur); minuteur = null; } };
@@ -664,6 +702,7 @@
 
   /* ── La navigation ─────────────────────────────────────────────────────── */
   async function aller(vue, cible) {
+    fermerMenuSalon(); // 12/12 (Manu) : le menu d un salon ne reste jamais ouvert en changeant de page
     // Déjà dans la salle live : « Live » dans le menu n la recharge pas (on y reste).
     // 11/12 (Manu) : comme Discord, la salle reste connectée quand on va sur le journal ou ailleurs.
     // Retour sur « Live » = on la retrouve telle quelle (pas de rechargement, pas de reconnexion).
@@ -1053,6 +1092,7 @@
       nav.addEventListener('click', (e) => {
         if (e.target.closest('[data-nav-theme]')) { basculerTheme(); return; }
         if (e.target.closest('[data-nav-perso]')) { personnaliserAccueil(); return; }
+        if (e.target.closest('[data-nav-admin]')) { if (window.T360AdminSite) window.T360AdminSite.ouvrir(); return; }
         const b = e.target.closest('[data-nav]');
         if (!b) return;
         const v = b.dataset.nav;
@@ -1069,11 +1109,16 @@
           <button type="button" data-nav="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
         <div class="t360-nav__droite">
           <span class="t360-nav__heure" data-nav-heure aria-hidden="true"></span>
+          <details class="t360-nav__zoom"><summary class="t360-nav__ib" title="Zoom de l’affichage" aria-label="Zoom de l’affichage"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg></summary>
+            <div class="t360-nav__zoom-p" role="group" aria-label="Zoom de l’affichage"><button type="button" onclick="window.zoomOut && zoomOut()" aria-label="Réduire le zoom">−</button><span class="zoom-level">100%</span><button type="button" onclick="window.zoomIn && zoomIn()" aria-label="Augmenter le zoom">+</button><button type="button" onclick="window.zoomReset && zoomReset()" aria-label="Réinitialiser le zoom" title="100 %">↺</button></div></details>
+          ${S.coach && window.T360AdminSite ? '<button type="button" class="t360-nav__ib t360-nav__admin" data-nav-admin title="Admin (CEO, Rapport, Brief, Replays)" aria-label="Admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11a6 6 0 0 1 12 0"/><path d="M4.5 11h15"/><path d="M12 5v2"/><path d="M8 11.5a4 4 0 0 0 8 0"/><path d="M5 21c.8-3 3.6-5 7-5s6.2 2 7 5"/></svg><b class="t360-nav__nb" data-admin-nb hidden>0</b></button>' : ''}
           <button type="button" class="t360-nav__ib" data-nav-perso title="Personnaliser le dashboard" aria-label="Personnaliser le dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
           <button type="button" class="t360-nav__theme" data-nav-theme role="switch" aria-label="Thème clair"><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}</span><span class="t360-nav__piste"><i></i></span><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'}</span></button>
           ${entrees.some((x) => x[0] === 'communaute') ? '<button type="button" class="t360-nav__ib t360-nav__cloche" data-notif-ouvrir aria-haspopup="dialog" aria-expanded="false" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>' : ''}
           <button type="button" class="t360-nav__av" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-expanded="false" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
         </div>`;
+      { const z = document.getElementById('zoomLevel'); nav.querySelectorAll('.zoom-level').forEach((x) => { if (z) x.textContent = z.textContent; }); }
+      if (window.T360AdminSite && window.T360AdminSite.compter) window.T360AdminSite.compter();
     }
     document.documentElement.classList.add('t360-nav');
     majTheme(); horloge();

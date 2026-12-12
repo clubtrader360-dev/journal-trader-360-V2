@@ -114,6 +114,7 @@
     zone.querySelector('.fermer').addEventListener('click', fermer);
     zone.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { A.onglet = b.dataset.sec; rendre(); ov.scrollTop = 0; }));
     if (sec && sec.messages) brancher(zone, sec.cle, sec.messages);
+    if (sec && window.T360AdminSite) window.T360AdminSite._marquerVu(sec);
   }
   function fermer() { const ov = document.getElementById('t360AdminSite'); if (ov) ov.classList.remove('ouvert'); document.removeEventListener('keydown', echap); }
   function echap(e) { if (e.key === 'Escape') fermer(); }
@@ -123,5 +124,22 @@
     if (!ov) { ov = document.createElement('div'); ov.id = 't360AdminSite'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Admin'); ov.innerHTML = '<div class="in"></div>'; document.body.appendChild(ov); }
     ov.classList.add('ouvert'); document.addEventListener('keydown', echap); rendre(); charger();
   }
-  window.T360AdminSite = { ouvrir, estCoach };
+  // Le compteur du bouton Admin de la barre du haut : messages arrivés depuis la dernière ouverture de chaque onglet
+  // (même mémoire que l appli : localStorage « t360.admin.vu »). Vérifié chaque minute, page visible seulement.
+  const vus = () => { try { return JSON.parse(localStorage.getItem('t360.admin.vu')) || {}; } catch { return {}; } };
+  const plusRecent = (a, b) => a.length !== b.length ? a.length > b.length : a > b;
+  function afficherCompte() {
+    const v = vus(); let total = 0, change = false;
+    A.sections.forEach((sec) => { if (!v[sec.cle]) { v[sec.cle] = (sec.messages[0] && sec.messages[0].id) || '0'; change = true; } total += sec.messages.filter((m) => plusRecent(m.id, v[sec.cle])).length; });
+    if (change) try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {}
+    document.querySelectorAll('[data-admin-nb]').forEach((x) => { x.hidden = !total; x.textContent = total > 99 ? '99+' : String(total); });
+  }
+  function marquerVu(sec) { if (!sec || !sec.messages[0]) return; const v = vus(); v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} afficherCompte(); }
+  let minuterie = null;
+  async function compter() {
+    if (!estCoach()) return;
+    await charger(); afficherCompte();
+    if (!minuterie) minuterie = setInterval(() => { if (!document.hidden) charger().then(afficherCompte); }, 60000);
+  }
+  window.T360AdminSite = { ouvrir, estCoach, compter, _marquerVu: marquerVu };
 })();
