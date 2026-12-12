@@ -3588,7 +3588,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261211j">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261212p4">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261212p5">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
          reste en place tant que l Accueil (ou la page visée par l adresse) n est pas affiché.
@@ -5069,13 +5069,26 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 body.dark-mode #calendarGrid .cal-ferie-us { outline-color: #d4af37 !important; }
                                 body.dark-mode #calendarGrid .cal-ferie-us__nom { color: #d4af37; }
                                 .cal-hide-sat > :nth-child(7n) { display: none !important; }
+                                #calendarGrid.cal-sem-mode > :nth-child(7n) { display: flex !important; flex-direction: column; align-items: center; justify-content: center; background: none !important; border: 1px solid rgba(172,134,43,.35) !important; box-shadow: none !important; outline: none !important; pointer-events: none; }
+                                #calendarGrid.cal-sem-mode > :nth-child(7n) > :not(.cal-sem) { display: none !important; }
+                                #calendarHeader.cal-sem-mode > :nth-child(7) { display: block !important; font-size: 0 !important; }
+                                #calendarHeader.cal-sem-mode > :nth-child(7)::after { content: "Semaine"; display: block; font-size: 14px; line-height: 1.5rem; color: #ac862b; }
+                                #calendarGrid.cal-sem-mode > :nth-child(7n):has(.cal-sem:empty) { border-color: transparent !important; }
+                                #calendarGrid .cal-sem { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.1; text-align: center; }
+                                #calendarGrid .cal-sem__t { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: #ac862b; }
+                                #calendarGrid .cal-sem__v { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(10px, 2.9vw, 15px); font-weight: 700; color: var(--aube-text-secondary, #9b9b9f); white-space: nowrap; }
+                                #calendarGrid .cal-sem__v.est-pos { color: #10b981; }
+                                #calendarGrid .cal-sem__v.est-neg { color: #ef4444; }
+                                #calendarGrid .cal-sem__j { font-size: 10.5px; color: var(--aube-text-secondary, #9b9b9f); }
+                                @media (min-width: 1024px) { #calendarGrid .cal-sem__t { font-size: 13px; } #calendarGrid .cal-sem__v { font-size: 20px; } #calendarGrid .cal-sem__j { font-size: 12.5px; } #calendarGrid .cal-sem { gap: 4px; } }
                             </style>
                             <script>
                                 window.applyCalendarWeekend = function () {
                                     var sat = document.getElementById('calShowSat'), sun = document.getElementById('calShowSun');
                                     if (!sat || !sun) return;
                                     try { localStorage.setItem('calWeekend', JSON.stringify({ sat: sat.checked, sun: sun.checked })); } catch (e) {}
-                                    var cols = 7 - (sat.checked ? 0 : 1) - (sun.checked ? 0 : 1);
+                                    // 12/12 18h23 (Manu) : samedi masqué, la colonne du samedi devient la colonne des semaines.
+                                    var cols = 7 - (sat.checked ? 0 : 1) - (sun.checked ? 0 : 1) + (sat.checked ? 0 : 1);
                                     ['calendarHeader', 'calendarGrid'].forEach(function (id) {
                                         var g = document.getElementById(id);
                                         if (!g) return;
@@ -5083,6 +5096,44 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                         g.classList.toggle('cal-hide-sun', !sun.checked);
                                         g.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
                                     });
+                                    if (window.t360SemainesColonne) window.t360SemainesColonne();
+                                };
+                                /* 12/12 18h23 (Manu) : quand le samedi est masqué, les totaux de la semaine prennent sa place, au bout
+                                   de chaque ligne, et les cartes « Semaine 1… » du dessous disparaissent. Samedi affiché : comme avant.
+                                   Une ligne = lundi → dimanche (les trades du dimanche comptent dans la semaine qui finit ce dimanche). */
+                                window.t360SemainesColonne = function () {
+                                    var g = document.getElementById('calendarGrid'), h = document.getElementById('calendarHeader'),
+                                        sat = document.getElementById('calShowSat'), box = document.getElementById('weeklyStatsContainer');
+                                    if (!g || !h || !sat) return;
+                                    g.querySelectorAll('.cal-sem').forEach(function (e) { e.remove(); });
+                                    var on = !sat.checked;
+                                    g.classList.toggle('cal-sem-mode', on); h.classList.toggle('cal-sem-mode', on);
+                                    if (box) box.style.display = on ? 'none' : '';
+                                    if (!on || typeof currentYear === 'undefined' || typeof currentMonth === 'undefined') return;
+                                    var dow = new Date(currentYear, currentMonth, 1).getDay(), nbJours = new Date(currentYear, currentMonth + 1, 0).getDate();
+                                    var lignes = []; for (var r = 0; r < 6; r++) lignes.push({ pnl: 0, jours: {} });
+                                    var trades = []; try { trades = (typeof getFilteredTrades === 'function' ? getFilteredTrades() : []) || []; } catch (e) {}
+                                    trades.forEach(function (t) {
+                                        var ds = String(t.date || '').split('T')[0], d = new Date(ds + 'T12:00:00');
+                                        if (isNaN(d) || d.getFullYear() !== currentYear || d.getMonth() !== currentMonth) return;
+                                        var idx = dow + d.getDate() - 1, ligne = Math.floor(idx / 7);
+                                        if (idx % 7 === 0 && ligne > 0) ligne -= 1;
+                                        lignes[ligne].pnl += Number(t.pnl) || 0; lignes[ligne].jours[ds] = 1;
+                                    });
+                                    var n = 0;
+                                    for (var r2 = 0; r2 < 6; r2++) {
+                                        var cell = g.children[r2 * 7 + 6]; if (!cell) continue;
+                                        var debut = r2 * 7 + 1 - dow + 1, fin = r2 * 7 + 6 - dow; // lundi et samedi de la ligne (jours du mois)
+                                        var dansLeMois = fin >= 1 && debut <= nbJours;
+                                        var el = document.createElement('div'); el.className = 'cal-sem';
+                                        if (dansLeMois) {
+                                            n += 1;
+                                            var L = lignes[r2], nb = Object.keys(L.jours).length, p = Math.round(L.pnl * 100) / 100;
+                                            var txt = p === 0 ? '0$' : (p > 0 ? '+' : '-') + Math.abs(p).toFixed(Math.abs(p) >= 1000 ? 0 : 2).replace(/\.00$/, '') + '$';
+                                            el.innerHTML = '<span class="cal-sem__t">Sem. ' + n + '</span><span class="cal-sem__v ' + (p > 0 ? 'est-pos' : p < 0 ? 'est-neg' : '') + '">' + txt + '</span><span class="cal-sem__j">' + nb + (nb > 1 ? ' jours' : ' jour') + '</span>';
+                                        }
+                                        cell.appendChild(el);
+                                    }
                                 };
                                 (function () {
                                     try {
@@ -14857,6 +14908,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 }
             }
 
+            if (window.t360SemainesColonne) window.t360SemainesColonne(); // 12/12 (Manu) : colonne des semaines si samedi masqué
+
             // #51 : métriques du mois affiché (5 KPI header, scopés au mois courant du calendrier)
             updateMonthlyMetrics(currentYear, currentMonth);
         }
@@ -18589,7 +18642,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
          latérale du journal et de l espace coach, et depuis l en-tête de la formation. -->
     <script src="/assets/communaute-emoji.js?v=20261204i"></script>
     <script src="/assets/communaute-profil.js?v=20261209r2"></script>
-    <script src="/assets/communaute-accueil.js?v=20261212p1"></script>
+    <script src="/assets/communaute-accueil.js?v=20261212p2"></script>
     <script src="/assets/carte-france.js?v=20261204i"></script>
     <script src="/assets/communaute-salons.js?v=20261208r"></script>
     <script src="/assets/communaute-admin.js?v=20261212q"></script>

@@ -2145,3 +2145,16 @@ html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck .ac-kpi2__tete { grid-area: 
 html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck .ac-v { grid-area: v; }
 html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck .ac-kpi2__btn { grid-area: btn; margin: 10px 0 0; align-self: center; justify-self: center; } /* 18h16 (Manu) : au centre */
 html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck .ac-bar { grid-area: bar; margin-bottom: 0; }
+/* 12/12 18h23 (Manu) : les trois icônes à côté de la photo de profil (cloche, Admin, back-office), en relief
+   « verre » et en icônes pleines deux tons ; la photo garde un fin anneau or. */
+#communauteApp .ac-hello-r .ac-moi:not([data-profil-rond]) { width: 42px !important; height: 42px !important; min-width: 42px; border: 0 !important; background: radial-gradient(120% 120% at 30% 20%, #2b2c31 0%, #16171a 60%, #0f1012 100%) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -2px 6px rgba(0,0,0,.5), 0 4px 12px -4px rgba(0,0,0,.7), 0 0 0 1px rgba(232,184,75,.22); transition: transform .2s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac-hello-r .ac-moi:not([data-profil-rond]):active { transform: scale(.94); }
+#communauteApp .ac-hello-r .ac-moi svg { width: 20px; height: 20px; }
+#communauteApp .ac-hello-r .ac-ico-f { fill: rgba(232,184,75,.22); stroke: #f3d585; stroke-width: 1.6; stroke-linejoin: round; }
+#communauteApp .ac-hello-r .ac-ico-p { fill: #f3d585; stroke: none; }
+#communauteApp .ac-hello-r .ac-ico-t { fill: none; stroke: #f3d585; stroke-width: 1.8; stroke-linecap: round; }
+body:not(.dark-mode) #communauteApp .ac-hello-r .ac-moi:not([data-profil-rond]) { background: radial-gradient(120% 120% at 30% 20%, #ffffff 0%, #f4efe4 70%, #ebe3d2 100%) !important; box-shadow: inset 0 1px 0 #fff, 0 4px 12px -6px rgba(74,57,30,.45), 0 0 0 1px rgba(185,138,46,.35); }
+body:not(.dark-mode) #communauteApp .ac-hello-r .ac-ico-f { fill: rgba(185,138,46,.18); stroke: #9a7222; }
+body:not(.dark-mode) #communauteApp .ac-hello-r .ac-ico-p { fill: #9a7222; }
+body:not(.dark-mode) #communauteApp .ac-hello-r .ac-ico-t { stroke: #9a7222; }
+#communauteApp .ac-hello-r .ac-moi[data-profil-rond] { box-shadow: 0 0 0 1.5px var(--cm-or); border-color: transparent !important; }
