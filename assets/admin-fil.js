@@ -62,7 +62,7 @@
     #t360AdminSite .msg:hover{border-color:rgba(172,134,43,.45)}
     #t360AdminSite .msg p{font-size:13.5px;line-height:1.5}
     #t360AdminSite .msg time{font-size:11.5px}
-    #t360AdminSite .msg .t360-claude{opacity:0;top:6px;right:6px;width:28px;height:28px}
+    #t360AdminSite .msg .t360-claude{opacity:.5;top:6px;right:6px;width:28px;height:28px}
     #t360AdminSite .msg:hover .t360-claude,#t360AdminSite .msg .t360-claude:focus-visible{opacity:.85}
   }
   @media (min-width:1024px) and (prefers-reduced-motion:reduce){#t360AdminSite,#t360AdminSite.ouvert{transition:none}}`;
