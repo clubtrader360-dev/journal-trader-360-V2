@@ -2126,13 +2126,5 @@ html:not(.t360-appli) #communauteApp .cm-salon-vue.avec-panneau { margin-left: 0
 
 /* 12/12 (Manu) : sur le site, le zoom passe dans la barre du haut, juste à côté du réglage du tableau de bord
    (il quitte le menu de gauche). Et la rubrique Admin des coachs (icône travailleur) avec son compteur. */
-#t360Nav .t360-nav__zoom { position: relative; }
-#t360Nav .t360-nav__zoom > summary { list-style: none; cursor: pointer; }
-#t360Nav .t360-nav__zoom > summary::-webkit-details-marker { display: none; }
-#t360Nav .t360-nav__zoom-p { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 12px; background: var(--n-fond, #111318); border: 1px solid var(--n-ligne); box-shadow: 0 12px 30px rgba(0,0,0,.35); white-space: nowrap; }
-#t360Nav .t360-nav__zoom-p button { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--n-ligne); background: none; color: inherit; font-size: 16px; cursor: pointer; transition: background .2s cubic-bezier(0.16, 1, 0.3, 1); }
-#t360Nav .t360-nav__zoom-p button:hover { background: rgba(172,134,43,.14); }
-#t360Nav .t360-nav__zoom-p .zoom-level { min-width: 44px; text-align: center; font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 12.5px; }
 #t360Nav .t360-nav__admin { position: relative; }
 #t360Nav .t360-nav__admin .t360-nav__nb { position: absolute; top: -6px; right: -6px; }
-@media (min-width: 1024px) { html.t360-nav .sidebar-theme-toggle .zoom-menu { display: none !important; } }
