@@ -965,6 +965,7 @@
     const app = document.getElementById('communauteApp');
     app.hidden = false;
     document.documentElement.classList.add('cm-ouverte');
+    if (window.reappliquerZoom) setTimeout(window.reappliquerZoom, 0); // 12/12 : le zoom choisi vaut aussi ici
     // 04/12 : l Accueil est à l écran, l attente de la formation ne doit plus tenir le voile.
     delete document.documentElement.dataset.attente;
     const centre = app.querySelector('[data-cm-centre]');
