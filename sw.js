@@ -38,8 +38,11 @@ self.addEventListener('push', (e) => {
   const n = { id: String(d.ts || Date.now()) + '-' + Math.random().toString(36).slice(2, 7), ts: Date.now(), type: d.type || 'live',
     titre: d.title || 'Le live commence', texte: d.body || 'Rejoins la salle live Trader 360', url: d.url || '/?source=app&onglet=live', vu: false };
   e.waitUntil((async () => {
-    let total = 0; try { total = await ajouter(n); } catch {}
-    await compteur(total);
+    // 11/12 : un message de la communauté est déjà compté par la cloche (« autres ») : on ne le range pas en double dans la
+    // liste des notifications de l'app ; on ajoute seulement 1 à l'icône le temps que l'appli rouvre et recompte la cloche.
+    let total = 0;
+    if (n.type === 'communaute') { try { total = await nonVues(await base()); } catch {} await compteur(total + 1); }
+    else { try { total = await ajouter(n); } catch {} await compteur(total); }
     // Toujours afficher une notification (sinon iOS retire l'abonnement). Étiquette unique : iOS remplacerait sans alerte.
     await self.registration.showNotification(n.titre, { body: n.texte, icon: '/icones-app/icone-192.png', badge: '/icones-app/icone-192.png',
       tag: 't360-' + n.id, data: { url: n.url } });
