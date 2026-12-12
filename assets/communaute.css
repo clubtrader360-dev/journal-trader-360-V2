@@ -2186,3 +2186,19 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpi2--ck { container-type: inli
   html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:hover { background-color: rgba(232,184,75,.035); }
   html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__btn { margin-top: 12px; padding: 7px 12px 7px 14px; font-size: 12.5px; }
 }
+/* 12/12 18h37 (Manu) : dans l'appli, les quatre blocs de chiffres de l'accueil (sous la checklist) mieux
+   présentés : icône et titre court sur une ligne, gros chiffre, une ligne d'explication, même hauteur. */
+#communauteApp .ac-l__court { display: none; }
+@media (max-width: 600px) {
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) { padding: 14px 16px 16px; display: flex; flex-direction: column; justify-content: flex-start; gap: 0; }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-kpi2__tete { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 8px; }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-kpi2__ic { width: 28px; height: 28px; padding: 6px; border-radius: 9px; }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-l { font-size: 12px; letter-spacing: .1em; white-space: nowrap; }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-l__long { display: none; }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-l__court { display: inline; }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-v { margin-top: 14px; font-size: 34px; line-height: 1; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-v small { font-size: 13px; color: var(--cm-doux); letter-spacing: 0; }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-h { margin-top: 8px; font-size: 12.5px; line-height: 1.35; color: var(--cm-doux); }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-bar { margin-top: 12px; height: 5px; }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-v.ac-sourd { color: var(--cm-sourd); }
+}
