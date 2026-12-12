@@ -2015,3 +2015,9 @@ html.t360-appli #mainApp #monthlyMetricsContainer .metric-main > div[style*="dis
 html.t360-appli #mainApp #weeklyStatsContainer > .metric-item:has(.text-green-600) { background: linear-gradient(180deg, rgba(16,185,129,.14), rgba(16,185,129,.04)), #111318 !important; border-color: rgba(16,185,129,.38) !important; }
 html.t360-appli #mainApp #weeklyStatsContainer > .metric-item:has(.text-red-600) { background: linear-gradient(180deg, rgba(239,68,68,.14), rgba(239,68,68,.04)), #111318 !important; border-color: rgba(239,68,68,.38) !important; }
 html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item:nth-child(5) .metric-main > div:not([class*="metric-value"]), html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item:nth-child(5) .metric-main > div:not([class*="metric-value"]) * { font-size: 11.5px !important; }
+
+/* 12/12 19h09 (Manu) : dans l'appli, titres courts des blocs du journal (trop de mots) :
+   « Avg win/loss », « Méthode », « Répartition ». Le site garde les titres longs. */
+.t360-titre-court { display: none; }
+html.t360-appli .t360-titre-long { display: none; }
+html.t360-appli .t360-titre-court { display: inline; }
