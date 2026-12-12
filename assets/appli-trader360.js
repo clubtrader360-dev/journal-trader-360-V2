@@ -481,8 +481,13 @@
     if (!sec) h += '<p class="vide">Chargement…</p>';
     else if (sec.erreur) h += '<p class="vide">Salon illisible pour l’instant (' + esc(sec.erreur) + ').</p>';
     else if (!sec.messages.length) h += '<p class="vide">' + (sec.cle === 'brief' ? 'Aucun souci sur le Brief.' : 'Rien pour l’instant. Les messages arrivent dès que la source est branchée.') + '</p>';
-    else sec.messages.forEach((m) => { h += '<div class="msg' + (plusRecent(m.id, vus[sec.cle] || '0') ? ' neuf' : '') + '"><time>' + heure(m.ts) + '</time>' + rendreTexte(m.texte) + '</div>'; });
+    else {
+      // 12/12 (Manu) : étoile Claude en haut à droite des blocs CEO, Rapport et Brief (assets/admin-fil.js).
+      const C = window.T360Claude; const etoile = C && C.avecEtoile(sec.cle);
+      sec.messages.forEach((m, i) => { h += '<div class="msg' + (plusRecent(m.id, vus[sec.cle] || '0') ? ' neuf' : '') + (etoile ? ' avec-claude' : '') + '">' + (etoile ? C.etoile(sec.cle, i) : '') + '<time>' + heure(m.ts) + '</time>' + rendreTexte(m.texte) + '</div>'; });
+    }
     zone.innerHTML = h;
+    if (sec && sec.messages && window.T360Claude) window.T360Claude.brancher(zone, sec.cle, sec.messages);
     zone.querySelector('.fermer').addEventListener('click', () => $('t360Admin').classList.remove('ouvert'));
     zone.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { ADMIN.onglet = b.dataset.sec; rendreAdmin(); $('t360Admin').scrollTop = 0; }));
     if (sec && sec.messages[0]) { const v = vusAdmin(); if (v[sec.cle] !== sec.messages[0].id) { v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} const p = $('t360PAdmin'); const total = ADMIN.sections.reduce((n, x) => n + nonVus(x, v), 0); if (p) { p.hidden = !total; p.textContent = String(total); } } }
@@ -529,7 +534,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '261';
+  const VERSION = '262';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
