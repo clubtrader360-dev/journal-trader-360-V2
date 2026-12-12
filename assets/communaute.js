@@ -1192,7 +1192,7 @@
       </div></section>`
       : prochain ? `
       <section class="ac-card ac-live lv-carte"><div class="ac-in">
-        <div class="ac-k">Prochain live</div>
+        <div class="ac-k">${prochain.type === 'coaching' ? '<b class="ac-coaching-alerte">Attention, prochain coaching</b>' : 'Prochain live'}</div>
         <h3>${esc(titreDe(prochain))}</h3>
         <p>${esc(jour(prochain.debut))} de ${h(prochain.debut)} à ${h(prochain.fin)}, heure de Paris.</p>
         <div class="ac-count" data-lv-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>

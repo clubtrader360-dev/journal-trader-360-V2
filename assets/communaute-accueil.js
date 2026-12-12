@@ -204,9 +204,14 @@
     const depuisPlanning = creneauSuivant ? {
       titre: `${nomType0[creneauSuivant.type] || 'Live'}${creneauSuivant.animateur ? ' avec ' + creneauSuivant.animateur : ''}${creneauSuivant.titre ? ' · ' + creneauSuivant.titre : ''}`,
       debut: creneauSuivant.debut, fin: creneauSuivant.fin,
-      etat: new Date(creneauSuivant.debut).getTime() <= Date.now() ? 'direct' : 'bientot', planning: true,
+      etat: new Date(creneauSuivant.debut).getTime() <= Date.now() ? 'direct' : 'bientot', planning: true, type: creneauSuivant.type,
     } : null;
-    const prochain = (live && live.etat !== 'termine' ? live : null) || ((t.live && t.live.prochains) || [])[0] || depuisPlanning;
+    // 12/12 (Manu) : un coaching ajouté ou déplacé au planning n apparaissait pas, la programmation des lives
+    // passait devant. On garde le plus proche des deux (sauf live déjà en direct), coaching compris.
+    const depuisProg = (live && live.etat !== 'termine' ? live : null) || ((t.live && t.live.prochains) || [])[0] || null;
+    const prochain = !depuisProg ? depuisPlanning : !depuisPlanning ? depuisProg
+      : (depuisProg.etat === 'direct' || new Date(depuisProg.debut) <= new Date(depuisPlanning.debut)) ? depuisProg : depuisPlanning;
+    const estCoaching = !!(prochain && prochain.type === 'coaching');
 
     // Réponses des coachs à mes questions
     const reps = t.reponses || [];
@@ -389,13 +394,13 @@
     if (!enCours && prochain && prochain.planning && prochain.etat === 'direct') enCours = true;
     const carteLive = prochain ? `
       <div class="ac-card ac-tuile ac-live"><div class="ac-in">
-        <div class="ac-k"><span class="ac-pulse"></span>${enCours ? 'En ce moment' : 'Prochain live'}</div>
+        <div class="ac-k"><span class="ac-pulse"></span>${enCours ? 'En ce moment' : estCoaching ? '<b class="ac-coaching-alerte">Attention, prochain coaching</b>' : 'Prochain live'}</div>
         <h3>${esc(prochain.titre || 'Séance commentée')}</h3>
         <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}${prochain.fin ? ` jusqu’à ${heure(prochain.fin)}` : ''}, heure de Paris.</p>
         ${enCours ? '' : `<div class="ac-count" data-ac-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>`}
         ${enCours ? `<button type="button" class="ac-btn-g" data-ac-rejoindre>${I.play}Rejoindre le live</button>`
           : `<button type="button" class="ac-btn-g" data-ac-agenda="${esc(prochain.debut)}" data-titre="${esc(prochain.titre || 'Live Trader 360')}">${I.cloche}Me rappeler 10 min avant</button>
-             <p class="ac-live__aide">Ajoute le live à ton agenda (téléphone ou ordinateur), avec une alerte 10 minutes avant.</p>`}
+             <p class="ac-live__aide">Ajoute ${estCoaching ? 'le coaching' : 'le live'} à ton agenda (téléphone ou ordinateur), avec une alerte 10 minutes avant.</p>`}
       </div></div>` : (accompagne ? `
       <div class="ac-card ac-live"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Les prochains lives s’afficheront ici, avec leur date et leur heure.</p></div></div>` : '');
 
