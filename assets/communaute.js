@@ -665,8 +665,10 @@
   /* ── La navigation ─────────────────────────────────────────────────────── */
   async function aller(vue, cible) {
     // Déjà dans la salle live : « Live » dans le menu n la recharge pas (on y reste).
-    if (vue === 'live' && S.vue === 'live' && Salle.dedans()) { majNav(); return; }
-    Salle.quitter();
+    // 11/12 (Manu) : comme Discord, la salle reste connectée quand on va sur le journal ou ailleurs.
+    // Retour sur « Live » = on la retrouve telle quelle (pas de rechargement, pas de reconnexion).
+    if (vue === 'live' && Salle.dedans()) { S.vue = 'live'; Salle.montrer(); majNav('live'); return; }
+    Salle.auFond();
     if (S.vue !== vue) { S.forumDetail = false; S.onglet = 'tous'; S.selection = null; S.nouvelle = false; S.resSeance = null; S.resParent = null; S.menuAlerte = false; }
     S.vue = vue;
     S.repondreA = null;
@@ -964,7 +966,7 @@
     if (!app) return;
     app.hidden = true;
     app.classList.remove('tiroir-ouvert');
-    Salle.quitter(); // la salle se coupe (caméra, micro, son) dès qu on la quitte
+    Salle.auFond(); // 11/12 (Manu) : la salle reste connectée en arrière-plan, comme Discord
     document.documentElement.classList.remove('cm-ouverte');
     majNav();
   }
@@ -1406,18 +1408,42 @@
       ouvrir('live').then(() => this.integrer());
       return true;
     },
-    dedans() { return !!document.querySelector('#communauteApp .lv-salle iframe'); },
+    // 11/12 (Manu) : la salle vit dans un cadre posé sur la page, jamais déplacé (déplacer un cadre le
+    // recharge). Hors de la page Live, elle passe au fond : son, micro et caméra continuent, une
+    // pastille « En live » permet d y revenir ou de la quitter, comme la barre « Voix connectée » de Discord.
+    dedans() { return !!document.querySelector('#lvGarde iframe'); },
+    montrer() { const g = document.getElementById('lvGarde'); if (g) g.classList.remove('lv-fond'); const p = document.getElementById('lvRetour'); if (p) p.hidden = true; },
+    auFond() {
+      const g = document.getElementById('lvGarde'); if (!g) return;
+      g.classList.add('lv-fond');
+      let p = document.getElementById('lvRetour');
+      if (!p) {
+        p = document.createElement('div'); p.id = 'lvRetour';
+        p.innerHTML = '<span class="lvr-point" aria-hidden="true"></span><span class="lvr-txt">En live</span><button type="button" class="lvr-revenir">Revenir au live</button><button type="button" class="lvr-quitter" aria-label="Quitter le live" title="Quitter le live">Quitter</button>';
+        p.querySelector('.lvr-revenir').addEventListener('click', () => quitterVers('live'));
+        p.querySelector('.lvr-quitter').addEventListener('click', () => this.quitter());
+        document.body.appendChild(p);
+      }
+      p.hidden = false;
+    },
     async integrer() {
       if (appli()) { fermer(); window.T360Appli.aller('live'); return true; }
       await this.lire(); // un jeton frais à chaque entrée
       const centre = document.querySelector('#communauteApp [data-cm-centre]');
       if (!centre || S.vue !== 'live') return false;
       if (!this.url || !this.jeton) return false;
-      centre.innerHTML = '<div class="lv-salle"><iframe title="Salle live Trader 360" allow="camera; microphone; display-capture; autoplay; fullscreen; clipboard-write; picture-in-picture; screen-wake-lock" allowfullscreen></iframe></div>';
-      centre.querySelector('.lv-salle iframe').src = this.url + '/#at=' + encodeURIComponent(this.jeton);
+      let g = document.getElementById('lvGarde');
+      if (!g) {
+        g = document.createElement('div'); g.id = 'lvGarde'; g.className = 'lv-salle';
+        g.innerHTML = '<iframe title="Salle live Trader 360" allow="camera; microphone; display-capture; autoplay; fullscreen; clipboard-write; picture-in-picture; screen-wake-lock" allowfullscreen></iframe>';
+        document.body.appendChild(g);
+      }
+      g.querySelector('iframe').src = this.url + '/#at=' + encodeURIComponent(this.jeton);
+      this.montrer();
       return true;
     },
-    quitter() { const z = document.querySelector('#communauteApp .lv-salle'); if (z) z.remove(); },
+    // Quitter pour de bon : la salle se coupe (caméra, micro, son).
+    quitter() { const g = document.getElementById('lvGarde'); if (g) g.remove(); const p = document.getElementById('lvRetour'); if (p) p.hidden = true; },
   };
   // Messages de la salle intégrée (même protocole que l appli de Manu) : changer d espace, ou
   // redonner une session fraîche. Seule l adresse exacte de la salle est écoutée.
@@ -1445,7 +1471,7 @@
       sb().auth.onAuthStateChange((ev) => {
         if (ev === 'SIGNED_IN') setTimeout(apresSession, 800);
         if (ev === 'SIGNED_OUT') {
-          fermer();
+          fermer(); Salle.quitter();
           document.documentElement.classList.remove('t360-nav');
           // Une autre personne peut se connecter sur ce navigateur : on repart de zéro.
           try { sessionStorage.removeItem('t360.accueil.vu'); } catch (e) { /* rien */ }
