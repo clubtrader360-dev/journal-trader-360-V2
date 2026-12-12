@@ -2128,6 +2128,9 @@ html:not(.t360-appli) #communauteApp .cm-salon-vue.avec-panneau { margin-left: 0
    (il quitte le menu de gauche). Et la rubrique Admin des coachs (icône travailleur) avec son compteur. */
 #t360Nav .t360-nav__admin { position: relative; }
 #t360Nav .t360-nav__admin .t360-nav__nb { position: absolute; top: -6px; right: -6px; }
+/* 12/12 13h03 (Manu, reprend la main sur la décision de Nadir du 02/12) : sur ordinateur, le zoom n'est plus
+   que dans la barre du haut. Sur téléphone (barre du haut sans ces boutons), il reste dans le menu de gauche. */
+@media (min-width: 1024px) { html.t360-nav .sidebar .sidebar-theme-toggle .zoom-menu { display: none !important; } }
 /* 12/12 (Manu) : case « Planning validé » des coachs dans l en-tête du planning. */
 #communauteApp .ac-pl-valide { display: inline-flex; flex-direction: column; gap: 1px; padding: 4px 10px; border: 1px solid var(--cm-or-bord); border-radius: 8px; }
 #communauteApp .ac-pl-valide label { display: inline-flex; align-items: center; gap: 6px; color: var(--cm-encre); font-weight: 500; cursor: pointer; }
