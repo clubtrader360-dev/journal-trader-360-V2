@@ -2140,8 +2140,8 @@ html:not(.t360-appli) #communauteApp .cm-salon-vue.avec-panneau { margin-left: 0
 #communauteApp .ac-pl-valide.est-ok small { color: var(--cm-or); }
 /* 12/12 18h13 (Manu) : dans l'appli, le bouton « À remplir » de la checklist monte à droite du pourcentage,
    juste au-dessus de la barre : le bloc est plus fin. Le site ne change pas. */
-html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tete tete" "v btn" "bar bar"; align-items: center; column-gap: 12px; min-height: 0; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "tete tete tete" "v btn ." "bar bar bar"; align-items: center; column-gap: 12px; min-height: 0; }
 html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck .ac-kpi2__tete { grid-area: tete; }
 html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck .ac-v { grid-area: v; }
-html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck .ac-kpi2__btn { grid-area: btn; margin: 10px 0 0; align-self: center; justify-self: end; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck .ac-kpi2__btn { grid-area: btn; margin: 10px 0 0; align-self: center; justify-self: center; } /* 18h16 (Manu) : au centre */
 html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck .ac-bar { grid-area: bar; margin-bottom: 0; }
