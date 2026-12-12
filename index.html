@@ -2489,7 +2489,8 @@
 <script src="/supabase-formation.js"></script>
 <script src="/assets/formation-live.js"></script>
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
-<script src="/assets/appli-trader360.js?v=263"></script>
+<script src="/assets/admin-fil.js?v=20261212v"></script>
+<script src="/assets/appli-trader360.js?v=264"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -3575,7 +3576,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261211zg">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261212g">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -3587,7 +3588,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261211j">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261212p1">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261212r1">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
          reste en place tant que l Accueil (ou la page visée par l adresse) n est pas affiché.
@@ -4922,7 +4923,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <!-- Avg win/loss trade -->
                     <div class="metric-item">
                         <div class="metric-header">
-                            Avg win/loss trade <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Le ratio entre le gain moyen par trade gagnant et la perte moyenne par trade perdant. Un ratio > 1 signifie que vos gains moyens dépassent vos pertes moyennes.</span></i>
+                            Avg win/loss<span class="t360-titre-long"> trade</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Le ratio entre le gain moyen par trade gagnant et la perte moyenne par trade perdant. Un ratio > 1 signifie que vos gains moyens dépassent vos pertes moyennes.</span></i>
                         </div>
                         <div class="metric-main">
                             <div class="metric-value-medium" id="avgWinLossValue">0.00</div>
@@ -4955,7 +4956,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <!-- Trades dans la méthode (fusion Méthode / Hors méthode, Manu 11/12) -->
                     <div class="metric-item">
                         <div class="metric-header">
-                            Trades dans la méthode <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades réalisés en respectant votre méthode de trading.</span></i>
+                            <span class="t360-titre-long">Trades dans la méthode</span><span class="t360-titre-court">Méthode</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades réalisés en respectant votre méthode de trading.</span></i>
                         </div>
                         <div class="metric-main">
                             <div class="metric-value-medium" style="color: #10b981;" id="tradesMethodeValue">0%</div>
@@ -4967,7 +4968,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <!-- Répartition par actif (camembert, Manu 11/12) -->
                     <div class="metric-item" id="assetPieCard">
                         <div class="metric-header">
-                            Répartition par actif <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.</span></i>
+                            Répartition<span class="t360-titre-long"> par actif</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.</span></i>
                         </div>
                         <!-- Hauteur fixe : la carte ne grandit pas et ne décale pas les autres (Manu 11/12) -->
                         <div class="metric-main pie-main" style="align-self: stretch; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; height: 118px; overflow: hidden;">
@@ -4982,18 +4983,21 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <!-- Calendar Section -->
                     <div class="lg:col-span-2">
                         <div class="trader-card p-6">
-                            <div class="flex justify-between items-center mb-6">
-                                <button onclick="previousMonth()" class="text-gray-600 hover:text-gray-800">
+                            <!-- 12/12 18h59 (Manu) : en-tête du calendrier refait : flèches rondes, mois en titre, P&L du mois et
+                                 jours tradés en pastilles, actualiser et réglages en petits boutons ronds. -->
+                            <div class="cal-tete flex justify-between items-center mb-6">
+                                <button onclick="previousMonth()" class="cal-tete__nav" aria-label="Mois précédent" title="Mois précédent">
                                     <i class="fas fa-chevron-left"></i>
                                 </button>
-                                <div style="position: relative;">
-                                    <span id="currentMonth" class="text-xl font-bold">January 2025</span>
-                                    <div class="text-sm text-gray-600 mt-1">
-                                        Ce mois-ci &nbsp;&nbsp;&nbsp; Stats mensuelles: <span id="monthlyPnl" class="font-semibold">$0.00</span> &nbsp; <span id="monthlyDays">0 jours</span> &nbsp; 
-                                        <button onclick="updateCalendar(); console.log('Calendrier manuellement rafraîchi');" class="text-blue-600 hover:text-blue-800" title="Rafraîchir le calendrier">
+                                <div class="cal-tete__centre" style="position: relative;">
+                                    <span id="currentMonth" class="cal-tete__mois">January 2025</span>
+                                    <div class="cal-tete__stats">
+                                        <span class="cal-tete__chip"><span class="cal-tete__l">P&amp;L du mois</span><span id="monthlyPnl" class="font-semibold">$0.00</span></span>
+                                        <span class="cal-tete__chip"><span id="monthlyDays">0 jours</span><span class="cal-tete__l">tradés</span></span>
+                                        <button onclick="updateCalendar(); console.log('Calendrier manuellement rafraîchi');" class="cal-tete__ico" title="Rafraîchir le calendrier" aria-label="Rafraîchir le calendrier">
                                             <i class="fas fa-sync-alt"></i>
                                         </button>
-                                        <button onclick="toggleCalendarSettings()" class="text-gray-600 hover:text-gray-800" title="Paramètres d'affichage">
+                                        <button onclick="toggleCalendarSettings()" class="cal-tete__ico" title="Paramètres d'affichage" aria-label="Paramètres d'affichage">
                                             <i class="fas fa-cog"></i>
                                         </button>
                                     </div>
@@ -5043,7 +5047,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                         </div>
                                     </div>
                                 </div>
-                                <button onclick="nextMonth()" class="text-gray-600 hover:text-gray-800">
+                                <button onclick="nextMonth()" class="cal-tete__nav" aria-label="Mois suivant" title="Mois suivant">
                                     <i class="fas fa-chevron-right"></i>
                                 </button>
                             </div>
@@ -5068,13 +5072,69 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 body.dark-mode #calendarGrid .cal-ferie-us { outline-color: #d4af37 !important; }
                                 body.dark-mode #calendarGrid .cal-ferie-us__nom { color: #d4af37; }
                                 .cal-hide-sat > :nth-child(7n) { display: none !important; }
+                                /* 12/12 19h13 (Manu) : appli, montants du calendrier plus gros ; fiche du jour à l'appui long */
+                                html.t360-appli #calendarGrid .cell-pnl { font-size: clamp(13px, 4vw, 17px) !important; font-weight: 800; margin-top: 6px; }
+                                html.t360-appli #calendarGrid > [data-t360-jour] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+                                #t360JourFiche { position: fixed; inset: 0; z-index: 2147482990; }
+                                #t360JourFiche .t360-jf__voile { position: absolute; inset: 0; background: rgba(0,0,0,.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+                                #t360JourFiche .t360-jf__carte { position: absolute; left: 12px; right: 12px; bottom: calc(var(--t360-barre, 0px) + 12px); padding: 16px 18px 18px; border-radius: 20px; background: linear-gradient(180deg, #1a1c21, #111318); border: 1px solid rgba(232,184,75,.28); box-shadow: 0 20px 50px -20px rgba(0,0,0,.9); font-family: Inter, -apple-system, sans-serif; color: #f4f1ea; animation: t360jf .35s cubic-bezier(0.16, 1, 0.3, 1); }
+                                @keyframes t360jf { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+                                #t360JourFiche .t360-jf__tete { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #e8b84b; }
+                                #t360JourFiche .t360-jf__x { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.06); color: #f4f1ea; font-size: 18px; line-height: 1; border: 0; }
+                                #t360JourFiche .t360-jf__pnl { margin: 10px 0 14px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 34px; font-weight: 700; }
+                                #t360JourFiche .t360-jf__pnl.est-pos { color: #10b981; } #t360JourFiche .t360-jf__pnl.est-neg { color: #ef4444; }
+                                #t360JourFiche .t360-jf__grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+                                #t360JourFiche .t360-jf__grille > div { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); }
+                                #t360JourFiche .t360-jf__grille small { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #a8a397; }
+                                #t360JourFiche .t360-jf__grille b { display: block; margin-top: 4px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 16px; }
+                                #t360JourFiche .t360-jf__ouvrir { width: 100%; margin-top: 14px; padding: 12px; border-radius: 14px; border: 0; font-weight: 700; font-size: 15px; color: #120e07; background: linear-gradient(180deg, #f3d585, #e8b84b); }
+                                .cal-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+                                .cal-tete__nav { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #e8b84b; background: rgba(255,255,255,.04); border: 1px solid rgba(232,184,75,.25); transition: background-color .2s cubic-bezier(0.16, 1, 0.3, 1); }
+                                .cal-tete__nav:hover { background: rgba(232,184,75,.10); }
+                                .cal-tete__centre { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+                                .cal-tete__mois { font-family: Inter, -apple-system, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; text-transform: capitalize; color: var(--aube-text-primary, #f4f1ea); }
+                                .cal-tete__stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+                                .cal-tete__chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); font-family: Inter, -apple-system, sans-serif; font-size: 13px; font-weight: 500; color: var(--aube-text-secondary, #a8a397); white-space: nowrap; }
+                                .cal-tete__chip #monthlyDays { font-weight: 600; color: var(--aube-text-primary, #f4f1ea); }
+                                .cal-tete__chip #monthlyPnl { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-weight: 700; color: var(--aube-text-primary, #f4f1ea); }
+                                .cal-tete__chip #monthlyPnl.text-green-600 { color: #10b981 !important; }
+                                .cal-tete__chip #monthlyPnl.text-red-600 { color: #ef4444 !important; }
+                                .cal-tete__l { font-size: 12px; color: var(--aube-text-secondary, #a8a397); }
+                                .cal-tete__ico { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 13px; color: #e8b84b; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); transition: background-color .2s cubic-bezier(0.16, 1, 0.3, 1); }
+                                .cal-tete__ico:hover { background: rgba(232,184,75,.10); }
+                                body:not(.dark-mode) .cal-tete__nav, body:not(.dark-mode) .cal-tete__ico, body:not(.dark-mode) .cal-tete__chip { background: #fff; border-color: #E9DFCC; }
+                                body:not(.dark-mode) .cal-tete__nav, body:not(.dark-mode) .cal-tete__ico { color: #8A6512; }
+                                body:not(.dark-mode) .cal-tete__mois, body:not(.dark-mode) .cal-tete__chip #monthlyPnl, body:not(.dark-mode) .cal-tete__chip #monthlyDays { color: #2D281F; }
+                                @media (max-width: 640px) { .cal-tete__mois { font-size: 19px; } .cal-tete__chip { font-size: 12px; padding: 4px 10px; } .cal-tete__l { font-size: 11px; } .cal-tete__nav { width: 34px; height: 34px; } .cal-tete__ico { width: 28px; height: 28px; } }
+                                /* 12/12 18h35 (Manu) : la colonne Semaine présentée comme Tradezella, une carte par semaine,
+                                   teintée vert ou rouge selon le résultat, libellé, montant, jours tradés. */
+                                #calendarGrid.cal-sem-mode > :nth-child(7n) { display: flex !important; flex-direction: column; align-items: stretch; justify-content: center; padding: 8px 12px !important; border-radius: 10px !important; background: rgba(255,255,255,.035) !important; border: 1px solid rgba(255,255,255,.09) !important; box-shadow: none !important; outline: none !important; pointer-events: none; }
+                                #calendarGrid.cal-sem-mode > :nth-child(7n).sem-pos { background: rgba(16,185,129,.10) !important; border-color: rgba(16,185,129,.40) !important; }
+                                #calendarGrid.cal-sem-mode > :nth-child(7n).sem-neg { background: rgba(239,68,68,.10) !important; border-color: rgba(239,68,68,.40) !important; }
+                                #calendarGrid.cal-sem-mode > :nth-child(7n).sem-vide { background: none !important; border-color: transparent !important; }
+                                body:not(.dark-mode) #calendarGrid.cal-sem-mode > :nth-child(7n).sem-nul { background: rgba(0,0,0,.03) !important; border-color: rgba(0,0,0,.09) !important; }
+                                #calendarGrid.cal-sem-mode > :nth-child(7n) > :not(.cal-sem) { display: none !important; }
+                                #calendarHeader.cal-sem-mode > :nth-child(7) { display: block !important; font-size: 0 !important; }
+                                #calendarHeader.cal-sem-mode > :nth-child(7)::after { content: "Semaine"; display: block; font-size: 14px; line-height: 1.5rem; color: #ac862b; }
+                                #calendarGrid .cal-sem { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; line-height: 1.1; text-align: left; }
+                                #calendarGrid .cal-sem__t { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #ac862b; white-space: nowrap; }
+                                #calendarGrid .cal-sem__court { display: none; }
+                                #calendarGrid .cal-sem__v { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 17px; font-weight: 700; color: var(--aube-text-primary, #ececee); white-space: nowrap; }
+                                #calendarGrid .cal-sem__v.est-pos { color: #10b981; }
+                                #calendarGrid .cal-sem__v.est-neg { color: #ef4444; }
+                                #calendarGrid .cal-sem__j, #weeklyStatsContainer [id^="week"][id$="Days"] { display: none !important; } /* 12/12 19h07 (Manu) : pas de nombre de jours tradés dans les semaines */
+                                #calendarGrid .cal-sem__j { font-size: 11.5px; color: var(--aube-text-secondary, #9b9b9f); white-space: nowrap; }
+                                @media (min-width: 1024px) { #calendarGrid .cal-sem__t { font-size: 12px; } #calendarGrid .cal-sem__v { font-size: 22px; } #calendarGrid .cal-sem__j { font-size: 12.5px; } #calendarGrid .cal-sem { gap: 6px; } #calendarGrid.cal-sem-mode > :nth-child(7n) { padding: 10px 16px !important; } }
+                                @media (max-width: 640px) { #calendarGrid.cal-sem-mode > :nth-child(7n) { padding: 4px 3px !important; } #calendarGrid .cal-sem { align-items: center; text-align: center; gap: 2px; } #calendarGrid .cal-sem__long { display: none; } #calendarGrid .cal-sem__court { display: inline; } #calendarGrid .cal-sem__t { font-size: 9.5px; letter-spacing: .02em; } #calendarGrid .cal-sem__v { font-size: clamp(10px, 2.9vw, 13px); } #calendarGrid .cal-sem__j { font-size: 9.5px; } #calendarGrid .cal-sem__j-long { display: none; } }
                             </style>
                             <script>
                                 window.applyCalendarWeekend = function () {
                                     var sat = document.getElementById('calShowSat'), sun = document.getElementById('calShowSun');
                                     if (!sat || !sun) return;
-                                    try { localStorage.setItem('calWeekend', JSON.stringify({ sat: sat.checked, sun: sun.checked })); } catch (e) {}
-                                    var cols = 7 - (sat.checked ? 0 : 1) - (sun.checked ? 0 : 1);
+                                    // 12/12 19h27 (Manu) : samedi et dimanche décochés par défaut pour tous ; nouvelle clé pour repartir de zéro.
+                                    try { localStorage.setItem('calWeekend2', JSON.stringify({ sat: sat.checked, sun: sun.checked })); } catch (e) {}
+                                    // 12/12 18h23 (Manu) : samedi masqué, la colonne du samedi devient la colonne des semaines.
+                                    var cols = 7 - (sat.checked ? 0 : 1) - (sun.checked ? 0 : 1) + (sat.checked ? 0 : 1);
                                     ['calendarHeader', 'calendarGrid'].forEach(function (id) {
                                         var g = document.getElementById(id);
                                         if (!g) return;
@@ -5082,10 +5142,91 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                         g.classList.toggle('cal-hide-sun', !sun.checked);
                                         g.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
                                     });
+                                    if (window.t360SemainesColonne) window.t360SemainesColonne();
+                                };
+                                /* 12/12 18h23 (Manu) : quand le samedi est masqué, les totaux de la semaine prennent sa place, au bout
+                                   de chaque ligne, et les cartes « Semaine 1… » du dessous disparaissent. Samedi affiché : comme avant.
+                                   Une ligne = lundi → dimanche (les trades du dimanche comptent dans la semaine qui finit ce dimanche). */
+                                /* 12/12 19h13 (Manu) : dans l'appli, appui long (1 s) sur un jour du calendrier = le détail de la journée
+                                   (P&L, trades, % gagnants, R, %, points). Un appui court ouvre toujours le journal du jour. */
+                                (function () {
+                                    var minuteur = null, depart = null, cellule = null, bloquerClic = 0;
+                                    var appli = function () { return document.documentElement.classList.contains('t360-appli'); };
+                                    var fmt = function (v, suf, dec) { if (v === null || v === undefined || !isFinite(v)) return '—'; var x = Number(v); return (x > 0 ? '+' : x < 0 ? '-' : '') + Math.abs(x).toFixed(dec) + suf; };
+                                    function fermer() { var f = document.getElementById('t360JourFiche'); if (f) f.remove(); }
+                                    function ouvrir(cel) {
+                                        var j; try { j = JSON.parse(cel.dataset.t360Jour); } catch (e) { return; }
+                                        fermer();
+                                        var d = new Date(j.d + 'T12:00:00'), titre = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+                                        var cls = j.pnl > 0 ? 'est-pos' : j.pnl < 0 ? 'est-neg' : '';
+                                        var f = document.createElement('div'); f.id = 't360JourFiche';
+                                        f.innerHTML = '<div class="t360-jf__voile"></div><div class="t360-jf__carte" role="dialog" aria-label="Détail de la journée">'
+                                            + '<div class="t360-jf__tete"><span>' + titre.charAt(0).toUpperCase() + titre.slice(1) + '</span><button type="button" class="t360-jf__x" aria-label="Fermer">×</button></div>'
+                                            + '<div class="t360-jf__pnl ' + cls + '">' + fmt(j.pnl, ' $', 2) + '</div>'
+                                            + '<div class="t360-jf__grille">'
+                                            + '<div><small>Trades</small><b>' + j.n + '</b></div>'
+                                            + '<div><small>Gagnants</small><b>' + (isFinite(j.wr) ? j.wr + ' %' : '—') + '</b></div>'
+                                            + '<div><small>R</small><b>' + fmt(j.rr, ' R', 1) + '</b></div>'
+                                            + '<div><small>Performance</small><b>' + fmt(j.pct, ' %', 2) + '</b></div>'
+                                            + '<div><small>Points</small><b>' + fmt(j.pts, '', 2) + '</b></div>'
+                                            + '</div><button type="button" class="t360-jf__ouvrir">Ouvrir le journal du jour</button></div>';
+                                        document.body.appendChild(f);
+                                        f.querySelector('.t360-jf__voile').addEventListener('click', fermer);
+                                        f.querySelector('.t360-jf__x').addEventListener('click', fermer);
+                                        f.querySelector('.t360-jf__ouvrir').addEventListener('click', function () { fermer(); bloquerClic = 0; cel.click(); });
+                                        if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+                                    }
+                                    function annuler() { if (minuteur) clearTimeout(minuteur); minuteur = null; cellule = null; }
+                                    document.addEventListener('pointerdown', function (e) {
+                                        if (!appli()) return;
+                                        var cel = e.target.closest && e.target.closest('#calendarGrid > [data-t360-jour]'); if (!cel) return;
+                                        annuler(); cellule = cel; depart = { x: e.clientX, y: e.clientY };
+                                        minuteur = setTimeout(function () { minuteur = null; bloquerClic = Date.now() + 900; ouvrir(cel); }, 1000);
+                                    }, true);
+                                    document.addEventListener('pointermove', function (e) { if (minuteur && depart && (Math.abs(e.clientX - depart.x) > 10 || Math.abs(e.clientY - depart.y) > 10)) annuler(); }, true);
+                                    ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, function () { if (minuteur) annuler(); }, true); });
+                                    document.addEventListener('click', function (e) { if (bloquerClic && Date.now() < bloquerClic && e.target.closest && e.target.closest('#calendarGrid')) { e.stopPropagation(); e.preventDefault(); } }, true);
+                                    document.addEventListener('contextmenu', function (e) { if (appli() && e.target.closest && e.target.closest('#calendarGrid > [data-t360-jour]')) e.preventDefault(); }, true);
+                                })();
+                                window.t360SemainesColonne = function () {
+                                    var g = document.getElementById('calendarGrid'), h = document.getElementById('calendarHeader'),
+                                        sat = document.getElementById('calShowSat'), box = document.getElementById('weeklyStatsContainer');
+                                    if (!g || !h || !sat) return;
+                                    g.querySelectorAll('.cal-sem').forEach(function (e) { e.remove(); });
+                                    g.querySelectorAll('.sem-pos, .sem-neg, .sem-nul, .sem-vide').forEach(function (e) { e.classList.remove('sem-pos', 'sem-neg', 'sem-nul', 'sem-vide'); });
+                                    var on = !sat.checked;
+                                    g.classList.toggle('cal-sem-mode', on); h.classList.toggle('cal-sem-mode', on);
+                                    if (box) box.style.display = on ? 'none' : '';
+                                    if (!on || typeof currentYear === 'undefined' || typeof currentMonth === 'undefined') return;
+                                    var dow = new Date(currentYear, currentMonth, 1).getDay(), nbJours = new Date(currentYear, currentMonth + 1, 0).getDate();
+                                    var lignes = []; for (var r = 0; r < 6; r++) lignes.push({ pnl: 0, jours: {} });
+                                    var trades = []; try { trades = (typeof getFilteredTrades === 'function' ? getFilteredTrades() : []) || []; } catch (e) {}
+                                    trades.forEach(function (t) {
+                                        var ds = String(t.date || '').split('T')[0], d = new Date(ds + 'T12:00:00');
+                                        if (isNaN(d) || d.getFullYear() !== currentYear || d.getMonth() !== currentMonth) return;
+                                        var idx = dow + d.getDate() - 1, ligne = Math.floor(idx / 7);
+                                        if (idx % 7 === 0 && ligne > 0) ligne -= 1;
+                                        lignes[ligne].pnl += Number(t.pnl) || 0; lignes[ligne].jours[ds] = 1;
+                                    });
+                                    var n = 0;
+                                    for (var r2 = 0; r2 < 6; r2++) {
+                                        var cell = g.children[r2 * 7 + 6]; if (!cell) continue;
+                                        var debut = r2 * 7 + 1 - dow + 1, fin = r2 * 7 + 6 - dow; // lundi et samedi de la ligne (jours du mois)
+                                        var dansLeMois = fin >= 1 && debut <= nbJours;
+                                        var el = document.createElement('div'); el.className = 'cal-sem';
+                                        if (dansLeMois) {
+                                            n += 1;
+                                            var L = lignes[r2], nb = Object.keys(L.jours).length, p = Math.round(L.pnl * 100) / 100;
+                                            var txt = p === 0 ? '0$' : (p > 0 ? '+' : '-') + Math.abs(p).toFixed(Math.abs(p) >= 1000 ? 0 : 2).replace(/\.00$/, '') + '$';
+                                            el.innerHTML = '<span class="cal-sem__t"><span class="cal-sem__long">Semaine </span><span class="cal-sem__court">Sem. </span>' + n + '</span><span class="cal-sem__v ' + (p > 0 ? 'est-pos' : p < 0 ? 'est-neg' : '') + '">' + txt + '</span><span class="cal-sem__j">' + (nb ? nb + (nb > 1 ? ' jours tradés' : ' jour tradé') : 'aucun trade') + '</span>';
+                                            cell.classList.add(p > 0 ? 'sem-pos' : p < 0 ? 'sem-neg' : 'sem-nul');
+                                        } else cell.classList.add('sem-vide');
+                                        cell.appendChild(el);
+                                    }
                                 };
                                 (function () {
                                     try {
-                                        var w = JSON.parse(localStorage.getItem('calWeekend') || 'null');
+                                        var w = JSON.parse(localStorage.getItem('calWeekend2') || 'null');
                                         if (w) {
                                             document.getElementById('calShowSat').checked = w.sat !== false;
                                             document.getElementById('calShowSun').checked = w.sun !== false;
@@ -8568,7 +8709,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const shown = (el) => !!(el && el.offsetParent !== null && el.getClientRects().length);
             setInterval(() => {
                 const d = document.getElementById('dashboard');
-                const onJournal = shown(document.getElementById('mainApp')) && shown(d) && !(d.classList.contains('hidden'));
+                // 12/12 (Manu) : jamais par-dessus la communauté, la formation ou un panneau de l appli.
+                const dessus = document.documentElement.classList.contains('cm-ouverte') || ['#formationApp', '#t360Live', '#t360Notifs', '#t360Commu', '#t360Admin.ouvert']
+                    .some((q) => { const x = document.querySelector(q); if (!x) return false; const st = getComputedStyle(x); return st.display !== 'none' && st.visibility !== 'hidden' && x.getClientRects().length > 0; });   // offsetParent est nul pour un panneau en position fixe
+                const onJournal = !dessus && shown(document.getElementById('mainApp')) && shown(d) && !(d.classList.contains('hidden'));
                 b.classList.toggle('mdb-on', onJournal);
             }, 400);
         })();
@@ -9922,7 +10066,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // 🔍 ZOOM (UI uniquement, persisté localement — UI pref, pas de la donnée user)
         // ========================================
         const ZOOM_KEY = 'appZoom';
-        const ZOOM_MIN = 0.7;
+        const ZOOM_MIN = 0.5;   // 12/12 (Manu) : on peut aussi dézoomer sous la taille par défaut
         const ZOOM_MAX = 1.5;
         const ZOOM_STEP = 0.1;
         const ZOOM_DEFAULT = 0.7;  // ← 70% par défaut (élèves qui n'ont jamais ajusté leur zoom)
@@ -9951,7 +10095,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             ['zoom', 'transform', 'transform-origin', 'width'].forEach(p => document.body.style.removeProperty(p));
 
             const zoomSupported = !!(window.CSS && CSS.supports && CSS.supports('zoom: 1.1'));
+            // 12/12 (Manu) : le zoom de la barre du haut doit marcher partout, aussi sur l Accueil et la communauté.
             const targets = document.querySelectorAll('.main-content');
+            // 12/12 (Manu) : la communauté et l Accueil suivent le zoom, à partir de leur taille normale
+            // (70 % du journal = taille normale ici, pour que rien ne rétrécisse tant que personne ne zoome).
+            document.querySelectorAll('#communauteApp [data-cm-centre]').forEach((el) => {
+                const r = Math.round(clamped / ZOOM_DEFAULT * 100) / 100;
+                if (r === 1) el.style.removeProperty('zoom'); else el.style.zoom = String(r);
+            });
             targets.forEach(el => {
                 if (clamped === 1) {
                     el.style.removeProperty('zoom');
@@ -9975,6 +10126,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         window.zoomIn = zoomIn;
         window.zoomOut = zoomOut;
         window.zoomReset = zoomReset;
+        window.reappliquerZoom = () => applyZoom(_readZoom());
         // Init au chargement
         document.addEventListener('DOMContentLoaded', () => {
             applyZoom(_readZoom());
@@ -14543,6 +14695,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
                     statsHtml += '</div>';
                     cellContent += statsHtml;
+                    // 12/12 19h13 (Manu) : détail du jour pour l'appui long dans l'appli.
+                    try {
+                        const __pts = dayTrades.reduce((sum, t) => { const ep = parseFloat(t.entryPrice), xp = parseFloat(t.exitPrice); if (!isFinite(ep) || !isFinite(xp)) return sum; return sum + (xp - ep) * (window.getTradeDirection(t.type) === 'SHORT' ? -1 : 1); }, 0);
+                        dayElement.dataset.t360Jour = JSON.stringify({ d: dateString, pnl: dayPnl, n: tradeCount, wr: winRate, rr: computeTotalRR(dayTrades), pct: computeTotalPercent(dayTrades), pts: __pts });
+                    } catch (e) {}
                     
                     // ✅ NOUVEAU : Afficher badges points positifs / erreurs
                     if (calendarDisplay.showActionsErrors !== false && (positiveCount > 0 || errorsCount > 0)) {
@@ -14844,6 +15001,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     daysEl.textContent = daysCount === 0 ? '0 jour' : (daysCount === 1 ? '1 jour' : `${daysCount} jours`);
                 }
             }
+
+            if (window.t360SemainesColonne) window.t360SemainesColonne(); // 12/12 (Manu) : colonne des semaines si samedi masqué
 
             // #51 : métriques du mois affiché (5 KPI header, scopés au mois courant du calendrier)
             updateMonthlyMetrics(currentYear, currentMonth);
@@ -18577,14 +18736,14 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
          latérale du journal et de l espace coach, et depuis l en-tête de la formation. -->
     <script src="/assets/communaute-emoji.js?v=20261204i"></script>
     <script src="/assets/communaute-profil.js?v=20261209r2"></script>
-    <script src="/assets/communaute-accueil.js?v=20261212p1"></script>
+    <script src="/assets/communaute-accueil.js?v=20261212p6"></script>
     <script src="/assets/carte-france.js?v=20261204i"></script>
     <script src="/assets/communaute-salons.js?v=20261208r"></script>
-    <script src="/assets/communaute-admin.js?v=20261204i"></script>
+    <script src="/assets/communaute-admin.js?v=20261212q"></script>
     <script src="/assets/communaute-notifs.js?v=20261208a"></script>
     <script src="/assets/communaute-mp.js?v=20261207a"></script>
     <script src="/assets/communaute-tuto.js?v=20261204i"></script>
-    <script src="/assets/communaute.js?v=20261212b"></script>
+    <script src="/assets/communaute.js?v=20261212z5"></script>
 
     <!-- Fenêtre Analyse IA -->
     <div id="deactivateModal" style="display: none; position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,0.55); align-items: center; justify-content: center;" onclick="if (event.target === this) this.style.display='none'">

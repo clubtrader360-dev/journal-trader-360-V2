@@ -43,11 +43,11 @@
 
   // Les petites icônes des blocs de chiffres (trait or, jamais pleines).
   const KI = {
-    ck: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
-    trades: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16V10M12 16V6M17 16v-4"/></svg>',
-    formation: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M7 10v5c2.5 2 7.5 2 10 0v-5"/></svg>',
-    journal: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>',
-    methode: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg>',
+    ck: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><rect class="k-f" x="4" y="4" width="16" height="16" rx="4"/><path class="k-t" d="m8.5 12.5 2.5 2.5 5-6"/></svg></span>',
+    trades: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16V10M12 16V6M17 16v-4"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><rect class="k-f" x="4" y="13" width="4" height="7" rx="1.2"/><rect class="k-p" x="10" y="8" width="4" height="12" rx="1.2"/><rect class="k-f" x="16" y="4" width="4" height="16" rx="1.2"/></svg></span>',
+    formation: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M7 10v5c2.5 2 7.5 2 10 0v-5"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="k-p" d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path class="k-f" d="M6.5 11.8v4.4c3.2 2.3 7.8 2.3 11 0v-4.4L12 14.5z"/><path class="k-t" d="M20 10v5"/></svg></span>',
+    journal: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="k-f" d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path class="k-p" d="M14.5 3.5v4h4z"/><path class="k-t" d="M9 12.5h6M9 16h4"/></svg></span>',
+    methode: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><circle class="k-f" cx="12" cy="12" r="8.5"/><circle class="k-o" cx="12" cy="12" r="4.5"/><circle class="k-p" cx="12" cy="12" r="1.8"/></svg></span>',
   };
   const I = {
     check: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
@@ -206,14 +206,9 @@
     const depuisPlanning = creneauSuivant ? {
       titre: `${nomType0[creneauSuivant.type] || 'Live'}${creneauSuivant.animateur ? ' avec ' + creneauSuivant.animateur : ''}${creneauSuivant.titre ? ' · ' + creneauSuivant.titre : ''}`,
       debut: creneauSuivant.debut, fin: creneauSuivant.fin,
-      etat: new Date(creneauSuivant.debut).getTime() <= Date.now() ? 'direct' : 'bientot', planning: true, type: creneauSuivant.type,
+      etat: new Date(creneauSuivant.debut).getTime() <= Date.now() ? 'direct' : 'bientot', planning: true,
     } : null;
-    // 12/12 (Manu) : un coaching ajouté ou déplacé au planning n apparaissait pas, la programmation des lives
-    // passait devant. On garde le plus proche des deux (sauf live déjà en direct), coaching compris.
-    const depuisProg = (live && live.etat !== 'termine' ? live : null) || ((t.live && t.live.prochains) || [])[0] || null;
-    const prochain = !depuisProg ? depuisPlanning : !depuisPlanning ? depuisProg
-      : (depuisProg.etat === 'direct' || new Date(depuisProg.debut) <= new Date(depuisPlanning.debut)) ? depuisProg : depuisPlanning;
-    const estCoaching = !!(prochain && prochain.type === 'coaching');
+    const prochain = (live && live.etat !== 'termine' ? live : null) || ((t.live && t.live.prochains) || [])[0] || depuisPlanning;
 
     // Réponses des coachs à mes questions
     const reps = t.reponses || [];
@@ -338,7 +333,7 @@
           <button type="button" class="ac-kpi2__btn" data-cm-quitter-vers="checklist">${ckRempli ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Rempli' : 'À remplir<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button>
         </div>
         <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l">Trades cette semaine</span>${KI.trades}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trades cette semaine</span><span class="ac-l__court">Trades</span></span>${KI.trades}</div>
           <div class="ac-v ac-num">${semaine.length}</div>
           <div class="ac-h">${noTradesSemaine ? `dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : 'depuis lundi'}</div>
         </div>
@@ -347,13 +342,13 @@
           ${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">ouvre ta formation</div>' : `<div class="ac-v ac-num">${pctFormation}<small>%</small></div><div class="ac-bar"><i style="width:${pctFormation}%"></i></div>`}
         </button>` : ''}
         <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l">Journal rempli</span>${KI.journal}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Journal rempli</span><span class="ac-l__court">Journal</span></span>${KI.journal}</div>
           <div class="ac-v ac-num">${st.n}<small>jour${st.n > 1 ? 's' : ''} d’affilée</small></div>
           <div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div>
         </div>
         <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l">Respect de la méthode</span>${KI.methode}</div>
-          ${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">aucun trade classé cette semaine</div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Respect de la méthode</span><span class="ac-l__court">Méthode</span></span>${KI.methode}</div>
+          ${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h"><span class="ac-l__long">aucun trade classé cette semaine</span><span class="ac-l__court">aucun trade classé</span></div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}
         </div>
       </section>` : '';
 
@@ -396,13 +391,13 @@
     if (!enCours && prochain && prochain.planning && prochain.etat === 'direct') enCours = true;
     const carteLive = prochain ? `
       <div class="ac-card ac-tuile ac-live"><div class="ac-in">
-        <div class="ac-k"><span class="ac-pulse"></span>${enCours ? 'En ce moment' : estCoaching ? '<b class="ac-coaching-alerte">Attention, prochain coaching</b>' : 'Prochain live'}</div>
+        <div class="ac-k"><span class="ac-pulse"></span>${enCours ? 'En ce moment' : 'Prochain live'}</div>
         <h3>${esc(prochain.titre || 'Séance commentée')}</h3>
         <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}${prochain.fin ? ` jusqu’à ${heure(prochain.fin)}` : ''}, heure de Paris.</p>
         ${enCours ? '' : `<div class="ac-count" data-ac-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>`}
         ${enCours ? `<button type="button" class="ac-btn-g" data-ac-rejoindre>${I.play}Rejoindre le live</button>`
           : `<button type="button" class="ac-btn-g" data-ac-agenda="${esc(prochain.debut)}" data-titre="${esc(prochain.titre || 'Live Trader 360')}">${I.cloche}Me rappeler 10 min avant</button>
-             <p class="ac-live__aide">Ajoute ${estCoaching ? 'le coaching' : 'le live'} à ton agenda (téléphone ou ordinateur), avec une alerte 10 minutes avant.</p>`}
+             <p class="ac-live__aide">Ajoute le live à ton agenda (téléphone ou ordinateur), avec une alerte 10 minutes avant.</p>`}
       </div></div>` : (accompagne ? `
       <div class="ac-card ac-live"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Les prochains lives s’afficheront ici, avec leur date et leur heure.</p></div></div>` : '');
 
@@ -691,10 +686,10 @@
             <div><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
             <div class="ac-hello-r">
               ${''/* 04/12, 14h52 (Manu) : la date n est plus ici, elle est dans la barre du haut avec l heure de Paris. */}
-              <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
+              <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="ac-ico-f" d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8z"/><path class="ac-ico-t" d="M10.3 20a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
               ${S.coach ? `${''/* 04/12, 17h33 (Manu) : les coachs ont leurs deux boutons sur l Accueil. Jamais pour un élève. */}
-              ${window.T360Appli && window.T360Appli.ouvrirAdmin ? `<button type="button" class="ac-moi ac-coachbtn" data-ac-admin aria-label="Admin" title="Admin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11a6 6 0 0 1 12 0"/><path d="M4.5 11h15"/><path d="M12 5v2"/><path d="M8 11.5a4 4 0 0 0 8 0"/><path d="M5 21c.8-3 3.6-5 7-5s6.2 2 7 5"/></svg><b class="t360-nav__nb" data-ac-admin-nb hidden>0</b></button>` : ''}
-              <button type="button" class="ac-moi ac-coachbtn" data-cm-quitter-vers="coach" aria-label="Back-office" title="Back-office"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>` : ''}
+              ${(window.T360Appli && window.T360Appli.ouvrirAdmin) || window.T360AdminSite ? `<button type="button" class="ac-moi ac-coachbtn" data-ac-admin aria-label="Admin" title="Admin"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect class="ac-ico-f" x="5" y="4" width="14" height="17" rx="2.5"/><rect class="ac-ico-p" x="9" y="2.5" width="6" height="3.5" rx="1"/><path class="ac-ico-t" d="M8.5 11.5h7M8.5 15h4.5"/></svg><b class="t360-nav__nb" data-ac-admin-nb hidden>0</b></button>` : ''}
+              <button type="button" class="ac-moi ac-coachbtn" data-cm-quitter-vers="coach" aria-label="Back-office" title="Back-office"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect class="ac-ico-p" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="13.5" y="3.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="3.5" y="13.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></button>` : ''}
               <button type="button" class="ac-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
               <div class="ac-pastilles">
               ${annonceNonLue ? `<button type="button" class="ac-ck ac-ck--annonce" data-cm-aller="annonces"><svg class="ac-i" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg><span>Annonce du jour</span><span class="ac-ck-go">Lire</span></button>` : ''}
@@ -917,7 +912,8 @@
   function brancher(centre, ctx) {
     brancherEdition(centre, ctx);
     const adm = centre.querySelector('[data-ac-admin]');
-    if (adm) { adm.addEventListener('click', () => { if (window.T360Appli && window.T360Appli.ouvrirAdmin) window.T360Appli.ouvrirAdmin(); }); if (window.T360Appli.majAdmin) window.T360Appli.majAdmin(); }
+    // 12/12 (Manu) : sur le site aussi, la rubrique Admin s ouvre pour les coachs (assets/admin-fil.js).
+    if (adm) { adm.addEventListener('click', () => { if (window.T360Appli && window.T360Appli.ouvrirAdmin) window.T360Appli.ouvrirAdmin(); else if (window.T360AdminSite) window.T360AdminSite.ouvrir(); }); if (window.T360Appli && window.T360Appli.majAdmin) window.T360Appli.majAdmin(); }
     brancherGlisser(centre, ctx);
     centre.querySelectorAll('[data-ac-codes-bascule]').forEach((b) => b.addEventListener('click', () => {
       const sec = b.closest('.ac-codes'); const ouvert = sec.classList.toggle('est-replie') === false;
