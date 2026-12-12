@@ -1977,3 +1977,25 @@ body:not(.dark-mode) .kpi-sq-ko { color: #b91c1c; }
    bien aligné. */
 html.t360-appli #dashboard.dash-edit .dash-size-btn { display: none !important; }
 html.t360-appli #dashboard.dash-edit .dash-mtop-btn { top: 54px !important; left: 6px !important; width: 42px !important; height: 34px !important; }
+
+/* 12/12 18h46 (Manu) : « Performance du mois » dans l'appli, et les cartes « Semaine » sous le calendrier
+   (site et appli), présentées comme des tuiles Tradezella : titre court en or à gauche, gros chiffre, détail discret. */
+html.t360-appli #mainApp #monthlyMetricsContainer, #mainApp #weeklyStatsContainer { gap: 10px !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html.t360-appli #mainApp #monthlyMetricsContainer { grid-template-columns: 1fr 1fr !important; }
+html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item:nth-child(5) { grid-column: 1 / -1; }
+html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item, #mainApp #weeklyStatsContainer > .metric-item { min-height: 0 !important; padding: 14px 16px !important; border-radius: 16px !important; display: flex !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; text-align: left !important; }
+html.t360-appli #mainApp #monthlyMetricsContainer .metric-header, #mainApp #weeklyStatsContainer .metric-header { min-height: 0 !important; justify-content: flex-start !important; text-align: left !important; font-family: Inter, -apple-system, sans-serif; font-size: 11px !important; font-weight: 700 !important; letter-spacing: .1em; text-transform: uppercase; color: #e8b84b !important; margin: 0 !important; }
+html.t360-appli body:not(.dark-mode) #mainApp #monthlyMetricsContainer .metric-header, body:not(.dark-mode) #mainApp #weeklyStatsContainer .metric-header { color: #8A6512 !important; }
+html.t360-appli #mainApp #monthlyMetricsContainer .metric-header .info-icon { display: none !important; }
+html.t360-appli #mainApp #monthlyMetricsContainer .metric-main, #mainApp #weeklyStatsContainer .metric-main { align-items: flex-start !important; text-align: left !important; margin-top: 10px !important; gap: 6px !important; width: 100%; }
+html.t360-appli #mainApp #monthlyMetricsContainer .metric-value-large, html.t360-appli #mainApp #monthlyMetricsContainer .metric-value-medium, #mainApp #weeklyStatsContainer .metric-value-medium { font-size: 24px !important; line-height: 1.1 !important; font-feature-settings: 'tnum' 1; text-align: left !important; }
+html.t360-appli #mainApp #monthlyMetricsContainer .metric-bar-container { width: 100% !important; margin-top: 4px !important; }
+html.t360-appli #mainApp #monthlyMetricsContainer .metric-bar-bg { width: 100% !important; height: 5px !important; }
+html.t360-appli #mainApp #monthlyMetricsContainer #monthNetPnlInR, #mainApp #weeklyStatsContainer .metric-main > div:last-child:not([class*="metric-value"]) { font-size: 12.5px !important; font-style: normal !important; margin-top: 0 !important; color: var(--aube-text-secondary, #9b9b9f) !important; }
+html.t360-appli #mainApp #monthlyMetricsContainer .metric-main > div[style*="display: flex"], html.t360-appli #mainApp #monthlyMetricsContainer .metric-main > div > span { justify-content: flex-start !important; }
+#mainApp #weeklyStatsContainer > .metric-item:has(.text-green-600) { background: rgba(16,185,129,.08) !important; border-color: rgba(16,185,129,.38) !important; }
+#mainApp #weeklyStatsContainer > .metric-item:has(.text-red-600) { background: rgba(239,68,68,.08) !important; border-color: rgba(239,68,68,.38) !important; }
+#mainApp #weeklyStatsContainer .metric-value-medium.text-green-600 { color: #10b981 !important; }
+#mainApp #weeklyStatsContainer .metric-value-medium.text-red-600 { color: #ef4444 !important; }
+@media (max-width: 1023px) { #mainApp #weeklyStatsContainer { grid-template-columns: 1fr 1fr !important; } }
+@media (min-width: 1024px) { #mainApp #weeklyStatsContainer { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } #mainApp #weeklyStatsContainer .metric-value-medium { font-size: 26px !important; } }
