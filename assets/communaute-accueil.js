@@ -333,7 +333,7 @@
           <button type="button" class="ac-kpi2__btn" data-cm-quitter-vers="checklist">${ckRempli ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Rempli' : 'À remplir<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button>
         </div>
         <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l">Trades cette semaine</span>${KI.trades}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trades cette semaine</span><span class="ac-l__court">Trades</span></span>${KI.trades}</div>
           <div class="ac-v ac-num">${semaine.length}</div>
           <div class="ac-h">${noTradesSemaine ? `dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : 'depuis lundi'}</div>
         </div>
@@ -342,12 +342,12 @@
           ${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">ouvre ta formation</div>' : `<div class="ac-v ac-num">${pctFormation}<small>%</small></div><div class="ac-bar"><i style="width:${pctFormation}%"></i></div>`}
         </button>` : ''}
         <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l">Journal rempli</span>${KI.journal}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Journal rempli</span><span class="ac-l__court">Journal</span></span>${KI.journal}</div>
           <div class="ac-v ac-num">${st.n}<small>jour${st.n > 1 ? 's' : ''} d’affilée</small></div>
           <div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div>
         </div>
         <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l">Respect de la méthode</span>${KI.methode}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Respect de la méthode</span><span class="ac-l__court">Méthode</span></span>${KI.methode}</div>
           ${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">aucun trade classé cette semaine</div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}
         </div>
       </section>` : '';
