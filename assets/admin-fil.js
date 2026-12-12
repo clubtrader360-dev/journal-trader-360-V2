@@ -48,7 +48,7 @@
   #t360AdminVoile{display:none}
   @media (min-width:1024px){
     #t360AdminVoile.ouvert{display:block;position:fixed;inset:var(--t360-nav-haut,56px) 0 0 0;z-index:2147482994;background:rgba(0,0,0,.28)}
-    #t360AdminSite{inset:var(--t360-nav-haut,56px) 0 0 auto;width:460px;max-width:92vw;padding:0 18px 24px;border-left:1px solid rgba(172,134,43,.35);box-shadow:-24px 0 60px -20px rgba(0,0,0,.6);background:#0a0b0e;transform:translateX(102%);display:block;visibility:hidden;transition:transform .32s cubic-bezier(.16,1,.3,1),visibility 0s linear .32s}
+    #t360AdminSite{inset:var(--t360-nav-haut,56px) 0 0 auto;width:min(680px,46vw);min-width:520px;max-width:92vw;padding:0 18px 24px;border-left:1px solid rgba(172,134,43,.35);box-shadow:-24px 0 60px -20px rgba(0,0,0,.6);background:#0a0b0e;transform:translateX(102%);display:block;visibility:hidden;transition:transform .32s cubic-bezier(.16,1,.3,1),visibility 0s linear .32s}
     #t360AdminSite.ouvert{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.16,1,.3,1),visibility 0s}
     #t360AdminSite .in{max-width:none}
     #t360AdminSite .haut{margin:0 -18px 12px;padding:14px 18px 10px;background:#0a0b0e}
