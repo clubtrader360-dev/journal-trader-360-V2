@@ -2261,3 +2261,8 @@ body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-p { fill: #9a7222; }
 /* 12/12 19h20 (Manu) : loupe « − » et loupe « + », sans pourcentage. */
 #t360Nav .t360-nav__zoom .zoom-level { display: none !important; }
 #t360Nav .t360-nav__zoom .t360-nav__loupe--petite svg, #t360Nav .t360-nav__zoom .t360-nav__loupe--grande svg { width: 19px; height: 19px; }
+/* 12/12 19h24 (Manu) : le zoom à côté du curseur sombre / clair ; la loupe « + » plus grosse que la « − ». */
+#t360Nav .t360-nav__zoom .t360-nav__loupe--petite svg { width: 15px !important; height: 15px !important; }
+#t360Nav .t360-nav__zoom .t360-nav__loupe--grande svg { width: 22px !important; height: 22px !important; }
+#t360Nav .t360-nav__zoom { margin-right: -2px; flex: none !important; width: auto !important; min-width: max-content; overflow: visible; }
+#t360Nav .t360-nav__zoom .t360-nav__loupe { flex: none; }
