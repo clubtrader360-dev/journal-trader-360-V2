@@ -41,6 +41,14 @@
   html.t360-appli #formationApp .t360-admin-btn{order:1!important}
   html.t360-appli #formationApp [data-theme-btn]{order:2!important}
   html.t360-appli #formationApp .formation-retour-journal,html.t360-appli #formationApp .formation-retour-coach,html.t360-appli #formationApp .formation-deconnexion{order:3!important}
+  /* 12/12 17h59 (Manu) : plus de bandeau noir en haut de la formation dans l'app. Ses boutons flottent en haut à droite, sur la page, à hauteur de « Espace formation ». */
+  html.t360-appli #formationApp{position:relative}
+  html.t360-appli #formationApp .top{position:absolute!important;top:0!important;left:0!important;right:0!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom:0!important;box-shadow:none!important;padding-top:env(safe-area-inset-top,0px)!important;pointer-events:none;z-index:20}
+  html.t360-appli #formationApp .top-in{justify-content:flex-end!important;padding:24px 10px 0!important;max-width:none!important;pointer-events:none}
+  html.t360-appli #formationApp .top .t360-admin-btn{width:40px!important;height:40px!important}
+  @media (max-width:380px){html.t360-appli #formationApp .hero .eyebrow{letter-spacing:.16em}}
+  html.t360-appli #formationApp .top-in>*{pointer-events:auto}
+  html.t360-appli #formationApp main{padding-top:env(safe-area-inset-top,0px)!important}
   #formationApp .t360-admin-btn{position:relative!important;display:grid!important;place-items:center;width:42px!important;height:42px!important;border-radius:50%!important;border:1px solid rgba(172,134,43,.45)!important;background:rgba(172,134,43,.1)!important;color:${OR}!important;cursor:pointer;flex-shrink:0;padding:0!important;font-size:0}
   #formationApp .t360-admin-btn svg{width:22px;height:22px}
   #formationApp .t360-admin-btn .t360-pastille{position:absolute;top:-4px;left:auto;right:-6px;min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font-size:10.5px;font-style:normal;font-weight:700;line-height:17px;text-align:center;border:2px solid #050506;box-sizing:content-box}
@@ -533,7 +541,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '263';
+  const VERSION = '264';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
