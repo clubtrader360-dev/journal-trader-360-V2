@@ -2258,3 +2258,6 @@ body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-p { fill: #9a7222; }
 }
 @media (min-width: 1101px) { html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__ic--app { display: none !important; } }
 #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-h { box-sizing: border-box; }
+/* 12/12 19h20 (Manu) : loupe « − » et loupe « + », sans pourcentage. */
+#t360Nav .t360-nav__zoom .zoom-level { display: none !important; }
+#t360Nav .t360-nav__zoom .t360-nav__loupe--petite svg, #t360Nav .t360-nav__zoom .t360-nav__loupe--grande svg { width: 19px; height: 19px; }
