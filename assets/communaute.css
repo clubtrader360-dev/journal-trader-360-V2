@@ -2212,3 +2212,9 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpi2--ck { container-type: inli
   html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-v small { font-family: Inter, -apple-system, sans-serif; font-size: 12.5px; font-weight: 500; color: var(--cm-doux); }
   html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-bar { margin-bottom: 4px; }
 }
+/* 12/12 18h47 (Manu) : les petites écritures sous les chiffres (« depuis lundi », « record : 18 jours »,
+   « aucun trade classé ») deviennent une pastille discrète, site et appli ; l'unité à côté du chiffre est posée proprement. */
+#communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-h { align-self: flex-start; display: inline-block; max-width: 100%; padding: 4px 10px; border-radius: 999px; background: rgba(232,184,75,.07); border: 1px solid rgba(232,184,75,.16); font-family: Inter, -apple-system, sans-serif; font-size: 12px !important; font-weight: 500; line-height: 1.3; color: var(--cm-doux) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-h::first-letter { text-transform: uppercase; }
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-h { background: rgba(185,138,46,.08); border-color: rgba(185,138,46,.22); }
+#communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-v small { font-family: Inter, -apple-system, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--cm-doux); margin-left: 4px; }
