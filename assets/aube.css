@@ -1971,3 +1971,9 @@ body:not(.dark-mode) .kpi-sq-ko { color: #b91c1c; }
   #dashboard.dash-edit .dash-mtop-btn { top: 94px !important; }
   #dashboard.dash-edit::before { content: "Reste appuyé sur le carré doré d'un bloc, puis glisse-le"; display: block; position: sticky; top: 56px; z-index: 40; margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: center; color: #fff; background: rgba(172,134,43,.95); }
 }
+
+/* 12/12 (Manu) : appli seulement, mode réglage du tableau de bord. Pas de bouton « étirer » (carré / long) :
+   sur téléphone tout est sur une colonne. Le bouton « tout en haut » passe juste sous la poignée, même largeur,
+   bien aligné. */
+html.t360-appli #dashboard.dash-edit .dash-size-btn { display: none !important; }
+html.t360-appli #dashboard.dash-edit .dash-mtop-btn { top: 54px !important; left: 6px !important; width: 42px !important; height: 34px !important; }

@@ -3576,7 +3576,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261211zg">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261212b">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -8569,7 +8569,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const shown = (el) => !!(el && el.offsetParent !== null && el.getClientRects().length);
             setInterval(() => {
                 const d = document.getElementById('dashboard');
-                const onJournal = shown(document.getElementById('mainApp')) && shown(d) && !(d.classList.contains('hidden'));
+                // 12/12 (Manu) : jamais par-dessus la communauté, la formation ou un panneau de l appli.
+                const dessus = document.documentElement.classList.contains('cm-ouverte') || ['#formationApp', '#t360Live', '#t360Notifs', '#t360Commu', '#t360Admin.ouvert']
+                    .some((q) => { const x = document.querySelector(q); if (!x) return false; const st = getComputedStyle(x); return st.display !== 'none' && st.visibility !== 'hidden' && x.getClientRects().length > 0; });   // offsetParent est nul pour un panneau en position fixe
+                const onJournal = !dessus && shown(document.getElementById('mainApp')) && shown(d) && !(d.classList.contains('hidden'));
                 b.classList.toggle('mdb-on', onJournal);
             }, 400);
         })();
