@@ -2218,3 +2218,11 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpi2--ck { container-type: inli
 #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-h::first-letter { text-transform: uppercase; }
 body:not(.dark-mode) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-h { background: rgba(185,138,46,.08); border-color: rgba(185,138,46,.22); }
 #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-v small { font-family: Inter, -apple-system, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--cm-doux); margin-left: 4px; }
+/* 12/12 18h54 (Manu) : dans l'appli, les quatre blocs de chiffres de l'accueil centrés. */
+@media (max-width: 600px) {
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) { align-items: center; text-align: center; }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-kpi2__tete { justify-content: center; width: 100%; }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-v { justify-content: center; }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-h { align-self: center; }
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-bar { align-self: stretch; }
+}
