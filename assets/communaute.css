@@ -2282,3 +2282,5 @@ body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-p { fill: #9a7222; }
   html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-l { font-size: 13px !important; letter-spacing: .07em !important; }
   html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 { padding-left: 18px; padding-right: 18px; }
 }
+/* 12/12 19h45 (Manu) : sur ordinateur, le bloc Formation tout à droite du bandeau. */
+@media (min-width: 1101px) { html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2--lien { order: 10; } }
