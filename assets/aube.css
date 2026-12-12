@@ -2030,3 +2030,12 @@ html:not(.t360-appli) #mainApp #weeklyStatsContainer .metric-header { justify-co
 html:not(.t360-appli) #mainApp #weeklyStatsContainer .metric-main { align-items: center !important; text-align: center !important; }
 html:not(.t360-appli) #mainApp #weeklyStatsContainer .metric-value-medium { text-align: center !important; }
 #calendarGrid .cal-sem__t { color: #e8b84b !important; } body:not(.dark-mode) #calendarGrid .cal-sem__t { color: #8A6512 !important; }
+
+/* 12/12 19h40 (Manu) : le menu de gauche du journal retrouve sa barre de défilement, comme la liste des salons
+   de la communauté (fine, même couleur). Site seulement ; l'appli ne change pas. */
+@media (pointer: fine) {
+  html:not(.t360-appli) .sidebar { scrollbar-width: thin !important; scrollbar-color: var(--border-strong) transparent !important; }
+  html:not(.t360-appli) .sidebar::-webkit-scrollbar { display: block !important; width: 10px !important; height: 10px !important; }
+  html:not(.t360-appli) .sidebar::-webkit-scrollbar-track { background: transparent; }
+  html:not(.t360-appli) .sidebar::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--radius-pill); border: 2px solid transparent; background-clip: padding-box; }
+}

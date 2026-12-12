@@ -2266,3 +2266,21 @@ body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-p { fill: #9a7222; }
 #t360Nav .t360-nav__zoom .t360-nav__loupe--grande svg { width: 22px !important; height: 22px !important; }
 #t360Nav .t360-nav__zoom { margin-right: -2px; flex: none !important; width: auto !important; min-width: max-content; overflow: visible; }
 #t360Nav .t360-nav__zoom .t360-nav__loupe { flex: none; }
+/* 12/12 19h41 (Manu) : titres du bandeau des chiffres (ordinateur) jamais coupés par « … », à la même taille et
+   au même style que les titres des autres blocs de l'accueil ; sur deux lignes au besoin, chiffres alignés. */
+@media (min-width: 1101px) {
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-l { font-size: 14px !important; letter-spacing: .12em !important; font-weight: 700; line-height: 1.3; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; min-height: 2.6em; display: flex; align-items: center; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2__tete { align-items: center !important; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__ic--app { display: grid !important; }
+}
+@media (min-width: 1101px) {
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis--5.ac-kpis2 { grid-template-columns: 1.3fr 1fr 1fr 1fr 1fr !important; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-h .ac-l__long { display: none; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-h .ac-l__court { display: inline; }
+}
+@media (min-width: 1101px) and (max-width: 1399px) {
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-l { font-size: 13px !important; letter-spacing: .07em !important; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 { padding-left: 18px; padding-right: 18px; }
+}
+/* 12/12 19h45 (Manu) : sur ordinateur, le bloc Formation tout à droite du bandeau. */
+@media (min-width: 1101px) { html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2--lien { order: 10; } }
