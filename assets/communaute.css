@@ -2284,3 +2284,7 @@ body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-p { fill: #9a7222; }
 }
 /* 12/12 19h45 (Manu) : sur ordinateur, le bloc Formation tout à droite du bandeau. */
 @media (min-width: 1101px) { html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2--lien { order: 10; } }
+/* 12/12 19h55 (Manu) : site, blocs de chiffres de l'accueil (sauf la checklist) : titres à gauche,
+   chiffre et petite écriture (pastille) centrés, comme dans l'appli. */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-v { display: flex; justify-content: center; align-items: baseline; text-align: center; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-h { display: table; margin-left: auto; margin-right: auto; align-self: center; }
