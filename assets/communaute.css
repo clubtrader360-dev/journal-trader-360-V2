@@ -2226,3 +2226,5 @@ body:not(.dark-mode) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-h { backgroun
   html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-h { align-self: center; }
   html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-bar { align-self: stretch; }
 }
+/* 12/12 18h59 (Manu) : dans ces blocs, les titres restent à gauche ; le reste est centré. */
+@media (max-width: 600px) { html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-kpi2__tete { justify-content: flex-end; } }

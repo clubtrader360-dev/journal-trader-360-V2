@@ -3588,7 +3588,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261211j">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261212q2">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261212q3">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
          reste en place tant que l Accueil (ou la page visée par l adresse) n est pas affiché.
@@ -4983,18 +4983,21 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <!-- Calendar Section -->
                     <div class="lg:col-span-2">
                         <div class="trader-card p-6">
-                            <div class="flex justify-between items-center mb-6">
-                                <button onclick="previousMonth()" class="text-gray-600 hover:text-gray-800">
+                            <!-- 12/12 18h59 (Manu) : en-tête du calendrier refait : flèches rondes, mois en titre, P&L du mois et
+                                 jours tradés en pastilles, actualiser et réglages en petits boutons ronds. -->
+                            <div class="cal-tete flex justify-between items-center mb-6">
+                                <button onclick="previousMonth()" class="cal-tete__nav" aria-label="Mois précédent" title="Mois précédent">
                                     <i class="fas fa-chevron-left"></i>
                                 </button>
-                                <div style="position: relative;">
-                                    <span id="currentMonth" class="text-xl font-bold">January 2025</span>
-                                    <div class="text-sm text-gray-600 mt-1">
-                                        Ce mois-ci &nbsp;&nbsp;&nbsp; Stats mensuelles: <span id="monthlyPnl" class="font-semibold">$0.00</span> &nbsp; <span id="monthlyDays">0 jours</span> &nbsp; 
-                                        <button onclick="updateCalendar(); console.log('Calendrier manuellement rafraîchi');" class="text-blue-600 hover:text-blue-800" title="Rafraîchir le calendrier">
+                                <div class="cal-tete__centre" style="position: relative;">
+                                    <span id="currentMonth" class="cal-tete__mois">January 2025</span>
+                                    <div class="cal-tete__stats">
+                                        <span class="cal-tete__chip"><span class="cal-tete__l">P&amp;L du mois</span><span id="monthlyPnl" class="font-semibold">$0.00</span></span>
+                                        <span class="cal-tete__chip"><span id="monthlyDays">0 jours</span><span class="cal-tete__l">tradés</span></span>
+                                        <button onclick="updateCalendar(); console.log('Calendrier manuellement rafraîchi');" class="cal-tete__ico" title="Rafraîchir le calendrier" aria-label="Rafraîchir le calendrier">
                                             <i class="fas fa-sync-alt"></i>
                                         </button>
-                                        <button onclick="toggleCalendarSettings()" class="text-gray-600 hover:text-gray-800" title="Paramètres d'affichage">
+                                        <button onclick="toggleCalendarSettings()" class="cal-tete__ico" title="Paramètres d'affichage" aria-label="Paramètres d'affichage">
                                             <i class="fas fa-cog"></i>
                                         </button>
                                     </div>
@@ -5044,7 +5047,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                         </div>
                                     </div>
                                 </div>
-                                <button onclick="nextMonth()" class="text-gray-600 hover:text-gray-800">
+                                <button onclick="nextMonth()" class="cal-tete__nav" aria-label="Mois suivant" title="Mois suivant">
                                     <i class="fas fa-chevron-right"></i>
                                 </button>
                             </div>
@@ -5069,6 +5072,24 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 body.dark-mode #calendarGrid .cal-ferie-us { outline-color: #d4af37 !important; }
                                 body.dark-mode #calendarGrid .cal-ferie-us__nom { color: #d4af37; }
                                 .cal-hide-sat > :nth-child(7n) { display: none !important; }
+                                .cal-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+                                .cal-tete__nav { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #e8b84b; background: rgba(255,255,255,.04); border: 1px solid rgba(232,184,75,.25); transition: background-color .2s cubic-bezier(0.16, 1, 0.3, 1); }
+                                .cal-tete__nav:hover { background: rgba(232,184,75,.10); }
+                                .cal-tete__centre { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+                                .cal-tete__mois { font-family: Inter, -apple-system, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; text-transform: capitalize; color: var(--aube-text-primary, #f4f1ea); }
+                                .cal-tete__stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+                                .cal-tete__chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); font-family: Inter, -apple-system, sans-serif; font-size: 13px; font-weight: 500; color: var(--aube-text-secondary, #a8a397); white-space: nowrap; }
+                                .cal-tete__chip #monthlyDays { font-weight: 600; color: var(--aube-text-primary, #f4f1ea); }
+                                .cal-tete__chip #monthlyPnl { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-weight: 700; color: var(--aube-text-primary, #f4f1ea); }
+                                .cal-tete__chip #monthlyPnl.text-green-600 { color: #10b981 !important; }
+                                .cal-tete__chip #monthlyPnl.text-red-600 { color: #ef4444 !important; }
+                                .cal-tete__l { font-size: 12px; color: var(--aube-text-secondary, #a8a397); }
+                                .cal-tete__ico { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 13px; color: #e8b84b; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); transition: background-color .2s cubic-bezier(0.16, 1, 0.3, 1); }
+                                .cal-tete__ico:hover { background: rgba(232,184,75,.10); }
+                                body:not(.dark-mode) .cal-tete__nav, body:not(.dark-mode) .cal-tete__ico, body:not(.dark-mode) .cal-tete__chip { background: #fff; border-color: #E9DFCC; }
+                                body:not(.dark-mode) .cal-tete__nav, body:not(.dark-mode) .cal-tete__ico { color: #8A6512; }
+                                body:not(.dark-mode) .cal-tete__mois, body:not(.dark-mode) .cal-tete__chip #monthlyPnl, body:not(.dark-mode) .cal-tete__chip #monthlyDays { color: #2D281F; }
+                                @media (max-width: 640px) { .cal-tete__mois { font-size: 19px; } .cal-tete__chip { font-size: 12px; padding: 4px 10px; } .cal-tete__l { font-size: 11px; } .cal-tete__nav { width: 34px; height: 34px; } .cal-tete__ico { width: 28px; height: 28px; } }
                                 /* 12/12 18h35 (Manu) : la colonne Semaine présentée comme Tradezella, une carte par semaine,
                                    teintée vert ou rouge selon le résultat, libellé, montant, jours tradés. */
                                 #calendarGrid.cal-sem-mode > :nth-child(7n) { display: flex !important; flex-direction: column; align-items: stretch; justify-content: center; padding: 8px 12px !important; border-radius: 10px !important; background: rgba(255,255,255,.035) !important; border: 1px solid rgba(255,255,255,.09) !important; box-shadow: none !important; outline: none !important; pointer-events: none; }
