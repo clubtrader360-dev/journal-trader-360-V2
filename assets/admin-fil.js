@@ -41,7 +41,31 @@
   #t360AdminSite .msg p b{color:#fff}
   #t360AdminSite .msg p.titre{font-weight:700;color:${OR}}
   #t360AdminSite .msg pre{margin:6px 0;white-space:pre-wrap;word-break:break-word;font:12.5px/1.55 "JetBrains Mono","SF Mono",ui-monospace,monospace;color:#d9d9dc;background:rgba(255,255,255,.03);border-radius:8px;padding:10px}
-  #t360AdminSite .vide{color:#9b9b9f;font-size:14px}`;
+  #t360AdminSite .vide{color:#9b9b9f;font-size:14px}
+  /* 12/12 (Manu) : sur ordinateur, plus de plein écran façon appli. Un tiroir à droite, sous la barre du haut,
+     comme la boîte de réception de Linear ou les notifications de GitHub : la page reste visible à gauche,
+     Échap ou un clic à côté referme. */
+  #t360AdminVoile{display:none}
+  @media (min-width:1024px){
+    #t360AdminVoile.ouvert{display:block;position:fixed;inset:var(--t360-nav-haut,56px) 0 0 0;z-index:2147482994;background:rgba(0,0,0,.28)}
+    #t360AdminSite{inset:var(--t360-nav-haut,56px) 0 0 auto;width:460px;max-width:92vw;padding:0 18px 24px;border-left:1px solid rgba(172,134,43,.35);box-shadow:-24px 0 60px -20px rgba(0,0,0,.6);background:#0a0b0e;transform:translateX(102%);display:block;visibility:hidden;transition:transform .32s cubic-bezier(.16,1,.3,1),visibility 0s linear .32s}
+    #t360AdminSite.ouvert{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.16,1,.3,1),visibility 0s}
+    #t360AdminSite .in{max-width:none}
+    #t360AdminSite .haut{margin:0 -18px 12px;padding:14px 18px 10px;background:#0a0b0e}
+    #t360AdminSite .tete{margin-bottom:10px}
+    #t360AdminSite h2{font-size:12px}
+    #t360AdminSite .fermer{width:30px;height:30px;font-size:17px}
+    #t360AdminSite .onglets{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;padding:3px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.02)}
+    #t360AdminSite .onglets button{border:0;border-radius:8px;padding:7px 8px;font-size:13px;background:none}
+    #t360AdminSite .onglets button.actif{background:#ac862b;color:#050506}
+    #t360AdminSite .msg{padding:11px 13px;margin-bottom:8px;border-radius:10px;transition:border-color .2s cubic-bezier(.16,1,.3,1)}
+    #t360AdminSite .msg:hover{border-color:rgba(172,134,43,.45)}
+    #t360AdminSite .msg p{font-size:13.5px;line-height:1.5}
+    #t360AdminSite .msg time{font-size:11.5px}
+    #t360AdminSite .msg .t360-claude{opacity:0;top:6px;right:6px;width:28px;height:28px}
+    #t360AdminSite .msg:hover .t360-claude,#t360AdminSite .msg .t360-claude:focus-visible{opacity:.85}
+  }
+  @media (min-width:1024px) and (prefers-reduced-motion:reduce){#t360AdminSite,#t360AdminSite.ouvert{transition:none}}`;
   document.head.appendChild(style);
 
   /* ---------- 1. L'étoile Claude ---------- */
@@ -116,13 +140,17 @@
     if (sec && sec.messages) brancher(zone, sec.cle, sec.messages);
     if (sec && window.T360AdminSite) window.T360AdminSite._marquerVu(sec);
   }
-  function fermer() { const ov = document.getElementById('t360AdminSite'); if (ov) ov.classList.remove('ouvert'); document.removeEventListener('keydown', echap); }
+  function fermer() { const ov = document.getElementById('t360AdminSite'); if (ov) ov.classList.remove('ouvert'); const v = document.getElementById('t360AdminVoile'); if (v) v.classList.remove('ouvert'); document.removeEventListener('keydown', echap); }
   function echap(e) { if (e.key === 'Escape') fermer(); }
   function ouvrir() {
     if (!estCoach()) return;
     let ov = document.getElementById('t360AdminSite');
     if (!ov) { ov = document.createElement('div'); ov.id = 't360AdminSite'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Admin'); ov.innerHTML = '<div class="in"></div>'; document.body.appendChild(ov); }
-    ov.classList.add('ouvert'); document.addEventListener('keydown', echap); rendre(); charger();
+    let v = document.getElementById('t360AdminVoile');
+    if (!v) { v = document.createElement('div'); v.id = 't360AdminVoile'; v.addEventListener('click', fermer); document.body.appendChild(v); }
+    // Deuxième clic sur le bouton travailleur : referme le tiroir.
+    if (ov.classList.contains('ouvert')) { fermer(); return; }
+    ov.classList.add('ouvert'); v.classList.add('ouvert'); document.addEventListener('keydown', echap); rendre(); charger();
   }
   // Le compteur du bouton Admin de la barre du haut : messages arrivés depuis la dernière ouverture de chaque onglet
   // (même mémoire que l appli : localStorage « t360.admin.vu »). Vérifié chaque minute, page visible seulement.
