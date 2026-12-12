@@ -44,10 +44,10 @@
   // Les petites icônes des blocs de chiffres (trait or, jamais pleines).
   const KI = {
     ck: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
-    trades: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16V10M12 16V6M17 16v-4"/></svg>',
-    formation: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M7 10v5c2.5 2 7.5 2 10 0v-5"/></svg>',
-    journal: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>',
-    methode: '<svg class="ac-kpi2__ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg>',
+    trades: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16V10M12 16V6M17 16v-4"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><rect class="k-f" x="4" y="13" width="4" height="7" rx="1.2"/><rect class="k-p" x="10" y="8" width="4" height="12" rx="1.2"/><rect class="k-f" x="16" y="4" width="4" height="16" rx="1.2"/></svg></span>',
+    formation: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M7 10v5c2.5 2 7.5 2 10 0v-5"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="k-p" d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path class="k-f" d="M6.5 11.8v4.4c3.2 2.3 7.8 2.3 11 0v-4.4L12 14.5z"/><path class="k-t" d="M20 10v5"/></svg></span>',
+    journal: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="k-f" d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path class="k-p" d="M14.5 3.5v4h4z"/><path class="k-t" d="M9 12.5h6M9 16h4"/></svg></span>',
+    methode: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><circle class="k-f" cx="12" cy="12" r="8.5"/><circle class="k-o" cx="12" cy="12" r="4.5"/><circle class="k-p" cx="12" cy="12" r="1.8"/></svg></span>',
   };
   const I = {
     check: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
