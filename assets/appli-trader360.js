@@ -153,10 +153,9 @@
     { cle: 'live_matin', titre: 'Live du matin', aide: 'Quand la séance du matin commence' },
     { cle: 'live_am', titre: 'Live de l’après-midi', aide: 'Quand la séance de l’après-midi commence' },
     { cle: 'mention', titre: 'Mentions', aide: 'Quand quelqu’un écrit @ton prénom dans le chat du live' },
-    { cle: 'brief', titre: 'Brief marché', aide: 'Quand le brief du matin est disponible' },
-    { cle: 'planning', titre: 'Planning de la semaine', aide: 'Quand le planning des lives de la semaine est publié' },
-    { cle: 'replay', titre: 'Replays', aide: 'Quand le replay d’un live est en ligne' },
-    { cle: 'coaching', titre: 'Coaching de la semaine', aide: 'Quand le coaching de la semaine approche' },
+    // 12/12 (Manu) : Brief et Replays retirés (pas d envoi). Planning le dimanche à 20h, Coaching au début du coaching.
+    { cle: 'planning', titre: 'Planning de la semaine', aide: 'Le dimanche soir, quand le planning de la semaine est publié' },
+    { cle: 'coaching', titre: 'Coaching', aide: 'Quand le coaching commence' },
     { cle: 'communaute', titre: 'Messages de la communauté', aide: 'Nouvelles publications, mentions et réponses (réglable salon par salon avec la cloche du salon)' },
   ];
 
@@ -534,7 +533,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '262';
+  const VERSION = '263';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
