@@ -2021,3 +2021,12 @@ html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item:nth-child(5) .m
 .t360-titre-court { display: none; }
 html.t360-appli .t360-titre-long { display: none; }
 html.t360-appli .t360-titre-court { display: inline; }
+
+/* 12/12 19h16 (Manu) : sur le site, les blocs Semaine centrés (colonne du calendrier et cartes du dessous). */
+html:not(.t360-appli) #calendarGrid.cal-sem-mode > :nth-child(7n) { align-items: center !important; }
+html:not(.t360-appli) #calendarGrid .cal-sem { align-items: center !important; text-align: center !important; }
+html:not(.t360-appli) #mainApp #weeklyStatsContainer > .metric-item { align-items: center !important; text-align: center !important; padding: 16px 14px !important; }
+html:not(.t360-appli) #mainApp #weeklyStatsContainer .metric-header { justify-content: center !important; text-align: center !important; }
+html:not(.t360-appli) #mainApp #weeklyStatsContainer .metric-main { align-items: center !important; text-align: center !important; }
+html:not(.t360-appli) #mainApp #weeklyStatsContainer .metric-value-medium { text-align: center !important; }
+#calendarGrid .cal-sem__t { color: #e8b84b !important; } body:not(.dark-mode) #calendarGrid .cal-sem__t { color: #8A6512 !important; }
