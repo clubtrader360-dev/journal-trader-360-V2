@@ -334,5 +334,23 @@
     c.querySelectorAll('[data-ad-admin]').forEach((b) => b.addEventListener('click', () => action(b.dataset.etat === 'oui' ? 'admin_retirer' : 'admin_ajouter', { membre: b.dataset.adAdmin }, b.dataset.etat === 'oui' ? 'Administrateur retiré.' : 'Administrateur ajouté.')));
   }
 
-  window.CommunauteAdmin = { rendre };
+  /* 12/12 (Manu) : monter ou descendre une catégorie depuis son clic droit dans la liste des salons, comme
+     Discord. Même enregistrement que le bouton « Enregistrer » (la base refuse tout non-administrateur). */
+  async function deplacerCategorie(ctx, nom, sens) {
+    const sb = ctx.sb();
+    const [s, g] = await Promise.all([sb.rpc('communaute_admin_salons'), sb.rpc('communaute_admin_groupes')]);
+    const err = s.error || g.error; if (err) return { erreur: err.message };
+    A.origine = copie(s.data || []); A.groupesOrigine = copie(g.data || []); reconstruire();
+    const i = A.groupes.findIndex((x) => x.nom === nom); const j = i + sens;
+    if (i < 0 || j < 0 || j >= A.groupes.length) return { erreur: 'déplacement impossible' };
+    [A.groupes[i], A.groupes[j]] = [A.groupes[j], A.groupes[i]];
+    const { salons } = changements();
+    const groupes = A.groupes.filter((x) => x.salons.length).map((x) => ({ nom: x.nom.trim(), ancien: x.ancien, lecture_roles: x.lecture_roles, ecriture_roles: x.ecriture_roles }));
+    const { error } = await sb.rpc('communaute_admin_enregistrer', {
+      salons: salons.map((x) => ({ id: x.id, groupe: x.groupe.trim(), nom: x.nom.trim(), icone: x.icone, description: x.description || '', ordre: x.ordre, actif: !!x.actif, herite: !!x.herite, lecture_roles: x.lecture_roles || [], ecriture_roles: x.ecriture_roles || [] })),
+      groupes,
+    });
+    return error ? { erreur: error.message } : { ok: true };
+  }
+  window.CommunauteAdmin = { rendre, deplacerCategorie };
 })();
