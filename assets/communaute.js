@@ -87,7 +87,8 @@
       <button type="button" class="cm-burger" data-cm-menu aria-label="Liste des salons">☰ Salons</button>
       <button type="button" class="cm-tiroir-fermer" data-cm-menu aria-label="Fermer la liste des salons">✕</button>`;
     document.body.appendChild(el);
-    el.addEventListener('click', clic);
+    el.addEventListener('click', (e) => { if (S.appuiLong && Date.now() - S.appuiLong < 700 && e.target.closest('[data-cm-menu-salon]')) { e.preventDefault(); e.stopPropagation(); return; } clic(e); }, true);
+    brancherMenuSalon(el);
     el.addEventListener('keydown', clavier);
     el.addEventListener('submit', (e) => { e.preventDefault(); envoyer(); });
     brancherPoignee(el);
@@ -222,8 +223,10 @@
     const [{ data: roles }, { data: rm }] = await Promise.all([c.from('communaute_roles').select('id, nom, couleur, ordre'), c.from('communaute_roles_membres').select('user_id, role_id')]);
     S.roles = {}; (roles || []).forEach((r) => { S.roles[r.id] = r; });
     S.rolesDe = {}; (rm || []).forEach((x) => { (S.rolesDe[x.user_id] = S.rolesDe[x.user_id] || []).push(x.role_id); });
-    const { data: al } = await c.from('communaute_alertes').select('salon_id, niveau');
-    S.alertes = {}; (al || []).forEach((a) => { S.alertes[a.salon_id] = a.niveau; });
+    // coupe_jusqua (12/12) : si la colonne n existe pas encore, on relit sans elle.
+    let { data: al, error: eAl } = await c.from('communaute_alertes').select('salon_id, niveau, coupe_jusqua');
+    if (eAl) ({ data: al } = await c.from('communaute_alertes').select('salon_id, niveau'));
+    S.alertes = {}; S.coupes = {}; (al || []).forEach((a) => { S.alertes[a.salon_id] = a.niveau; if (a.coupe_jusqua) S.coupes[a.salon_id] = a.coupe_jusqua; });
     const { data: lect } = await c.from('communaute_lectures').select('salon_id, lu_a');
     S.lectures = {};
     (lect || []).forEach((l) => { S.lectures[l.salon_id] = l.lu_a; });
@@ -281,8 +284,9 @@
         <div class="cm-groupe">${esc(g.nom)}</div>
         ${g.salons.map((s) => s.lien ? `
           <a class="cm-salon" href="${esc(s.lien)}" target="_blank" rel="noopener"><span class="cm-salon__ic">${esc(s.icone)}</span><span class="cm-salon__nom">${esc(s.nom)}</span><span class="cm-salon__ext" aria-hidden="true">↗</span></a>` : `
-          <button type="button" class="cm-salon ${S.vue === s.id ? 'est-actif' : ''}" data-cm-salon="${esc(s.id)}" data-cm-aller="${esc(s.id)}">
+          <button type="button" class="cm-salon ${S.vue === s.id ? 'est-actif' : ''} ${estCoupe(s.id) ? 'est-coupe' : ''}" data-cm-salon="${esc(s.id)}" data-cm-aller="${esc(s.id)}" data-cm-menu-salon="${esc(s.id)}">
             <span class="cm-salon__ic">${esc(s.icone)}</span><span class="cm-salon__nom">${esc(s.nom)}</span>
+            ${estCoupe(s.id) ? '<span class="cm-salon__coupe" title="Notifications coupées">' + ICONE_COUPE + '</span>' : ''}
             ${S.coach && !s.herite && !(s.lecture_roles || []).includes('trader360') ? '<span class="cm-salon__cadenas" title="Réservé à certains rôles">🔒</span>' : ''}
             <span class="cm-salon__nb" hidden>0</span>
           </button>`).join('')}
@@ -448,6 +452,101 @@
     return `<div class="cm-alerte"><button type="button" class="cm-alerte__b ${n === 'tout' ? 'est-tout' : n === 'rien' ? 'est-rien' : ''}" data-cm-alertes aria-haspopup="menu" aria-expanded="${S.menuAlerte ? 'true' : 'false'}" title="Notifications de ce salon">${n === 'rien' ? '🔕' : '🔔'}<span>${n === 'tout' ? 'Tout' : n === 'rien' ? 'Coupé' : 'Mentions'}</span></button>
       ${S.menuAlerte ? `<div class="cm-alerte__menu" role="menu">${NIVEAUX.map(([k, l, d]) => `<button type="button" role="menuitemradio" aria-checked="${k === n}" data-cm-alerte-niveau="${k}"><b>${k === n ? '✓ ' : ''}${l}</b><small>${d}</small></button>`).join('')}</div>` : ''}</div>`;
   }
+  /* ── Le menu d un salon (12/12, Manu : « comme Discord ») ─────────────────
+     Clic droit sur le nom du salon (site) ou appui long (appli), dans la liste des salons. Il remplace
+     la cloche de l en-tête. Pour tout le monde : notifications du salon, couper pour un temps, marquer
+     comme lu. En plus pour les administrateurs : modifier, droits, masquer (dans l administration, rien
+     n est enregistré avant « Enregistrer »). Inspiration : le menu contextuel d un salon sur Discord. */
+  const ICONE_COUPE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 9.3-5"/><path d="M18 8c0 7 3 8 3 8H8"/><path d="M6 8c0 7-3 8-3 8"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="m3 3 18 18"/></svg>';
+  const coupeActive = (id) => { const t = (S.coupes || {})[id]; return !!t && new Date(t) > new Date(); };
+  function estCoupe(id) { return ((S.alertes || {})[id] === 'rien') || coupeActive(id); }
+  const DUREES = [[1, 'Pendant 1 heure'], [8, 'Pendant 8 heures'], [24, 'Pendant 24 heures']];
+  function fermerMenuSalon() { document.querySelectorAll('.cm-menu-salon, .cm-menu-salon__voile').forEach((x) => x.remove()); document.removeEventListener('keydown', echapMenuSalon, true); }
+  function echapMenuSalon(e) { if (e.key === 'Escape') { e.stopPropagation(); fermerMenuSalon(); } }
+  function htmlMenuSalon(s) {
+    const n = (S.alertes || {})[s.id] || 'tout';
+    const coupe = coupeActive(s.id);
+    const jusqua = coupe ? new Date(S.coupes[s.id]).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    return `<div class="cm-menu-salon__t"><span>${esc(s.icone || '')}</span><b>${esc(s.nom)}</b></div>
+      <div class="cm-menu-salon__g">Notifications</div>
+      ${NIVEAUX.map(([k, l, d]) => `<button type="button" role="menuitemradio" aria-checked="${k === n}" data-ms-niveau="${k}"><span class="cm-menu-salon__coche">${k === n ? '✓' : ''}</span><span><b>${l}</b><small>${d}</small></span></button>`).join('')}
+      <div class="cm-menu-salon__g">${coupe ? 'Coupé jusqu’à ' + esc(jusqua) : 'Couper ce salon'}</div>
+      ${coupe ? '<button type="button" role="menuitem" data-ms-couper="0"><span class="cm-menu-salon__coche"></span><span><b>Réactiver maintenant</b></span></button>'
+        : DUREES.map(([h, l]) => `<button type="button" role="menuitem" data-ms-couper="${h}"><span class="cm-menu-salon__coche"></span><span><b>${l}</b></span></button>`).join('')}
+      <div class="cm-menu-salon__sep"></div>
+      <button type="button" role="menuitem" data-ms-lu ${(S.nonLus || {})[s.id] ? '' : 'disabled'}><span class="cm-menu-salon__coche"></span><span><b>Marquer comme lu</b></span></button>
+      ${S.admin ? `<div class="cm-menu-salon__sep"></div><div class="cm-menu-salon__g">Administration</div>
+        <button type="button" role="menuitem" data-ms-admin="modifier"><span class="cm-menu-salon__coche"></span><span><b>Modifier le salon</b><small>Nom, description, icône</small></span></button>
+        <button type="button" role="menuitem" data-ms-admin="droits"><span class="cm-menu-salon__coche"></span><span><b>Droits du salon</b><small>Qui le voit, qui publie</small></span></button>
+        <button type="button" role="menuitem" data-ms-admin="masquer"><span class="cm-menu-salon__coche"></span><span><b>Masquer le salon</b><small>À confirmer avec « Enregistrer »</small></span></button>
+        <button type="button" role="menuitem" data-ms-admin="ouvrir"><span class="cm-menu-salon__coche"></span><span><b>Ouvrir l’administration</b></span></button>` : ''}`;
+  }
+  function ouvrirMenuSalon(id, x, y) {
+    const s = S.salons.find((z) => z.id === id); if (!s) return;
+    fermerMenuSalon();
+    const etroit = window.matchMedia('(max-width: 700px)').matches;
+    const voile = document.createElement('div'); voile.className = 'cm-menu-salon__voile' + (etroit ? ' est-sombre' : '');
+    const m = document.createElement('div'); m.className = 'cm-menu-salon' + (etroit ? ' est-feuille' : ''); m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Options du salon ' + s.nom); m.dataset.salon = id;
+    m.innerHTML = htmlMenuSalon(s);
+    // Le doigt qui se lève après l appui long tombe sur le voile : ce clic-là ne ferme pas le menu.
+    voile.addEventListener('click', () => { if (S.appuiLong && Date.now() - S.appuiLong < 700) return; fermerMenuSalon(); }); voile.addEventListener('contextmenu', (e) => { e.preventDefault(); fermerMenuSalon(); });
+    (document.getElementById('communauteApp') || document.body).append(voile, m);
+    if (!etroit) {
+      const r = m.getBoundingClientRect();
+      m.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px';
+      m.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
+    }
+    m.addEventListener('click', (e) => actionMenuSalon(e, s));
+    document.addEventListener('keydown', echapMenuSalon, true);
+    const premier = m.querySelector('button:not([disabled])'); if (premier) premier.focus({ preventScroll: true });
+  }
+  async function enregistrerAlerte(id, champs) {
+    const ligne = { user_id: S.moi, salon_id: id, niveau: (S.alertes || {})[id] || 'tout', ...champs };
+    const { error } = await sb().from('communaute_alertes').upsert(ligne, { onConflict: 'user_id,salon_id' });
+    if (error) console.warn('[COMMUNAUTÉ] alertes :', error.message);
+    return !error;
+  }
+  async function actionMenuSalon(e, s) {
+    // Le doigt qui se lève après l appui long peut tomber sur une ligne du menu : on l ignore.
+    if (S.appuiLong && Date.now() - S.appuiLong < 700) return;
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    const d = b.dataset;
+    if (d.msNiveau) { S.alertes = S.alertes || {}; S.alertes[s.id] = d.msNiveau; fermerMenuSalon(); rendreSalons(); await enregistrerAlerte(s.id, { niveau: d.msNiveau }); return; }
+    if (d.msCouper !== undefined) {
+      const h = Number(d.msCouper); const t = h ? new Date(Date.now() + h * 3600e3).toISOString() : null;
+      S.coupes = S.coupes || {}; if (t) S.coupes[s.id] = t; else delete S.coupes[s.id];
+      fermerMenuSalon(); rendreSalons(); await enregistrerAlerte(s.id, { coupe_jusqua: t });
+      if (t) setTimeout(() => rendreSalons(), h * 3600e3 + 1000);
+      return;
+    }
+    if (d.msLu !== undefined) { fermerMenuSalon(); marquerLu(s.id); return; }
+    if (d.msAdmin) { fermerMenuSalon(); S.cibleAdmin = { salon: s.id, action: d.msAdmin }; aller('admin'); return; }
+  }
+  /* Ouverture : clic droit, ou appui long au doigt (iOS n envoie pas de clic droit). */
+  function brancherMenuSalon(el) {
+    el.addEventListener('contextmenu', (e) => {
+      const b = e.target.closest('[data-cm-menu-salon]'); if (!b) return;
+      e.preventDefault();
+      // Touche « menu » du clavier : pas de position de souris, on ouvre sous le salon.
+      if (!e.clientX && !e.clientY) { const r = b.getBoundingClientRect(); ouvrirMenuSalon(b.dataset.cmMenuSalon, r.left + 12, r.bottom); }
+      else ouvrirMenuSalon(b.dataset.cmMenuSalon, e.clientX, e.clientY);
+    });
+    let minuteur = null, depart = null;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      const b = e.target.closest('[data-cm-menu-salon]'); if (!b) return;
+      depart = { x: e.clientX, y: e.clientY };
+      minuteur = setTimeout(() => {
+        minuteur = null; S.appuiLong = Date.now();
+        if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) { /* rien */ }
+        ouvrirMenuSalon(b.dataset.cmMenuSalon, depart.x, depart.y);
+      }, 480);
+    });
+    const annuler = () => { if (minuteur) { clearTimeout(minuteur); minuteur = null; } };
+    el.addEventListener('pointermove', (e) => { if (minuteur && depart && Math.hypot(e.clientX - depart.x, e.clientY - depart.y) > 10) annuler(); });
+    ['pointerup', 'pointercancel', 'scroll'].forEach((t) => el.addEventListener(t, annuler, true));
+  }
+
   function htmlOnglets(s) {
     const ong = ongletsDe(s);
     if (!ong.length) return '';
@@ -542,7 +641,7 @@
         <div class="cm-entete">
         <header class="cm-salon-tete">
           <div class="cm-salon-titre"><h1>${esc(s.icone)} ${esc(s.nom)}</h1>${s.description ? `<button type="button" class="cm-info" aria-label="À propos de ce salon" aria-expanded="false" onclick="const e=this.closest('.cm-entete');this.setAttribute('aria-expanded',e.classList.toggle('info-ouverte'))">i</button><p>${esc(s.description)}</p>` : ''}</div>
-          <div class="cm-salon-tete__actions">${htmlAlerte(s)}${forum && !reserve && !V.sansNouvelle ? '<button type="button" class="cs-btn-l" data-cm-nouvelle>✎ Nouvelle publication</button>' : ''}${V.action || (reserve ? '<span class="cm-officiel">Publié par l’équipe</span>' : '')}</div>
+          <div class="cm-salon-tete__actions">${forum && !reserve && !V.sansNouvelle ? '<button type="button" class="cs-btn-l" data-cm-nouvelle>✎ Nouvelle publication</button>' : ''}${V.action || (reserve ? '<span class="cm-officiel">Publié par l’équipe</span>' : '')}</div>
         </header>
         ${htmlOnglets(s)}
         </div>
@@ -589,7 +688,8 @@
     }
     if (vue === 'admin') {
       if (!S.admin || !window.CommunauteAdmin) { centre.innerHTML = '<p class="cm-vide">Cette page est réservée aux administrateurs de la communauté.</p>'; return; }
-      await window.CommunauteAdmin.rendre(centre, { sb, apresEnregistrement: async () => { await chargerSalons(); rendreSalons(); } });
+      const cible = S.cibleAdmin; S.cibleAdmin = null;
+      await window.CommunauteAdmin.rendre(centre, { sb, cible, apresEnregistrement: async () => { await chargerSalons(); rendreSalons(); } });
       return;
     }
     centre.innerHTML = '<p class="cm-attente">Chargement…</p>';
