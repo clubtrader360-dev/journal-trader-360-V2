@@ -2099,3 +2099,10 @@ html:not(.t360-appli) #communauteApp .cm-salon-vue.avec-panneau { margin-left: 0
 
 /* 12/12 (Manu) : un coaching qui arrive se voit, en or (accent, jamais un aplat). */
 .ac-coaching-alerte { color: var(--trader-gold, #d4af37); font-weight: 700; letter-spacing: .04em; }
+/* 12/12 (Manu) : case « Planning validé » des coachs dans l en-tête du planning. */
+#communauteApp .ac-pl-valide { display: inline-flex; flex-direction: column; gap: 1px; padding: 4px 10px; border: 1px solid var(--cm-or-bord); border-radius: 8px; }
+#communauteApp .ac-pl-valide label { display: inline-flex; align-items: center; gap: 6px; color: var(--cm-encre); font-weight: 500; cursor: pointer; }
+#communauteApp .ac-pl-valide input { accent-color: var(--cm-or); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+#communauteApp .ac-pl-valide small { font-size: 11px; color: var(--cm-doux); }
+#communauteApp .ac-pl-valide.est-ok { background: var(--cm-or-fond); }
+#communauteApp .ac-pl-valide.est-ok small { color: var(--cm-or); }

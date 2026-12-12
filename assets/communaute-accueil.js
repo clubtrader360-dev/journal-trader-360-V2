@@ -169,6 +169,8 @@
       const sv = semaineAffichee(ctx.semaine);
       prendre('creneauxSemaine', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').gte('debut', new Date(Date.parse(sv.jours[0] + 'T00:00:00Z') - 86400000).toISOString()).lt('debut', sv.apres + 'T00:00:00Z').order('debut')));
     }
+    // 12/12 (Manu) : case « Planning validé » des coachs. Elle décide de l envoi aux membres le dimanche à 20h.
+    if (accompagne && ctx.S.coach) prendre('semValide', sur(c.from('planning_semaines').select('lundi, valide_le, envoye_le').eq('lundi', semaineAffichee(ctx.semaine || 0).jours[0]).maybeSingle()));
     await Promise.all(taches);
 
     // Deuxième vague : ce qui dépend de la première.
@@ -499,11 +501,17 @@
           // (une journée de vacances ou fériée se range en tête, m = -1)
           return `<div class="ac-pl-liste__jour ${j === sem.auj ? 'est-auj' : ''} ${items.length ? '' : 'est-vide'} ${j < sem.auj ? 'est-passe' : ''}"><h3>${esc(capital(new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })))}</h3>${items.length ? items.map((i) => i.html).join('') : '<p class="ac-quiet">Rien de prévu.</p>'}</div>`;
         }).join('')}</div>`;
+      // 12/12 (Manu) : case « Planning validé », coachs seulement. Rappel aux coachs le dimanche à 18h si elle n est
+      // pas cochée ; à 20h le planning part aux membres si elle l est, sinon nouvelle alerte aux coachs.
+      const sv = t.semValide || {};
+      const quand = (iso) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: PARIS });
+      const caseValide = `<span class="ac-pl-valide ${sv.valide_le ? 'est-ok' : ''}"><label><input type="checkbox" data-ac-sem-valide data-lundi="${sem.jours[0]}" ${sv.valide_le ? 'checked' : ''} ${sv.envoye_le ? 'disabled' : ''}> Planning validé</label>
+          <small>${sv.envoye_le ? 'Envoyé aux membres · ' + esc(quand(sv.envoye_le)) : sv.valide_le ? 'Part aux membres dimanche à 20h' : 'À valider avant dimanche 18h'}</small></span>`;
       return `<section class="ac-card ac-planning-sem" aria-label="Planning de la semaine">
         <div class="ac-ch ac-pl-tete"><div><h2>Planning ${decal === 0 ? 'de la semaine' : decal === 1 ? 'de la semaine prochaine' : decal === -1 ? 'de la semaine dernière' : ''}</h2>
             <div class="ac-pl-nav"><button type="button" data-ac-sem="-1" aria-label="Semaine précédente">‹</button><span class="ac-quiet">${esc(titreSemaine)} · heure de Paris</span><button type="button" data-ac-sem="1" aria-label="Semaine suivante">›</button>${decal ? '<button type="button" class="ac-pl-nav__auj" data-ac-sem="0">Cette semaine</button>' : ''}</div></div>
           <div class="ac-pl-legende"><span><i class="ac-pl-pastille ac-pl__cr--or"></i>Nadir</span><span><i class="ac-pl-pastille ac-pl__cr--gris"></i>Manu</span><span><i class="ac-pl-pastille ac-pl-pastille--eco"></i>Annonce éco US</span>
-          ${S.coach ? '<button type="button" class="ac-btn-l" data-ac-creneau-ouvrir>+ Créneau</button>' : ''}</div></div>
+          ${S.coach ? '<button type="button" class="ac-btn-l" data-ac-creneau-ouvrir>+ Créneau</button>' : ''}${S.coach ? caseValide : ''}</div></div>
         ${S.coach ? `<div class="ac-pl-palette" data-ac-palette hidden><span class="ac-quiet">Glisse un bloc sur la grille :</span>
           ${PRESETS.map((p, i) => `<span class="ac-pl-preset ${p.journee ? 'ac-pl__journee' : `ac-pl__cr--${/manu/i.test(p.animateur) ? 'gris' : 'or'}`}" draggable="true" data-ac-preset="${i}"><b>${esc(p.nom)}</b><small>${p.journee ? 'journée' : p.duree / 60 + ' h'}</small></span>`).join('')}
           <button type="button" class="ac-btn-l" data-ac-form-detail aria-expanded="false">Saisie détaillée</button>
@@ -740,6 +748,12 @@
   function brancherPlanning(centre, ctx) {
     centre.querySelectorAll('[data-ac-sem]').forEach((b) => b.addEventListener('click', () => {
       const v = +b.dataset.acSem; ctx.semaine = v === 0 ? 0 : (ctx.semaine || 0) + v; afficher(centre, ctx);
+    }));
+    centre.querySelectorAll('[data-ac-sem-valide]').forEach((cb) => cb.addEventListener('change', async () => {
+      cb.disabled = true;
+      const { error } = await window.supabaseClient.from('planning_semaines').upsert({ lundi: cb.dataset.lundi, valide_le: cb.checked ? new Date().toISOString() : null }, { onConflict: 'lundi' });
+      if (error) { cb.checked = !cb.checked; cb.disabled = false; alert('Enregistrement impossible. Réessaie.'); return; }
+      afficher(centre, ctx);
     }));
     const pl = centre.querySelector('.ac-pl.est-editable'); if (!pl) return;
     const hMin = +pl.dataset.hmin, hMax = +pl.dataset.hmax, span = (hMax - hMin) * 60;
