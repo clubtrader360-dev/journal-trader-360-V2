@@ -2158,3 +2158,13 @@ body:not(.dark-mode) #communauteApp .ac-hello-r .ac-ico-f { fill: rgba(185,138,4
 body:not(.dark-mode) #communauteApp .ac-hello-r .ac-ico-p { fill: #9a7222; }
 body:not(.dark-mode) #communauteApp .ac-hello-r .ac-ico-t { stroke: #9a7222; }
 #communauteApp .ac-hello-r .ac-moi[data-profil-rond] { box-shadow: 0 0 0 1.5px var(--cm-or); border-color: transparent !important; }
+/* 12/12 18h28 (Manu) : sur le site aussi, le bouton de la checklist monte à côté du pourcentage, juste
+   au-dessus de la barre ; sur le site il est aux trois quarts à droite (dans l'appli, au centre). */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpi2--ck { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "tete tete" "v btn" "bar bar"; align-items: center; column-gap: 0; min-height: 0; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpi2--ck .ac-kpi2__tete { grid-area: tete; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpi2--ck .ac-v { grid-area: v; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpi2--ck .ac-kpi2__btn { grid-area: btn; margin: 10px 0 0; align-self: center; justify-self: center; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpi2--ck .ac-bar { grid-area: bar; margin-bottom: 0; }
+/* Bloc étroit (rangée de 5 sur ordinateur) : le bouton se cale à droite au lieu de déborder. */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpi2--ck { container-type: inline-size; }
+@container (max-width: 270px) { html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpi2--ck .ac-kpi2__btn { justify-self: end; } }
