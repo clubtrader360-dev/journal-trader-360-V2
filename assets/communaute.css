@@ -2228,17 +2228,33 @@ body:not(.dark-mode) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-h { backgroun
 }
 /* 12/12 18h59 (Manu) : dans ces blocs, les titres restent à gauche ; le reste est centré. */
 @media (max-width: 600px) { html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-kpi2__tete { justify-content: flex-end; } }
-/* 12/12 19h03 (Manu) : dans l'appli, icônes des quatre blocs de l'accueil en relief « verre », pleines deux tons,
+/* 12/12 19h03 puis 19h11 (Manu) : site et appli, icônes des quatre blocs de l'accueil en relief « verre », pleines deux tons,
    comme la cloche, l'Admin et le back-office. Le site garde ses icônes au trait. */
-#communauteApp .ac-kpi2__ic--app { display: none; }
-html.t360-appli #communauteApp .ac--v2 .ac-kpi2__ic--site { display: none; }
-html.t360-appli #communauteApp .ac--v2 .ac-kpi2 .ac-kpi2__ic--app { display: grid !important; place-items: center; width: 34px !important; height: 34px !important; padding: 0 !important; border-radius: 11px !important; flex-shrink: 0; background: radial-gradient(120% 120% at 30% 20%, #2b2c31 0%, #16171a 60%, #0f1012 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -2px 6px rgba(0,0,0,.5), 0 4px 12px -4px rgba(0,0,0,.7), 0 0 0 1px rgba(232,184,75,.22); stroke: none; }
-html.t360-appli #communauteApp .ac-kpi2__ic--app svg { width: 21px; height: 21px; }
-html.t360-appli #communauteApp .ac-kpi2__ic--app .k-f { fill: rgba(232,184,75,.22); stroke: #f3d585; stroke-width: 1.4; stroke-linejoin: round; }
-html.t360-appli #communauteApp .ac-kpi2__ic--app .k-o { fill: none; stroke: #f3d585; stroke-width: 1.4; }
-html.t360-appli #communauteApp .ac-kpi2__ic--app .k-p { fill: #f3d585; stroke: none; }
-html.t360-appli #communauteApp .ac-kpi2__ic--app .k-t { fill: none; stroke: #f3d585; stroke-width: 1.6; stroke-linecap: round; }
-html.t360-appli body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app { background: radial-gradient(120% 120% at 30% 20%, #ffffff 0%, #f4efe4 70%, #ebe3d2 100%); box-shadow: inset 0 1px 0 #fff, 0 4px 12px -6px rgba(74,57,30,.45), 0 0 0 1px rgba(185,138,46,.35); }
-html.t360-appli body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-f { fill: rgba(185,138,46,.18); stroke: #9a7222; }
-html.t360-appli body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-o, html.t360-appli body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-t { stroke: #9a7222; }
-html.t360-appli body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-p { fill: #9a7222; }
+#communauteApp .ac--v2 .ac-kpi2__ic--site { display: none; }
+#communauteApp .ac--v2 .ac-kpi2 .ac-kpi2__ic--app { display: grid !important; place-items: center; width: 34px !important; height: 34px !important; padding: 0 !important; border-radius: 11px !important; flex-shrink: 0; background: radial-gradient(120% 120% at 30% 20%, #2b2c31 0%, #16171a 60%, #0f1012 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -2px 6px rgba(0,0,0,.5), 0 4px 12px -4px rgba(0,0,0,.7), 0 0 0 1px rgba(232,184,75,.22); stroke: none; }
+#communauteApp .ac-kpi2__ic--app svg { width: 21px; height: 21px; }
+#communauteApp .ac-kpi2__ic--app .k-f { fill: rgba(232,184,75,.22); stroke: #f3d585; stroke-width: 1.4; stroke-linejoin: round; }
+#communauteApp .ac-kpi2__ic--app .k-o { fill: none; stroke: #f3d585; stroke-width: 1.4; }
+#communauteApp .ac-kpi2__ic--app .k-p { fill: #f3d585; stroke: none; }
+#communauteApp .ac-kpi2__ic--app .k-t { fill: none; stroke: #f3d585; stroke-width: 1.6; stroke-linecap: round; }
+body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app { background: radial-gradient(120% 120% at 30% 20%, #ffffff 0%, #f4efe4 70%, #ebe3d2 100%); box-shadow: inset 0 1px 0 #fff, 0 4px 12px -6px rgba(74,57,30,.45), 0 0 0 1px rgba(185,138,46,.35); }
+body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-f { fill: rgba(185,138,46,.18); stroke: #9a7222; }
+body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-o, body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-t { stroke: #9a7222; }
+body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-p { fill: #9a7222; }
+/* 12/12 19h11 (Manu) : zoom de la barre du haut, une petite loupe pour dézoomer, une grande pour zoomer. */
+#t360Nav .t360-nav__zoom { border: 0; border-radius: 999px; gap: 2px; padding: 0 4px; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px var(--n-ligne); }
+#t360Nav .t360-nav__zoom .t360-nav__loupe { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--n-doux); transition: background-color .2s cubic-bezier(0.16, 1, 0.3, 1), color .2s cubic-bezier(0.16, 1, 0.3, 1); }
+#t360Nav .t360-nav__zoom .t360-nav__loupe:hover { background: rgba(232,184,75,.12); color: #e8b84b; }
+#t360Nav .t360-nav__zoom .t360-nav__loupe svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#t360Nav .t360-nav__zoom .t360-nav__loupe--petite svg { width: 13px; height: 13px; }
+#t360Nav .t360-nav__zoom .t360-nav__loupe--grande svg { width: 20px; height: 20px; }
+#t360Nav .t360-nav__zoom span { min-width: 38px; font-size: 11px; opacity: .8; }
+
+/* 12/12 19h11 (Manu) : sur ordinateur, dans le bandeau des chiffres, l'icône en relief revient, à gauche du titre. */
+@media (min-width: 1101px) {
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2__tete { flex-direction: row-reverse; justify-content: flex-end; gap: 10px; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2__ic--app { display: grid !important; width: 30px !important; height: 30px !important; border-radius: 10px !important; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2__ic--app svg { width: 18px; height: 18px; }
+}
+@media (min-width: 1101px) { html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__ic--app { display: none !important; } }
+#communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-h { box-sizing: border-box; }
