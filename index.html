@@ -5069,18 +5069,25 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 body.dark-mode #calendarGrid .cal-ferie-us { outline-color: #d4af37 !important; }
                                 body.dark-mode #calendarGrid .cal-ferie-us__nom { color: #d4af37; }
                                 .cal-hide-sat > :nth-child(7n) { display: none !important; }
-                                #calendarGrid.cal-sem-mode > :nth-child(7n) { display: flex !important; flex-direction: column; align-items: center; justify-content: center; background: none !important; border: 1px solid rgba(172,134,43,.35) !important; box-shadow: none !important; outline: none !important; pointer-events: none; }
+                                /* 12/12 18h35 (Manu) : la colonne Semaine présentée comme Tradezella, une carte par semaine,
+                                   teintée vert ou rouge selon le résultat, libellé, montant, jours tradés. */
+                                #calendarGrid.cal-sem-mode > :nth-child(7n) { display: flex !important; flex-direction: column; align-items: stretch; justify-content: center; padding: 8px 12px !important; border-radius: 10px !important; background: rgba(255,255,255,.035) !important; border: 1px solid rgba(255,255,255,.09) !important; box-shadow: none !important; outline: none !important; pointer-events: none; }
+                                #calendarGrid.cal-sem-mode > :nth-child(7n).sem-pos { background: rgba(16,185,129,.10) !important; border-color: rgba(16,185,129,.40) !important; }
+                                #calendarGrid.cal-sem-mode > :nth-child(7n).sem-neg { background: rgba(239,68,68,.10) !important; border-color: rgba(239,68,68,.40) !important; }
+                                #calendarGrid.cal-sem-mode > :nth-child(7n).sem-vide { background: none !important; border-color: transparent !important; }
+                                body:not(.dark-mode) #calendarGrid.cal-sem-mode > :nth-child(7n).sem-nul { background: rgba(0,0,0,.03) !important; border-color: rgba(0,0,0,.09) !important; }
                                 #calendarGrid.cal-sem-mode > :nth-child(7n) > :not(.cal-sem) { display: none !important; }
                                 #calendarHeader.cal-sem-mode > :nth-child(7) { display: block !important; font-size: 0 !important; }
                                 #calendarHeader.cal-sem-mode > :nth-child(7)::after { content: "Semaine"; display: block; font-size: 14px; line-height: 1.5rem; color: #ac862b; }
-                                #calendarGrid.cal-sem-mode > :nth-child(7n):has(.cal-sem:empty) { border-color: transparent !important; }
-                                #calendarGrid .cal-sem { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.1; text-align: center; }
-                                #calendarGrid .cal-sem__t { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: #ac862b; }
-                                #calendarGrid .cal-sem__v { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(10px, 2.9vw, 15px); font-weight: 700; color: var(--aube-text-secondary, #9b9b9f); white-space: nowrap; }
+                                #calendarGrid .cal-sem { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; line-height: 1.1; text-align: left; }
+                                #calendarGrid .cal-sem__t { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #ac862b; white-space: nowrap; }
+                                #calendarGrid .cal-sem__court { display: none; }
+                                #calendarGrid .cal-sem__v { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 17px; font-weight: 700; color: var(--aube-text-primary, #ececee); white-space: nowrap; }
                                 #calendarGrid .cal-sem__v.est-pos { color: #10b981; }
                                 #calendarGrid .cal-sem__v.est-neg { color: #ef4444; }
-                                #calendarGrid .cal-sem__j { font-size: 10.5px; color: var(--aube-text-secondary, #9b9b9f); }
-                                @media (min-width: 1024px) { #calendarGrid .cal-sem__t { font-size: 13px; } #calendarGrid .cal-sem__v { font-size: 20px; } #calendarGrid .cal-sem__j { font-size: 12.5px; } #calendarGrid .cal-sem { gap: 4px; } }
+                                #calendarGrid .cal-sem__j { font-size: 11.5px; color: var(--aube-text-secondary, #9b9b9f); white-space: nowrap; }
+                                @media (min-width: 1024px) { #calendarGrid .cal-sem__t { font-size: 12px; } #calendarGrid .cal-sem__v { font-size: 22px; } #calendarGrid .cal-sem__j { font-size: 12.5px; } #calendarGrid .cal-sem { gap: 6px; } #calendarGrid.cal-sem-mode > :nth-child(7n) { padding: 10px 16px !important; } }
+                                @media (max-width: 640px) { #calendarGrid.cal-sem-mode > :nth-child(7n) { padding: 4px 3px !important; } #calendarGrid .cal-sem { align-items: center; text-align: center; gap: 2px; } #calendarGrid .cal-sem__long { display: none; } #calendarGrid .cal-sem__court { display: inline; } #calendarGrid .cal-sem__t { font-size: 9.5px; letter-spacing: .02em; } #calendarGrid .cal-sem__v { font-size: clamp(10px, 2.9vw, 13px); } #calendarGrid .cal-sem__j { font-size: 9.5px; } #calendarGrid .cal-sem__j-long { display: none; } }
                             </style>
                             <script>
                                 window.applyCalendarWeekend = function () {
@@ -5106,6 +5113,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                         sat = document.getElementById('calShowSat'), box = document.getElementById('weeklyStatsContainer');
                                     if (!g || !h || !sat) return;
                                     g.querySelectorAll('.cal-sem').forEach(function (e) { e.remove(); });
+                                    g.querySelectorAll('.sem-pos, .sem-neg, .sem-nul, .sem-vide').forEach(function (e) { e.classList.remove('sem-pos', 'sem-neg', 'sem-nul', 'sem-vide'); });
                                     var on = !sat.checked;
                                     g.classList.toggle('cal-sem-mode', on); h.classList.toggle('cal-sem-mode', on);
                                     if (box) box.style.display = on ? 'none' : '';
@@ -5130,8 +5138,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                             n += 1;
                                             var L = lignes[r2], nb = Object.keys(L.jours).length, p = Math.round(L.pnl * 100) / 100;
                                             var txt = p === 0 ? '0$' : (p > 0 ? '+' : '-') + Math.abs(p).toFixed(Math.abs(p) >= 1000 ? 0 : 2).replace(/\.00$/, '') + '$';
-                                            el.innerHTML = '<span class="cal-sem__t">Sem. ' + n + '</span><span class="cal-sem__v ' + (p > 0 ? 'est-pos' : p < 0 ? 'est-neg' : '') + '">' + txt + '</span><span class="cal-sem__j">' + nb + (nb > 1 ? ' jours' : ' jour') + '</span>';
-                                        }
+                                            el.innerHTML = '<span class="cal-sem__t"><span class="cal-sem__long">Semaine </span><span class="cal-sem__court">Sem. </span>' + n + '</span><span class="cal-sem__v ' + (p > 0 ? 'est-pos' : p < 0 ? 'est-neg' : '') + '">' + txt + '</span><span class="cal-sem__j">' + (nb ? nb + (nb > 1 ? ' jours tradés' : ' jour tradé') : 'aucun trade') + '</span>';
+                                            cell.classList.add(p > 0 ? 'sem-pos' : p < 0 ? 'sem-neg' : 'sem-nul');
+                                        } else cell.classList.add('sem-vide');
                                         cell.appendChild(el);
                                     }
                                 };
