@@ -28,8 +28,8 @@
  * ni le résultat de son étape. Il part d'un fait extérieur — DES BRIEFS SONT PARTIS
  * À CES DATES — et va vérifier que l'archive les porte.
  *
- * La preuve qu'un brief est parti est l'artefact `brief-html-AAAA-MM-JJ` du run, qui
- * porte sa date dans son nom et vit quatorze jours. C'est une preuve indépendante :
+ * La preuve qu'un brief est parti est l'étiquette `brief-envoye-AAAA-MM-JJ`, posée
+ * après l'envoi réel et qui porte sa date dans son nom. C'est une preuve indépendante :
  * elle existait avant l'archivage, elle est produite par une autre étape, et elle
  * continuerait d'exister si tout le dispositif d'archivage était retiré du dépôt.
  * C'est ce qui permet de détecter un archivage qui n'a jamais été branché.
@@ -64,22 +64,38 @@ async function gh(chemin, jeton) {
 }
 
 /* ─── 1. LES DATES OÙ UN BRIEF EST PARTI ──────────────────────────────────────
-   Les artefacts non expirés, dont le nom porte la date. On pagine : cent par page
-   suffisent largement pour quatorze jours, mais le dépôt porte d'autres artefacts. */
+   ⚠️ LA PREUVE D'ENVOI EST L'ÉTIQUETTE `brief-envoye-AAAA-MM-JJ`, PAS L'ARTEFACT.
+   La V22 (26/11/2026) a renommé l'artefact `brief-html-DATE` en `brief-v22-DATE-IDRUN`.
+   Ce contrôle cherchait l'ancien nom : il a compté 0 brief, puis conclu à tort que « le
+   brief quotidien ne tourne plus » alors qu'il partait chaque matin. Et l'artefact V22 est
+   aussi produit par un aperçu ou un essai, qui n'envoient rien : le prendre pour preuve
+   d'envoi donnerait un faux positif. L'étiquette n'est posée qu'APRÈS un envoi réel en
+   production (voir daily-brief.yml), elle ne expire pas et porte la date dans son nom.
+   L'artefact ne sert plus qu'à lire la notion publiée (étape 3). */
+const FENETRE_JOURS = 14;
+
 async function briefsEnvoyes() {
+  const limite = new Date(Date.now() - FENETRE_JOURS * 86400000).toISOString().slice(0, 10);
+  const etiquettes = await gh(`/repos/${DEPOT_JOURNAL}/git/matching-refs/tags/brief-envoye-`, jetonJournal);
+  const dates = new Set();
+  if (Array.isArray(etiquettes)) {
+    for (const e of etiquettes) {
+      const m = /^refs\/tags\/brief-envoye-(\d{4}-\d{2}-\d{2})$/.exec(e.ref);
+      if (m && m[1] >= limite) dates.add(m[1]);
+    }
+  }
+  // Artefact du jour (ancien ou nouveau nom), le plus récent gagne : sert à lire la notion.
   const parDate = new Map();
   for (let page = 1; page <= 3; page += 1) {
     const r = await gh(`/repos/${DEPOT_JOURNAL}/actions/artifacts?per_page=100&page=${page}`, jetonJournal);
     if (r.absent || !r.artifacts?.length) break;
     for (const a of r.artifacts) {
-      const m = /^brief-html-(\d{4}-\d{2}-\d{2})$/.exec(a.name);
-      // Le plus RÉCENT gagne : un même jour peut porter plusieurs artefacts si le
-      // workflow a été relancé à la main, et c'est le dernier run qui a envoyé.
+      const m = /^brief-(?:html|v22)-(\d{4}-\d{2}-\d{2})(?:-\d+)?$/.exec(a.name);
       if (m && !a.expired && !parDate.has(m[1])) parDate.set(m[1], a.id);
     }
     if (r.artifacts.length < 100) break;
   }
-  return [...parDate.entries()].map(([date, id]) => ({ date, id })).sort((a, b) => a.date < b.date ? -1 : 1);
+  return [...dates].map((date) => ({ date, id: parDate.get(date) ?? null })).sort((a, b) => a.date < b.date ? -1 : 1);
 }
 
 /* ─── 2. CE QUE L'ARCHIVE PORTE ─────────────────────────────────────────────── */
@@ -115,6 +131,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 function notionPubliee(artefactId) {
+  if (artefactId == null) return { inconnu: 'artefact introuvable' };
   try {
     const dossier = mkdtempSync(join(tmpdir(), 'archive-audit-'));
     const zip = join(dossier, 'a.zip');
