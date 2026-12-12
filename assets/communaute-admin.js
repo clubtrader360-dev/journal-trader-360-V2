@@ -44,7 +44,21 @@
     if (err) { centre.innerHTML = `<p class="cm-vide">L’administration n’a pas pu être chargée : ${esc(err.message)}</p>`; return; }
     A.origine = copie(s.data || []); A.groupesOrigine = copie(g.data || []);
     A.roles = (r.data && r.data.roles) || []; A.admins = (r.data && r.data.admins) || []; A.annuaire = ann.data || [];
-    reconstruire(); A.message = ''; dessiner();
+    reconstruire(); A.message = ''; A.onglet = ctx.cible ? 'salons' : A.onglet;
+    // 12/12 (Manu) : arrivée depuis le menu d un salon (clic droit / appui long). On montre ce salon ;
+    // « masquer » le décoche tout de suite, mais rien n est enregistré avant « Enregistrer ».
+    const cible = ctx.cible && trouver(ctx.cible.salon) ? ctx.cible : null;
+    if (cible && cible.action === 'masquer') { const p = trouver(cible.salon); A.groupes[p.gi].salons[p.si].actif = false; }
+    dessiner();
+    if (cible && cible.action !== 'ouvrir') {
+      const li = centre.querySelector(`[data-ad-salon="${CSS.escape(cible.salon)}"]`);
+      if (li) {
+        li.classList.add('est-cible'); li.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const champ = cible.action === 'modifier' ? li.querySelector('.ad-nom') : cible.action === 'droits' ? (li.querySelector('.ad-salon__droits input') || li.querySelector('[data-ad-champ="herite"]')) : null;
+        if (champ) setTimeout(() => champ.focus({ preventScroll: true }), 350);
+        setTimeout(() => li.classList.remove('est-cible'), 2600);
+      }
+    }
   }
   function reconstruire() {
     const perms = new Map(A.groupesOrigine.map((g) => [g.nom, g]));
@@ -320,5 +334,23 @@
     c.querySelectorAll('[data-ad-admin]').forEach((b) => b.addEventListener('click', () => action(b.dataset.etat === 'oui' ? 'admin_retirer' : 'admin_ajouter', { membre: b.dataset.adAdmin }, b.dataset.etat === 'oui' ? 'Administrateur retiré.' : 'Administrateur ajouté.')));
   }
 
-  window.CommunauteAdmin = { rendre };
+  /* 12/12 (Manu) : monter ou descendre une catégorie depuis son clic droit dans la liste des salons, comme
+     Discord. Même enregistrement que le bouton « Enregistrer » (la base refuse tout non-administrateur). */
+  async function deplacerCategorie(ctx, nom, sens) {
+    const sb = ctx.sb();
+    const [s, g] = await Promise.all([sb.rpc('communaute_admin_salons'), sb.rpc('communaute_admin_groupes')]);
+    const err = s.error || g.error; if (err) return { erreur: err.message };
+    A.origine = copie(s.data || []); A.groupesOrigine = copie(g.data || []); reconstruire();
+    const i = A.groupes.findIndex((x) => x.nom === nom); const j = i + sens;
+    if (i < 0 || j < 0 || j >= A.groupes.length) return { erreur: 'déplacement impossible' };
+    [A.groupes[i], A.groupes[j]] = [A.groupes[j], A.groupes[i]];
+    const { salons } = changements();
+    const groupes = A.groupes.filter((x) => x.salons.length).map((x) => ({ nom: x.nom.trim(), ancien: x.ancien, lecture_roles: x.lecture_roles, ecriture_roles: x.ecriture_roles }));
+    const { error } = await sb.rpc('communaute_admin_enregistrer', {
+      salons: salons.map((x) => ({ id: x.id, groupe: x.groupe.trim(), nom: x.nom.trim(), icone: x.icone, description: x.description || '', ordre: x.ordre, actif: !!x.actif, herite: !!x.herite, lecture_roles: x.lecture_roles || [], ecriture_roles: x.ecriture_roles || [] })),
+      groupes,
+    });
+    return error ? { erreur: error.message } : { ok: true };
+  }
+  window.CommunauteAdmin = { rendre, deplacerCategorie };
 })();

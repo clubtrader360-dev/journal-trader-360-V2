@@ -41,6 +41,14 @@
   html.t360-appli #formationApp .t360-admin-btn{order:1!important}
   html.t360-appli #formationApp [data-theme-btn]{order:2!important}
   html.t360-appli #formationApp .formation-retour-journal,html.t360-appli #formationApp .formation-retour-coach,html.t360-appli #formationApp .formation-deconnexion{order:3!important}
+  /* 12/12 17h59 (Manu) : plus de bandeau noir en haut de la formation dans l'app. Ses boutons flottent en haut à droite, sur la page, à hauteur de « Espace formation ». */
+  html.t360-appli #formationApp{position:relative}
+  html.t360-appli #formationApp .top{position:absolute!important;top:0!important;left:0!important;right:0!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom:0!important;box-shadow:none!important;padding-top:env(safe-area-inset-top,0px)!important;pointer-events:none;z-index:20}
+  html.t360-appli #formationApp .top-in{justify-content:flex-end!important;padding:24px 10px 0!important;max-width:none!important;pointer-events:none}
+  html.t360-appli #formationApp .top .t360-admin-btn{width:40px!important;height:40px!important}
+  @media (max-width:380px){html.t360-appli #formationApp .hero .eyebrow{letter-spacing:.16em}}
+  html.t360-appli #formationApp .top-in>*{pointer-events:auto}
+  html.t360-appli #formationApp main{padding-top:env(safe-area-inset-top,0px)!important}
   #formationApp .t360-admin-btn{position:relative!important;display:grid!important;place-items:center;width:42px!important;height:42px!important;border-radius:50%!important;border:1px solid rgba(172,134,43,.45)!important;background:rgba(172,134,43,.1)!important;color:${OR}!important;cursor:pointer;flex-shrink:0;padding:0!important;font-size:0}
   #formationApp .t360-admin-btn svg{width:22px;height:22px}
   #formationApp .t360-admin-btn .t360-pastille{position:absolute;top:-4px;left:auto;right:-6px;min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font-size:10.5px;font-style:normal;font-weight:700;line-height:17px;text-align:center;border:2px solid #050506;box-sizing:content-box}
@@ -480,8 +488,13 @@
     if (!sec) h += '<p class="vide">Chargement…</p>';
     else if (sec.erreur) h += '<p class="vide">Salon illisible pour l’instant (' + esc(sec.erreur) + ').</p>';
     else if (!sec.messages.length) h += '<p class="vide">' + (sec.cle === 'brief' ? 'Aucun souci sur le Brief.' : 'Rien pour l’instant. Les messages arrivent dès que la source est branchée.') + '</p>';
-    else sec.messages.forEach((m) => { h += '<div class="msg' + (plusRecent(m.id, vus[sec.cle] || '0') ? ' neuf' : '') + '"><time>' + heure(m.ts) + '</time>' + rendreTexte(m.texte) + '</div>'; });
+    else {
+      // 12/12 (Manu) : étoile Claude en haut à droite des blocs CEO, Rapport et Brief (assets/admin-fil.js).
+      const C = window.T360Claude; const etoile = C && C.avecEtoile(sec.cle);
+      sec.messages.forEach((m, i) => { h += '<div class="msg' + (plusRecent(m.id, vus[sec.cle] || '0') ? ' neuf' : '') + (etoile ? ' avec-claude' : '') + '">' + (etoile ? C.etoile(sec.cle, i) : '') + '<time>' + heure(m.ts) + '</time>' + rendreTexte(m.texte) + '</div>'; });
+    }
     zone.innerHTML = h;
+    if (sec && sec.messages && window.T360Claude) window.T360Claude.brancher(zone, sec.cle, sec.messages);
     zone.querySelector('.fermer').addEventListener('click', () => $('t360Admin').classList.remove('ouvert'));
     zone.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { ADMIN.onglet = b.dataset.sec; rendreAdmin(); $('t360Admin').scrollTop = 0; }));
     if (sec && sec.messages[0]) { const v = vusAdmin(); if (v[sec.cle] !== sec.messages[0].id) { v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} const p = $('t360PAdmin'); const total = ADMIN.sections.reduce((n, x) => n + nonVus(x, v), 0); if (p) { p.hidden = !total; p.textContent = String(total); } } }
@@ -528,7 +541,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '263';
+  const VERSION = '264';
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
   }
