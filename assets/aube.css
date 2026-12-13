@@ -2065,3 +2065,16 @@ html.t360-appli #mainApp #monthlyMetricsContainer .metric-main { flex: 1; align-
 html.t360-appli #mainApp #monthlyMetricsContainer .metric-value-large, html.t360-appli #mainApp #monthlyMetricsContainer .metric-value-medium { font-size: 18px !important; text-align: center !important; letter-spacing: -.03em; }
 html.t360-appli #mainApp #monthlyMetricsContainer .metric-bar-container { width: 70% !important; margin: auto auto 0 !important; }
 html.t360-appli #mainApp #monthlyMetricsContainer #monthNetPnlInR, html.t360-appli #mainApp #monthlyMetricsContainer .metric-main > div:not([class*="metric-value"]):not(.metric-bar-container), html.t360-appli #mainApp #monthlyMetricsContainer .metric-main > div:not([class*="metric-value"]) * { font-size: 12px !important; margin-top: auto !important; justify-content: center !important; text-align: center !important; }
+/* 13/12 08h31 (Manu) : appli seulement. Les semaines gardent le fond d'avant (cadre discret pour toutes,
+   teinte verte ou rouge légère selon le résultat) avec la nouvelle forme et le nouveau chiffre. */
+html.t360-appli #calendarGrid.cal-sem-mode > :nth-child(7n) { background: rgba(255,255,255,.035) !important; border: 1px solid rgba(255,255,255,.09) !important; box-shadow: none !important; }
+html.t360-appli #calendarGrid.cal-sem-mode > :nth-child(7n).sem-pos { background: rgba(16,185,129,.10) !important; border-color: rgba(16,185,129,.40) !important; box-shadow: none !important; }
+html.t360-appli #calendarGrid.cal-sem-mode > :nth-child(7n).sem-neg { background: rgba(239,68,68,.10) !important; border-color: rgba(239,68,68,.40) !important; box-shadow: none !important; }
+html.t360-appli #calendarGrid.cal-sem-mode > :nth-child(7n).sem-vide { background: none !important; border-color: transparent !important; }
+html.t360-appli body:not(.dark-mode) #calendarGrid.cal-sem-mode > :nth-child(7n).sem-nul { background: rgba(0,0,0,.03) !important; border-color: rgba(0,0,0,.09) !important; }
+/* 13/12 08h31 (Manu) : appli seulement. Titre « Performance » propre et centré : petit surtitre or, le mois en dessous. */
+html.t360-appli #monthlyMetricsTitle { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; margin: 22px 0 14px !important; }
+html.t360-appli #monthlyMetricsTitle .perf-t__sep { display: none; }
+html.t360-appli #monthlyMetricsTitle .perf-t__k { font-family: Inter, -apple-system, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #e8b84b; }
+html.t360-appli body:not(.dark-mode) #monthlyMetricsTitle .perf-t__k { color: #8A6512; }
+html.t360-appli #monthlyMetricsTitle .perf-t__m { font-family: Inter, -apple-system, sans-serif; font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: var(--aube-text-primary, #ececee); }
