@@ -446,12 +446,14 @@
     h += '<h3>Ce que je reçois</h3>';
     TYPES.forEach((t) => { h += '<div class="t360-ligne"><div>' + t.titre + '<small>' + t.aide + '</small></div><button type="button" class="t360-inter" role="switch" data-type="' + t.cle + '" aria-checked="' + (prefs[t.cle] !== false) + '" aria-label="' + t.titre + '"' + (actif ? '' : ' disabled') + '></button></div>'; });
     // Micro et caméra : demandés par le téléphone pour prendre la parole ou la caméra dans le live.
-    h += '<h3>Micro et caméra</h3>';
+    // 13/12 (Manu) : des interrupteurs comme pour les notifications au-dessus, plus de bouton « Autoriser ».
+    // Allumé = le téléphone a donné l'accès. Un accès donné ne se retire que dans les réglages du téléphone.
+    h += '<h3>Autorisation micro et caméra</h3>';
     [['micro', 'Micro', 'Pour prendre la parole pendant le live'], ['camera', 'Caméra', 'Pour activer ta caméra pendant le live']].forEach(([cle, titre, aide]) => {
       const e = E.medias[cle];
-      const etat = e === 'granted' ? '<span style="color:' + OR + ';font-weight:700">Autorisé</span>' : '<button type="button" class="t360-btn' + (e === 'denied' ? '' : ' plein') + '" data-media="' + cle + '">' + (e === 'denied' ? 'Réessayer' : 'Autoriser') + '</button>';
-      h += '<div class="t360-ligne"><div>' + titre + '<small>' + (e === 'denied' ? 'Refusé sur ce téléphone' : aide) + '</small></div>' + etat + '</div>';
+      h += '<div class="t360-ligne"><div>' + titre + '<small>' + (e === 'denied' ? 'Refusé sur ce téléphone' : aide) + '</small></div><button type="button" class="t360-inter" role="switch" data-media="' + cle + '" aria-checked="' + (e === 'granted') + '" aria-label="' + titre + '"></button></div>';
     });
+    h += '<p class="t360-etat" id="t360MediaAide" hidden>' + (ios ? 'Pour retirer l’accès : Réglages › Apps › Safari › Micro et Appareil photo.' : 'Pour retirer l’accès : appui long sur l’icône TRADER 360 › Infos sur l’appli › Autorisations.') + '</p>';
     if (E.medias.micro === 'denied' || E.medias.camera === 'denied') h += '<p class="t360-etat">' + (ios ? 'iPhone : Réglages › Apps › Safari › Micro et Appareil photo › Demander ou Autoriser, puis rouvre l’app.' : 'Android : appui long sur l’icône TRADER 360 › Infos sur l’appli › Autorisations › Micro et Appareil photo › Autoriser.') + '</p>';
     if (estCoach() && actif) {
       h += '<h3>Essai (visible des coachs seulement)</h3><div class="t360-ligne"><div>Envoyer une notification d’essai à mes appareils</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">';
@@ -464,9 +466,10 @@
     zone.innerHTML = h;
     const a = $('t360Act'); if (a) a.addEventListener('click', async () => { a.disabled = true; const ok = await activer(); if (!ok && Notification.permission === 'denied') { a.disabled = false; a.textContent = 'Toujours bloqué'; return; } rendreNotifs(); });
     zone.querySelectorAll('[data-media]').forEach((x) => x.addEventListener('click', async () => {
+      if (x.getAttribute('aria-checked') === 'true') { const aide = $('t360MediaAide'); if (aide) aide.hidden = false; return; }
       x.disabled = true; await demanderMedia(x.dataset.media); rendreNotifs();
     }));
-    zone.querySelectorAll('.t360-inter').forEach((x) => x.addEventListener('click', async () => {
+    zone.querySelectorAll('.t360-inter[data-type]').forEach((x) => x.addEventListener('click', async () => {
       const v = x.getAttribute('aria-checked') !== 'true'; x.setAttribute('aria-checked', String(v)); x.disabled = true;
       try { const d = await api({ action: 'prefs', endpoint: E.endpoint, prefs: { [x.dataset.type]: v } }); garderPrefs(d.prefs); }
       catch { x.setAttribute('aria-checked', String(!v)); }
@@ -596,7 +599,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '274'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '275'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
