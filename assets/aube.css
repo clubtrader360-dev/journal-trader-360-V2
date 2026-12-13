@@ -2127,3 +2127,10 @@ html.t360-appli #mantraContainer h3 { display: none !important; }
   html.t360-appli .t360-zoom-appli__btn--petite svg { width: 15px; height: 15px; }
   html.t360-appli .t360-zoom-appli__btn--grande svg { width: 22px; height: 22px; }
 }
+/* 13/12 13h09 (Manu) : appli seulement, plus de trou en haut du menu ouvert : la ligne Trading / Pause remonte à côté du bouton aux trois traits. */
+@media (max-width: 1023.98px) {
+  html.t360-appli #mainAppSidebar { padding-top: 0 !important; }
+  html.t360-appli #mainAppSidebar > .p-6:first-child { padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important; }
+  html.t360-appli #mainAppSidebar > .p-6:first-child #userInfo:empty { display: none !important; }
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle { margin-top: 0 !important; min-height: 40px; padding: 0 12px 0 62px !important; box-sizing: border-box; }
+}
