@@ -23,10 +23,11 @@
   if (!INSTALLEE && !test) return;
 
   const ongletDemande = Q.get('onglet');
+  const cibleDemandee = Q.get('cible'); // 13/12 : type de la notification touchée (planning, live, mention…)
   // 03/12 (Nadir et Manu) : l'app s'ouvre sur l'ACCUEIL de la communauté (assets/communaute*.js),
   // posé par-dessus l'espace auquel le membre a droit. Plus d'ouverture forcée sur la formation.
   // On nettoie l'adresse (source / onglet) sans recharger.
-  try { if (Q.has('source') || Q.has('onglet')) { Q.delete('source'); Q.delete('onglet'); history.replaceState(null, '', location.pathname + (Q.toString() ? '?' + Q : '') + location.hash); } } catch {}
+  try { if (Q.has('source') || Q.has('onglet') || Q.has('cible')) { Q.delete('source'); Q.delete('onglet'); Q.delete('cible'); history.replaceState(null, '', location.pathname + (Q.toString() ? '?' + Q : '') + location.hash); } } catch {}
 
   const OR = '#ac862b';
   const css = `
@@ -355,6 +356,29 @@
     else if (o === 'communaute' && commu()) { try { commu().ouvrir('cafe'); } catch {} } // 13/12 (Manu) : l'onglet Communauté ouvre le salon de discussion (Café)
     else if (o === 'accueil') { if (commu()) { try { commu().ouvrir('accueil'); } catch {} veillerAccueil(); } else aller('formation'); }
   }
+  /* 13/12 21h41 (Manu) : toucher une notification (dans la liste ou sur l'écran verrouillé) ouvre ce
+     dont elle parle. Planning → le planning de la semaine sur l'Accueil ; live, coaching et mention
+     (le chat de la salle) → l'onglet Live ; message de la communauté → la Communauté. */
+  function destination(type, url, titre) {
+    let o = ''; try { o = new URL(url || '', location.origin).searchParams.get('onglet') || ''; } catch {}
+    if (type === 'planning' || (!type && /planning/i.test(titre || ''))) return { onglet: 'accueil', ancre: '.ac-planning-sem' };
+    if (type === 'communaute') return { onglet: 'communaute' };
+    if (/^(live_matin|live_am|coaching|mention)$/.test(type || '') || o === 'live') return { onglet: 'live' };
+    return o ? { onglet: o } : null;
+  }
+  function ouvrirNotif(type, url, titre) {
+    const d = destination(type, url, titre); if (!d) return;
+    aller(d.onglet);
+    if (!d.ancre) return;
+    // L'Accueil se dessine (et se redessine) après le chargement de ses données : on descend sur le bloc
+    // dès qu'il est là, et encore une fois s'il est redessiné dans les 4 s qui suivent.
+    let n = 0, fait = null, fin = 0; const t = setInterval(() => {
+      n++;
+      const el = accueilRendu() && document.querySelector('#communauteApp ' + d.ancre);
+      if (el && el !== fait) { fait = el; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (!fin) fin = n + 16; }
+      if (E.onglet !== d.onglet || n > 60 || (fin && n > fin)) clearInterval(t);
+    }, 250);
+  }
   /* 04/12, 17h39 (Manu) : en touchant Accueil, la page ne s affichait pas ; il fallait passer par un
      autre onglet et revenir. Cause : à l ouverture de l appli, le premier chargement peut rester bloqué
      (session encore en cours de rafraîchissement) et l ancien filet le prenait pour un succès
@@ -475,10 +499,10 @@
     if (E.notifsVue !== 'reglages') {
       let hl = '<div class="t360-entete"><h2>Notifications</h2><button type="button" class="t360-reglages" id="t360VersReglages" aria-label="Réglages des notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button></div>';
       if (!l.length) hl += '<p class="t360-etat">Aucune notification pour l’instant.</p>';
-      l.forEach((n) => { hl += '<div class="t360-notif' + (n.vu ? '' : ' neuve') + '" data-url="' + esc(n.url) + '"><b>' + esc(n.titre) + '</b><span>' + esc(n.texte) + '</span><time>' + heure(n.ts) + '</time></div>'; });
+      l.forEach((n) => { hl += '<div class="t360-notif' + (n.vu ? '' : ' neuve') + '" data-url="' + esc(n.url) + '" data-type="' + esc(n.type || '') + '" data-titre="' + esc(n.titre) + '"><b>' + esc(n.titre) + '</b><span>' + esc(n.texte) + '</span><time>' + heure(n.ts) + '</time></div>'; });
       zone.innerHTML = hl;
       $('t360VersReglages').addEventListener('click', () => { E.notifsVue = 'reglages'; $('t360Notifs').scrollTop = 0; rendreNotifs(); });
-      zone.querySelectorAll('.t360-notif').forEach((x) => x.addEventListener('click', () => { if (/onglet=live/.test(x.dataset.url)) aller('live'); }));
+      zone.querySelectorAll('.t360-notif').forEach((x) => x.addEventListener('click', () => ouvrirNotif(x.dataset.type, x.dataset.url, x.dataset.titre)));
       await marquerVues();
       return;
     }
@@ -609,7 +633,10 @@
     majJournal(); setTimeout(majJournal, 2500);
     const majCommu = () => {};
     majCommu(); setTimeout(majCommu, 2500);
-    if (ongletDemande === 'live') aller('live');
+    const dDem = destination(cibleDemandee || '', '/?onglet=' + (ongletDemande || ''), '');
+    if (dDem && dDem.onglet === 'live') aller('live');
+    else if (dDem && dDem.onglet !== 'accueil') { marquer(dDem.onglet); setTimeout(() => ouvrirNotif(cibleDemandee || '', '/?onglet=' + (ongletDemande || ''), ''), 600); }
+    else if (dDem) { marquer('accueil'); setTimeout(() => { if (E.onglet === 'accueil') { if (commu()) ouvrirNotif(cibleDemandee || '', '', ''); else aller('formation'); } }, 600); }
     else {
       // L'Accueil d'abord (03/12) ; sans la communauté (formation seule), l'espace formation.
       marquer('accueil');
@@ -632,12 +659,12 @@
   navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', (e) => {
     const d = e.data || {};
     if (d.t360app === 'notif') { majCompteurs(); if (E.onglet === 'notifs') rendreNotifs(); }
-    if (d.t360app === 'ouvrir' && d.onglet === 'live') aller('live');
+    if (d.t360app === 'ouvrir') ouvrirNotif(d.type || '', '/?onglet=' + (d.onglet || ''), d.titre || '');
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '279'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '280'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
