@@ -137,6 +137,12 @@
   html.t360-appli #t360Barre.reduite button.actif svg{padding:4px 9px}
   html.t360-appli #t360Barre.reduite .t360-pastille{top:4px}
   html.t360-appli #t360Barre.reduite .t360-direct{top:6px}
+  /* 13/12 09h19 (Manu) : plus de bande noire autour de la barre flottante ; les pages défilent jusqu'en bas de l'écran, sous le verre, et gardent une marge en fin de page pour ne rien cacher. */
+  html.t360-appli #communauteApp{padding-bottom:0!important}
+  html.t360-appli #communauteApp .cm-centre{padding-bottom:calc(var(--t360-barre) + 8px)}
+  html.t360-appli #communauteApp .cm-composer{bottom:calc(var(--t360-barre) - 6px)}
+  html.t360-appli #t360Admin{bottom:0;padding-bottom:calc(var(--t360-barre) + 24px)}
+  html.t360-appli #t360Commu,html.t360-appli #t360Notifs{bottom:0;padding-bottom:calc(var(--t360-barre) + 24px)}
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
@@ -567,7 +573,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '267'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '268'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
