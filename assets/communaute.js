@@ -195,8 +195,21 @@
   async function identifier() {
     const c = sb();
     if (!c) return false;
-    const { data } = await c.auth.getUser();
+    const { data, error: errUser } = await c.auth.getUser();
     const u = data && data.user;
+    // 13/12 (Manu, appli bloquée sur « La page n'a pas pu s'ouvrir ») : une session supprimée côté
+    // serveur (déconnexion sur un autre appareil) garde un jeton encore valide dans le téléphone.
+    // Le journal la croit vivante, l'Accueil est refusé. On la retire de CET appareil et on recharge :
+    // l'écran de connexion s'affiche. Une seule fois par minute, pour ne jamais tourner en boucle.
+    if (!u && errUser && (errUser.status === 401 || errUser.status === 403 || /session_not_found|bad_jwt/.test(errUser.code || ''))) {
+      let dernier = 0; try { dernier = Number(sessionStorage.getItem('t360.sessionMorte')) || 0; } catch (e) { /* rien */ }
+      if (Date.now() - dernier > 60000) {
+        try { sessionStorage.setItem('t360.sessionMorte', String(Date.now())); } catch (e) { /* rien */ }
+        try { await c.auth.signOut({ scope: 'local' }); } catch (e) { /* rien */ }
+        location.reload();
+        await new Promise(() => {}); // la page se recharge, rien d'autre ne doit s'afficher
+      }
+    }
     if (!u) return false;
     S.moi = u.id;
     try { const r = await c.rpc('is_coach'); S.coach = r.data === true; } catch (e) { S.coach = false; }
