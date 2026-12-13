@@ -81,11 +81,13 @@
   html.t360-connecte #t360Barre{display:grid}
   #t360Barre button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;background:none;border:0;color:#c4c4c8;font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
   #t360Barre button[hidden]{display:none}
-  #t360Barre button svg{width:27px;height:27px}
+  #t360Barre button svg{width:23px;height:23px;padding:4px 11px;border-radius:15px;box-sizing:content-box;transition:background-color .25s cubic-bezier(0.16,1,0.3,1),box-shadow .25s cubic-bezier(0.16,1,0.3,1)}
+  #t360Barre button{color:#a9a8ad}
+  #t360Barre button.actif svg{background:rgba(232,184,75,.16);box-shadow:inset 0 0 0 1px rgba(232,184,75,.35)}
   #t360Barre button span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
   #t360Barre .t360-pastille{top:10px}
   #t360Barre .t360-direct{top:13px}
-  #t360Barre button.actif{color:${OR}}
+  #t360Barre button.actif{color:#f3d585}
   .t360-pastille{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;border:2px solid #050506;box-sizing:content-box}
   .t360-pastille[hidden]{display:none!important}
   .t360-direct{position:absolute;top:8px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:#ef4444;border:2px solid #050506}
@@ -151,13 +153,14 @@
     }
   } catch {}
 
+  // 13/12 (Manu) : icônes pleines deux tons, même esprit que les icônes de l'accueil ; pas d'écriture.
   const ICONES = {
-    accueil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',
-    formation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>',
-    journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>',
-    live: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>',
-    communaute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg>',
-    notifs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+    accueil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".2" stroke-width="1.5" d="M4 10.8 12 4l8 6.8V19a1 1 0 0 1-1 1h-4v-5.5h-6V20H5a1 1 0 0 1-1-1z"/></svg>',
+    formation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path fill="currentColor" fill-opacity=".2" stroke-width="1.5" d="M6.5 11.8v4.4c3.2 2.3 7.8 2.3 11 0v-4.4L12 14.5z"/><path stroke-width="1.6" d="M20 10v5"/></svg>',
+    journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".2" stroke-width="1.5" d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path fill="currentColor" stroke="none" d="M14.5 3.5v4h4z"/><path stroke-width="1.6" d="M9 12.5h6M9 16h4"/></svg>',
+    live: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect fill="currentColor" fill-opacity=".2" stroke-width="1.5" x="3" y="7" width="12.5" height="10" rx="2.5"/><path fill="currentColor" stroke="none" d="m16.5 10.6 4.5-2.6v8l-4.5-2.6z"/></svg>',
+    communaute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".2" stroke-width="1.5" d="M4.5 19.5 6 16a7.5 7.5 0 1 1 3 2.7z"/><circle fill="currentColor" stroke="none" cx="9" cy="11.5" r="1.1"/><circle fill="currentColor" stroke="none" cx="12" cy="11.5" r="1.1"/><circle fill="currentColor" stroke="none" cx="15" cy="11.5" r="1.1"/></svg>',
+    notifs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".2" stroke-width="1.5" d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path stroke-width="1.6" d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
   };
   const TYPES = [
     { cle: 'live_matin', titre: 'Live du matin', aide: 'Quand la séance du matin commence' },
