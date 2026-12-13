@@ -2141,3 +2141,9 @@ html.t360-appli #mantraContainer h3 { display: none !important; }
   html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-label { font-size: 14px !important; white-space: nowrap; }
   html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-toggle { flex-shrink: 0; }
 }
+/* 13/12 13h21 (Manu) : appli seulement. Le bloc du haut a 24 px de marge intérieure (classe p-6) qui s'ajoutait à mes 70 px : la ligne démarrait trop loin et débordait à droite.
+   La ligne annule cette marge et se place elle-même : 8 px après le bouton menu, 12 px du bord droit, sans jamais dépasser la colonne. */
+@media (max-width: 1023.98px) {
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle { margin-left: -24px !important; margin-right: -24px !important; padding: 0 12px 0 58px !important; gap: 8px !important; justify-content: flex-start !important; overflow: hidden; }
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-label { font-size: 14px !important; }
+}
