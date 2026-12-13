@@ -81,7 +81,7 @@
             if (userError) {
                 console.error('[ERROR] Erreur récupération user:', userError);
                 alert('Erreur lors de la récupération des données utilisateur');
-                await supabase.auth.signOut();
+                await supabase.auth.signOut({ scope: 'local' });
                 return;
             }
 
@@ -89,14 +89,14 @@
             if (userData.status === 'revoked') {
                 console.warn('[WARN] Compte révoqué');
                 alert('Votre compte a été désactivé. Contactez un administrateur.');
-                await supabase.auth.signOut();
+                await supabase.auth.signOut({ scope: 'local' });
                 return;
             }
 
             if (userData.status === 'pending') {
                 console.warn('[WARN] Compte en attente de validation');
                 alert('Votre compte est en attente de validation par un coach. Vous recevrez une notification une fois approuvé.');
-                await supabase.auth.signOut();
+                await supabase.auth.signOut({ scope: 'local' });
                 return;
             }
 
@@ -256,7 +256,7 @@
                     errorElement.textContent = 'Cet utilisateur n\'est pas un coach';
                     errorElement.classList.remove('hidden');
                 }
-                await supabase.auth.signOut();
+                await supabase.auth.signOut({ scope: 'local' });
                 return;
             }
 
@@ -420,13 +420,13 @@
 
             if (userError || !userData) {
                 console.warn('[AUTH] Profil introuvable / token invalide → signOut');
-                try { await supabase.auth.signOut(); } catch (_) {}
+                try { await supabase.auth.signOut({ scope: 'local' }); } catch (_) {}
                 ensureHomeVisibleOnFailure();
                 return false;
             }
             if (userData.status === 'revoked' || userData.status === 'pending') {
                 console.warn('[AUTH] Statut bloquant:', userData.status);
-                try { await supabase.auth.signOut(); } catch (_) {}
+                try { await supabase.auth.signOut({ scope: 'local' }); } catch (_) {}
                 ensureHomeVisibleOnFailure();
                 return false;
             }
