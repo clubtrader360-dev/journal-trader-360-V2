@@ -45,7 +45,7 @@ self.addEventListener('push', (e) => {
     else { try { total = await ajouter(n); } catch {} await compteur(total); }
     // Toujours afficher une notification (sinon iOS retire l'abonnement). Étiquette unique : iOS remplacerait sans alerte.
     await self.registration.showNotification(n.titre, { body: n.texte, icon: '/icones-app/icone-192.png', badge: '/icones-app/icone-192.png',
-      tag: 't360-' + n.id, data: { url: n.url } });
+      tag: 't360-' + n.id, data: { url: n.url, type: n.type, titre: n.titre } });
     const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     clients.forEach((c) => c.postMessage({ t360app: 'notif', total }));
   })());
@@ -53,10 +53,14 @@ self.addEventListener('push', (e) => {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || '/?source=app', self.location.origin);
+  // 13/12 : on transmet le type pour ouvrir ce dont parle la notification (planning, live, mention…).
+  const d = e.notification.data || {};
+  const url = new URL(d.url || '/?source=app', self.location.origin);
+  if (d.type) url.searchParams.set('cible', d.type);
+  if (!url.searchParams.has('source')) url.searchParams.set('source', 'app');
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     for (const c of list) if (c.url.startsWith(self.location.origin) && 'focus' in c) {
-      c.postMessage({ t360app: 'ouvrir', onglet: url.searchParams.get('onglet') || '' });
+      c.postMessage({ t360app: 'ouvrir', onglet: url.searchParams.get('onglet') || '', type: d.type || '', titre: d.titre || '' });
       return c.focus();
     }
     return self.clients.openWindow(url.href);
