@@ -285,7 +285,7 @@
     document.body.appendChild(dm);
     b.addEventListener('click', (e) => { const x = e.target.closest('[data-onglet]'); if (x) aller(x.dataset.onglet); });
     // 13/12 14h19 (Manu) : comme Instagram, la barre suit le doigt. k va de 0 (grande) à 1 (petite) :
-    // environ 90 px de défilement pour passer de l'une à l'autre, retour à 0 en haut de page (moins de 12 px),
+    // environ 180 px de défilement (13/12 14h25, Manu : 90 px trop rapide) pour passer de l'une à l'autre, retour à 0 en haut de page (moins de 12 px),
     // fin en douceur vers 0 ou 1 après 160 ms sans mouvement, retour en grand au toucher.
     // Modèle : barre du bas de Bourse 360 (preview v4.72). Ici plusieurs zones défilent : chacune garde sa position.
     (() => {
@@ -300,7 +300,7 @@
         const el = e.target === document ? (document.scrollingElement || document.documentElement) : e.target;
         if (!el || el.nodeType !== 1 || b.contains(el)) return;
         const y = el.scrollTop, avant = derniers.has(el) ? derniers.get(el) : y; derniers.set(el, y); dernierEl = el;
-        if (y < 12) poser(0, true); else poser(k + (y - avant) / 90, false);
+        if (y < 12) poser(0, true); else poser(k + (y - avant) / 180, false);
         clearTimeout(tFin);
         tFin = setTimeout(() => { const yy = dernierEl ? dernierEl.scrollTop : 0; if (yy >= 12 && k > 0 && k < 1) poser(k > 0.5 ? 1 : 0, true); }, 160);
       }, { capture: true, passive: true });
@@ -621,7 +621,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '276'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '277'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
