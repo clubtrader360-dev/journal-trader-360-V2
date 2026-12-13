@@ -81,11 +81,13 @@
   html.t360-connecte #t360Barre{display:grid}
   #t360Barre button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;background:none;border:0;color:#c4c4c8;font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
   #t360Barre button[hidden]{display:none}
-  #t360Barre button svg{width:27px;height:27px}
+  #t360Barre button svg{width:23px;height:23px;padding:4px 11px;border-radius:15px;box-sizing:content-box;transition:background-color .25s cubic-bezier(0.16,1,0.3,1),box-shadow .25s cubic-bezier(0.16,1,0.3,1)}
+  #t360Barre button{color:#a9a8ad}
+  #t360Barre button.actif svg{background:rgba(232,184,75,.16);box-shadow:inset 0 0 0 1px rgba(232,184,75,.35)}
   #t360Barre button span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
   #t360Barre .t360-pastille{top:10px}
   #t360Barre .t360-direct{top:13px}
-  #t360Barre button.actif{color:${OR}}
+  #t360Barre button.actif{color:#f3d585}
   .t360-pastille{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;border:2px solid #050506;box-sizing:content-box}
   .t360-pastille[hidden]{display:none!important}
   .t360-direct{position:absolute;top:8px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:#ef4444;border:2px solid #050506}
@@ -126,9 +128,45 @@
   #t360Splash{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(232,184,75,.14),transparent 62%),radial-gradient(ellipse 120% 90% at 50% 50%,#101014,#0a0a0d 70%);transition:opacity .35s ease}
   #t360Splash.fin{opacity:0;pointer-events:none}
   #t360Splash i{display:block;width:270px;max-width:80vw;aspect-ratio:1211/224;background:#e8b84b;opacity:.9;-webkit-mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain;mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain}
+  /* 13/12 (Manu) : barre du bas flottante façon Instagram, verre fumé arrondi ; elle se réduit quand on fait défiler vers le bas et revient en entier vers le haut. */
+  html.t360-appli #t360Barre{left:12px;right:12px;bottom:calc(var(--t360-bas) - 8px);height:62px;padding:0 6px;border-radius:31px;border:1px solid rgba(255,255,255,.09);border-top-color:rgba(255,255,255,.14);background:rgba(18,18,22,.62);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 30px -10px rgba(0,0,0,.85);transition:left .45s cubic-bezier(0.16,1,0.3,1),right .45s cubic-bezier(0.16,1,0.3,1),height .45s cubic-bezier(0.16,1,0.3,1),bottom .45s cubic-bezier(0.16,1,0.3,1)}
+  html.t360-appli #t360Barre button svg{transition:width .45s cubic-bezier(0.16,1,0.3,1),height .45s cubic-bezier(0.16,1,0.3,1),padding .45s cubic-bezier(0.16,1,0.3,1),background-color .25s cubic-bezier(0.16,1,0.3,1)}
+  html.t360-appli #t360Barre button.actif svg{padding:7px 14px;border-radius:22px}
+  html.t360-appli #t360Barre.reduite{left:18%;right:18%;height:46px;bottom:calc(var(--t360-bas) - 4px)}
+  html.t360-appli #t360Barre.reduite button svg{width:19px;height:19px;padding:3px 6px}
+  html.t360-appli #t360Barre.reduite button.actif svg{padding:4px 9px}
+  html.t360-appli #t360Barre.reduite .t360-pastille{top:4px}
+  html.t360-appli #t360Barre.reduite .t360-direct{top:6px}
+  /* 13/12 09h19 (Manu) : plus de bande noire autour de la barre flottante ; les pages défilent jusqu'en bas de l'écran, sous le verre, et gardent une marge en fin de page pour ne rien cacher. */
+  html.t360-appli #communauteApp{padding-bottom:0!important}
+  html.t360-appli #communauteApp .cm-centre{padding-bottom:calc(var(--t360-barre) + 8px)}
+  html.t360-appli #communauteApp .cm-composer{bottom:calc(var(--t360-barre) - 6px)}
+  html.t360-appli #t360Admin{bottom:0;padding-bottom:calc(var(--t360-barre) + 24px)}
+  html.t360-appli #t360Commu,html.t360-appli #t360Notifs{bottom:0;padding-bottom:calc(var(--t360-barre) + 24px)}
+  /* 13/12 09h25 (Manu) : icônes de la barre un peu plus grandes, la barre elle-même ne bouge pas. */
+  html.t360-appli #t360Barre button svg{width:27px;height:27px}
+  html.t360-appli #t360Barre button.actif svg{padding:6px 13px}
+  html.t360-appli #t360Barre.reduite button svg{width:22px;height:22px}
+  html.t360-appli #t360Barre.reduite button.actif svg{padding:3px 8px}
+  /* 13/12 09h28 (Manu) : comme Instagram, icônes plus présentes dans la barre : trait plus épais, gris plus clair, pastille de l'onglet ouvert presque haute comme la barre. Barre inchangée. */
+  html.t360-appli #t360Barre button{color:#e6e5e2}
+  html.t360-appli #t360Barre button.actif{color:#f3d585}
+  html.t360-appli #t360Barre button svg{width:28px;height:28px}
+  html.t360-appli #t360Barre svg [stroke-width="1.5"]{stroke-width:2}
+  html.t360-appli #t360Barre svg [stroke-width="1.6"]{stroke-width:2.2}
+  html.t360-appli #t360Barre button.actif svg{padding:10px 15px;border-radius:24px}
+  html.t360-appli #t360Barre.reduite button svg{width:23px;height:23px}
+  html.t360-appli #t360Barre.reduite button.actif svg{padding:6px 10px;border-radius:18px}
+  /* 13/12 09h31 (Manu) : icônes nettement plus grosses (32 px), barre strictement inchangée. */
+  html.t360-appli #t360Barre button svg{width:32px;height:32px}
+  html.t360-appli #t360Barre button.actif svg{padding:8px 13px;border-radius:24px}
+  html.t360-appli #t360Barre.reduite button svg{width:26px;height:26px}
+  html.t360-appli #t360Barre.reduite button.actif svg{padding:5px 9px;border-radius:18px}
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
+  // 13/12 (Manu) : barre d'état de l'iPhone toujours noire dans l'appli, comme l'Accueil et la Formation.
+  try { document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', '#050506')); const sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (sb) sb.content = 'black'; } catch {}
   // iPhone : sans viewport-fit=cover, la marge de la barre noire du bas (indicateur d'accueil) vaut 0.
   // App figée comme une vraie app : pas de zoom au pincement ni de dézoom, la barre du bas garde toujours sa taille.
   try { const vp = document.querySelector('meta[name="viewport"]'); if (vp) vp.content = 'width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover'; } catch {}
@@ -149,13 +187,14 @@
     }
   } catch {}
 
+  // 13/12 (Manu) : icônes pleines deux tons, même esprit que les icônes de l'accueil ; pas d'écriture.
   const ICONES = {
-    accueil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',
-    formation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>',
-    journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>',
-    live: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>',
-    communaute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg>',
-    notifs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+    accueil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".2" stroke-width="1.5" d="M4 10.8 12 4l8 6.8V19a1 1 0 0 1-1 1h-4v-5.5h-6V20H5a1 1 0 0 1-1-1z"/></svg>',
+    formation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path fill="currentColor" fill-opacity=".2" stroke-width="1.5" d="M6.5 11.8v4.4c3.2 2.3 7.8 2.3 11 0v-4.4L12 14.5z"/><path stroke-width="1.6" d="M20 10v5"/></svg>',
+    journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".2" stroke-width="1.5" d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path fill="currentColor" stroke="none" d="M14.5 3.5v4h4z"/><path stroke-width="1.6" d="M9 12.5h6M9 16h4"/></svg>',
+    live: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect fill="currentColor" fill-opacity=".2" stroke-width="1.5" x="3" y="7" width="12.5" height="10" rx="2.5"/><path fill="currentColor" stroke="none" d="m16.5 10.6 4.5-2.6v8l-4.5-2.6z"/></svg>',
+    communaute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".2" stroke-width="1.5" d="M4.5 19.5 6 16a7.5 7.5 0 1 1 3 2.7z"/><circle fill="currentColor" stroke="none" cx="9" cy="11.5" r="1.1"/><circle fill="currentColor" stroke="none" cx="12" cy="11.5" r="1.1"/><circle fill="currentColor" stroke="none" cx="15" cy="11.5" r="1.1"/></svg>',
+    notifs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".2" stroke-width="1.5" d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path stroke-width="1.6" d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
   };
   const TYPES = [
     { cle: 'live_matin', titre: 'Live du matin', aide: 'Quand la séance du matin commence' },
@@ -231,6 +270,18 @@
     const dm = document.createElement('div'); dm.id = 't360Demande'; dm.innerHTML = '<div class="in"><h2>Active les notifications</h2><p>Sois prévenu dès qu’un live commence et quand on te mentionne dans le chat. Tu choisis ensuite lesquelles tu reçois.</p><button type="button" class="t360-btn plein" id="t360DemOui">Activer</button><button type="button" class="plus-tard" id="t360DemNon">Plus tard</button></div>';
     document.body.appendChild(dm);
     b.addEventListener('click', (e) => { const x = e.target.closest('[data-onglet]'); if (x) aller(x.dataset.onglet); });
+    // 13/12 (Manu) : comme Instagram, la barre se réduit quand on descend et reprend sa taille quand on remonte.
+    (() => {
+      const derniers = new WeakMap();
+      document.addEventListener('scroll', (e) => {
+        const el = e.target === document ? (document.scrollingElement || document.documentElement) : e.target;
+        if (!el || el.nodeType !== 1 || b.contains(el)) return;
+        const y = el.scrollTop, avant = derniers.has(el) ? derniers.get(el) : y; derniers.set(el, y);
+        if (y < 40) { b.classList.remove('reduite'); return; }
+        if (y - avant > 6) b.classList.add('reduite'); else if (avant - y > 6) b.classList.remove('reduite');
+      }, { capture: true, passive: true });
+      b.addEventListener('click', () => b.classList.remove('reduite'));
+    })();
     $('t360DemOui').addEventListener('click', async () => { dm.classList.remove('ouvert'); await activer(); if (E.onglet === 'notifs') rendreNotifs(); });
     $('t360DemNon').addEventListener('click', () => dm.classList.remove('ouvert'));
     // Le bouton « Live » de l'espace formation ouvre l'onglet Live de l'app (la nouvelle salle).
@@ -541,9 +592,9 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '264';
+  const VERSION = '271'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
-    try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) location.reload(); } catch {}
+    try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
   // La communauté prévient la barre quand on change d'espace depuis l'Accueil (cartes, liens).
   window.T360Appli = { badgeIcone, aller, marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; }, ouvrirAdmin, majAdmin: () => { try { majAdmin(); } catch {} }, estCoach };
