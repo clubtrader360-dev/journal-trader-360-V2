@@ -279,10 +279,10 @@
     b.innerHTML =
       '<button type="button" data-onglet="accueil" id="t360OAccueil">' + ICONES.accueil + '<span>Accueil</span></button>' +
       '<button type="button" data-onglet="formation">' + ICONES.formation + '<span>Formation</span></button>' +
-      // 13/12 21h17 (Manu) : le Live au milieu de la barre.
-      '<button type="button" data-onglet="live">' + ICONES.live + '<span>Live</span><i class="t360-pastille" id="t360PLive" hidden></i><i class="t360-direct" id="t360DLive" hidden></i></button>' +
       '<button type="button" data-onglet="journal" id="t360OJournal">' + ICONES.journal + '<span>Journal</span></button>' +
       '<button type="button" data-onglet="communaute" id="t360OCommu">' + ICONES.communaute + '<span>Communauté</span></button>' +
+      // 13/12 21h23 (Manu) : finalement le Live juste à côté des Notifications.
+      '<button type="button" data-onglet="live">' + ICONES.live + '<span>Live</span><i class="t360-pastille" id="t360PLive" hidden></i><i class="t360-direct" id="t360DLive" hidden></i></button>' +
       '<button type="button" data-onglet="notifs">' + ICONES.notifs + '<span>Notifications</span><i class="t360-pastille" id="t360PNotifs" hidden></i></button>';
     document.body.appendChild(b);
     const live = document.createElement('div'); live.id = 't360Live'; live.innerHTML = '<div class="vide">Chargement de la salle live…</div>'; document.body.appendChild(live);
@@ -637,7 +637,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '278'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '279'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
