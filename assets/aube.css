@@ -2039,3 +2039,29 @@ html:not(.t360-appli) #mainApp #weeklyStatsContainer .metric-value-medium { text
   html:not(.t360-appli) .sidebar::-webkit-scrollbar-track { background: transparent; }
   html:not(.t360-appli) .sidebar::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--radius-pill); border: 2px solid transparent; background-clip: padding-box; }
 }
+/* 13/12 08h20 (Manu) : appli seulement. Les cases Semaine prennent exactement l'allure des cases des jours :
+   même forme, même petite écriture en haut, même chiffre ; une semaine sans trade reste nue comme un jour sans trade. */
+html.t360-appli #calendarGrid.cal-sem-mode > :nth-child(7n) { padding: 6px 2px !important; border-radius: 8px !important; justify-content: flex-start !important; background: transparent !important; border: 1.43px solid transparent !important; box-shadow: none !important; }
+html.t360-appli #calendarGrid.cal-sem-mode > :nth-child(7n).sem-pos { background: rgba(16,185,129,.25) !important; border-color: rgba(16,185,129,.55) !important; box-shadow: 0 8px 24px rgba(0,0,0,.5) !important; }
+html.t360-appli #calendarGrid.cal-sem-mode > :nth-child(7n).sem-neg { background: rgba(239,68,68,.25) !important; border-color: rgba(239,68,68,.55) !important; box-shadow: 0 8px 24px rgba(0,0,0,.5) !important; }
+html.t360-appli body:not(.dark-mode) #calendarGrid.cal-sem-mode > :nth-child(7n).sem-pos { background: rgba(16,185,129,.16) !important; box-shadow: none !important; }
+html.t360-appli body:not(.dark-mode) #calendarGrid.cal-sem-mode > :nth-child(7n).sem-neg { background: rgba(239,68,68,.16) !important; box-shadow: none !important; }
+html.t360-appli body:not(.dark-mode) #calendarGrid.cal-sem-mode > :nth-child(7n).sem-nul { background: transparent !important; border-color: transparent !important; }
+html.t360-appli #calendarGrid .cal-sem { align-items: center !important; text-align: center !important; gap: 0 !important; }
+html.t360-appli #calendarGrid .cal-sem__t { font-size: 11px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--aube-text-secondary, #bdbcb6) !important; line-height: 1.2; }
+html.t360-appli #calendarGrid .cal-sem-mode .cal-sem__court, html.t360-appli #calendarGrid .cal-sem__court { display: inline !important; }
+html.t360-appli #calendarGrid .cal-sem__long { display: none !important; }
+html.t360-appli #calendarGrid .cal-sem__v { margin-top: 6px; font-size: clamp(13px, 4vw, 17px) !important; font-weight: 800 !important; letter-spacing: -0.03em; line-height: 1.15; color: rgba(255,255,255,.95) !important; }
+html.t360-appli #calendarGrid .sem-nul .cal-sem__v, html.t360-appli #calendarGrid .sem-vide .cal-sem__v { color: var(--aube-text-secondary, #8d8c87) !important; font-weight: 600 !important; font-size: clamp(11px, 3.2vw, 13px) !important; }
+html.t360-appli body:not(.dark-mode) #calendarGrid .sem-pos .cal-sem__v { color: #047857 !important; }
+html.t360-appli body:not(.dark-mode) #calendarGrid .sem-neg .cal-sem__v { color: #b91c1c !important; }
+html.t360-appli #calendarHeader.cal-sem-mode > :nth-child(7)::after { font-size: 16px !important; color: inherit !important; }
+/* 13/12 08h20 (Manu) : appli seulement. Blocs Performance du mois harmonisés avec les blocs au-dessus du calendrier :
+   titre centré en toutes lettres, gros chiffre centré, la ligne du dessous (R, barre, gains/pertes) calée en bas. */
+html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item { align-items: center !important; text-align: center !important; padding: 12px 8px 13px !important; min-height: 92px !important; }
+html.t360-appli #mainApp #monthlyMetricsContainer .metric-header { justify-content: center !important; text-align: center !important; width: 100%; font-size: 12.5px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--aube-text-primary, #ececee) !important; }
+html.t360-appli body:not(.dark-mode) #mainApp #monthlyMetricsContainer .metric-header { color: #2D281F !important; }
+html.t360-appli #mainApp #monthlyMetricsContainer .metric-main { flex: 1; align-items: center !important; text-align: center !important; justify-content: space-between; margin-top: 10px !important; gap: 8px !important; }
+html.t360-appli #mainApp #monthlyMetricsContainer .metric-value-large, html.t360-appli #mainApp #monthlyMetricsContainer .metric-value-medium { font-size: 18px !important; text-align: center !important; letter-spacing: -.03em; }
+html.t360-appli #mainApp #monthlyMetricsContainer .metric-bar-container { width: 70% !important; margin: auto auto 0 !important; }
+html.t360-appli #mainApp #monthlyMetricsContainer #monthNetPnlInR, html.t360-appli #mainApp #monthlyMetricsContainer .metric-main > div:not([class*="metric-value"]):not(.metric-bar-container), html.t360-appli #mainApp #monthlyMetricsContainer .metric-main > div:not([class*="metric-value"]) * { font-size: 12px !important; margin-top: auto !important; justify-content: center !important; text-align: center !important; }
