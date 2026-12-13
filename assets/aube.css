@@ -2096,3 +2096,12 @@ html.t360-appli #mainApp { padding-top: env(safe-area-inset-top, 0px); }
 html.t360-appli #mainApp .sidebar-toggle, html.t360-appli #mobileDashEditBtn { margin-top: env(safe-area-inset-top, 0px); }
 /* 13/12 08h53 (Manu) : appli seulement. Plus de titre « Ma citation motivante » au-dessus de la citation. */
 html.t360-appli #mantraContainer h3 { display: none !important; }
+/* 13/12 12h48 (Manu) : appli seulement. Les deux boutons du haut ne chevauchent plus rien :
+   les trois traits en haut à gauche, le carré « Modifier les blocs » juste en dessous ;
+   la citation se décale à droite (moins large) pour leur laisser la place ;
+   dans le menu, la ligne Trading / Pause se décale à droite du bouton. */
+@media (max-width: 1023.98px) {
+  html.t360-appli #mobileDashEditBtn.mdb-on { left: 10px !important; right: auto !important; top: 58px !important; }
+  html.t360-appli #mantraContainer { margin-left: 50px !important; width: auto !important; max-width: calc(100% - 50px) !important; }
+  html.t360-appli .sidebar-vacation-toggle { padding-left: 64px !important; padding-right: 12px !important; }
+}
