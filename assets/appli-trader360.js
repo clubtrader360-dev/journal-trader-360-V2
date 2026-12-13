@@ -104,6 +104,12 @@
   #t360Notifs{overflow:auto;color:#ececee;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px 24px}
   #t360Notifs .in{max-width:560px;margin:0 auto}
   #t360Notifs h2{font-size:20px;margin:0 0 14px;color:${OR}}
+  #t360Notifs .t360-entete{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+  #t360Notifs .t360-entete h2{margin:0;flex:1}
+  #t360Notifs .t360-reglages{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#ececee;border-radius:999px;padding:7px 13px 7px 10px;font-size:14px;font-weight:600;cursor:pointer}
+  #t360Notifs .t360-reglages svg{width:18px;height:18px}
+  #t360Notifs .t360-retour{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#ececee;cursor:pointer;flex:0 0 auto}
+  #t360Notifs .t360-retour svg{width:20px;height:20px}
   #t360Notifs h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#9b9b9f;margin:22px 0 8px}
   .t360-ligne{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;margin-bottom:8px;background:rgba(255,255,255,.03)}
   .t360-ligne small{display:block;color:#9b9b9f;font-size:12px;margin-top:2px}
@@ -273,9 +279,10 @@
     b.innerHTML =
       '<button type="button" data-onglet="accueil" id="t360OAccueil">' + ICONES.accueil + '<span>Accueil</span></button>' +
       '<button type="button" data-onglet="formation">' + ICONES.formation + '<span>Formation</span></button>' +
+      // 13/12 21h17 (Manu) : le Live au milieu de la barre.
+      '<button type="button" data-onglet="live">' + ICONES.live + '<span>Live</span><i class="t360-pastille" id="t360PLive" hidden></i><i class="t360-direct" id="t360DLive" hidden></i></button>' +
       '<button type="button" data-onglet="journal" id="t360OJournal">' + ICONES.journal + '<span>Journal</span></button>' +
       '<button type="button" data-onglet="communaute" id="t360OCommu">' + ICONES.communaute + '<span>Communauté</span></button>' +
-      '<button type="button" data-onglet="live">' + ICONES.live + '<span>Live</span><i class="t360-pastille" id="t360PLive" hidden></i><i class="t360-direct" id="t360DLive" hidden></i></button>' +
       '<button type="button" data-onglet="notifs">' + ICONES.notifs + '<span>Notifications</span><i class="t360-pastille" id="t360PNotifs" hidden></i></button>';
     document.body.appendChild(b);
     const live = document.createElement('div'); live.id = 't360Live'; live.innerHTML = '<div class="vide">Chargement de la salle live…</div>'; document.body.appendChild(live);
@@ -322,6 +329,7 @@
     try { window.T360Notifs && window.T360Notifs.fermer(); } catch {}
     const surCommu = (x) => x === 'communaute' || x === 'accueil';
     if (surCommu(E.onglet) && !surCommu(o) && commu()) { try { commu().fermer(); } catch {} }
+    if (o !== 'notifs') E.notifsVue = 'liste'; // on revient toujours sur la liste en rouvrant l'onglet
     E.onglet = o; marquer(o);
     $('t360Live').classList.toggle('ouvert', o === 'live');
     $('t360Notifs').classList.toggle('ouvert', o === 'notifs');
@@ -462,7 +470,19 @@
     const perm = pushOk() ? Notification.permission : 'indispo';
     const actif = perm === 'granted' && !!E.endpoint;
     const prefs = E.prefs || {};
-    let h = '<h2>Notifications</h2>';
+    // 13/12 21h17 (Manu) : l'onglet ouvre la liste des notifications reçues ; un bouton « Réglages »
+    // mène aux choix de notifications et aux autorisations micro et caméra (bouton « Retour » pour revenir).
+    if (E.notifsVue !== 'reglages') {
+      let hl = '<div class="t360-entete"><h2>Notifications</h2><button type="button" class="t360-reglages" id="t360VersReglages" aria-label="Réglages des notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button></div>';
+      if (!l.length) hl += '<p class="t360-etat">Aucune notification pour l’instant.</p>';
+      l.forEach((n) => { hl += '<div class="t360-notif' + (n.vu ? '' : ' neuve') + '" data-url="' + esc(n.url) + '"><b>' + esc(n.titre) + '</b><span>' + esc(n.texte) + '</span><time>' + heure(n.ts) + '</time></div>'; });
+      zone.innerHTML = hl;
+      $('t360VersReglages').addEventListener('click', () => { E.notifsVue = 'reglages'; $('t360Notifs').scrollTop = 0; rendreNotifs(); });
+      zone.querySelectorAll('.t360-notif').forEach((x) => x.addEventListener('click', () => { if (/onglet=live/.test(x.dataset.url)) aller('live'); }));
+      await marquerVues();
+      return;
+    }
+    let h = '<div class="t360-entete"><button type="button" class="t360-retour" id="t360RetourNotifs" aria-label="Retour aux notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><h2>Réglages</h2></div>';
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
     if (perm !== 'indispo' && !actif) h += '<div class="t360-ligne"><div>Notifications désactivées<small>' + (perm === 'denied' ? (ios ? 'iPhone : Réglages › Notifications › TRADER 360 › Autoriser.' : 'Android : Infos sur l’appli › Notifications › Autoriser.') : 'Active-les pour être prévenu des lives et des mentions.') + '</small></div><button type="button" class="t360-btn plein" id="t360Act">Activer</button></div>';
     h += '<h3>Ce que je reçois</h3>';
@@ -482,10 +502,8 @@
       TYPES.forEach((t) => { h += '<button type="button" class="t360-btn" data-essai="' + t.cle + '">' + t.titre + '</button>'; });
       h += '</div><p class="t360-etat" id="t360EssaiEtat"></p>';
     }
-    h += '<h3>Reçues</h3>';
-    if (!l.length) h += '<p class="t360-etat">Aucune notification pour l’instant.</p>';
-    l.forEach((n) => { h += '<div class="t360-notif' + (n.vu ? '' : ' neuve') + '" data-url="' + esc(n.url) + '"><b>' + esc(n.titre) + '</b><span>' + esc(n.texte) + '</span><time>' + heure(n.ts) + '</time></div>'; });
     zone.innerHTML = h;
+    $('t360RetourNotifs').addEventListener('click', () => { E.notifsVue = 'liste'; $('t360Notifs').scrollTop = 0; rendreNotifs(); });
     const a = $('t360Act'); if (a) a.addEventListener('click', async () => { a.disabled = true; const ok = await activer(); if (!ok && Notification.permission === 'denied') { a.disabled = false; a.textContent = 'Toujours bloqué'; return; } rendreNotifs(); });
     zone.querySelectorAll('[data-media]').forEach((x) => x.addEventListener('click', async () => {
       if (x.getAttribute('aria-checked') === 'true') { const aide = $('t360MediaAide'); if (aide) aide.hidden = false; return; }
@@ -502,8 +520,6 @@
       try { const d = await api({ action: 'test', type: x.dataset.essai }); e.textContent = d.envoyees ? 'Envoyée sur ' + d.envoyees + ' appareil(s). Elle arrive dans quelques secondes.' : 'Rien envoyé : ' + ((d.details || []).map((z) => z.statut).join(', ') || 'aucun appareil abonné'); }
       catch (err) { e.textContent = 'Échec : ' + err.message; }
     }));
-    zone.querySelectorAll('.t360-notif').forEach((x) => x.addEventListener('click', () => { if (/onglet=live/.test(x.dataset.url)) aller('live'); }));
-    await marquerVues();
   }
 
   /* ---------- Rubrique admin (coachs seulement) : ce que les admins ont dans Discord ---------- */
@@ -621,7 +637,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '277'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '278'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
