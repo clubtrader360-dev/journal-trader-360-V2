@@ -129,6 +129,8 @@
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
+  // 13/12 (Manu) : barre d'état de l'iPhone toujours noire dans l'appli, comme l'Accueil et la Formation.
+  try { document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', '#050506')); const sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (sb) sb.content = 'black'; } catch {}
   // iPhone : sans viewport-fit=cover, la marge de la barre noire du bas (indicateur d'accueil) vaut 0.
   // App figée comme une vraie app : pas de zoom au pincement ni de dézoom, la barre du bas garde toujours sa taille.
   try { const vp = document.querySelector('meta[name="viewport"]'); if (vp) vp.content = 'width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover'; } catch {}

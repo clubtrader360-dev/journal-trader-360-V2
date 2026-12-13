@@ -2088,3 +2088,11 @@ html.t360-appli #monthlyMetricsTitle::before, html.t360-appli #monthlyMetricsTit
 html.t360-appli #monthlyMetricsTitle::after { background: linear-gradient(90deg, rgba(232,184,75,.35), transparent); }
 html.t360-appli #monthlyMetricsTitle .perf-t__k { font-size: 12px !important; letter-spacing: .16em !important; white-space: nowrap; }
 html.t360-appli #monthlyMetricsTitle .perf-t__app { color: inherit !important; font: inherit !important; letter-spacing: inherit !important; }
+/* 13/12 08h53 (Manu) : appli seulement. Le haut du journal sous la barre d'état de l'iPhone prend le même fond
+   noir plein que l'Accueil et la Formation (plus de bandeau blanc). */
+html.t360-appli, html.t360-appli body { background: #050506 !important; }
+html.t360-appli #mainApp::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: #050506; z-index: 59; pointer-events: none; }
+html.t360-appli #mainApp { padding-top: env(safe-area-inset-top, 0px); }
+html.t360-appli #mainApp .sidebar-toggle, html.t360-appli #mobileDashEditBtn { margin-top: env(safe-area-inset-top, 0px); }
+/* 13/12 08h53 (Manu) : appli seulement. Plus de titre « Ma citation motivante » au-dessus de la citation. */
+html.t360-appli #mantraContainer h3 { display: none !important; }
