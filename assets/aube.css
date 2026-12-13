@@ -2134,3 +2134,10 @@ html.t360-appli #mantraContainer h3 { display: none !important; }
   html.t360-appli #mainAppSidebar > .p-6:first-child #userInfo:empty { display: none !important; }
   html.t360-appli #mainAppSidebar .sidebar-vacation-toggle { margin-top: 0 !important; min-height: 40px; padding: 0 12px 0 62px !important; box-sizing: border-box; }
 }
+/* 13/12 13h18 (Manu) : appli seulement, la ligne Trading / Pause respire : plus d'air après le bouton menu, plus rien de coupé à droite. */
+@media (max-width: 1023.98px) {
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle { padding: 0 14px 0 70px !important; gap: 8px !important; justify-content: flex-start !important; }
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-label i { display: none !important; }
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-label { font-size: 14px !important; white-space: nowrap; }
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-toggle { flex-shrink: 0; }
+}
