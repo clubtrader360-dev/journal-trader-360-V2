@@ -166,6 +166,16 @@
   html.t360-appli #t360Barre.reduite button.actif svg{padding:5px 9px;border-radius:18px}
   /* 13/12 09h59 (Manu) : comme Instagram, le fond de la barre laisse deviner légèrement ce qui passe dessous. */
   html.t360-appli #t360Barre{background:rgba(18,18,22,.58)!important;backdrop-filter:blur(12px) saturate(150%)!important;-webkit-backdrop-filter:blur(12px) saturate(150%)!important}
+  /* 13/12 14h19 (Manu) : taille progressive comme Instagram. --k va de 0 (grande) à 1 (petite) et tout se calcule à partir de lui.
+     Pendant le défilement, aucune transition : la barre suit le doigt. Classe .doux = fin en douceur (arrêt, haut de page, toucher). */
+  html.t360-appli #t360Barre{--k:0;transition:none;left:calc(12px + var(--k) * (18% - 12px));right:calc(12px + var(--k) * (18% - 12px));height:calc(62px - 16px * var(--k));border-radius:calc(31px - 8px * var(--k));bottom:calc(var(--t360-bas) - 8px + 4px * var(--k))}
+  html.t360-appli #t360Barre button svg,html.t360-appli #t360Barre.reduite button svg{transition:background-color .25s cubic-bezier(0.16,1,0.3,1);width:calc(32px - 6px * var(--k));height:calc(32px - 6px * var(--k))}
+  html.t360-appli #t360Barre button.actif svg,html.t360-appli #t360Barre.reduite button.actif svg{padding:calc(8px - 3px * var(--k)) calc(13px - 4px * var(--k));border-radius:calc(24px - 6px * var(--k))}
+  html.t360-appli #t360Barre .t360-pastille,html.t360-appli #t360Barre.reduite .t360-pastille{top:calc(10px - 6px * var(--k))}
+  html.t360-appli #t360Barre .t360-direct,html.t360-appli #t360Barre.reduite .t360-direct{top:calc(13px - 7px * var(--k))}
+  html.t360-appli #t360Barre.doux{transition:left .35s cubic-bezier(.16,1,.3,1),right .35s cubic-bezier(.16,1,.3,1),height .35s cubic-bezier(.16,1,.3,1),border-radius .35s cubic-bezier(.16,1,.3,1),bottom .35s cubic-bezier(.16,1,.3,1)}
+  html.t360-appli #t360Barre.doux button svg{transition:width .35s cubic-bezier(.16,1,.3,1),height .35s cubic-bezier(.16,1,.3,1),padding .35s cubic-bezier(.16,1,.3,1),border-radius .35s cubic-bezier(.16,1,.3,1),background-color .25s cubic-bezier(0.16,1,0.3,1)}
+  html.t360-appli #t360Barre.doux .t360-pastille,html.t360-appli #t360Barre.doux .t360-direct{transition:top .35s cubic-bezier(.16,1,.3,1)}
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
@@ -274,17 +284,29 @@
     const dm = document.createElement('div'); dm.id = 't360Demande'; dm.innerHTML = '<div class="in"><h2>Active les notifications</h2><p>Sois prévenu dès qu’un live commence et quand on te mentionne dans le chat. Tu choisis ensuite lesquelles tu reçois.</p><button type="button" class="t360-btn plein" id="t360DemOui">Activer</button><button type="button" class="plus-tard" id="t360DemNon">Plus tard</button></div>';
     document.body.appendChild(dm);
     b.addEventListener('click', (e) => { const x = e.target.closest('[data-onglet]'); if (x) aller(x.dataset.onglet); });
-    // 13/12 (Manu) : comme Instagram, la barre se réduit quand on descend et reprend sa taille quand on remonte.
+    // 13/12 14h19 (Manu) : comme Instagram, la barre suit le doigt. k va de 0 (grande) à 1 (petite) :
+    // environ 180 px de défilement (13/12 14h25, Manu : 90 px trop rapide) pour passer de l'une à l'autre, retour à 0 en haut de page (moins de 12 px),
+    // fin en douceur vers 0 ou 1 après 160 ms sans mouvement, retour en grand au toucher.
+    // Modèle : barre du bas de Bourse 360 (preview v4.72). Ici plusieurs zones défilent : chacune garde sa position.
     (() => {
-      const derniers = new WeakMap();
+      const derniers = new WeakMap(); let k = 0, tFin = null, dernierEl = null;
+      const poser = (v, doux) => {
+        k = Math.max(0, Math.min(1, v));
+        b.classList.toggle('doux', !!doux);
+        b.style.setProperty('--k', k.toFixed(3));
+        b.classList.toggle('reduite', k > 0.5);
+      };
       document.addEventListener('scroll', (e) => {
         const el = e.target === document ? (document.scrollingElement || document.documentElement) : e.target;
         if (!el || el.nodeType !== 1 || b.contains(el)) return;
-        const y = el.scrollTop, avant = derniers.has(el) ? derniers.get(el) : y; derniers.set(el, y);
-        if (y < 40) { b.classList.remove('reduite'); return; }
-        if (y - avant > 6) b.classList.add('reduite'); else if (avant - y > 6) b.classList.remove('reduite');
+        const y = el.scrollTop, avant = derniers.has(el) ? derniers.get(el) : y; derniers.set(el, y); dernierEl = el;
+        if (y < 12) poser(0, true); else poser(k + (y - avant) / 180, false);
+        clearTimeout(tFin);
+        tFin = setTimeout(() => { const yy = dernierEl ? dernierEl.scrollTop : 0; if (yy >= 12 && k > 0 && k < 1) poser(k > 0.5 ? 1 : 0, true); }, 160);
       }, { capture: true, passive: true });
-      b.addEventListener('click', () => b.classList.remove('reduite'));
+      b.addEventListener('touchstart', () => poser(0, true), { passive: true });
+      b.addEventListener('mousedown', () => poser(0, true));
+      b.addEventListener('click', () => poser(0, true));
     })();
     $('t360DemOui').addEventListener('click', async () => { dm.classList.remove('ouvert'); await activer(); if (E.onglet === 'notifs') rendreNotifs(); });
     $('t360DemNon').addEventListener('click', () => dm.classList.remove('ouvert'));
@@ -599,7 +621,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '275'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '277'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
