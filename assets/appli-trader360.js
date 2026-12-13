@@ -128,6 +128,15 @@
   #t360Splash{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(232,184,75,.14),transparent 62%),radial-gradient(ellipse 120% 90% at 50% 50%,#101014,#0a0a0d 70%);transition:opacity .35s ease}
   #t360Splash.fin{opacity:0;pointer-events:none}
   #t360Splash i{display:block;width:270px;max-width:80vw;aspect-ratio:1211/224;background:#e8b84b;opacity:.9;-webkit-mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain;mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain}
+  /* 13/12 (Manu) : barre du bas flottante façon Instagram, verre fumé arrondi ; elle se réduit quand on fait défiler vers le bas et revient en entier vers le haut. */
+  html.t360-appli #t360Barre{left:12px;right:12px;bottom:calc(var(--t360-bas) - 8px);height:62px;padding:0 6px;border-radius:31px;border:1px solid rgba(255,255,255,.09);border-top-color:rgba(255,255,255,.14);background:rgba(18,18,22,.62);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 30px -10px rgba(0,0,0,.85);transition:left .45s cubic-bezier(0.16,1,0.3,1),right .45s cubic-bezier(0.16,1,0.3,1),height .45s cubic-bezier(0.16,1,0.3,1),bottom .45s cubic-bezier(0.16,1,0.3,1)}
+  html.t360-appli #t360Barre button svg{transition:width .45s cubic-bezier(0.16,1,0.3,1),height .45s cubic-bezier(0.16,1,0.3,1),padding .45s cubic-bezier(0.16,1,0.3,1),background-color .25s cubic-bezier(0.16,1,0.3,1)}
+  html.t360-appli #t360Barre button.actif svg{padding:7px 14px;border-radius:22px}
+  html.t360-appli #t360Barre.reduite{left:18%;right:18%;height:46px;bottom:calc(var(--t360-bas) - 4px)}
+  html.t360-appli #t360Barre.reduite button svg{width:19px;height:19px;padding:3px 6px}
+  html.t360-appli #t360Barre.reduite button.actif svg{padding:4px 9px}
+  html.t360-appli #t360Barre.reduite .t360-pastille{top:4px}
+  html.t360-appli #t360Barre.reduite .t360-direct{top:6px}
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
@@ -236,6 +245,18 @@
     const dm = document.createElement('div'); dm.id = 't360Demande'; dm.innerHTML = '<div class="in"><h2>Active les notifications</h2><p>Sois prévenu dès qu’un live commence et quand on te mentionne dans le chat. Tu choisis ensuite lesquelles tu reçois.</p><button type="button" class="t360-btn plein" id="t360DemOui">Activer</button><button type="button" class="plus-tard" id="t360DemNon">Plus tard</button></div>';
     document.body.appendChild(dm);
     b.addEventListener('click', (e) => { const x = e.target.closest('[data-onglet]'); if (x) aller(x.dataset.onglet); });
+    // 13/12 (Manu) : comme Instagram, la barre se réduit quand on descend et reprend sa taille quand on remonte.
+    (() => {
+      const derniers = new WeakMap();
+      document.addEventListener('scroll', (e) => {
+        const el = e.target === document ? (document.scrollingElement || document.documentElement) : e.target;
+        if (!el || el.nodeType !== 1 || b.contains(el)) return;
+        const y = el.scrollTop, avant = derniers.has(el) ? derniers.get(el) : y; derniers.set(el, y);
+        if (y < 40) { b.classList.remove('reduite'); return; }
+        if (y - avant > 6) b.classList.add('reduite'); else if (avant - y > 6) b.classList.remove('reduite');
+      }, { capture: true, passive: true });
+      b.addEventListener('click', () => b.classList.remove('reduite'));
+    })();
     $('t360DemOui').addEventListener('click', async () => { dm.classList.remove('ouvert'); await activer(); if (E.onglet === 'notifs') rendreNotifs(); });
     $('t360DemNon').addEventListener('click', () => dm.classList.remove('ouvert'));
     // Le bouton « Live » de l'espace formation ouvre l'onglet Live de l'app (la nouvelle salle).
