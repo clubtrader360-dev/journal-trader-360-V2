@@ -2078,3 +2078,13 @@ html.t360-appli #monthlyMetricsTitle .perf-t__sep { display: none; }
 html.t360-appli #monthlyMetricsTitle .perf-t__k { font-family: Inter, -apple-system, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #e8b84b; }
 html.t360-appli body:not(.dark-mode) #monthlyMetricsTitle .perf-t__k { color: #8A6512; }
 html.t360-appli #monthlyMetricsTitle .perf-t__m { font-family: Inter, -apple-system, sans-serif; font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: var(--aube-text-primary, #ececee); }
+/* 13/12 08h42 (Manu) : appli seulement. Le mois est déjà en haut du calendrier : le titre devient
+   « Performance mensuelle », sur une seule ligne, centré, entre deux filets fins. */
+#monthlyMetricsTitle .perf-t__app { display: none; }
+html.t360-appli #monthlyMetricsTitle .perf-t__app { display: inline; }
+html.t360-appli #monthlyMetricsTitle .perf-t__m { display: none !important; }
+html.t360-appli #monthlyMetricsTitle { flex-direction: row !important; gap: 12px !important; margin: 22px 0 14px !important; }
+html.t360-appli #monthlyMetricsTitle::before, html.t360-appli #monthlyMetricsTitle::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(232,184,75,.35)); }
+html.t360-appli #monthlyMetricsTitle::after { background: linear-gradient(90deg, rgba(232,184,75,.35), transparent); }
+html.t360-appli #monthlyMetricsTitle .perf-t__k { font-size: 12px !important; letter-spacing: .16em !important; white-space: nowrap; }
+html.t360-appli #monthlyMetricsTitle .perf-t__app { color: inherit !important; font: inherit !important; letter-spacing: inherit !important; }
