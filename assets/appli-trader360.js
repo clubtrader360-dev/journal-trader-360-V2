@@ -148,6 +148,15 @@
   html.t360-appli #t360Barre button.actif svg{padding:6px 13px}
   html.t360-appli #t360Barre.reduite button svg{width:22px;height:22px}
   html.t360-appli #t360Barre.reduite button.actif svg{padding:3px 8px}
+  /* 13/12 09h28 (Manu) : comme Instagram, icônes plus présentes dans la barre : trait plus épais, gris plus clair, pastille de l'onglet ouvert presque haute comme la barre. Barre inchangée. */
+  html.t360-appli #t360Barre button{color:#e6e5e2}
+  html.t360-appli #t360Barre button.actif{color:#f3d585}
+  html.t360-appli #t360Barre button svg{width:28px;height:28px}
+  html.t360-appli #t360Barre svg [stroke-width="1.5"]{stroke-width:2}
+  html.t360-appli #t360Barre svg [stroke-width="1.6"]{stroke-width:2.2}
+  html.t360-appli #t360Barre button.actif svg{padding:10px 15px;border-radius:24px}
+  html.t360-appli #t360Barre.reduite button svg{width:23px;height:23px}
+  html.t360-appli #t360Barre.reduite button.actif svg{padding:6px 10px;border-radius:18px}
   #t360Demande .plus-tard{display:block;margin:14px auto 0;background:none;border:0;color:#9b9b9f;font-size:14px;cursor:pointer}
   `;
   document.documentElement.classList.add('t360-appli');
@@ -578,7 +587,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '269'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '270'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
