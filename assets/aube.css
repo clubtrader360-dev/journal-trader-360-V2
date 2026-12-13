@@ -2096,3 +2096,54 @@ html.t360-appli #mainApp { padding-top: env(safe-area-inset-top, 0px); }
 html.t360-appli #mainApp .sidebar-toggle, html.t360-appli #mobileDashEditBtn { margin-top: env(safe-area-inset-top, 0px); }
 /* 13/12 08h53 (Manu) : appli seulement. Plus de titre « Ma citation motivante » au-dessus de la citation. */
 html.t360-appli #mantraContainer h3 { display: none !important; }
+/* 13/12 12h48 (Manu) : appli seulement. Les deux boutons du haut ne chevauchent plus rien :
+   les trois traits en haut à gauche, le carré « Modifier les blocs » juste en dessous ;
+   la citation se décale à droite (moins large) pour leur laisser la place ;
+   dans le menu, la ligne Trading / Pause se décale à droite du bouton. */
+@media (max-width: 1023.98px) {
+  html.t360-appli #mobileDashEditBtn.mdb-on { left: 10px !important; right: auto !important; top: 58px !important; }
+  html.t360-appli #mantraContainer { margin-left: 50px !important; width: auto !important; max-width: calc(100% - 50px) !important; }
+  html.t360-appli .sidebar-vacation-toggle { padding-left: 64px !important; padding-right: 12px !important; }
+}
+/* 13/12 12h58 (Manu) : appli seulement. */
+.t360-zoom-appli { display: none; }
+@media (max-width: 1023.98px) {
+  /* Le carré « Modifier les blocs » prend exactement l'allure du bouton aux trois traits (or seulement en mode modification). */
+  html.t360-appli #mobileDashEditBtn.mdb-on { border: 1px solid var(--border, rgba(255,255,255,.1)) !important; color: var(--text-strong, #ececee) !important; background: rgba(17,19,24,.88) !important; border-radius: var(--radius, 10px) !important; box-shadow: var(--shadow, none); }
+  html.t360-appli body.t360-dash-edit #mobileDashEditBtn { background: #ac862b !important; color: #fff !important; border-color: #ac862b !important; }
+  /* Menu ouvert : le carré se cache (il ne sert que sur le tableau de bord), le menu commence sous le bouton aux trois traits, avec de l'air. */
+  html.t360-appli body.sidebar-open #mobileDashEditBtn { display: none !important; }
+  html.t360-appli .sidebar-vacation-toggle { padding-left: 20px !important; padding-right: 20px !important; }
+  html.t360-appli #mainAppSidebar { padding-top: calc(env(safe-area-inset-top, 0px) + 64px) !important; }
+  /* Réglages du bas : plus petits, remontés juste sous le trait des réseaux, zoom en deux loupes. */
+  html.t360-appli #mainAppSidebar .sidebar-reglages { margin-top: 6px !important; padding: 10px 20px 18px !important; }
+  html.t360-appli #mainAppSidebar .sidebar-reglages .sidebar-theme-toggle { margin-top: 0 !important; padding: 0 !important; gap: 8px !important; flex-wrap: nowrap !important; }
+  html.t360-appli #mainAppSidebar .sidebar-reglages .theme-icon { font-size: 13px !important; }
+  html.t360-appli #mainAppSidebar .sidebar-reglages .theme-toggle { transform: scale(.8); transform-origin: center; margin: 0 -4px; }
+  html.t360-appli #mainAppSidebar .sidebar-reglages .zoom-menu { display: none !important; }
+  html.t360-appli .t360-zoom-appli { display: inline-flex; align-items: center; gap: 4px; margin-left: 14px; padding: 3px 6px; border-radius: 999px; border: 1px solid var(--border, rgba(255,255,255,.1)); }
+  html.t360-appli .t360-zoom-appli__btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; background: none; color: var(--text-strong, #ececee); border-radius: 50%; cursor: pointer; }
+  html.t360-appli .t360-zoom-appli__btn svg { display: block; }
+  html.t360-appli .t360-zoom-appli__btn--petite svg { width: 15px; height: 15px; }
+  html.t360-appli .t360-zoom-appli__btn--grande svg { width: 22px; height: 22px; }
+}
+/* 13/12 13h09 (Manu) : appli seulement, plus de trou en haut du menu ouvert : la ligne Trading / Pause remonte à côté du bouton aux trois traits. */
+@media (max-width: 1023.98px) {
+  html.t360-appli #mainAppSidebar { padding-top: 0 !important; }
+  html.t360-appli #mainAppSidebar > .p-6:first-child { padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important; }
+  html.t360-appli #mainAppSidebar > .p-6:first-child #userInfo:empty { display: none !important; }
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle { margin-top: 0 !important; min-height: 40px; padding: 0 12px 0 62px !important; box-sizing: border-box; }
+}
+/* 13/12 13h18 (Manu) : appli seulement, la ligne Trading / Pause respire : plus d'air après le bouton menu, plus rien de coupé à droite. */
+@media (max-width: 1023.98px) {
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle { padding: 0 14px 0 70px !important; gap: 8px !important; justify-content: flex-start !important; }
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-label i { display: none !important; }
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-label { font-size: 14px !important; white-space: nowrap; }
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-toggle { flex-shrink: 0; }
+}
+/* 13/12 13h21 (Manu) : appli seulement. Le bloc du haut a 24 px de marge intérieure (classe p-6) qui s'ajoutait à mes 70 px : la ligne démarrait trop loin et débordait à droite.
+   La ligne annule cette marge et se place elle-même : 8 px après le bouton menu, 12 px du bord droit, sans jamais dépasser la colonne. */
+@media (max-width: 1023.98px) {
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle { margin-left: -24px !important; margin-right: -24px !important; padding: 0 12px 0 58px !important; gap: 8px !important; justify-content: flex-start !important; overflow: hidden; }
+  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-label { font-size: 14px !important; }
+}

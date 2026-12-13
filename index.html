@@ -3576,7 +3576,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261213d">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261213i">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -4760,6 +4760,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             <button type="button" class="zoom-btn zoom-reset" onclick="zoomReset()" aria-label="Réinitialiser le zoom" title="Réinitialiser (Ctrl 0)"><i class="fas fa-undo" aria-hidden="true"></i></button>
                         </div>
                         </details>
+                        <!-- 13/12 (Manu) : appli seulement, zoom en deux loupes (petite pour réduire, grande pour agrandir), sans pourcentage ni bouton de remise à zéro -->
+                        <div class="t360-zoom-appli" role="group" aria-label="Zoom de l'application"><button type="button" class="t360-zoom-appli__btn t360-zoom-appli__btn--petite" onclick="zoomOut()" aria-label="Réduire le zoom" title="Réduire le zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="M8 10.5h5"/></svg></button><button type="button" class="t360-zoom-appli__btn t360-zoom-appli__btn--grande" onclick="zoomIn()" aria-label="Agrandir le zoom" title="Agrandir le zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="M8 10.5h5"/><path d="M10.5 8v5"/></svg></button></div>
                     </div>
                 </div>
                 
