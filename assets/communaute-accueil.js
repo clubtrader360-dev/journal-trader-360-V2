@@ -396,8 +396,7 @@
         <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}${prochain.fin ? ` jusqu’à ${heure(prochain.fin)}` : ''}, heure de Paris.</p>
         ${enCours ? '' : `<div class="ac-count" data-ac-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>`}
         ${enCours ? `<button type="button" class="ac-btn-g" data-ac-rejoindre>${I.play}Rejoindre le live</button>`
-          : `<button type="button" class="ac-btn-g" data-ac-agenda="${esc(prochain.debut)}" data-titre="${esc(prochain.titre || 'Live Trader 360')}">${I.cloche}Me rappeler 10 min avant</button>
-             <p class="ac-live__aide">Ajoute le live à ton agenda (téléphone ou ordinateur), avec une alerte 10 minutes avant.</p>`}
+          : `<button type="button" class="ac-btn-g" data-ac-agenda="${esc(prochain.debut)}" data-titre="${esc(prochain.titre || 'Live Trader 360')}">${I.cloche}Me rappeler 10 min avant</button>`}
       </div></div>` : (accompagne ? `
       <div class="ac-card ac-live"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Les prochains lives s’afficheront ici, avec leur date et leur heure.</p></div></div>` : '');
 
@@ -548,7 +547,8 @@
                 <div class="ac-eco2__t">${esc(x.titre)}</div>
                 <div class="ac-eco2__bas">${badge(x)}${x.prevision ? `<span class="ac-num ac-quiet">prévu ${esc(x.prevision)}</span>` : ''}${x.precedent ? `<span class="ac-num ac-quiet">préc. ${esc(x.precedent)}</span>` : ''}</div>
               </div>`; }).join('')}</div>`
-          : '<p class="ac-eco2__vide">Aucune annonce américaine suivie aujourd’hui. Journée calme côté calendrier.</p>'}
+          // 14/12 13h08 (Manu) : sans annonce, même présentation qu une annonce (une tuile), sans niveau.
+          : '<div class="ac-eco2__liste"><div class="ac-eco2__item est-vide"><div class="ac-eco2__h ac-num">—</div><div class="ac-eco2__t">Aucune annonce prévue aujourd’hui</div></div></div>'}
         <p class="ac-eco2__pied">Heure de Paris · annonces américaines · source Forex Factory</p>
       </section>`;
     })();
@@ -591,19 +591,24 @@
     /* Le lien d affiliation, en petite carte au-dessus de la date (Nadir, 02/12). Si le lien ne se
        charge pas, la carte DIT pourquoi au coach (motif du serveur) : un « n a pas pu être chargé »
        muet ne permet pas de savoir si c est la session, le site ou une clé absente. */
-    // 04/12 (Manu) : retiré de l Accueil, il ira ailleurs (emplacement à donner par Manu).
-    void 0; const carteAffiliation = af && af.actif && af.lien ? `<div class="ac-aff" title="20 % de commission sur le prix HT de la formation, à chaque personne qui s’inscrit grâce à ton lien.">
-        <div class="ac-aff__txt"><span class="ac-lab">Ton lien d’affiliation · <b>20 %</b> de commission</span><span class="ac-num ac-aff__lien">${esc(String(af.lien).replace(/^https?:\/\//, ''))}</span></div>
-        <button type="button" class="ac-copy" data-ac-copier="${esc(af.lien)}">${I.copie}<span>Copier</span></button></div>`
-      : `<div class="ac-aff ac-aff--vide"><span class="ac-lab">Ton lien d’affiliation</span><span class="ac-meta">${af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.'}${S.coach && t.affiliationErreur ? ` <em>(${esc(t.affiliationErreur)})</em>` : ''}</span></div>`;
+    // 04/12 (Manu) : retiré de l Accueil. 14/12 12h41 (Manu) : revient en bas de la carte « Le brief du jour »,
+    // le bouton « Lire le brief » montant en haut à droite. Le lien est celui du membre connecté (mon_affiliation).
+    // 14/12 (Manu) : titre « Ton lien d affiliation » comme celui du brief, une phrase sur les 20 %, lien non visible, juste Copier.
+    // 14/12 13h38 (Manu) : à droite, une vignette comme celle de la salle live : « 20 % » et sa petite flèche.
+    // Toucher la vignette copie le lien du membre (sans lien chargé : « Indisponible pour le moment »).
+    const vignAff = (attr) => `<button type="button" class="ac-piece" ${attr} aria-label="Copier mon lien d’affiliation"><svg viewBox="0 0 56 56" aria-hidden="true"><defs><radialGradient id="acvPieceFond" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#2a2721"/><stop offset="1" stop-color="#0e0d0b"/></radialGradient><linearGradient id="acvPieceOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#e8b84b"/><stop offset="1" stop-color="#9a6a14"/></linearGradient></defs><circle cx="28" cy="28" r="25.5" fill="url(#acvPieceFond)" stroke="url(#acvPieceOr)" stroke-width="2"/><circle cx="28" cy="28" r="20.5" fill="none" stroke="url(#acvPieceOr)" stroke-width=".8" opacity=".45"/><path d="M12 22a17 17 0 0 1 22-11" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".18"/><text x="28" y="33" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-weight="700" font-size="14.5" letter-spacing="-.2" fill="url(#acvPieceOr)">20%</text></svg><span class="ac-piece__lab" aria-hidden="true"></span><i class="ac-vign__fl">${I.copie}</i></button>`;
+    const carteAffiliation = `<div class="ac-ligne3 ac-aff2"><div class="ac-ligne3__txt"><div class="ac-k">Ton lien d’affiliation</div><p class="ac-aff2__p">Nous rémunérons la recommandation,<br>à hauteur de 20 % de commission hors taxe.</p></div>${af && af.actif && af.lien
+      ? vignAff(`data-ac-copier="${esc(af.lien)}"`)
+      : vignAff(`data-ac-copier-vide="${esc(af && af.actif === false ? 'En pause' : 'Indisponible')}" title="${esc(S.coach && t.affiliationErreur ? 'Motif : ' + t.affiliationErreur : '')}"`)}</div>`;
 
     /* Le brief du jour : l archive publique du site (trader360.fr/brief/AAAA-MM-JJ), en semaine. */
     const jourSemaine = new Date(auj + 'T12:00:00Z').getUTCDay();
+    // 14/12 13h42 (Manu) : plus de date ; à droite, la bannière « Brief marché » sur fond foncé, entourage or,
+    // avec sa petite flèche (image assets/brief-vignette-sombre.png, tirée de brief-header-v3.jpg). Toucher la vignette ouvre le brief.
     const carteBrief = `<div class="ac-card ac-tuile ac-brief"><div class="ac-in">
-        <div class="ac-k">Le brief du jour</div>
-        <h3>${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : esc(capital(dateLongue(new Date())))}</h3>
-        <p>Les zones à surveiller sur le S&amp;P 500, l’agenda économique, la volatilité et le contexte de marché, avant l’ouverture.</p>
-        <button type="button" class="ac-btn-l" data-cm-aller="brief">Lire le brief</button>
+        <div class="ac-ligne3"><div class="ac-ligne3__txt"><div class="ac-k">${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : 'Le brief du jour'}</div><p class="ac-aff2__p">Les zones à surveiller sur le S&amp;P 500, l’agenda économique,<br>la volatilité et le contexte de marché, avant l’ouverture.</p></div>
+          <button type="button" class="ac-vign ac-vign--brief" data-cm-aller="brief" aria-label="Lire le brief du jour"><img src="/assets/brief-vignette-sombre.png" alt="" width="420" height="155"><i class="ac-vign__fl">${I.fleche}</i></button></div>
+        ${carteAffiliation}
       </div></div>`;
 
     /* CARRÉ COACHING (07/12, Manu et Nadir) : après chaque coaching où le membre a pris la parole, la salle live
@@ -919,6 +924,11 @@
       const sec = b.closest('.ac-codes'); const ouvert = sec.classList.toggle('est-replie') === false;
       b.setAttribute('aria-expanded', String(ouvert));
       try { localStorage.setItem('t360.accueil.codes', ouvert ? '1' : '0'); } catch (e) { /* rien */ }
+    }));
+    // 14/12 13h22 (Manu) : sans lien chargé, même carte ; Copier affiche « Indisponible pour le moment » 3 s.
+    centre.querySelectorAll('[data-ac-copier-vide]').forEach((b) => b.addEventListener('click', () => {
+      const sp = b.querySelector('span'); const avant = sp.textContent; sp.textContent = b.dataset.acCopierVide; b.classList.add('est-copie');
+      setTimeout(() => { sp.textContent = avant; b.classList.remove('est-copie'); }, 3000);
     }));
     centre.querySelectorAll('[data-ac-copier]').forEach((b) => b.addEventListener('click', async () => {
       const v = b.dataset.acCopier;

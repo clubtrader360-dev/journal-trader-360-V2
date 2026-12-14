@@ -66,7 +66,17 @@
         : '<p class="nt-vide">Rien de nouveau. Quand quelqu’un te mentionne avec « @ » ou répond à ton message, ça arrive ici.</p>'}</div>
       <p class="nt-pied">Réglage par salon : la cloche 🔔 en haut de chaque salon.</p></div>`;
   }
-  async function ouvrir() { N.ouvert = true; panneau().hidden = false; dessiner(); document.querySelectorAll('[data-notif-ouvrir]').forEach((b) => b.setAttribute('aria-expanded', 'true')); }
+  // 14/12 13h34 (Manu) : ouvrir la cloche vaut « vu » : la pastille disparaît sans rien cocher. Les nouvelles
+  // gardent leur surlignage le temps de cette ouverture (on dessine AVANT de marquer, sans redessiner).
+  async function ouvrir() {
+    N.ouvert = true; panneau().hidden = false; dessiner(); document.querySelectorAll('[data-notif-ouvrir]').forEach((b) => b.setAttribute('aria-expanded', 'true'));
+    const ids = N.liste.filter((x) => !x.lu).map((x) => x.id);
+    if (!ids.length) return;
+    N.liste.forEach((x) => { if (ids.includes(x.id)) x.lu = true; });
+    majPastille();
+    const { error } = await sb().from('communaute_notifications').update({ lu: true }).in('id', ids);
+    if (error) console.warn('[NOTIFS] marquer vu à l ouverture :', error.message);
+  }
   function fermer() { N.ouvert = false; const el = document.getElementById('t360Cloche'); if (el) el.hidden = true; document.querySelectorAll('[data-notif-ouvrir]').forEach((b) => b.setAttribute('aria-expanded', 'false')); }
   async function marquer(ids) {
     if (!ids.length) return;
