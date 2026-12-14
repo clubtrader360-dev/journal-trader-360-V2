@@ -593,10 +593,10 @@
        muet ne permet pas de savoir si c est la session, le site ou une clé absente. */
     // 04/12 (Manu) : retiré de l Accueil. 14/12 12h41 (Manu) : revient en bas de la carte « Le brief du jour »,
     // le bouton « Lire le brief » montant en haut à droite. Le lien est celui du membre connecté (mon_affiliation).
-    // 14/12 12h47 (Manu) : titre « Lien d affiliation » comme celui du brief, sans 20 % ni lien visible, juste Copier.
+    // 14/12 (Manu) : titre « Ton lien d affiliation » comme celui du brief, une phrase sur les 20 %, lien non visible, juste Copier.
     const carteAffiliation = af && af.actif && af.lien
-      ? `<div class="ac-aff2"><div class="ac-k">Lien d’affiliation</div><button type="button" class="ac-copy" data-ac-copier="${esc(af.lien)}" aria-label="Copier mon lien d’affiliation">${I.copie}<span>Copier</span></button></div>`
-      : `<div class="ac-aff2"><div class="ac-k">Lien d’affiliation</div><span class="ac-meta">${af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.'}${S.coach && t.affiliationErreur ? ` <em>(${esc(t.affiliationErreur)})</em>` : ''}</span></div>`;
+      ? `<div class="ac-aff2"><div><div class="ac-k">Ton lien d’affiliation</div><p class="ac-aff2__p">Nous rémunérons la recommandation à hauteur de 20 % de commission hors taxe.</p></div><button type="button" class="ac-copy" data-ac-copier="${esc(af.lien)}" aria-label="Copier mon lien d’affiliation">${I.copie}<span>Copier</span></button></div>`
+      : `<div class="ac-aff2"><div class="ac-k">Ton lien d’affiliation</div><span class="ac-meta">${af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.'}${S.coach && t.affiliationErreur ? ` <em>(${esc(t.affiliationErreur)})</em>` : ''}</span></div>`;
 
     /* Le brief du jour : l archive publique du site (trader360.fr/brief/AAAA-MM-JJ), en semaine. */
     const jourSemaine = new Date(auj + 'T12:00:00Z').getUTCDay();

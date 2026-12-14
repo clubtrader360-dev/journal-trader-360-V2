@@ -2309,3 +2309,4 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--
 #communauteApp .ac-brief__tete h3 { margin: 0; }
 #communauteApp .ac-aff2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--cm-ligne); }
 #communauteApp .ac-aff2 .ac-meta { font-size: 12.5px; }
+#communauteApp .ac-brief .ac-aff2__p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--cm-doux); }
