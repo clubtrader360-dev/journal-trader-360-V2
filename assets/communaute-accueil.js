@@ -396,8 +396,7 @@
         <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}${prochain.fin ? ` jusqu’à ${heure(prochain.fin)}` : ''}, heure de Paris.</p>
         ${enCours ? '' : `<div class="ac-count" data-ac-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>`}
         ${enCours ? `<button type="button" class="ac-btn-g" data-ac-rejoindre>${I.play}Rejoindre le live</button>`
-          : `<button type="button" class="ac-btn-g" data-ac-agenda="${esc(prochain.debut)}" data-titre="${esc(prochain.titre || 'Live Trader 360')}">${I.cloche}Me rappeler 10 min avant</button>
-             <p class="ac-live__aide">Ajoute le live à ton agenda (téléphone ou ordinateur), avec une alerte 10 minutes avant.</p>`}
+          : `<button type="button" class="ac-btn-g" data-ac-agenda="${esc(prochain.debut)}" data-titre="${esc(prochain.titre || 'Live Trader 360')}">${I.cloche}Me rappeler 10 min avant</button>`}
       </div></div>` : (accompagne ? `
       <div class="ac-card ac-live"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Les prochains lives s’afficheront ici, avec leur date et leur heure.</p></div></div>` : '');
 
