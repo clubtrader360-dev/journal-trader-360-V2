@@ -1063,13 +1063,18 @@
   /* ── LE MENU PRINCIPAL : Accueil · Journal · Formation · Communauté · Live ──
      En haut sur ordinateur, en bas de l écran sur téléphone (comme une application).
      Il n apparaît qu une fois la personne connectée (classe html.t360-nav). */
+  /* 14/12 (Manu) : icônes du menu du haut refaites dans la famille de l appli (trait + aplat doux),
+     même épaisseur partout ; l onglet actif prend l or, trait ET aplat. Zoom et thème inchangés. */
   const ICONES = {
-    accueil: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>',
-    journal: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
-    coach: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-    formation: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
-    communaute: '<path d="M4 5h12v9H8l-4 3z"/><path d="M16 9h4v9l-3-2h-7v-2"/>',
-    live: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+    accueil: '<path fill="currentColor" fill-opacity=".18" d="M4 10.8 12 4l8 6.8V19a1 1 0 0 1-1 1h-4v-5.5h-6V20H5a1 1 0 0 1-1-1z"/>',
+    coach: '<rect fill="currentColor" fill-opacity=".18" x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="m7.5 15 3-3.5 2.5 2 3.5-4.5"/><circle fill="currentColor" stroke="none" cx="16.5" cy="9" r="1.2"/>',
+    journal: '<path fill="currentColor" fill-opacity=".18" d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path fill="currentColor" stroke="none" d="M14.5 3.5v4h4z"/><path d="M9 12.5h6M9 16h4"/>',
+    formation: '<path fill="currentColor" stroke="none" d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path fill="currentColor" fill-opacity=".18" d="M6.5 11.8v4.4c3.2 2.3 7.8 2.3 11 0v-4.4L12 14.5z"/><path d="M20 10v5"/>',
+    communaute: '<path fill="currentColor" fill-opacity=".18" d="M4.5 19.5 6 16a7.5 7.5 0 1 1 3 2.7z"/><circle fill="currentColor" stroke="none" cx="9" cy="11.5" r="1.1"/><circle fill="currentColor" stroke="none" cx="12" cy="11.5" r="1.1"/><circle fill="currentColor" stroke="none" cx="15" cy="11.5" r="1.1"/>',
+    live: '<rect fill="currentColor" fill-opacity=".18" x="3" y="7" width="12.5" height="10" rx="2.5"/><path fill="currentColor" stroke="none" d="m16.5 10.6 4.5-2.6v8l-4.5-2.6z"/>',
+    admin: '<path fill="currentColor" fill-opacity=".18" d="M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z"/><path d="m9.2 12 2 2 3.8-4"/>',
+    perso: '<path d="M4 7h8.5M17.5 7H20M4 12h2.5M11.5 12H20M4 17h10.5M19.5 17h.5"/><circle fill="currentColor" fill-opacity=".18" cx="15" cy="7" r="2.2"/><circle fill="currentColor" fill-opacity=".18" cx="9" cy="12" r="2.2"/><circle fill="currentColor" fill-opacity=".18" cx="17" cy="17" r="2.2"/>',
+    cloche: '<path fill="currentColor" fill-opacity=".18" d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   };
   /**
    * Les entrées du menu selon les droits (Nadir, 01/12/2026) : l accompagnement (journal,
@@ -1120,14 +1125,14 @@
       nav.dataset.cle = cle;
       nav.innerHTML = `<span class="t360-nav__marque marque marque--verrou" role="img" aria-label="Trader 360"></span>
         <div class="t360-nav__liens">${entrees.map(([k, l]) => `
-          <button type="button" data-nav="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
+          <button type="button" data-nav="${k}"><svg class="t360-ico" viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
         <div class="t360-nav__droite">
           <span class="t360-nav__heure" data-nav-heure aria-hidden="true"></span>
-          ${S.coach && window.T360AdminSite ? '<button type="button" class="t360-nav__ib t360-nav__admin" data-nav-admin title="Admin (CEO, Rapport, Brief, Replays)" aria-label="Admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11a6 6 0 0 1 12 0"/><path d="M4.5 11h15"/><path d="M12 5v2"/><path d="M8 11.5a4 4 0 0 0 8 0"/><path d="M5 21c.8-3 3.6-5 7-5s6.2 2 7 5"/></svg><b class="t360-nav__nb" data-admin-nb hidden>0</b></button>' : ''}
-          <button type="button" class="t360-nav__ib" data-nav-perso title="Personnaliser le dashboard" aria-label="Personnaliser le dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+          ${S.coach && window.T360AdminSite ? '<button type="button" class="t360-nav__ib t360-nav__admin" data-nav-admin title="Admin (CEO, Rapport, Brief, Replays)" aria-label="Admin"><svg class="t360-ico" viewBox="0 0 24 24" aria-hidden="true">' + ICONES.admin + '</svg><b class="t360-nav__nb" data-admin-nb hidden>0</b></button>' : ''}
+          <button type="button" class="t360-nav__ib" data-nav-perso title="Personnaliser le dashboard" aria-label="Personnaliser le dashboard"><svg class="t360-ico" viewBox="0 0 24 24" aria-hidden="true">${ICONES.perso}</svg></button>
           <div class="t360-nav__zoom" role="group" aria-label="Zoom de l’affichage"><button type="button" class="t360-nav__loupe t360-nav__loupe--petite" onclick="window.zoomOut && zoomOut()" aria-label="Dézoomer" title="Dézoomer (Cmd −)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6"/></svg></button><span class="zoom-level" title="Revenir à la taille normale" onclick="window.zoomReset && zoomReset()" style="cursor:pointer">100%</span><button type="button" class="t360-nav__loupe t360-nav__loupe--grande" onclick="window.zoomIn && zoomIn()" aria-label="Zoomer" title="Zoomer (Cmd +)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6M10.5 7.5v6"/></svg></button></div>
           <button type="button" class="t360-nav__theme" data-nav-theme role="switch" aria-label="Thème clair"><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}</span><span class="t360-nav__piste"><i></i></span><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'}</span></button>
-          ${entrees.some((x) => x[0] === 'communaute') ? '<button type="button" class="t360-nav__ib t360-nav__cloche" data-notif-ouvrir aria-haspopup="dialog" aria-expanded="false" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>' : ''}
+          ${entrees.some((x) => x[0] === 'communaute') ? '<button type="button" class="t360-nav__ib t360-nav__cloche" data-notif-ouvrir aria-haspopup="dialog" aria-expanded="false" aria-label="Notifications" title="Notifications"><svg class="t360-ico" viewBox="0 0 24 24" aria-hidden="true">' + ICONES.cloche + '</svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>' : ''}
           <button type="button" class="t360-nav__av" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-expanded="false" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
         </div>`;
       { const z = document.getElementById('zoomLevel'); nav.querySelectorAll('.zoom-level').forEach((x) => { if (z) x.textContent = z.textContent; }); }

@@ -2295,3 +2295,10 @@ body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-p { fill: #9a7222; }
    chiffre et petite écriture (pastille) centrés, comme dans l'appli. */
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-v { display: flex; justify-content: center; align-items: baseline; text-align: center; }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-h { display: table; margin-left: auto; margin-right: auto; align-self: center; }
+
+/* 14/12 (Manu) : icônes du menu du haut, famille de l appli (trait 1,6 + aplat doux). L aplat suit la couleur
+   du bouton ; actif = or (trait et aplat), direct = rouge. Zoom et thème non concernés (pas de .t360-ico). */
+#t360Nav svg.t360-ico { stroke-width: 1.6; }
+#t360Nav .t360-nav__ib svg.t360-ico { width: 19px; height: 19px; }
+#t360Nav button.est-actif svg.t360-ico { color: var(--n-or); }
+#t360Nav [data-nav="live"].est-direct svg.t360-ico { color: #ef4444; }
