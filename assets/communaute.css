@@ -2369,3 +2369,37 @@ body:not(.dark-mode) #communauteApp .ac-vis { filter: drop-shadow(0 3px 6px rgba
    les autres gardent le liseré et le texte or, sans fond. */
 #communauteApp .ac--v2 .ac-codes3 tr:not(.est-principal) .ac-copy,
 #communauteApp .ac--v2 .ac-codes2__item:not(.est-principal) .ac-copy { background: transparent; }
+
+/* 14/12 13h38 (Manu) : carte du brief, texte à gauche, vignette à droite comme dans la salle live. */
+#communauteApp .ac-ligne3 { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 18px; }
+#communauteApp .ac-ligne3__txt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#communauteApp .ac--v2 .ac-ligne3 .ac-aff2__p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--cm-doux); }
+#communauteApp .ac-brief .ac-ligne3.ac-aff2 { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--cm-ligne); }
+#communauteApp .ac-vign { position: relative; isolation: isolate; overflow: hidden; width: 132px; height: 82px; border-radius: 14px; border: 1px solid rgba(232,184,75,.5); padding: 0; cursor: pointer; display: grid; place-items: center; align-content: center; gap: 2px; color: #fff; font: inherit; box-shadow: 0 8px 20px -10px rgba(0,0,0,.7); transition: transform .35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow .35s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac-vign:hover { transform: translateY(-2px); box-shadow: 0 12px 26px -10px rgba(0,0,0,.75), 0 0 0 1px rgba(232,184,75,.6); }
+#communauteApp .ac-vign--brief { background: #14151a; }
+#communauteApp .ac-vign--brief::before { content: ""; position: absolute; inset: -8px; z-index: -2; background: url(/assets/brief-header-v3.jpg) 62% 50% / cover no-repeat; filter: blur(3px); }
+#communauteApp .ac-vign--brief::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10,11,14,.35), rgba(10,11,14,.6)); }
+#communauteApp .ac-vign--aff { background: radial-gradient(120% 120% at 30% 20%, #3a2c10 0%, #1a1408 55%, #0f0d09 100%); }
+#communauteApp .ac-vign__lab { font-weight: 800; font-size: 17px; letter-spacing: .16em; text-transform: uppercase; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+#communauteApp .ac-vign--aff .ac-vign__lab { letter-spacing: .02em; font-size: 24px; background: linear-gradient(180deg, #fff3c4, #e8b84b 55%, #a8721a); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+#communauteApp .ac-vign--aff .ac-vign__lab span { font: inherit; }
+#communauteApp .ac-vign__sous { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,243,196,.75); }
+#communauteApp .ac-vign__fl { position: absolute; right: 7px; bottom: 7px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #e8b84b; box-shadow: 0 2px 6px rgba(0,0,0,.45); font-style: normal; }
+#communauteApp .ac-vign__fl .ac-i { width: 12px; height: 12px; stroke: #1a1206; stroke-width: 2.4; fill: none; }
+#communauteApp .ac-vign.est-copie { box-shadow: 0 0 0 2px #e8b84b; }
+@media (max-width: 520px) { #communauteApp .ac-vign { width: 108px; height: 70px; } }
+/* 14/12 13h39 (Manu) : la pièce « 20 % » (celle qu il aime) à droite ; la toucher copie le lien. Vignette Brief plus compacte. */
+#communauteApp .ac-vign { width: 104px; height: 66px; }
+#communauteApp .ac-vign__lab { font-size: 15px; }
+#communauteApp .ac-piece { position: relative; width: 66px; height: 66px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; justify-self: end; filter: drop-shadow(0 5px 10px rgba(0,0,0,.5)); transition: transform .35s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac-piece:hover { transform: translateY(-2px) rotate(-4deg); }
+#communauteApp .ac-piece svg { position: absolute; inset: 0; width: 66px; height: 66px; }
+#communauteApp .ac-piece__lab { position: relative; font-weight: 800; font-size: 16px; color: #4a3108; letter-spacing: -.01em; }
+#communauteApp .ac-piece .ac-vign__fl { right: -4px; bottom: -2px; width: 22px; height: 22px; }
+#communauteApp .ac-piece.est-copie .ac-piece__lab { font-size: 12px; }
+body:not(.dark-mode) #communauteApp .ac-piece { filter: drop-shadow(0 4px 8px rgba(60,45,20,.3)); }
+#communauteApp .ac-ligne3 { gap: 14px; }
+#communauteApp .ac-vign--brief .ac-vign__lab { transform: translateY(-7px); }
+#communauteApp .ac-vign .ac-vign__fl { width: 19px; height: 19px; right: 6px; bottom: 6px; }
+#communauteApp .ac-vign__fl .ac-i { width: 11px; height: 11px; }
