@@ -2342,3 +2342,8 @@ body:not(.dark-mode) #t360Nav svg.t3 { filter: drop-shadow(0 1.2px 1px rgba(60,4
 /* 14/12 13h21 (Manu) : le bas du bouton sur la ligne de base de la date (le bas des lettres), pas sur le bas
    de la boîte du titre, qui descend un peu sous les lettres. */
 #communauteApp .ac-brief__tete .ac-copy { margin-bottom: 6px; }
+/* 14/12 13h29 (Manu) : Copier plus petit, centré sur le titre « Ton lien d affiliation » ; la phrase dessous. */
+#communauteApp .ac-aff2 { display: block; }
+#communauteApp .ac-aff2__tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#communauteApp .ac-aff2__tete .ac-copy { font-size: 11.5px; padding: 4px 10px; gap: 5px; border-radius: 8px; }
+#communauteApp .ac-aff2__tete .ac-copy .ac-i { width: 13px; height: 13px; }
