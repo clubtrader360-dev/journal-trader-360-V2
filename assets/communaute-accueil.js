@@ -596,7 +596,7 @@
     // 14/12 (Manu) : titre « Ton lien d affiliation » comme celui du brief, une phrase sur les 20 %, lien non visible, juste Copier.
     const carteAffiliation = af && af.actif && af.lien
       ? `<div class="ac-aff2"><div><div class="ac-k">Ton lien d’affiliation</div><p class="ac-aff2__p">Nous rémunérons la recommandation,<br>à hauteur de 20 % de commission hors taxe.</p></div><button type="button" class="ac-copy" data-ac-copier="${esc(af.lien)}" aria-label="Copier mon lien d’affiliation">${I.copie}<span>Copier</span></button></div>`
-      : `<div class="ac-aff2"><div><div class="ac-k">Ton lien d’affiliation</div><p class="ac-aff2__p">Nous rémunérons la recommandation,<br>à hauteur de 20 % de commission hors taxe.</p></div><span class="ac-meta">${af && af.actif === false ? 'Lien en pause : écris-nous pour le réactiver.' : 'Lien indisponible pour le moment.'}${S.coach && t.affiliationErreur ? ` <em>(${esc(t.affiliationErreur)})</em>` : ''}</span></div>`;
+      : `<div class="ac-aff2"><div><div class="ac-k">Ton lien d’affiliation</div><p class="ac-aff2__p">Nous rémunérons la recommandation,<br>à hauteur de 20 % de commission hors taxe.</p></div><button type="button" class="ac-copy" data-ac-copier-vide="${esc(af && af.actif === false ? 'En pause' : 'Indisponible pour le moment')}" title="${esc(S.coach && t.affiliationErreur ? 'Motif : ' + t.affiliationErreur : '')}" aria-label="Copier mon lien d’affiliation">${I.copie}<span>Copier</span></button></div>`;
 
     /* Le brief du jour : l archive publique du site (trader360.fr/brief/AAAA-MM-JJ), en semaine. */
     const jourSemaine = new Date(auj + 'T12:00:00Z').getUTCDay();
@@ -920,6 +920,11 @@
       const sec = b.closest('.ac-codes'); const ouvert = sec.classList.toggle('est-replie') === false;
       b.setAttribute('aria-expanded', String(ouvert));
       try { localStorage.setItem('t360.accueil.codes', ouvert ? '1' : '0'); } catch (e) { /* rien */ }
+    }));
+    // 14/12 13h22 (Manu) : sans lien chargé, même carte ; Copier affiche « Indisponible pour le moment » 3 s.
+    centre.querySelectorAll('[data-ac-copier-vide]').forEach((b) => b.addEventListener('click', () => {
+      const sp = b.querySelector('span'); sp.textContent = b.dataset.acCopierVide;
+      setTimeout(() => { sp.textContent = 'Copier'; }, 3000);
     }));
     centre.querySelectorAll('[data-ac-copier]').forEach((b) => b.addEventListener('click', async () => {
       const v = b.dataset.acCopier;
