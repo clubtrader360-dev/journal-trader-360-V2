@@ -2302,3 +2302,8 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--
 #t360Nav .t360-nav__ib svg.t360-ico { width: 19px; height: 19px; }
 #t360Nav button.est-actif svg.t360-ico { color: var(--n-or); }
 #t360Nav [data-nav="live"].est-direct svg.t360-ico { color: #ef4444; }
+
+/* 14/12 (Manu) : « Lire le brief » en haut à droite de la carte, le lien d affiliation du membre en bas avec Copier. */
+#communauteApp .ac-brief__tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#communauteApp .ac-brief .ac-aff { max-width: none; margin-top: 2px; }
+#communauteApp .ac-brief .ac-aff__lien { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
