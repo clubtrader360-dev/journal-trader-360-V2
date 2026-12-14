@@ -598,7 +598,7 @@
     // Toucher la vignette copie le lien du membre (sans lien chargé : « Indisponible pour le moment »).
     const vignAff = (attr) => `<button type="button" class="ac-piece" ${attr} aria-label="Copier mon lien d’affiliation"><svg viewBox="0 0 56 56" aria-hidden="true"><defs><radialGradient id="acvPieceFond" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#2a2721"/><stop offset="1" stop-color="#0e0d0b"/></radialGradient><linearGradient id="acvPieceOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#e8b84b"/><stop offset="1" stop-color="#9a6a14"/></linearGradient></defs><circle cx="28" cy="28" r="25.5" fill="url(#acvPieceFond)" stroke="url(#acvPieceOr)" stroke-width="2"/><circle cx="28" cy="28" r="20.5" fill="none" stroke="url(#acvPieceOr)" stroke-width=".8" opacity=".45"/><path d="M12 22a17 17 0 0 1 22-11" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".18"/><text x="28" y="33" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-weight="700" font-size="14.5" letter-spacing="-.2" fill="url(#acvPieceOr)">20%</text></svg><span class="ac-piece__lab" aria-hidden="true"></span><i class="ac-vign__fl">${I.copie}</i></button>`;
     const carteAffiliation = `<div class="ac-ligne3 ac-aff2"><div class="ac-ligne3__txt"><div class="ac-k">Ton lien d’affiliation</div><p class="ac-aff2__p">Nous rémunérons la recommandation,<br>à hauteur de 20 % de commission hors taxe.</p></div>${af && af.actif && af.lien
-      ? vignAff(`data-ac-copier="${esc(af.lien)}"`)
+      ? vignAff(`data-ac-partager="${esc(af.lien)}"`)
       : vignAff(`data-ac-copier-vide="${esc(af && af.actif === false ? 'En pause' : 'Indisponible')}" title="${esc(S.coach && t.affiliationErreur ? 'Motif : ' + t.affiliationErreur : '')}"`)}</div>`;
 
     /* Le brief du jour : l archive publique du site (trader360.fr/brief/AAAA-MM-JJ), en semaine. */
@@ -929,6 +929,27 @@
     centre.querySelectorAll('[data-ac-copier-vide]').forEach((b) => b.addEventListener('click', () => {
       const sp = b.querySelector('span'); const avant = sp.textContent; sp.textContent = b.dataset.acCopierVide; b.classList.add('est-copie');
       setTimeout(() => { sp.textContent = avant; b.classList.remove('est-copie'); }, 3000);
+    }));
+    /* 14/12 13h53 (Manu) : toucher la pièce 20 % copie le lien ET propose de le partager (SMS, e-mail,
+       Instagram ; « Autres » ouvre le partage du téléphone quand il existe). Le message est [À VALIDER] par Manu. */
+    centre.querySelectorAll('[data-ac-partager]').forEach((b) => b.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      const lien = b.dataset.acPartager;
+      const msg = 'Je me forme au trading avec Trader 360. Si ça t’intéresse, voici mon lien : ' + lien;
+      try { await navigator.clipboard.writeText(lien); } catch (e) { const ta = document.createElement('textarea'); ta.value = lien; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) { /* rien */ } ta.remove(); }
+      document.querySelectorAll('.ac-partage').forEach((x) => x.remove());
+      const enc = encodeURIComponent(msg);
+      const pop = document.createElement('div'); pop.className = 'ac-partage'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Partager mon lien');
+      pop.innerHTML = `<div class="ac-partage__ok">${I.check}<span>Lien copié</span></div><div class="ac-partage__k">Partager</div>
+        <a class="ac-partage__b" href="sms:?&body=${enc}">SMS</a>
+        <a class="ac-partage__b" href="mailto:?subject=${encodeURIComponent('Trader 360')}&body=${enc}">E-mail</a>
+        <a class="ac-partage__b" href="https://www.instagram.com/direct/inbox/" target="_blank" rel="noopener" title="Le lien est copié : colle-le dans ton message">Instagram</a>
+        ${navigator.share ? '<button type="button" class="ac-partage__b" data-ac-partage-autre>Autres…</button>' : ''}`;
+      b.closest('.ac-aff2').appendChild(pop);
+      const autre = pop.querySelector('[data-ac-partage-autre]');
+      if (autre) autre.addEventListener('click', () => { navigator.share({ title: 'Trader 360', text: msg }).catch(() => {}); });
+      const fermer = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('click', fermer, true); } };
+      setTimeout(() => document.addEventListener('click', fermer, true), 0);
     }));
     centre.querySelectorAll('[data-ac-copier]').forEach((b) => b.addEventListener('click', async () => {
       const v = b.dataset.acCopier;

@@ -2422,3 +2422,12 @@ body:not(.dark-mode) #communauteApp .ac-piece { filter: drop-shadow(0 4px 8px rg
 #communauteApp .ac-piece.est-copie .ac-piece__lab { font-size: 10px; }
 #communauteApp .ac-piece { filter: drop-shadow(0 6px 12px rgba(0,0,0,.55)); }
 #communauteApp .ac-piece:hover { transform: translateY(-2px); }
+/* 14/12 13h53 (Manu) : petit panneau de partage sous la pièce 20 % (lien copié + SMS, e-mail, Instagram, autres). */
+#communauteApp .ac-aff2 { position: relative; }
+#communauteApp .ac-partage { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; min-width: 220px; padding: 12px; border-radius: 14px; background: var(--cm-surface, #17181c); border: 1px solid rgba(232,184,75,.45); box-shadow: 0 16px 40px -12px rgba(0,0,0,.7); display: flex; flex-wrap: wrap; gap: 8px; animation: acPartage .35s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes acPartage { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+#communauteApp .ac-partage__ok { width: 100%; display: flex; align-items: center; gap: 6px; color: var(--cm-encre); font-size: 13px; font-weight: 600; }
+#communauteApp .ac-partage__ok .ac-i { width: 16px; height: 16px; stroke: #e8b84b; }
+#communauteApp .ac-partage__k { width: 100%; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--cm-doux); margin-top: 2px; }
+#communauteApp .ac-partage__b { appearance: none; font: inherit; font-size: 12.5px; padding: 6px 11px; border-radius: 9px; border: 1px solid rgba(232,184,75,.45); color: #e8b84b !important; background: transparent; text-decoration: none; cursor: pointer; transition: background-color .3s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac-partage__b:hover { background: rgba(232,184,75,.1); }
