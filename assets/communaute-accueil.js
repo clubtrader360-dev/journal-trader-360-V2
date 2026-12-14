@@ -936,6 +936,13 @@
       ev.stopPropagation();
       const lien = b.dataset.acPartager;
       const msg = 'Je me forme au trading avec Trader 360. Si ça t’intéresse, voici mon lien : ' + lien;
+      // 14/12 14h07 (Manu) : là où le téléphone sait partager (iPhone, Android, appli), on ouvre directement son
+      // menu de partage (Copier, Messages, WhatsApp, Instagram…). Appelé tout de suite, sans attendre : Safari
+      // refuse le partage s il n est pas lancé dans le geste. Ailleurs (ordinateur), le panneau maison.
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ text: msg }))) {
+        try { await navigator.share({ title: 'Trader 360', text: msg }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; /* sinon : le panneau maison prend le relais */ }
+      }
       try { await navigator.clipboard.writeText(lien); } catch (e) { const ta = document.createElement('textarea'); ta.value = lien; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) { /* rien */ } ta.remove(); }
       document.querySelectorAll('.ac-partage').forEach((x) => x.remove());
       const enc = encodeURIComponent(msg);
