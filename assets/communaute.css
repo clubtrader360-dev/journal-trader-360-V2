@@ -2338,3 +2338,4 @@ body:not(.dark-mode) #t360Nav svg.t3 { filter: drop-shadow(0 1.2px 1px rgba(60,4
 
 /* 14/12 13h07 (Manu) : le bas de « Lire le brief » aligné sur le bas de la ligne de la date. */
 #communauteApp .ac--v2 .ac-brief__tete h3 { line-height: 1.15; }
+#communauteApp .ac-aff2 > .ac-meta { max-width: 45%; text-align: right; }
