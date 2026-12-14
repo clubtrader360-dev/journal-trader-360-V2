@@ -925,7 +925,7 @@ html.t360-nav .sidebar .formation-acces { display: none !important; }
 #communauteApp .ac-wrap > .ac-bloc { margin-bottom: 20px; }
 #communauteApp .ac-wrap > .ac-bloc > .ac-card, #communauteApp .ac-wrap > .ac-bloc > section { margin-bottom: 0; }
 #communauteApp .ac-grid { margin-bottom: 20px; }
-#communauteApp .ac--edition .ac-bloc { outline: 1px dashed var(--ac-or-bord); outline-offset: 6px; border-radius: 16px; cursor: grab; }
+#communauteApp .ac--edition .ac-bloc { outline: 2px solid var(--ac-or-bord); outline-offset: 6px; border-radius: 16px; cursor: grab; }
 #communauteApp .ac--edition .ac-bloc.est-masque > :not(.ac-bloc__barre) { opacity: .35; }
 #communauteApp .ac--edition .ac-bloc.est-glisse { opacity: .4; }
 #communauteApp .ac--edition .ac-bloc.est-cible-depot { outline: 2px solid var(--cm-or); }
@@ -2296,9 +2296,129 @@ body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-p { fill: #9a7222; }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-v { display: flex; justify-content: center; align-items: baseline; text-align: center; }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-h { display: table; margin-left: auto; margin-right: auto; align-self: center; }
 
-/* 14/12 (Manu) : icônes du menu du haut, famille de l appli (trait 1,6 + aplat doux). L aplat suit la couleur
-   du bouton ; actif = or (trait et aplat), direct = rouge. Zoom et thème non concernés (pas de .t360-ico). */
-#t360Nav svg.t360-ico { stroke-width: 1.6; }
-#t360Nav .t360-nav__ib svg.t360-ico { width: 19px; height: 19px; }
-#t360Nav button.est-actif svg.t360-ico { color: var(--n-or); }
-#t360Nav [data-nav="live"].est-direct svg.t360-ico { color: #ef4444; }
+/* 14/12 12h56 (Manu) : icônes du menu du haut en volume, presque des emojis : argent au repos, or quand l onglet
+   est ouvert, reflet et ombre portée. Zoom et thème non concernés (pas de .t3). */
+#t360Nav { --t3-det: #1a1b1f; }
+body:not(.dark-mode) #t360Nav { --t3-det: #fbf6ec; }
+#t3gFace .s1 { stop-color: #f4f2ec; } #t3gFace .s2 { stop-color: #b9b5ab; } #t3gFace .s3 { stop-color: #77736a; }
+#t3gFond .s1 { stop-color: #8d897f; } #t3gFond .s2 { stop-color: #4c4943; }
+#t3gBoule .s1 { stop-color: #ffffff; } #t3gBoule .s2 { stop-color: #8f8b81; }
+body:not(.dark-mode) #t3gFace .s1 { stop-color: #a7a196; } body:not(.dark-mode) #t3gFace .s2 { stop-color: #6f695e; } body:not(.dark-mode) #t3gFace .s3 { stop-color: #47423a; }
+body:not(.dark-mode) #t3gFond .s1 { stop-color: #5f5a50; } body:not(.dark-mode) #t3gFond .s2 { stop-color: #36322b; }
+body:not(.dark-mode) #t3gBoule .s1 { stop-color: #c9c3b6; } body:not(.dark-mode) #t3gBoule .s2 { stop-color: #4d483f; }
+#t360Nav svg.t3 { stroke: none !important; overflow: visible; filter: drop-shadow(0 1.4px 1.2px rgba(0,0,0,.45)); transition: transform .35s cubic-bezier(0.16, 1, 0.3, 1), filter .35s cubic-bezier(0.16, 1, 0.3, 1); }
+body:not(.dark-mode) #t360Nav svg.t3 { filter: drop-shadow(0 1.2px 1px rgba(60,45,20,.28)); }
+#t360Nav svg.t3 .face { fill: url(#t3gFace); }
+#t360Nav svg.t3 .fond { fill: url(#t3gFond); }
+#t360Nav svg.t3 .boule { fill: url(#t3gBoule); }
+#t360Nav svg.t3 .det { fill: var(--t3-det); stroke: var(--t3-det); stroke-width: 0; }
+#t360Nav svg.t3 .lum { fill: #fff; opacity: .45; }
+#t360Nav svg.t3 .rec { fill: #ef4444; opacity: 0; }
+#t360Nav [data-nav="live"].est-direct svg.t3 .rec { opacity: 1; }
+#t360Nav button:hover svg.t3 { transform: translateY(-1px); }
+#t360Nav .est-actif svg.t3 .face, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t3 .face, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t3 .face { fill: url(#t3gFaceOr); }
+#t360Nav .est-actif svg.t3 .fond, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t3 .fond, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t3 .fond { fill: url(#t3gFondOr); }
+#t360Nav .est-actif svg.t3 .boule, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t3 .boule, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t3 .boule { fill: url(#t3gBouleOr); }
+#t360Nav .est-actif svg.t3 .det, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t3 .det { fill: #4a3108; stroke: #4a3108; }
+#t360Nav .est-actif svg.t3, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t3 { filter: drop-shadow(0 1.5px 1.5px rgba(0,0,0,.45)) drop-shadow(0 0 6px rgba(232,184,75,.35)); }
+#t360Nav .t360-nav__liens button svg.t3 { width: 21px; height: 21px; }
+#t360Nav .t360-nav__ib svg.t3 { width: 20px; height: 20px; }
+
+/* 14/12 (Manu) : l engrenage allumé pendant la personnalisation (un second appui vaut « Terminé »). */
+#t360Nav .t360-nav__ib[aria-pressed="true"] { border-color: var(--n-or); background: rgba(232,184,75,.1); }
+
+/* 14/12 12h47 (Manu) : « Lire le brief » sur la ligne de la date, même bouton que Copier ; en bas, le titre
+   « Ton lien d affiliation », une phrase sur les 20 % (même écriture que le texte du brief) et le seul bouton Copier.
+   ⚠️ Ces règles avaient été coupées par erreur à 12h52 (remplacement jusqu à la fin du fichier) : rétablies. */
+#communauteApp .ac-brief__tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 10px 0 6px; }
+#communauteApp .ac--v2 .ac-brief__tete h3, #communauteApp .ac-brief__tete h3 { margin: 0; }
+#communauteApp .ac-aff2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--cm-ligne); }
+#communauteApp .ac-aff2 .ac-meta { font-size: 12.5px; }
+#communauteApp .ac--v2 .ac-brief .ac-aff2__p { margin: 8px 0 0; }
+
+/* 14/12 13h07 (Manu) : le bas de « Lire le brief » aligné sur le bas de la ligne de la date. */
+#communauteApp .ac--v2 .ac-brief__tete h3 { line-height: 1.15; }
+#communauteApp .ac-aff2 > .ac-meta { max-width: 45%; text-align: right; }
+/* 14/12 13h21 (Manu) : le bas du bouton sur la ligne de base de la date (le bas des lettres), pas sur le bas
+   de la boîte du titre, qui descend un peu sous les lettres. */
+#communauteApp .ac-brief__tete .ac-copy { margin-bottom: 6px; }
+/* 14/12 13h29 (Manu) : Copier plus petit, centré sur le titre « Ton lien d affiliation » ; la phrase dessous. */
+#communauteApp .ac-aff2 { display: block; }
+#communauteApp .ac-aff2__tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#communauteApp .ac-aff2__tete .ac-copy { font-size: 11.5px; padding: 4px 10px; gap: 5px; border-radius: 8px; }
+#communauteApp .ac-aff2__tete .ac-copy .ac-i { width: 13px; height: 13px; }
+
+/* 14/12 13h33 (Manu, proposition) : carte du brief en deux lignes à vignette. Le brief : vignette « document »
+   avec flèche, toute la ligne cliquable. L affiliation : pièce « 20 % » avec flèche, et Copier à droite. */
+#communauteApp .ac-ligne2 { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 16px; width: 100%; text-align: left; }
+#communauteApp .ac-ligne2--lien { appearance: none; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; grid-template-columns: 56px 1fr; }
+#communauteApp .ac-ligne2__txt { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#communauteApp .ac--v2 .ac-ligne2__p, #communauteApp .ac--v2 .ac-ligne2 .ac-aff2__p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--cm-doux); }
+#communauteApp .ac-vis { position: relative; width: 56px; height: 56px; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); transition: transform .35s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac-vis svg { width: 56px; height: 56px; display: block; }
+#communauteApp .ac-vis__fl { position: absolute; right: -2px; bottom: 0; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--cm-or, #e8b84b); box-shadow: 0 2px 6px rgba(0,0,0,.4); font-style: normal; }
+#communauteApp .ac-vis__fl .ac-i { width: 12px; height: 12px; stroke: #1a1206; stroke-width: 2.4; fill: none; }
+#communauteApp .ac-vis__fl--haut .ac-i { transform: rotate(-45deg); }
+#communauteApp .ac-ligne2--lien:hover .ac-vis, #communauteApp .ac-aff2:hover .ac-vis { transform: translateY(-2px) scale(1.03); }
+#communauteApp .ac-ligne2--lien:hover .ac-k { text-decoration: underline; text-underline-offset: 3px; }
+#communauteApp .ac-brief .ac-aff2.ac-ligne2 { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--cm-ligne); }
+#communauteApp .ac-ligne2 .ac-copy { font-size: 11.5px; padding: 4px 10px; gap: 5px; border-radius: 8px; align-self: center; }
+#communauteApp .ac-ligne2 .ac-copy .ac-i { width: 13px; height: 13px; }
+body:not(.dark-mode) #communauteApp .ac-vis { filter: drop-shadow(0 3px 6px rgba(60,45,20,.25)); }
+/* 14/12 13h33 (Manu) : codes promo, le fond or reste sur les deux partenaires principaux (Apex, Tradeify) ;
+   les autres gardent le liseré et le texte or, sans fond. */
+#communauteApp .ac--v2 .ac-codes3 tr:not(.est-principal) .ac-copy,
+#communauteApp .ac--v2 .ac-codes2__item:not(.est-principal) .ac-copy { background: transparent; }
+
+/* 14/12 13h38 (Manu) : carte du brief, texte à gauche, vignette à droite comme dans la salle live. */
+#communauteApp .ac-ligne3 { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 18px; }
+#communauteApp .ac-ligne3__txt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#communauteApp .ac--v2 .ac-ligne3 .ac-aff2__p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--cm-doux); }
+#communauteApp .ac-brief .ac-ligne3.ac-aff2 { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--cm-ligne); }
+#communauteApp .ac-vign { position: relative; isolation: isolate; overflow: hidden; width: 132px; height: 82px; border-radius: 14px; border: 1px solid rgba(232,184,75,.5); padding: 0; cursor: pointer; display: grid; place-items: center; align-content: center; gap: 2px; color: #fff; font: inherit; box-shadow: 0 8px 20px -10px rgba(0,0,0,.7); transition: transform .35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow .35s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac-vign:hover { transform: translateY(-2px); box-shadow: 0 12px 26px -10px rgba(0,0,0,.75), 0 0 0 1px rgba(232,184,75,.6); }
+#communauteApp .ac-vign--brief { background: #14151a; }
+#communauteApp .ac-vign--brief::before { content: ""; position: absolute; inset: -8px; z-index: -2; background: url(/assets/brief-header-v3.jpg) 62% 50% / cover no-repeat; filter: blur(3px); }
+#communauteApp .ac-vign--brief::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10,11,14,.35), rgba(10,11,14,.6)); }
+#communauteApp .ac-vign--aff { background: radial-gradient(120% 120% at 30% 20%, #3a2c10 0%, #1a1408 55%, #0f0d09 100%); }
+#communauteApp .ac-vign__lab { font-weight: 800; font-size: 17px; letter-spacing: .16em; text-transform: uppercase; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+#communauteApp .ac-vign--aff .ac-vign__lab { letter-spacing: .02em; font-size: 24px; background: linear-gradient(180deg, #fff3c4, #e8b84b 55%, #a8721a); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+#communauteApp .ac-vign--aff .ac-vign__lab span { font: inherit; }
+#communauteApp .ac-vign__sous { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,243,196,.75); }
+#communauteApp .ac-vign__fl { position: absolute; right: 7px; bottom: 7px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #e8b84b; box-shadow: 0 2px 6px rgba(0,0,0,.45); font-style: normal; }
+#communauteApp .ac-vign__fl .ac-i { width: 12px; height: 12px; stroke: #1a1206; stroke-width: 2.4; fill: none; }
+#communauteApp .ac-vign.est-copie { box-shadow: 0 0 0 2px #e8b84b; }
+@media (max-width: 520px) { #communauteApp .ac-vign { width: 108px; height: 70px; } }
+/* 14/12 13h39 (Manu) : la pièce « 20 % » (celle qu il aime) à droite ; la toucher copie le lien. Vignette Brief plus compacte. */
+#communauteApp .ac-vign { width: 104px; height: 66px; }
+#communauteApp .ac-vign__lab { font-size: 15px; }
+#communauteApp .ac-piece { position: relative; width: 66px; height: 66px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; justify-self: end; filter: drop-shadow(0 5px 10px rgba(0,0,0,.5)); transition: transform .35s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac-piece:hover { transform: translateY(-2px) rotate(-4deg); }
+#communauteApp .ac-piece svg { position: absolute; inset: 0; width: 66px; height: 66px; }
+#communauteApp .ac-piece__lab { position: relative; font-weight: 800; font-size: 16px; color: #4a3108; letter-spacing: -.01em; }
+#communauteApp .ac-piece .ac-vign__fl { right: -4px; bottom: -2px; width: 22px; height: 22px; }
+#communauteApp .ac-piece.est-copie .ac-piece__lab { font-size: 12px; }
+body:not(.dark-mode) #communauteApp .ac-piece { filter: drop-shadow(0 4px 8px rgba(60,45,20,.3)); }
+#communauteApp .ac-ligne3 { gap: 14px; }
+#communauteApp .ac-vign--brief .ac-vign__lab { transform: translateY(-7px); }
+#communauteApp .ac-vign .ac-vign__fl { width: 19px; height: 19px; right: 6px; bottom: 6px; }
+#communauteApp .ac-vign__fl .ac-i { width: 11px; height: 11px; }
+/* 14/12 13h42 (Manu) : vignette Brief = bannière « Brief marché » sur fond foncé, entourage or, plus de flou. */
+#communauteApp .ac-vign--brief { width: 118px; height: 66px; background: #14151a; border-color: rgba(232,184,75,.6); }
+#communauteApp .ac-vign--brief::before, #communauteApp .ac-vign--brief::after { content: none; }
+#communauteApp .ac-vign--brief img { width: 104px; height: auto; display: block; margin-top: -4px; }
+/* 14/12 13h42 (Manu) : la petite flèche hors du mot « Marché », posée sur le coin ; vignette un peu plus étroite
+   pour que la première ligne du texte du brief tienne sur une ligne. */
+#communauteApp .ac-ligne3 { gap: 10px; }
+#communauteApp .ac-vign--brief { width: 104px; height: 62px; overflow: visible; }
+#communauteApp .ac-vign--brief img { width: 90px; margin-top: 0; border-radius: 6px; }
+#communauteApp .ac-vign--brief .ac-vign__fl { right: -9px; bottom: -9px; }
+/* 14/12 13h42 (Manu) : l icône copier de la pastille était décentrée (la règle de la pièce s appliquait aussi à elle). */
+#communauteApp .ac-piece .ac-vign__fl svg { position: static; inset: auto; width: 11px; height: 11px; }
+/* 14/12 13h43 (Manu) : pièce 20 % plus classe, fond foncé, anneau et chiffre en or (moins de jaune plein).
+   « Copié » / « Indisponible » remplacent le chiffre le temps du message. */
+#communauteApp .ac-piece__lab { color: #e8b84b; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.1; max-width: 52px; }
+#communauteApp .ac-piece.est-copie text { opacity: 0; }
+#communauteApp .ac-piece.est-copie .ac-piece__lab { font-size: 10px; }
+#communauteApp .ac-piece { filter: drop-shadow(0 6px 12px rgba(0,0,0,.55)); }
+#communauteApp .ac-piece:hover { transform: translateY(-2px); }
