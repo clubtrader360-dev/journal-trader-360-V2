@@ -944,11 +944,27 @@
         <a class="ac-partage__b" href="sms:?&body=${enc}">SMS</a>
         <a class="ac-partage__b" href="mailto:?subject=${encodeURIComponent('Trader 360')}&body=${enc}">E-mail</a>
         <a class="ac-partage__b" href="https://www.instagram.com/direct/inbox/" target="_blank" rel="noopener" title="Le lien est copié : colle-le dans ton message">Instagram</a>
+        <button type="button" class="ac-partage__b" data-ac-partage-qr>QR code</button>
         ${navigator.share ? '<button type="button" class="ac-partage__b" data-ac-partage-autre>Autres…</button>' : ''}`;
-      b.closest('.ac-aff2').appendChild(pop);
+      // Posé au niveau de l application (fixe, sous la pièce) : la carte coupe ce qui dépasse.
+      (document.getElementById('communauteApp') || document.body).appendChild(pop);
+      const place = () => { const r = b.getBoundingClientRect(); const w = pop.offsetWidth; pop.style.top = Math.min(r.bottom + 8, innerHeight - pop.offsetHeight - 8) + 'px'; pop.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px'; };
+      place();
       const autre = pop.querySelector('[data-ac-partage-autre]');
       if (autre) autre.addEventListener('click', () => { navigator.share({ title: 'Trader 360', text: msg }).catch(() => {}); });
-      const fermer = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('click', fermer, true); } };
+      // 14/12 13h57 (Manu) : le QR code du lien, à montrer en vrai (qrcode-generator, MIT, chargé à la demande).
+      pop.querySelector('[data-ac-partage-qr]').addEventListener('click', async () => {
+        if (!window.qrcode) await new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = '/assets/qrcode-generator.js?v=1.4.4'; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }).catch(() => {});
+        if (!window.qrcode) return;
+        const q = window.qrcode(0, 'M'); q.addData(lien); q.make();
+        let z = pop.querySelector('.ac-partage__qr');
+        if (!z) { z = document.createElement('div'); z.className = 'ac-partage__qr'; pop.appendChild(z); }
+        z.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: 'QR code de mon lien d’affiliation' }) + '<p>Fais-le scanner avec l’appareil photo d’un téléphone.</p>';
+        place();
+      });
+      const fermer = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('click', fermer, true); removeEventListener('scroll', fermerDefil, true); } };
+      const fermerDefil = (e) => { if (!pop.contains(e.target)) fermer(e); };
+      addEventListener('scroll', fermerDefil, true);
       setTimeout(() => document.addEventListener('click', fermer, true), 0);
     }));
     centre.querySelectorAll('[data-ac-copier]').forEach((b) => b.addEventListener('click', async () => {
