@@ -572,11 +572,12 @@
     const t = await jeton(); if (!t) return;
     try {
       const r = await fetch('/api/app/admin', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }); if (!r.ok) return;
-      const d = await r.json(); ADMIN.sections = d.sections || []; 
+      const d = await r.json(); ADMIN.sections = d.sections || [];
+      if (window.T360AdminVus) await window.T360AdminVus.tirer(); // 14/12 : lu sur un autre appareil = lu ici aussi
       // Première fois : on part de maintenant, pas de tout l'historique en non lu.
       const vus = vusAdmin(); let change = false;
       ADMIN.sections.forEach((sec) => { if (!vus[sec.cle]) { vus[sec.cle] = (sec.messages[0] && sec.messages[0].id) || '0'; change = true; } });
-      if (change) try { localStorage.setItem('t360.admin.vu', JSON.stringify(vus)); } catch {}
+      if (change) { try { localStorage.setItem('t360.admin.vu', JSON.stringify(vus)); } catch {} if (window.T360AdminVus) window.T360AdminVus.pousser(); }
       majAdmin();
     } catch {}
   }
@@ -617,7 +618,7 @@
     if (sec && sec.messages && window.T360Claude) window.T360Claude.brancher(zone, sec.cle, sec.messages);
     zone.querySelector('.fermer').addEventListener('click', () => $('t360Admin').classList.remove('ouvert'));
     zone.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { ADMIN.onglet = b.dataset.sec; rendreAdmin(); $('t360Admin').scrollTop = 0; }));
-    if (sec && sec.messages[0]) { const v = vusAdmin(); if (v[sec.cle] !== sec.messages[0].id) { v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} const p = $('t360PAdmin'); const total = ADMIN.sections.reduce((n, x) => n + nonVus(x, v), 0); if (p) { p.hidden = !total; p.textContent = String(total); } } }
+    if (sec && sec.messages[0]) { const v = vusAdmin(); if (v[sec.cle] !== sec.messages[0].id) { v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} if (window.T360AdminVus) window.T360AdminVus.pousser(); const p = $('t360PAdmin'); const total = ADMIN.sections.reduce((n, x) => n + nonVus(x, v), 0); if (p) { p.hidden = !total; p.textContent = String(total); } } }
   }
 
   /* ---------- Démarrage : après la connexion ---------- */

@@ -42,6 +42,8 @@
   #t360AdminSite .msg p.titre{font-weight:700;color:${OR}}
   #t360AdminSite .msg pre{margin:6px 0;white-space:pre-wrap;word-break:break-word;font:12.5px/1.55 "JetBrains Mono","SF Mono",ui-monospace,monospace;color:#d9d9dc;background:rgba(255,255,255,.03);border-radius:8px;padding:10px}
   #t360AdminSite .vide{color:#9b9b9f;font-size:14px}
+  #t360AdminSite .onglets .nb-onglet{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;line-height:18px;text-align:center}
+  #t360AdminSite .onglets .nb-onglet[hidden]{display:none}
   /* 12/12 (Manu) : sur ordinateur, plus de plein écran façon appli. Un tiroir à droite, sous la barre du haut,
      comme la boîte de réception de Linear ou les notifications de GitHub : la page reste visible à gauche,
      Échap ou un clic à côté referme. */
@@ -100,6 +102,37 @@
   }
   window.T360Claude = { etoile, brancher, avecEtoile: (c) => AVEC_ETOILE.includes(c) };
 
+  /* ---------- Ce qui a été lu dans Admin, partagé entre appareils (14/12, Manu) ----------
+     Avant : mémorisé dans le navigateur seul (localStorage « t360.admin.vu »). Lu sur le téléphone, encore
+     « non lu » sur l'ordinateur. Désormais rangé aussi dans la base (table admin_vus, une ligne par coach) :
+     à chaque chargement on fusionne (le plus récent gagne, onglet par onglet), à chaque lecture on renvoie. */
+  const CLE_VU = 't360.admin.vu';
+  const recentVu = (a, b) => a.length !== b.length ? a.length > b.length : a > b;
+  const lireLocal = () => { try { return JSON.parse(localStorage.getItem(CLE_VU)) || {}; } catch { return {}; } };
+  let envoi = null;
+  async function moiId() { try { const { data } = await window.supabaseClient.auth.getSession(); return (data && data.session && data.session.user && data.session.user.id) || ''; } catch { return ''; } }
+  window.T360AdminVus = {
+    // Base → navigateur : garde, pour chaque onglet, le « dernier lu » le plus récent des deux.
+    async tirer() {
+      const id = await moiId(); if (!id || !window.supabaseClient) return lireLocal();
+      try {
+        const { data } = await window.supabaseClient.from('admin_vus').select('vus').eq('user_id', id).maybeSingle();
+        const loc = lireLocal(), dist = (data && data.vus) || {}; let plusLocal = false;
+        Object.keys(dist).forEach((k) => { const d = String(dist[k] || ''); if (!loc[k] || recentVu(d, String(loc[k]))) loc[k] = d; });
+        Object.keys(loc).forEach((k) => { if (!dist[k] || recentVu(String(loc[k]), String(dist[k]))) plusLocal = true; });
+        try { localStorage.setItem(CLE_VU, JSON.stringify(loc)); } catch {}
+        if (plusLocal) this.pousser();
+        return loc;
+      } catch { return lireLocal(); }
+    },
+    // Navigateur → base (regroupé : un envoi au plus toutes les 1,5 s).
+    pousser() {
+      clearTimeout(envoi);
+      envoi = setTimeout(async () => { const id = await moiId(); if (!id || !window.supabaseClient) return;
+        try { await window.supabaseClient.from('admin_vus').upsert({ user_id: id, vus: lireLocal(), maj: new Date().toISOString() }); } catch {} }, 1500);
+    },
+  };
+
   /* ---------- 2. La rubrique Admin sur le site (coachs) ---------- */
   if (window.T360_APPLI_INSTALLEE) return; // dans l'appli, c'est appli-trader360.js qui l'affiche
   let test = false; try { test = sessionStorage.getItem('t360.app') === '1' || new URLSearchParams(location.search).get('source') === 'app'; } catch {}
@@ -128,7 +161,7 @@
     const ov = document.getElementById('t360AdminSite'); if (!ov) return; const zone = ov.firstElementChild;
     const sec = A.sections.find((x) => x.cle === A.onglet) || A.sections[0];
     let h = '<div class="haut"><div class="tete"><h2>Admin</h2><button type="button" class="fermer" aria-label="Fermer">×</button></div><div class="onglets">';
-    A.sections.forEach((x) => { h += '<button type="button" data-sec="' + esc(x.cle) + '" class="' + (x === sec ? 'actif' : '') + '">' + esc(x.titre) + '</button>'; });
+    A.sections.forEach((x) => { h += '<button type="button" data-sec="' + esc(x.cle) + '" class="' + (x === sec ? 'actif' : '') + '">' + esc(x.titre) + '<b class="nb-onglet" data-nb-onglet="' + esc(x.cle) + '" hidden></b></button>'; });
     h += '</div></div>';
     if (!sec) h += '<p class="vide">Chargement…</p>';
     else if (sec.erreur) h += '<p class="vide">Salon illisible pour l’instant (' + esc(sec.erreur) + ').</p>';
@@ -139,6 +172,7 @@
     zone.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { A.onglet = b.dataset.sec; rendre(); ov.scrollTop = 0; }));
     if (sec && sec.messages) brancher(zone, sec.cle, sec.messages);
     if (sec && window.T360AdminSite) window.T360AdminSite._marquerVu(sec);
+    peindreOnglets();
   }
   function fermer() { const ov = document.getElementById('t360AdminSite'); if (ov) ov.classList.remove('ouvert'); const v = document.getElementById('t360AdminVoile'); if (v) v.classList.remove('ouvert'); document.removeEventListener('keydown', echap); }
   function echap(e) { if (e.key === 'Escape') fermer(); }
@@ -159,15 +193,18 @@
   function afficherCompte() {
     const v = vus(); let total = 0, change = false;
     A.sections.forEach((sec) => { if (!v[sec.cle]) { v[sec.cle] = (sec.messages[0] && sec.messages[0].id) || '0'; change = true; } total += sec.messages.filter((m) => plusRecent(m.id, v[sec.cle])).length; });
-    if (change) try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {}
+    if (change) { try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} window.T360AdminVus.pousser(); }
     document.querySelectorAll('[data-admin-nb]').forEach((x) => { x.hidden = !total; x.textContent = total > 99 ? '99+' : String(total); });
   }
-  function marquerVu(sec) { if (!sec || !sec.messages[0]) return; const v = vus(); v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} afficherCompte(); }
+  function marquerVu(sec) { if (!sec || !sec.messages[0]) return; const v = vus(); if (v[sec.cle] === sec.messages[0].id) return; v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} window.T360AdminVus.pousser(); afficherCompte(); const ov = document.getElementById('t360AdminSite'); if (ov && ov.classList.contains('ouvert')) peindreOnglets(); }
+  // 14/12 (Manu) : chaque onglet montre ses messages non lus, comme dans l'appli ; il se vide quand on l'ouvre.
+  function peindreOnglets() { const v = vus(); document.querySelectorAll('#t360AdminSite [data-nb-onglet]').forEach((b) => { const sec = A.sections.find((x) => x.cle === b.dataset.nbOnglet);
+    const n = sec && v[sec.cle] ? sec.messages.filter((m) => plusRecent(m.id, v[sec.cle])).length : 0; b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); }); }
   let minuterie = null;
   async function compter() {
     if (!estCoach()) return;
-    await charger(); afficherCompte();
-    if (!minuterie) minuterie = setInterval(() => { if (!document.hidden) charger().then(afficherCompte); }, 60000);
+    await window.T360AdminVus.tirer(); await charger(); afficherCompte();
+    if (!minuterie) minuterie = setInterval(() => { if (!document.hidden) window.T360AdminVus.tirer().then(charger).then(afficherCompte); }, 60000);
   }
   window.T360AdminSite = { ouvrir, estCoach, compter, _marquerVu: marquerVu };
 })();
