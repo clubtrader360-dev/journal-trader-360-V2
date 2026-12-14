@@ -118,19 +118,14 @@
         </div>
         ${message ? `<p class="pf-message">${esc(message)}</p>` : ''}
         ${P.reperes ? `<div class="pf-reperes">${tuiles.map(([l, v, s]) => `<div><b>${nombre(v)}</b><span>${esc(l)}</span><small>${esc(s)}</small></div>`).join('')}</div>` : ''}
-        ${accompagne ? `<div class="pf-discord">
-          <span class="pf-discord__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19.6 5.6A16 16 0 0 0 15.7 4.4l-.5 1a14.7 14.7 0 0 0-4.4 0l-.5-1a16 16 0 0 0-3.9 1.2C3.9 9.3 3.2 12.9 3.5 16.4a16 16 0 0 0 4.8 2.4l1-1.6a10 10 0 0 1-1.6-.8l.4-.3a11.4 11.4 0 0 0 9.8 0l.4.3c-.5.3-1 .6-1.6.8l1 1.6a16 16 0 0 0 4.8-2.4c.4-4-.6-7.6-2.9-10.8zM9.5 14.3c-.9 0-1.7-.9-1.7-1.9s.7-1.9 1.7-1.9 1.7.9 1.7 1.9-.8 1.9-1.7 1.9zm5 0c-.9 0-1.7-.9-1.7-1.9s.7-1.9 1.7-1.9 1.7.9 1.7 1.9-.8 1.9-1.7 1.9z"/></svg></span>
-          <div><b>Discord</b><small>${P.discord && P.discord.prouve ? `Relié${P.discord.pseudo ? ' à ' + esc(P.discord.pseudo) : ''} : tes messages Discord sont rattachés à ton profil.` : 'Relie ton compte pour retrouver tes messages Discord dans la communauté.'}</small></div>
-          ${P.discord && P.discord.prouve ? '<span class="pf-discord__ok">✓</span>' : '<button type="button" data-profil-discord>Relier</button>'}
-        </div>` : ''}
         <div class="pf-actions">
-          <button type="button" data-profil-theme><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>${sombre ? 'Passer en thème clair' : 'Passer en thème sombre'}</button>
+          ${accompagne ? `<button type="button" data-profil-codes><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Codes promo prop firms</button>
+          <div class="pf-parrain" data-profil-parrain><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span><b>Mon lien de parrainage</b><small data-profil-parrain-lien>Chargement…</small></span></div>` : ''}
           ${accompagne ? '<button type="button" data-profil-compte><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>Réglages du compte</button>' : ''}
-          ${window.T360Tuto && window.T360Tuto.actif() ? '<button type="button" data-tuto-ouvrir><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>Revoir la vidéo de présentation</button>' : ''}
           <button type="button" class="pf-sortir" data-profil-sortir><svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Se déconnecter</button>
         </div>
-        <p class="pf-note">Ta photo est visible par les membres dans la communauté.</p>
       </div>`;
+    if (accompagne) remplirParrainage();
   }
 
   async function ouvrir() {
@@ -149,9 +144,33 @@
     document.querySelectorAll('[data-profil-ouvrir]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
   }
 
+  async function versBlocCodes() {
+    // Depuis le journal ou la formation, l espace communauté est fermé : il faut l OUVRIR sur l Accueil, pas seulement changer de vue.
+    try { const C = window.Communaute; const app = document.getElementById('communauteApp');
+      if (C && C.ouvrir && (!app || app.hidden)) await C.ouvrir('accueil'); else if (C && C.aller) await C.aller('accueil'); } catch {}
+    for (let i = 0; i < 70; i++) { const el = document.querySelector('[data-ac-bloc="codes"]');
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('ac-bloc--repere'); setTimeout(() => el.classList.remove('ac-bloc--repere'), 2200); return; }
+      await new Promise((r) => setTimeout(r, 150)); }
+  }
+  // 14/12 (Manu) : le lien de parrainage (affiliation, 20 %) se retrouve dans ce menu, avec un bouton Copier.
+  async function remplirParrainage() {
+    const zone = document.querySelector('#t360Profil [data-profil-parrain-lien]'); if (!zone) return;
+    try {
+      const { data } = await window.supabaseClient.auth.getSession(); const jeton = data && data.session && data.session.access_token;
+      const r = await fetch('/api/coach/membres', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}) }, body: JSON.stringify({ action: 'mon_affiliation' }) });
+      const c = await r.json().catch(() => ({})); const af = c && c.ok ? c.resultat : null;
+      if (!r.ok || !af || !af.lien || af.actif === false) { const coach = !!document.querySelector('#t360Nav [data-nav="coach"]');
+        zone.textContent = af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.' + (coach && c && c.motif ? ' (' + c.motif + ')' : ''); return; }
+      const z = document.querySelector('#t360Profil [data-profil-parrain-lien]'); if (!z) return;
+      z.innerHTML = `${esc(String(af.lien).replace(/^https?:\/\//, ''))} · 20 % de commission`;
+      const ligne = z.closest('[data-profil-parrain]');
+      if (ligne && !ligne.querySelector('[data-profil-parrain-copier]')) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'pf-copier'; bt.dataset.profilParrainCopier = af.lien; bt.textContent = 'Copier'; ligne.appendChild(bt); }
+    } catch { zone.textContent = 'Indisponible pour le moment.'; }
+  }
+
   function clic(e) {
     const menu = document.querySelector('#t360Profil .pf-photo-menu');
-    const b = e.target.closest('[data-profil-fermer],[data-profil-theme],[data-profil-compte],[data-profil-sortir],[data-profil-discord],[data-profil-recadrer],[data-rc-annuler],[data-rc-valider],[data-rc-pas],[data-profil-photo-menu]');
+    const b = e.target.closest('[data-profil-codes],[data-profil-parrain-copier],[data-profil-fermer],[data-profil-theme],[data-profil-compte],[data-profil-sortir],[data-profil-discord],[data-profil-recadrer],[data-rc-annuler],[data-rc-valider],[data-rc-pas],[data-profil-photo-menu]');
     // 09/12 16h30 (Manu) : taper sur la photo propose « Recadrer » ou « Changer de photo ».
     if (b && b.hasAttribute('data-profil-photo-menu')) {
       if (menu) { menu.hidden = !menu.hidden; b.setAttribute('aria-expanded', String(!menu.hidden)); }
@@ -164,6 +183,10 @@
     if (b.hasAttribute('data-rc-pas')) return zoomer(R.z * (b.getAttribute('data-rc-pas') === '+' ? 1.15 : 1 / 1.15));
     if (b.hasAttribute('data-rc-valider')) return enregistrerRecadrage();
     if (b.hasAttribute('data-profil-fermer')) return fermer();
+    // 14/12 (Manu) : « Codes promo prop firms » mène au bloc de l Accueil, mis en évidence.
+    if (b.hasAttribute('data-profil-codes')) { fermer(); return versBlocCodes(); }
+    if (b.hasAttribute('data-profil-parrain-copier')) { const l = b.dataset.profilParrainCopier;
+      try { navigator.clipboard.writeText(l); b.textContent = 'Copié'; setTimeout(() => { b.textContent = 'Copier'; }, 1600); } catch {} return; }
     if (b.hasAttribute('data-profil-discord')) return relierDiscord(b);
     if (b.hasAttribute('data-profil-theme')) { if (typeof window.toggleTheme === 'function') window.toggleTheme(); return rendre(); }
     if (b.hasAttribute('data-profil-compte')) {
