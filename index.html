@@ -3576,7 +3576,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261214a">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261214b">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
@@ -8507,8 +8507,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     }));
                 });
                 const st = document.createElement('style');
-                st.textContent = '.t360-drag-ghost { opacity: .45; outline: 2px dashed #d4af37; outline-offset: 2px; } .sortable-chosen { cursor: grabbing !important; }'
-                    + ' body.t360-layout-edit #mainApp nav .sidebar-item[data-section], body.t360-layout-edit #activeAccountsBlock, body.t360-layout-edit #blownAccountsSection { outline: 1px dashed rgba(212,175,55,.55); outline-offset: -2px; cursor: grab; }';
+                st.textContent = '.t360-drag-ghost { opacity: .45; outline: 2px solid var(--t360-lisere, rgba(232,184,75,.45)); outline-offset: 2px; } .sortable-chosen { cursor: grabbing !important; }'
+                    + ' body.t360-layout-edit #mainApp nav .sidebar-item[data-section], body.t360-layout-edit #activeAccountsBlock, body.t360-layout-edit #blownAccountsSection { outline: 2px solid var(--t360-lisere, rgba(232,184,75,.45)); outline-offset: -2px; border-radius: 10px; cursor: grab; }';
                 document.head.appendChild(st);
                 // Mode « Personnaliser » du tableau de bord : les titres du menu se déplacent tout de suite (sans appui long)
                 const dash = document.getElementById('dashboard');
