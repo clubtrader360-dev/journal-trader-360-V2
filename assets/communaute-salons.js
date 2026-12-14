@@ -344,15 +344,33 @@
     const bilans = [...t.matchAll(/\bbilan\b[^\n]{0,60}?([+\-−]\s?\d+(?:[.,]\d+)?)\s?R\b/gi)];
     const bilan = bilans[bilans.length - 1]
       || t.match(/\br[ée]sultat\s+(?:de\s+la\s+(?:s[ée]ance|session)|final|du\s+jour)\s*:?\s*\**\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/i);
-    const total = bilan || t.match(/(?:=|\btotal\s*:|\bsoit)\s*\**\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/i) || tetePropre.match(/^\W*r[ée]sultats?[^:]{0,12}:\s*\**\s*([+\-−]\s?\d+(?:[.,]\d+)?)\s?R\b/i);
+    // 14/12 (Nadir) : la phrase de conclusion, en fin de récap : « ✅ Belle session, +2 R en un seul
+    // trade de 7 minutes. » Seulement les 4 dernières lignes, une ligne qui commence par ✅ / 🎯 / ❌
+    // ou par Bilan / Total / Résultat / Conclusion, et un R SIGNÉ (« viser 2 R » n est pas un résultat).
+    const conclusion = (() => {
+      const ls = t.split('\n').map((l) => l.trim()).filter(Boolean);
+      for (let i = ls.length - 1; i >= Math.max(0, ls.length - 4); i--) {
+        // La ligne COMMENCE par l emoji ou le mot de conclusion ; « vente après session… pas compté
+        // dans le résultat + 1R » (une remarque en fin de message) ne doit jamais être lue.
+        if (!/^\W*(?:✅|🎯|❌|🏁|(?:bilan|total|r[ée]sultat|conclusion)\b)/i.test(ls[i])) continue;
+        if (/pas\s+compt|non\s+compt|hors\s+(session|s[ée]ance|r[ée]sultat)/i.test(ls[i])) continue;
+        const m = ls[i].match(/([+\-−]\s?\d+(?:[.,]\d+)?)\s?R\b/);
+        if (m) return m;
+      }
+      return null;
+    })();
+    const total = bilan || conclusion || t.match(/(?:=|\btotal\s*:|\bsoit)\s*\**\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/i) || tetePropre.match(/^\W*r[ée]sultats?[^:]{0,12}:\s*\**\s*([+\-−]\s?\d+(?:[.,]\d+)?)\s?R\b/i);
     const creneaux = [...lignes.slice(0, 4).join('\n').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ').matchAll(/\b\d{1,2}\s?h(?:\s?-\s?\d{1,2}\s?h)?\s*:[^\n]{0,40}?([+\-−]\s?\d+(?:[.,]\d+)?)\s?R\b/gi)];
     const trades = [...t.matchAll(/Trade\s*\d+[^:\n]{0,30}:\s*([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b/gi)].map((y) => nb(y[1]));
+    // Format des récaps de décembre : « 1er trade — Vente sur modèle ICT | +2 R », « 4e trade — … | BE ».
+    const tradesTitres = [...t.matchAll(/^\W*\d+\s*(?:er|re|e|[èe]me)?\s+trade\b[^\n]*?\|\s*(?:([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b|(BE)\b)/gim)].map((y) => (y[2] ? 0 : nb(y[1])));
     if (total) r = nb(total[1]);
     else if (/=\s*\**\s*BE\b/i.test(t) || /^\W*r[ée]sultats?\s*\(?\s*BE\s*\)?/i.test(tete)) r = 0;
     else if (reel) r = reel.r;
     else if (puces.length) r = puces[0].r;
     else if (creneaux.length >= 2) r = arr(creneaux.reduce((a, y) => a + nb(y[1]), 0));
     else if (trades.length >= 2) r = arr(trades.reduce((a, b) => a + b, 0));
+    else if (tradesTitres.length) r = arr(tradesTitres.reduce((a, b) => a + b, 0));
     else {
       const enR = tetePropre.match(/([+\-−]?\s?\d+(?:[.,]\d+)?)\s?R\b(?!R)/) ;
       let rApres = tetePropre.match(/\bR{1,2}\s?([+\-−]?\s?\d+(?:[.,]\d+)?)\b(.{0,25})/); // « R+1 », « RR 2,1 », « RR1 »
