@@ -603,11 +603,11 @@
 
     /* Le brief du jour : l archive publique du site (trader360.fr/brief/AAAA-MM-JJ), en semaine. */
     const jourSemaine = new Date(auj + 'T12:00:00Z').getUTCDay();
-    // 14/12 13h38 (Manu) : plus de date ; à droite, la vignette du brief comme dans la salle live (bannière du
-    // brief floutée, « BRIEF » au milieu) avec sa petite flèche. Toucher la vignette ouvre le brief.
+    // 14/12 13h42 (Manu) : plus de date ; à droite, la bannière « Brief marché » sur fond foncé, entourage or,
+    // avec sa petite flèche (image assets/brief-vignette-sombre.png, tirée de brief-header-v3.jpg). Toucher la vignette ouvre le brief.
     const carteBrief = `<div class="ac-card ac-tuile ac-brief"><div class="ac-in">
         <div class="ac-ligne3"><div class="ac-ligne3__txt"><div class="ac-k">${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : 'Le brief du jour'}</div><p class="ac-aff2__p">Les zones à surveiller sur le S&amp;P 500, l’agenda économique,<br>la volatilité et le contexte de marché, avant l’ouverture.</p></div>
-          <button type="button" class="ac-vign ac-vign--brief" data-cm-aller="brief" aria-label="Lire le brief du jour"><b class="ac-vign__lab">Brief</b><i class="ac-vign__fl">${I.fleche}</i></button></div>
+          <button type="button" class="ac-vign ac-vign--brief" data-cm-aller="brief" aria-label="Lire le brief du jour"><img src="/assets/brief-vignette-sombre.png" alt="" width="420" height="155"><i class="ac-vign__fl">${I.fleche}</i></button></div>
         ${carteAffiliation}
       </div></div>`;
 

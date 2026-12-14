@@ -2403,3 +2403,15 @@ body:not(.dark-mode) #communauteApp .ac-piece { filter: drop-shadow(0 4px 8px rg
 #communauteApp .ac-vign--brief .ac-vign__lab { transform: translateY(-7px); }
 #communauteApp .ac-vign .ac-vign__fl { width: 19px; height: 19px; right: 6px; bottom: 6px; }
 #communauteApp .ac-vign__fl .ac-i { width: 11px; height: 11px; }
+/* 14/12 13h42 (Manu) : vignette Brief = bannière « Brief marché » sur fond foncé, entourage or, plus de flou. */
+#communauteApp .ac-vign--brief { width: 118px; height: 66px; background: #14151a; border-color: rgba(232,184,75,.6); }
+#communauteApp .ac-vign--brief::before, #communauteApp .ac-vign--brief::after { content: none; }
+#communauteApp .ac-vign--brief img { width: 104px; height: auto; display: block; margin-top: -4px; }
+/* 14/12 13h42 (Manu) : la petite flèche hors du mot « Marché », posée sur le coin ; vignette un peu plus étroite
+   pour que la première ligne du texte du brief tienne sur une ligne. */
+#communauteApp .ac-ligne3 { gap: 10px; }
+#communauteApp .ac-vign--brief { width: 104px; height: 62px; overflow: visible; }
+#communauteApp .ac-vign--brief img { width: 90px; margin-top: 0; border-radius: 6px; }
+#communauteApp .ac-vign--brief .ac-vign__fl { right: -9px; bottom: -9px; }
+/* 14/12 13h42 (Manu) : l icône copier de la pastille était décentrée (la règle de la pièce s appliquait aussi à elle). */
+#communauteApp .ac-piece .ac-vign__fl svg { position: static; inset: auto; width: 11px; height: 11px; }
