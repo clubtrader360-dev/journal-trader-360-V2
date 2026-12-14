@@ -145,8 +145,10 @@
   }
 
   async function versBlocCodes() {
-    try { if (window.Communaute && window.Communaute.aller) await window.Communaute.aller('accueil'); } catch {}
-    for (let i = 0; i < 40; i++) { const el = document.querySelector('[data-ac-bloc="codes"]');
+    // Depuis le journal ou la formation, l espace communauté est fermé : il faut l OUVRIR sur l Accueil, pas seulement changer de vue.
+    try { const C = window.Communaute; const app = document.getElementById('communauteApp');
+      if (C && C.ouvrir && (!app || app.hidden)) await C.ouvrir('accueil'); else if (C && C.aller) await C.aller('accueil'); } catch {}
+    for (let i = 0; i < 70; i++) { const el = document.querySelector('[data-ac-bloc="codes"]');
       if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('ac-bloc--repere'); setTimeout(() => el.classList.remove('ac-bloc--repere'), 2200); return; }
       await new Promise((r) => setTimeout(r, 150)); }
   }
@@ -157,7 +159,8 @@
       const { data } = await window.supabaseClient.auth.getSession(); const jeton = data && data.session && data.session.access_token;
       const r = await fetch('/api/coach/membres', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}) }, body: JSON.stringify({ action: 'mon_affiliation' }) });
       const c = await r.json().catch(() => ({})); const af = c && c.ok ? c.resultat : null;
-      if (!r.ok || !af || !af.lien || af.actif === false) { zone.textContent = af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.'; return; }
+      if (!r.ok || !af || !af.lien || af.actif === false) { const coach = !!document.querySelector('#t360Nav [data-nav="coach"]');
+        zone.textContent = af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.' + (coach && c && c.motif ? ' (' + c.motif + ')' : ''); return; }
       const z = document.querySelector('#t360Profil [data-profil-parrain-lien]'); if (!z) return;
       z.innerHTML = `${esc(String(af.lien).replace(/^https?:\/\//, ''))} · 20 % de commission`;
       const ligne = z.closest('[data-profil-parrain]');
