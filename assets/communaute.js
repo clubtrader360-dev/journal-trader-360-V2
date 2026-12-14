@@ -1433,8 +1433,10 @@
       <iframe class="bf-cadre" title="Le brief marché" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
       <p class="bf-risque">Le brief est informatif et ne constitue pas un conseil en investissement. Le trading comporte un risque de perte en capital.</p>
     </div></div>`;
+    // 14/12 13h54 (Manu) : la bannière manquait. Les images du courriel sont en chemins relatifs (/courriel/…) :
+    // sans adresse de base, le cadre les cherchait sur le journal. La base = la page du brief sur le site.
     const fr = centre.querySelector('.bf-cadre');
-    fr.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>html,body{margin:0;padding:0;background:transparent}body{display:flex;justify-content:center;font-family:Arial,Helvetica,sans-serif;color:#1a1208}img{max-width:100%;height:auto}</style></head><body><div id="c">${b.html}</div></body></html>`;
+    fr.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base href="${esc(b.url || 'https://www.trader360.fr/brief/')}" target="_blank"><style>html,body{margin:0;padding:0;background:transparent}body{display:flex;justify-content:center;font-family:Arial,Helvetica,sans-serif;color:#1a1208}img{max-width:100%;height:auto}</style></head><body><div id="c">${b.html}</div></body></html>`;
     // La hauteur suit le contenu ; sous 640 px, le courriel (600 px) est réduit comme dans un client mail.
     const ajuster = () => {
       try {
