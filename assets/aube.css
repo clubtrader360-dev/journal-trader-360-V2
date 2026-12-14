@@ -982,16 +982,16 @@ body:not(.dark-mode) #replayDayModal button[onclick*="closeReplayDayModal"]:not(
 .dash-btn-gold:hover { filter: brightness(1.06); }
 body:not(.dark-mode) .dash-btn-ghost { background: rgba(255,255,255,0.6); color: #7b6018; border-color: rgba(123,96,24,0.4); }
 
-/* Blocs draggables en mode édition : cadre or pointillé + léger fond teinté */
+/* Blocs draggables en mode édition : liseré or plein (14/12, Manu : plus de pointillés) */
 #dashboard.dash-edit [data-block-id] {
-  outline: 2px dashed rgba(212,175,55,0.6); outline-offset: 3px;
+  outline: 2px solid rgba(212,175,55,0.55); outline-offset: 3px;
   border-radius: 12px; transition: outline-color 150ms ease;
 }
 #dashboard.dash-edit [data-block-id]:hover { outline-color: rgba(212,175,55,0.95); }
 #dashboard.dash-edit .traderzella-banner { outline-color: transparent; } /* le conteneur KPI lui-même non souligné, ses cards le sont */
 /* #33 commit 3 — même traitement d'édition pour le dashboard coach */
 #coachDashboard.dash-edit [data-block-id] {
-  outline: 2px dashed rgba(212,175,55,0.6); outline-offset: 3px;
+  outline: 2px solid rgba(212,175,55,0.55); outline-offset: 3px;
   border-radius: 12px; transition: outline-color 150ms ease;
 }
 #coachDashboard.dash-edit [data-block-id]:hover { outline-color: rgba(212,175,55,0.95); }
@@ -1020,7 +1020,7 @@ body:not(.dark-mode) .dash-handle { background: rgba(255,255,255,0.92); }
 .dash-remove:hover { background: rgba(239,68,68,0.22); box-shadow: 0 0 0 4px rgba(239,68,68,0.12); }
 
 /* Placeholder fantôme pendant le drag */
-.dash-ghost { opacity: 0.45; outline: 2px dashed rgba(212,175,55,0.9) !important; }
+.dash-ghost { opacity: 0.45; outline: 2px solid rgba(212,175,55,0.9) !important; }
 
 /* Catalogue (modale glass dark) */
 .dash-cat-overlay {
@@ -1862,7 +1862,7 @@ body.dark-mode #coachMembersTable .cm-count { color: rgba(255,255,255,0.65); }
    (ex. Trader 360 Score) : elle sort du cadre, au milieu du bord gauche */
 .dash-handle.dash-handle-row { top: 50%; left: -16px; transform: translateY(-50%); width: 22px; height: 34px; border-style: dashed; }
 /* Zone libre à droite de « Évolution P&L et Drawdown » : visible seulement en mode réglage quand elle est vide */
-#dashboard.dash-edit #pnlSideStack:empty { outline: 2px dashed rgba(212,175,55,0.5); outline-offset: 3px; border-radius: 12px; min-height: 200px; display: flex; align-items: center; justify-content: center; }
+#dashboard.dash-edit #pnlSideStack:empty { outline: 2px solid rgba(212,175,55,0.5); outline-offset: 3px; border-radius: 12px; min-height: 200px; display: flex; align-items: center; justify-content: center; }
 #dashboard.dash-edit #pnlSideStack:empty::before { content: "Glisse une carte ici"; font-size: 12px; opacity: .6; }
 
 /* 11/12 (Manu) : les blocs remontent, pas de case vide entre le calendrier et la suite */

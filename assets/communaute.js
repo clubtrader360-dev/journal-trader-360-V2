@@ -1178,7 +1178,26 @@
   /* Le zoom reste dans le journal (Nadir, 02/12) : l Accueil, la Communauté et l espace membre
      sont à taille réelle, le zoom ne sert qu au journal. */
 
+  /** 14/12 (Manu) : l engrenage est un interrupteur. S il est déjà en mode personnalisation, il vaut « Terminé »
+      (le même bouton que celui de la page : l Accueil referme, le journal enregistre). */
+  function persoEnCours() {
+    if (document.querySelector('#communauteApp:not([hidden]) [data-ac-dispo-fin]')) return 'accueil';
+    if (document.body.classList.contains('t360-dash-edit') || document.querySelector('#dashboard.dash-edit, #coachDashboard.dash-edit')) return 'journal';
+    return '';
+  }
+  function majBoutonPerso() {
+    const b = document.querySelector('#t360Nav [data-nav-perso]');
+    if (!b) return;
+    const on = !!persoEnCours();
+    b.setAttribute('aria-pressed', String(on));
+    b.title = on ? 'Terminer la personnalisation' : 'Personnaliser le dashboard';
+  }
+  document.addEventListener('click', () => setTimeout(majBoutonPerso, 60), true);
   async function personnaliserAccueil() {
+    const enCours = persoEnCours();
+    if (enCours === 'accueil') { document.querySelector('#communauteApp [data-ac-dispo-fin]').click(); setTimeout(majBoutonPerso, 60); return; }
+    if (enCours === 'journal') { if (window.dashAct) window.dashAct('save'); setTimeout(majBoutonPerso, 60); return; }
+    setTimeout(majBoutonPerso, 400);
     // Sur le journal, l engrenage ouvre la personnalisation du tableau de bord du journal.
     if (document.getElementById('communauteApp').hidden !== false && visible('mainApp') && typeof window.personnaliserDashboard === 'function') { window.personnaliserDashboard(); return; }
     if (S.vue !== 'accueil' || document.getElementById('communauteApp').hidden) await ouvrir('accueil');

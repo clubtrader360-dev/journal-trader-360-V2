@@ -925,7 +925,7 @@ html.t360-nav .sidebar .formation-acces { display: none !important; }
 #communauteApp .ac-wrap > .ac-bloc { margin-bottom: 20px; }
 #communauteApp .ac-wrap > .ac-bloc > .ac-card, #communauteApp .ac-wrap > .ac-bloc > section { margin-bottom: 0; }
 #communauteApp .ac-grid { margin-bottom: 20px; }
-#communauteApp .ac--edition .ac-bloc { outline: 1px dashed var(--ac-or-bord); outline-offset: 6px; border-radius: 16px; cursor: grab; }
+#communauteApp .ac--edition .ac-bloc { outline: 2px solid var(--ac-or-bord); outline-offset: 6px; border-radius: 16px; cursor: grab; }
 #communauteApp .ac--edition .ac-bloc.est-masque > :not(.ac-bloc__barre) { opacity: .35; }
 #communauteApp .ac--edition .ac-bloc.est-glisse { opacity: .4; }
 #communauteApp .ac--edition .ac-bloc.est-cible-depot { outline: 2px solid var(--cm-or); }
@@ -2305,9 +2305,12 @@ body:not(.dark-mode) #t360Nav { --n-plein: #fbf6ec; }
 #t360Nav svg.t360-ico .f, #t360Nav svg.t360-ico .df { fill: currentColor; stroke: none; transition: fill .35s cubic-bezier(0.16, 1, 0.3, 1); }
 #t360Nav svg.t360-ico .d { transition: stroke .35s cubic-bezier(0.16, 1, 0.3, 1); }
 #t360Nav button:hover svg.t360-ico .a { fill-opacity: .12; }
-#t360Nav button.est-actif svg.t360-ico, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico { color: var(--n-or); stroke: var(--n-or); }
-#t360Nav button.est-actif svg.t360-ico .a, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico .a { fill-opacity: 1; }
+#t360Nav button.est-actif svg.t360-ico, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t360-ico { color: var(--n-or); stroke: var(--n-or); }
+#t360Nav button.est-actif svg.t360-ico .a, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico .a, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t360-ico .a { fill-opacity: 1; }
 #t360Nav button.est-actif svg.t360-ico .d, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico .d { stroke: var(--n-plein); stroke-width: 1.7; }
 #t360Nav button.est-actif svg.t360-ico .df, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico .df { fill: var(--n-plein); }
 #t360Nav .t360-nav__ib svg.t360-ico { width: 19px; height: 19px; }
 #t360Nav [data-nav="live"].est-direct svg.t360-ico { color: #ef4444; stroke: #ef4444; }
+
+/* 14/12 (Manu) : l engrenage allumé pendant la personnalisation (un second appui vaut « Terminé »). */
+#t360Nav .t360-nav__ib[aria-pressed="true"] { border-color: var(--n-or); background: rgba(232,184,75,.1); }
