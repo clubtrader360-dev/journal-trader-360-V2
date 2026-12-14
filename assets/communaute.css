@@ -2415,3 +2415,10 @@ body:not(.dark-mode) #communauteApp .ac-piece { filter: drop-shadow(0 4px 8px rg
 #communauteApp .ac-vign--brief .ac-vign__fl { right: -9px; bottom: -9px; }
 /* 14/12 13h42 (Manu) : l icône copier de la pastille était décentrée (la règle de la pièce s appliquait aussi à elle). */
 #communauteApp .ac-piece .ac-vign__fl svg { position: static; inset: auto; width: 11px; height: 11px; }
+/* 14/12 13h43 (Manu) : pièce 20 % plus classe, fond foncé, anneau et chiffre en or (moins de jaune plein).
+   « Copié » / « Indisponible » remplacent le chiffre le temps du message. */
+#communauteApp .ac-piece__lab { color: #e8b84b; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.1; max-width: 52px; }
+#communauteApp .ac-piece.est-copie text { opacity: 0; }
+#communauteApp .ac-piece.est-copie .ac-piece__lab { font-size: 10px; }
+#communauteApp .ac-piece { filter: drop-shadow(0 6px 12px rgba(0,0,0,.55)); }
+#communauteApp .ac-piece:hover { transform: translateY(-2px); }
