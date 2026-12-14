@@ -651,6 +651,13 @@ body:not(.dark-mode) #t360Profil { --pf-fond: #fffdf8; --pf-ligne: #e6dcc8; --pf
 #t360Profil .pf-actions button:hover { background: rgba(232,184,75,.08); }
 #t360Profil .pf-actions svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--pf-doux); }
 #t360Profil .pf-sortir { border-top: 1px solid var(--pf-ligne) !important; border-radius: 0 0 9px 9px !important; margin-top: 4px; }
+/* 14/12 (Manu) : lien de parrainage dans le menu du profil, avec Copier ; repère du bloc Codes sur l Accueil. */
+#t360Profil .pf-parrain { display: flex; align-items: center; gap: 10px; padding: 10px 6px; font-size: 14px; color: var(--pf-encre); }
+#t360Profil .pf-parrain svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#t360Profil .pf-parrain span { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+#t360Profil .pf-parrain small { font-size: 12px; color: var(--pf-sourd); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "JetBrains Mono", ui-monospace, monospace; }
+#t360Profil .pf-parrain .pf-copier { flex: none; appearance: none; border: 1px solid rgba(232,184,75,.5); background: none; color: #e8b84b; border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.ac-bloc--repere > .ac-card { box-shadow: 0 0 0 2px rgba(232,184,75,.85); transition: box-shadow .4s cubic-bezier(0.16, 1, 0.3, 1); }
 #t360Profil .pf-note { margin: 10px 0 0; font-size: 11px; color: var(--pf-sourd); }
 /* Téléphone : le panneau monte du bas, au-dessus de la barre d onglets */
 @media (max-width: 1023.98px) {
