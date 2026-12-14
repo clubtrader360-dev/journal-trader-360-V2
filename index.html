@@ -3758,7 +3758,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <!-- Le back-office est une PAGE A PART (back-office.html), arbitrage de Nadir
                      du 15/10 : Accueil, Academie (Membres, Evaluations, Diplomes...),
                      Marketing, CRM, Ventes. Meme session, dans le meme onglet. -->
-                <a class="sidebar-item" href="/back-office.html#/accueil" id="coachNavBackOffice">
+                <a class="sidebar-item" href="/back-office.html#/accueil" id="coachNavBackOffice" target="_blank" rel="noopener" title="S’ouvre dans un nouvel onglet : le live et l’espace coach restent ouverts ici">
                     <i class="fas fa-th-large mr-3"></i>Ouvrir le back-office
                 </a>
                 <div class="sidebar-item" id="coachNavMembersTable" onclick="showCoachSection('coachMembersTable')">
@@ -16918,7 +16918,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     if (!b) return;
                     ev.stopPropagation();
                     // La fiche vit dans le back-office (page a part) : on y va, fiche ouverte.
-                    window.location.href = '/back-office.html#/academie/membres?fiche=' + encodeURIComponent(b.dataset.ficheEmail);
+                    // 14/12 (Nadir) : dans un NOUVEL ONGLET, pour ne pas couper le live ni quitter l espace coach.
+                    const url = '/back-office.html#/academie/membres?fiche=' + encodeURIComponent(b.dataset.ficheEmail);
+                    if (!window.open(url, '_blank', 'noopener')) window.location.href = url; // fenêtre bloquée : on y va ici
                 });
             }
             document.getElementById('cmTbody').innerHTML = tb ||
