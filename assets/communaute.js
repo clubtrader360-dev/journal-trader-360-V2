@@ -1063,18 +1063,19 @@
   /* ── LE MENU PRINCIPAL : Accueil · Journal · Formation · Communauté · Live ──
      En haut sur ordinateur, en bas de l écran sur téléphone (comme une application).
      Il n apparaît qu une fois la personne connectée (classe html.t360-nav). */
-  /* 14/12 (Manu) : icônes du menu du haut refaites dans la famille de l appli (trait + aplat doux),
-     même épaisseur partout ; l onglet actif prend l or, trait ET aplat. Zoom et thème inchangés. */
+  /* 14/12 12h52 (Manu) : icônes du menu du haut plus modernes, à la manière d Apple et Instagram : contour fin
+     quand l onglet est fermé, icône pleine en or quand il est ouvert (ses détails se découpent dans le fond).
+     Classes : a = surface (vide ou pleine), d = détail tracé, df = détail plein, f = toujours plein. */
   const ICONES = {
-    accueil: '<path fill="currentColor" fill-opacity=".18" d="M4 10.8 12 4l8 6.8V19a1 1 0 0 1-1 1h-4v-5.5h-6V20H5a1 1 0 0 1-1-1z"/>',
-    coach: '<rect fill="currentColor" fill-opacity=".18" x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="m7.5 15 3-3.5 2.5 2 3.5-4.5"/><circle fill="currentColor" stroke="none" cx="16.5" cy="9" r="1.2"/>',
-    journal: '<path fill="currentColor" fill-opacity=".18" d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path fill="currentColor" stroke="none" d="M14.5 3.5v4h4z"/><path d="M9 12.5h6M9 16h4"/>',
-    formation: '<path fill="currentColor" stroke="none" d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path fill="currentColor" fill-opacity=".18" d="M6.5 11.8v4.4c3.2 2.3 7.8 2.3 11 0v-4.4L12 14.5z"/><path d="M20 10v5"/>',
-    communaute: '<path fill="currentColor" fill-opacity=".18" d="M4.5 19.5 6 16a7.5 7.5 0 1 1 3 2.7z"/><circle fill="currentColor" stroke="none" cx="9" cy="11.5" r="1.1"/><circle fill="currentColor" stroke="none" cx="12" cy="11.5" r="1.1"/><circle fill="currentColor" stroke="none" cx="15" cy="11.5" r="1.1"/>',
-    live: '<rect fill="currentColor" fill-opacity=".18" x="3" y="7" width="12.5" height="10" rx="2.5"/><path fill="currentColor" stroke="none" d="m16.5 10.6 4.5-2.6v8l-4.5-2.6z"/>',
-    admin: '<path fill="currentColor" fill-opacity=".18" d="M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z"/><path d="m9.2 12 2 2 3.8-4"/>',
-    perso: '<path d="M4 7h8.5M17.5 7H20M4 12h2.5M11.5 12H20M4 17h10.5M19.5 17h.5"/><circle fill="currentColor" fill-opacity=".18" cx="15" cy="7" r="2.2"/><circle fill="currentColor" fill-opacity=".18" cx="9" cy="12" r="2.2"/><circle fill="currentColor" fill-opacity=".18" cx="17" cy="17" r="2.2"/>',
-    cloche: '<path fill="currentColor" fill-opacity=".18" d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    accueil: '<path class="a" d="M3.8 10.6 12 3.8l8.2 6.8V19a1.2 1.2 0 0 1-1.2 1.2H5a1.2 1.2 0 0 1-1.2-1.2z"/><path class="d" d="M9.8 20.2v-5.4h4.4v5.4"/>',
+    coach: '<rect class="a" x="3.2" y="3.8" width="17.6" height="16.4" rx="3.2"/><path class="d" d="m7.2 15.4 3.1-3.6 2.6 2.1 3.9-4.7"/>',
+    journal: '<path class="a" d="M6.2 3.2h7.9l4.7 4.7v11.6a1.3 1.3 0 0 1-1.3 1.3H6.2a1.3 1.3 0 0 1-1.3-1.3V4.5a1.3 1.3 0 0 1 1.3-1.3z"/><path class="d" d="M14.1 3.4v4.5h4.5M8.6 12.6h6.8M8.6 16.2h4.6"/>',
+    formation: '<path class="a" d="M2.6 9.4 12 4.8l9.4 4.6L12 14z"/><path class="a" d="M6.4 11.7v4.5c3.2 2.4 8 2.4 11.2 0v-4.5"/><path d="M21.4 9.6v5.2"/>',
+    communaute: '<path class="a" d="M4.4 19.8 5.9 16a8 8 0 1 1 3.2 2.9z"/><circle class="df" cx="8.6" cy="11.6" r="1.15"/><circle class="df" cx="12" cy="11.6" r="1.15"/><circle class="df" cx="15.4" cy="11.6" r="1.15"/>',
+    live: '<rect class="a" x="2.8" y="6.4" width="13.2" height="11.2" rx="3"/><path class="f" d="m17.2 10.4 4-2.4v8l-4-2.4z"/><circle class="df" cx="7" cy="10.4" r="1.1"/>',
+    admin: '<path class="a" d="M12 3.2 19.2 6v5.6c0 4.4-3 7.8-7.2 9.2-4.2-1.4-7.2-4.8-7.2-9.2V6z"/><path class="d" d="m9 12.1 2.1 2.1 4-4.2"/>',
+    perso: '<path d="M3.8 7h8.4M17.8 7h2.4M3.8 12h2.4M11.8 12h8.4M3.8 17h10.4M19.8 17h.4"/><circle class="a" cx="15" cy="7" r="2.3"/><circle class="a" cx="9" cy="12" r="2.3"/><circle class="a" cx="17" cy="17" r="2.3"/>',
+    cloche: '<path class="a" d="M5.8 16.2V11a6.2 6.2 0 0 1 12.4 0v5.2l1.6 2H4.2z"/><path d="M9.9 20.6a2.2 2.2 0 0 0 4.2 0"/>',
   };
   /**
    * Les entrées du menu selon les droits (Nadir, 01/12/2026) : l accompagnement (journal,

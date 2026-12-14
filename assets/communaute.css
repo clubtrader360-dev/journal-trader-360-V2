@@ -2296,17 +2296,18 @@ body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-p { fill: #9a7222; }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-v { display: flex; justify-content: center; align-items: baseline; text-align: center; }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-h { display: table; margin-left: auto; margin-right: auto; align-self: center; }
 
-/* 14/12 (Manu) : icônes du menu du haut, famille de l appli (trait 1,6 + aplat doux). L aplat suit la couleur
-   du bouton ; actif = or (trait et aplat), direct = rouge. Zoom et thème non concernés (pas de .t360-ico). */
-#t360Nav svg.t360-ico { stroke-width: 1.6; }
+/* 14/12 12h52 (Manu) : icônes du menu du haut, contour fin au repos, pleines en or sur l onglet ouvert
+   (comme Apple et Instagram). Les détails se découpent dans la couleur du fond. Zoom et thème non concernés. */
+#t360Nav { --n-plein: #0c0d0f; }
+body:not(.dark-mode) #t360Nav { --n-plein: #fbf6ec; }
+#t360Nav svg.t360-ico { stroke-width: 1.55; overflow: visible; }
+#t360Nav svg.t360-ico .a { fill: currentColor; fill-opacity: 0; transition: fill-opacity .35s cubic-bezier(0.16, 1, 0.3, 1); }
+#t360Nav svg.t360-ico .f, #t360Nav svg.t360-ico .df { fill: currentColor; stroke: none; transition: fill .35s cubic-bezier(0.16, 1, 0.3, 1); }
+#t360Nav svg.t360-ico .d { transition: stroke .35s cubic-bezier(0.16, 1, 0.3, 1); }
+#t360Nav button:hover svg.t360-ico .a { fill-opacity: .12; }
+#t360Nav button.est-actif svg.t360-ico, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico { color: var(--n-or); stroke: var(--n-or); }
+#t360Nav button.est-actif svg.t360-ico .a, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico .a { fill-opacity: 1; }
+#t360Nav button.est-actif svg.t360-ico .d, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico .d { stroke: var(--n-plein); stroke-width: 1.7; }
+#t360Nav button.est-actif svg.t360-ico .df, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico .df { fill: var(--n-plein); }
 #t360Nav .t360-nav__ib svg.t360-ico { width: 19px; height: 19px; }
-#t360Nav button.est-actif svg.t360-ico { color: var(--n-or); }
-#t360Nav [data-nav="live"].est-direct svg.t360-ico { color: #ef4444; }
-
-/* 14/12 12h47 (Manu) : « Lire le brief » sur la ligne de la date, même bouton que Copier ; en bas, le titre
-   « Lien d affiliation » (même style que « Le brief du jour ») et le seul bouton Copier. */
-#communauteApp .ac-brief__tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; }
-#communauteApp .ac-brief__tete h3 { margin: 0; }
-#communauteApp .ac-aff2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--cm-ligne); }
-#communauteApp .ac-aff2 .ac-meta { font-size: 12.5px; }
-#communauteApp .ac-brief .ac-aff2__p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--cm-doux); }
+#t360Nav [data-nav="live"].est-direct svg.t360-ico { color: #ef4444; stroke: #ef4444; }
