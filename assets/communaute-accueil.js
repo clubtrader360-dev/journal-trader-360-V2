@@ -547,7 +547,8 @@
                 <div class="ac-eco2__t">${esc(x.titre)}</div>
                 <div class="ac-eco2__bas">${badge(x)}${x.prevision ? `<span class="ac-num ac-quiet">prévu ${esc(x.prevision)}</span>` : ''}${x.precedent ? `<span class="ac-num ac-quiet">préc. ${esc(x.precedent)}</span>` : ''}</div>
               </div>`; }).join('')}</div>`
-          : '<p class="ac-eco2__vide">Aucune annonce américaine suivie aujourd’hui. Journée calme côté calendrier.</p>'}
+          // 14/12 13h08 (Manu) : sans annonce, même présentation qu une annonce (une tuile), sans niveau.
+          : '<div class="ac-eco2__liste"><div class="ac-eco2__item est-vide"><div class="ac-eco2__h ac-num">—</div><div class="ac-eco2__t">Aucune annonce prévue aujourd’hui</div></div></div>'}
         <p class="ac-eco2__pied">Heure de Paris · annonces américaines · source Forex Factory</p>
       </section>`;
     })();

@@ -2330,8 +2330,11 @@ body:not(.dark-mode) #t360Nav svg.t3 { filter: drop-shadow(0 1.2px 1px rgba(60,4
 /* 14/12 12h47 (Manu) : « Lire le brief » sur la ligne de la date, même bouton que Copier ; en bas, le titre
    « Ton lien d affiliation », une phrase sur les 20 % (même écriture que le texte du brief) et le seul bouton Copier.
    ⚠️ Ces règles avaient été coupées par erreur à 12h52 (remplacement jusqu à la fin du fichier) : rétablies. */
-#communauteApp .ac-brief__tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; }
+#communauteApp .ac-brief__tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 10px 0 6px; }
 #communauteApp .ac--v2 .ac-brief__tete h3, #communauteApp .ac-brief__tete h3 { margin: 0; }
 #communauteApp .ac-aff2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--cm-ligne); }
 #communauteApp .ac-aff2 .ac-meta { font-size: 12.5px; }
 #communauteApp .ac--v2 .ac-brief .ac-aff2__p { margin: 8px 0 0; }
+
+/* 14/12 13h07 (Manu) : le bas de « Lire le brief » aligné sur le bas de la ligne de la date. */
+#communauteApp .ac--v2 .ac-brief__tete h3 { line-height: 1.15; }
