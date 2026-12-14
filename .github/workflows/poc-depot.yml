@@ -1,0 +1,60 @@
+name: Dépôt des minutes ES (POC du lundi)
+
+# POURQUOI (14/12/2026). Le lundi, le graphique « 1D » de CNBC ne rend plus les minutes
+# du vendredi : le POC partait en n/d chaque lundi et la collecte tournait jusqu'à
+# l'heure limite. On relève ces minutes quand elles sont encore là (le soir de chaque
+# séance, puis samedi et dimanche avant la réouverture du Globex à 18h00 New York) et
+# on les dépose sur `donnees-marche`. Le brief les relit en secours (poc-depot.js).
+#
+# Un cron GitHub parti avec plusieurs heures de retard ne casse rien ici : la fenêtre
+# utile va de 16h15 New York le jour de la séance jusqu'à 18h00 le jour de cotation
+# suivant (dimanche 18h00 pour le vendredi). Trois passages le week-end pour la même
+# raison. Un fichier déjà déposé n'est jamais réécrit.
+on:
+  schedule:
+    - cron: '17 22 * * 1-5'   # 17h17 New York en hiver, 18h17 en été : séance du jour close
+    - cron: '17 13 * * 6'     # samedi : séance du vendredi
+    - cron: '47 17 * * 6'     # samedi, second passage
+    - cron: '17 13 * * 0'     # dimanche matin New York : dernier passage avant 18h00
+  workflow_dispatch:
+    inputs:
+      seance:
+        description: "Séance à relever (AAAA-MM-JJ). Vide = dernière séance close."
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: poc-depot
+  cancel-in-progress: false
+
+jobs:
+  deposer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+
+      - name: Relever les minutes CNBC
+        id: relever
+        run: node outils/poc-depot.mjs /tmp/poc "${{ github.event.inputs.seance }}"
+
+      - name: Déposer sur la branche de données
+        if: always() && steps.relever.outcome != 'skipped'
+        run: |
+          [ -n "$(ls -A /tmp/poc 2>/dev/null)" ] || { echo "Rien à déposer."; exit 0; }
+          git config user.name  "Dépôt POC"
+          git config user.email "clubtrader360@gmail.com"
+          git fetch origin donnees-marche --depth=1 && git checkout -q -B donnees-marche FETCH_HEAD
+          mkdir -p poc
+          for f in /tmp/poc/*.json; do
+            n="poc/$(basename "$f")"
+            if [ -f "$n" ]; then echo "déjà déposé : $n"; else cp "$f" "$n"; git add "$n"; echo "nouveau : $n"; fi
+          done
+          if git diff --cached --quiet; then echo "Aucun nouveau dépôt."
+          else git commit -qm "minutes ES $(ls /tmp/poc | tr '\n' ' ')" && git push -q origin HEAD:donnees-marche && echo "✅ déposé"
+          fi
