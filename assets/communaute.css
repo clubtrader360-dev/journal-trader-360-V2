@@ -2296,21 +2296,42 @@ body:not(.dark-mode) #communauteApp .ac-kpi2__ic--app .k-p { fill: #9a7222; }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-v { display: flex; justify-content: center; align-items: baseline; text-align: center; }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-h { display: table; margin-left: auto; margin-right: auto; align-self: center; }
 
-/* 14/12 12h52 (Manu) : icônes du menu du haut, contour fin au repos, pleines en or sur l onglet ouvert
-   (comme Apple et Instagram). Les détails se découpent dans la couleur du fond. Zoom et thème non concernés. */
-#t360Nav { --n-plein: #0c0d0f; }
-body:not(.dark-mode) #t360Nav { --n-plein: #fbf6ec; }
-#t360Nav svg.t360-ico { stroke-width: 1.55; overflow: visible; }
-#t360Nav svg.t360-ico .a { fill: currentColor; fill-opacity: 0; transition: fill-opacity .35s cubic-bezier(0.16, 1, 0.3, 1); }
-#t360Nav svg.t360-ico .f, #t360Nav svg.t360-ico .df { fill: currentColor; stroke: none; transition: fill .35s cubic-bezier(0.16, 1, 0.3, 1); }
-#t360Nav svg.t360-ico .d { transition: stroke .35s cubic-bezier(0.16, 1, 0.3, 1); }
-#t360Nav button:hover svg.t360-ico .a { fill-opacity: .12; }
-#t360Nav button.est-actif svg.t360-ico, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t360-ico { color: var(--n-or); stroke: var(--n-or); }
-#t360Nav button.est-actif svg.t360-ico .a, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico .a, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t360-ico .a { fill-opacity: 1; }
-#t360Nav button.est-actif svg.t360-ico .d, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico .d { stroke: var(--n-plein); stroke-width: 1.7; }
-#t360Nav button.est-actif svg.t360-ico .df, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t360-ico .df { fill: var(--n-plein); }
-#t360Nav .t360-nav__ib svg.t360-ico { width: 19px; height: 19px; }
-#t360Nav [data-nav="live"].est-direct svg.t360-ico { color: #ef4444; stroke: #ef4444; }
+/* 14/12 12h56 (Manu) : icônes du menu du haut en volume, presque des emojis : argent au repos, or quand l onglet
+   est ouvert, reflet et ombre portée. Zoom et thème non concernés (pas de .t3). */
+#t360Nav { --t3-det: #1a1b1f; }
+body:not(.dark-mode) #t360Nav { --t3-det: #fbf6ec; }
+#t3gFace .s1 { stop-color: #f4f2ec; } #t3gFace .s2 { stop-color: #b9b5ab; } #t3gFace .s3 { stop-color: #77736a; }
+#t3gFond .s1 { stop-color: #8d897f; } #t3gFond .s2 { stop-color: #4c4943; }
+#t3gBoule .s1 { stop-color: #ffffff; } #t3gBoule .s2 { stop-color: #8f8b81; }
+body:not(.dark-mode) #t3gFace .s1 { stop-color: #a7a196; } body:not(.dark-mode) #t3gFace .s2 { stop-color: #6f695e; } body:not(.dark-mode) #t3gFace .s3 { stop-color: #47423a; }
+body:not(.dark-mode) #t3gFond .s1 { stop-color: #5f5a50; } body:not(.dark-mode) #t3gFond .s2 { stop-color: #36322b; }
+body:not(.dark-mode) #t3gBoule .s1 { stop-color: #c9c3b6; } body:not(.dark-mode) #t3gBoule .s2 { stop-color: #4d483f; }
+#t360Nav svg.t3 { stroke: none !important; overflow: visible; filter: drop-shadow(0 1.4px 1.2px rgba(0,0,0,.45)); transition: transform .35s cubic-bezier(0.16, 1, 0.3, 1), filter .35s cubic-bezier(0.16, 1, 0.3, 1); }
+body:not(.dark-mode) #t360Nav svg.t3 { filter: drop-shadow(0 1.2px 1px rgba(60,45,20,.28)); }
+#t360Nav svg.t3 .face { fill: url(#t3gFace); }
+#t360Nav svg.t3 .fond { fill: url(#t3gFond); }
+#t360Nav svg.t3 .boule { fill: url(#t3gBoule); }
+#t360Nav svg.t3 .det { fill: var(--t3-det); stroke: var(--t3-det); stroke-width: 0; }
+#t360Nav svg.t3 .lum { fill: #fff; opacity: .45; }
+#t360Nav svg.t3 .rec { fill: #ef4444; opacity: 0; }
+#t360Nav [data-nav="live"].est-direct svg.t3 .rec { opacity: 1; }
+#t360Nav button:hover svg.t3 { transform: translateY(-1px); }
+#t360Nav .est-actif svg.t3 .face, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t3 .face, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t3 .face { fill: url(#t3gFaceOr); }
+#t360Nav .est-actif svg.t3 .fond, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t3 .fond, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t3 .fond { fill: url(#t3gFondOr); }
+#t360Nav .est-actif svg.t3 .boule, #t360Nav .t360-nav__ib[aria-expanded="true"] svg.t3 .boule, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t3 .boule { fill: url(#t3gBouleOr); }
+#t360Nav .est-actif svg.t3 .det, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t3 .det { fill: #4a3108; stroke: #4a3108; }
+#t360Nav .est-actif svg.t3, #t360Nav .t360-nav__ib[aria-pressed="true"] svg.t3 { filter: drop-shadow(0 1.5px 1.5px rgba(0,0,0,.45)) drop-shadow(0 0 6px rgba(232,184,75,.35)); }
+#t360Nav .t360-nav__liens button svg.t3 { width: 21px; height: 21px; }
+#t360Nav .t360-nav__ib svg.t3 { width: 20px; height: 20px; }
 
 /* 14/12 (Manu) : l engrenage allumé pendant la personnalisation (un second appui vaut « Terminé »). */
 #t360Nav .t360-nav__ib[aria-pressed="true"] { border-color: var(--n-or); background: rgba(232,184,75,.1); }
+
+/* 14/12 12h47 (Manu) : « Lire le brief » sur la ligne de la date, même bouton que Copier ; en bas, le titre
+   « Ton lien d affiliation », une phrase sur les 20 % (même écriture que le texte du brief) et le seul bouton Copier.
+   ⚠️ Ces règles avaient été coupées par erreur à 12h52 (remplacement jusqu à la fin du fichier) : rétablies. */
+#communauteApp .ac-brief__tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; }
+#communauteApp .ac--v2 .ac-brief__tete h3, #communauteApp .ac-brief__tete h3 { margin: 0; }
+#communauteApp .ac-aff2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--cm-ligne); }
+#communauteApp .ac-aff2 .ac-meta { font-size: 12.5px; }
+#communauteApp .ac--v2 .ac-brief .ac-aff2__p { margin: 8px 0 0; }
