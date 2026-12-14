@@ -1379,7 +1379,7 @@
         <p>${esc(jour(prochain.debut))} de ${h(prochain.debut)} à ${h(prochain.fin)}, heure de Paris.</p>
         <div class="ac-count" data-lv-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>
         <button type="button" class="ac-btn-g" data-lv-rappel="${esc(prochain.debut)}" data-fin="${esc(prochain.fin)}" data-titre="${esc(titreDe(prochain) + ' · Trader 360')}">Me rappeler 10 min avant</button>
-        <p class="ac-live__aide">Ajoute le live à ton agenda, avec une alerte 10 minutes avant. Le bouton « Rejoindre » apparaît ici dès que le live commence.</p>
+        <p class="ac-live__aide">Le bouton « Rejoindre » apparaît ici dès que le live commence.</p>
         ${Salle.url ? '<button type="button" class="ac-btn-l lv-entrer" data-lv-rejoindre>Entrer dans la salle</button>' : ''}
       </div></section>`
       : `<section class="ac-card ac-live lv-carte"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Le planning de la semaine arrive le dimanche.</p>${Salle.url ? '<button type="button" class="ac-btn-l lv-entrer" data-lv-rejoindre>Entrer dans la salle</button>' : ''}</div></section>`;
