@@ -2339,3 +2339,6 @@ body:not(.dark-mode) #t360Nav svg.t3 { filter: drop-shadow(0 1.2px 1px rgba(60,4
 /* 14/12 13h07 (Manu) : le bas de « Lire le brief » aligné sur le bas de la ligne de la date. */
 #communauteApp .ac--v2 .ac-brief__tete h3 { line-height: 1.15; }
 #communauteApp .ac-aff2 > .ac-meta { max-width: 45%; text-align: right; }
+/* 14/12 13h21 (Manu) : le bas du bouton sur la ligne de base de la date (le bas des lettres), pas sur le bas
+   de la boîte du titre, qui descend un peu sous les lettres. */
+#communauteApp .ac-brief__tete .ac-copy { margin-bottom: 6px; }
