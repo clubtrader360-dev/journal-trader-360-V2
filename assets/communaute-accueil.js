@@ -593,16 +593,16 @@
        muet ne permet pas de savoir si c est la session, le site ou une clé absente. */
     // 04/12 (Manu) : retiré de l Accueil. 14/12 12h41 (Manu) : revient en bas de la carte « Le brief du jour »,
     // le bouton « Lire le brief » montant en haut à droite. Le lien est celui du membre connecté (mon_affiliation).
-    const carteAffiliation = af && af.actif && af.lien ? `<div class="ac-aff" title="20 % de commission sur le prix HT de la formation, à chaque personne qui s’inscrit grâce à ton lien.">
-        <div class="ac-aff__txt"><span class="ac-lab">Ton lien d’affiliation · <b>20 %</b> de commission</span><span class="ac-num ac-aff__lien">${esc(String(af.lien).replace(/^https?:\/\//, ''))}</span></div>
-        <button type="button" class="ac-copy" data-ac-copier="${esc(af.lien)}">${I.copie}<span>Copier</span></button></div>`
-      : `<div class="ac-aff ac-aff--vide"><span class="ac-lab">Ton lien d’affiliation</span><span class="ac-meta">${af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.'}${S.coach && t.affiliationErreur ? ` <em>(${esc(t.affiliationErreur)})</em>` : ''}</span></div>`;
+    // 14/12 12h47 (Manu) : titre « Lien d affiliation » comme celui du brief, sans 20 % ni lien visible, juste Copier.
+    const carteAffiliation = af && af.actif && af.lien
+      ? `<div class="ac-aff2"><div class="ac-k">Lien d’affiliation</div><button type="button" class="ac-copy" data-ac-copier="${esc(af.lien)}" aria-label="Copier mon lien d’affiliation">${I.copie}<span>Copier</span></button></div>`
+      : `<div class="ac-aff2"><div class="ac-k">Lien d’affiliation</div><span class="ac-meta">${af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.'}${S.coach && t.affiliationErreur ? ` <em>(${esc(t.affiliationErreur)})</em>` : ''}</span></div>`;
 
     /* Le brief du jour : l archive publique du site (trader360.fr/brief/AAAA-MM-JJ), en semaine. */
     const jourSemaine = new Date(auj + 'T12:00:00Z').getUTCDay();
     const carteBrief = `<div class="ac-card ac-tuile ac-brief"><div class="ac-in">
-        <div class="ac-brief__tete"><div class="ac-k">Le brief du jour</div><button type="button" class="ac-btn-l" data-cm-aller="brief">Lire le brief</button></div>
-        <h3>${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : esc(capital(dateLongue(new Date())))}</h3>
+        <div class="ac-k">Le brief du jour</div>
+        <div class="ac-brief__tete"><h3>${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : esc(capital(dateLongue(new Date())))}</h3><button type="button" class="ac-copy" data-cm-aller="brief">${I.fleche}<span>Lire le brief</span></button></div>
         <p>Les zones à surveiller sur le S&amp;P 500, l’agenda économique, la volatilité et le contexte de marché, avant l’ouverture.</p>
         ${carteAffiliation}
       </div></div>`;

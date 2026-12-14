@@ -2303,7 +2303,9 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--
 #t360Nav button.est-actif svg.t360-ico { color: var(--n-or); }
 #t360Nav [data-nav="live"].est-direct svg.t360-ico { color: #ef4444; }
 
-/* 14/12 (Manu) : « Lire le brief » en haut à droite de la carte, le lien d affiliation du membre en bas avec Copier. */
-#communauteApp .ac-brief__tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-#communauteApp .ac-brief .ac-aff { max-width: none; margin-top: 2px; }
-#communauteApp .ac-brief .ac-aff__lien { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 14/12 12h47 (Manu) : « Lire le brief » sur la ligne de la date, même bouton que Copier ; en bas, le titre
+   « Lien d affiliation » (même style que « Le brief du jour ») et le seul bouton Copier. */
+#communauteApp .ac-brief__tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; }
+#communauteApp .ac-brief__tete h3 { margin: 0; }
+#communauteApp .ac-aff2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--cm-ligne); }
+#communauteApp .ac-aff2 .ac-meta { font-size: 12.5px; }
