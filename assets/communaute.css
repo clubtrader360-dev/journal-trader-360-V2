@@ -2347,3 +2347,25 @@ body:not(.dark-mode) #t360Nav svg.t3 { filter: drop-shadow(0 1.2px 1px rgba(60,4
 #communauteApp .ac-aff2__tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 #communauteApp .ac-aff2__tete .ac-copy { font-size: 11.5px; padding: 4px 10px; gap: 5px; border-radius: 8px; }
 #communauteApp .ac-aff2__tete .ac-copy .ac-i { width: 13px; height: 13px; }
+
+/* 14/12 13h33 (Manu, proposition) : carte du brief en deux lignes à vignette. Le brief : vignette « document »
+   avec flèche, toute la ligne cliquable. L affiliation : pièce « 20 % » avec flèche, et Copier à droite. */
+#communauteApp .ac-ligne2 { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 16px; width: 100%; text-align: left; }
+#communauteApp .ac-ligne2--lien { appearance: none; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; grid-template-columns: 56px 1fr; }
+#communauteApp .ac-ligne2__txt { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#communauteApp .ac--v2 .ac-ligne2__p, #communauteApp .ac--v2 .ac-ligne2 .ac-aff2__p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--cm-doux); }
+#communauteApp .ac-vis { position: relative; width: 56px; height: 56px; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); transition: transform .35s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac-vis svg { width: 56px; height: 56px; display: block; }
+#communauteApp .ac-vis__fl { position: absolute; right: -2px; bottom: 0; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--cm-or, #e8b84b); box-shadow: 0 2px 6px rgba(0,0,0,.4); font-style: normal; }
+#communauteApp .ac-vis__fl .ac-i { width: 12px; height: 12px; stroke: #1a1206; stroke-width: 2.4; fill: none; }
+#communauteApp .ac-vis__fl--haut .ac-i { transform: rotate(-45deg); }
+#communauteApp .ac-ligne2--lien:hover .ac-vis, #communauteApp .ac-aff2:hover .ac-vis { transform: translateY(-2px) scale(1.03); }
+#communauteApp .ac-ligne2--lien:hover .ac-k { text-decoration: underline; text-underline-offset: 3px; }
+#communauteApp .ac-brief .ac-aff2.ac-ligne2 { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--cm-ligne); }
+#communauteApp .ac-ligne2 .ac-copy { font-size: 11.5px; padding: 4px 10px; gap: 5px; border-radius: 8px; align-self: center; }
+#communauteApp .ac-ligne2 .ac-copy .ac-i { width: 13px; height: 13px; }
+body:not(.dark-mode) #communauteApp .ac-vis { filter: drop-shadow(0 3px 6px rgba(60,45,20,.25)); }
+/* 14/12 13h33 (Manu) : codes promo, le fond or reste sur les deux partenaires principaux (Apex, Tradeify) ;
+   les autres gardent le liseré et le texte or, sans fond. */
+#communauteApp .ac--v2 .ac-codes3 tr:not(.est-principal) .ac-copy,
+#communauteApp .ac--v2 .ac-codes2__item:not(.est-principal) .ac-copy { background: transparent; }
