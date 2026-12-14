@@ -13,7 +13,8 @@
 //         Principale CNBC (.SPX) · secours TradingView (SP:SPX).
 // Pivots classiques calculés sur ces trois nombres (pivots.js, vérifiés le 26/11/2026
 // contre la référence v22 : ES P 7 134,08, CFD P 7 117,40).
-// POC : barres 1 minute CNBC du contrat, SANS source de secours. Aucun autre fournisseur
+// POC : barres 1 minute CNBC du contrat. Secours = ces mêmes minutes déposées la veille
+// (poc-depot.js, 14/12/2026), jamais un autre fournisseur. Aucun autre fournisseur
 // public ne donne les minutes ES avec volume, et les barres de 5 minutes de CNBC rendent
 // un autre POC (mesuré le 27/11 sur la séance du 25 : 7 022,75 contre 7 203,25, deux
 // zones de volume, la taille des barres fait basculer de l'une à l'autre). Un POC faux
@@ -26,6 +27,7 @@ import { derniereSeance, seanceAvant, seanceApres, estSeance, dateLocale } from 
 import { seanceClose } from './hier.js';
 import { calculerPivots } from '../pivots.js';
 import { pocControle } from './poc.js';
+import { esMinutesDeposees } from './poc-depot.js';
 
 const nb = (v) => { const x = Number(v); return Number.isFinite(x) && v !== null && v !== '' ? x : null; };
 const json = (t) => { try { return JSON.parse(t); } catch { throw new Error('JSON illisible'); } };
@@ -146,7 +148,10 @@ export function sourcesZones(dateBrief, { suivant = false } = {}) {
     front,
     es: [cnbcOhlc(code), tvOhlc(`CME_MINI:${front.contrat}`, { futures: true })],
     spx: [cnbcOhlc('.SPX'), tvOhlc('SP:SPX')],
-    poc: [(seance, controle) => esMinutesCnbc(code, seance).then((mn) => ({ ...pocControle(mn.barres, controle), source: mn.source }))],
+    // Secours (14/12/2026, voir poc-depot.js) : les MÊMES minutes CNBC, relevées le soir
+    // de la séance et déposées, pour le lundi où « 1D » ne rend plus le vendredi.
+    poc: [(seance, controle) => esMinutesCnbc(code, seance).then((mn) => ({ ...pocControle(mn.barres, controle), source: mn.source })),
+          (seance, controle) => esMinutesDeposees(code, seance).then((mn) => ({ ...pocControle(mn.barres, controle), source: mn.source }))],
   };
 }
 
@@ -170,7 +175,7 @@ async function niveauxEs(sources, seance, maintenant) {
       essaisPoc.push({ nom: poc.source || `POC ${role}`, role, statut: typeof poc.valeur === 'number' ? 'ok' : poc.motif });
       if (typeof poc.valeur === 'number') { r.es.poc = poc.valeur; r.detail.poc = { ...poc, role, essais: essaisPoc }; break; }
     } catch (e) {
-      essaisPoc.push({ nom: 'CNBC (barres 1 min du contrat)', role, statut: `muette (${e.message})` });
+      essaisPoc.push({ nom: rang === 0 ? 'CNBC (barres 1 min du contrat)' : 'minutes CNBC déposées', role, statut: `muette (${e.message})` });
     }
   }
   if (typeof r.es.poc !== 'number') {

@@ -154,6 +154,7 @@ jobs:
           npm ci --no-audit --no-fund --silent || echo "::warning::npm ci a échoué"
           node outils/test-brief-v22.mjs
           node outils/test-source-muette.mjs
+          node outils/poc-depot-banc.mjs
 
       - name: Install Claude Code CLI
         if: steps.garde.outputs.go == '1'
