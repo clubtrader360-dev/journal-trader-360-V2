@@ -2449,3 +2449,14 @@ body:not(.dark-mode) #communauteApp .ac-piece { filter: drop-shadow(0 4px 8px rg
   /* Coach : trois boutons ronds, il reste moins de place ; le prénom passe en 22 px pour ne pas toucher les boutons. */
   html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) h1 { font-size: 22px; }
 }
+
+/* 15/12, 12h19 (Manu) : appli, annonces du jour mieux présentées. Le titre prend toute la largeur
+   (2 lignes au plus) ; dessous, le niveau puis « prévu · préc. » sur une seule ligne. */
+#communauteApp .ac-eco2__val { display: inline-flex; gap: 8px; }
+html.t360-appli #communauteApp .ac-eco2__item { grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 8px; row-gap: 6px; padding: 10px 12px; }
+html.t360-appli #communauteApp .ac-eco2__h { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+html.t360-appli #communauteApp .ac-eco2__t { grid-column: 2; grid-row: 1; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.t360-appli #communauteApp .ac-eco2__item.est-vide .ac-eco2__t { grid-row: 1 / span 2; }
+html.t360-appli #communauteApp .ac-eco2__bas { grid-column: 2; grid-row: 2; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; }
+html.t360-appli #communauteApp .ac-eco2__val { font-size: 11.5px; gap: 6px; }
+html.t360-appli #communauteApp .ac-eco2__val .ac-quiet { display: inline !important; white-space: nowrap; }
