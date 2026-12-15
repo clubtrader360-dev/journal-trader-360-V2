@@ -688,7 +688,6 @@
         ${bandeau}
         <div class="ac-wrap">
           <section class="ac-hello">
-            ${''/* 15/12 8h40 (Manu, appli seulement) : le logo sans fond en haut, à la hauteur des boutons ; « Bonjour Prénom » sur une ligne, au-dessus des blocs. Caché sur le site. */}<img class="ac-hello-logo" src="/assets/marque/t360-logo-or.png" alt="Trader 360" width="800" height="145">
             <div><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
             <div class="ac-hello-r">
               ${''/* 04/12, 14h52 (Manu) : la date n est plus ici, elle est dans la barre du haut avec l heure de Paris. */}

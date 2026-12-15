@@ -2436,14 +2436,3 @@ body:not(.dark-mode) #communauteApp .ac-piece { filter: drop-shadow(0 4px 8px rg
 #communauteApp .ac-partage__qr { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 4px; }
 #communauteApp .ac-partage__qr svg { width: 180px; height: 180px; background: #fff; border-radius: 10px; padding: 8px; box-sizing: content-box; box-shadow: 0 0 0 1px rgba(232,184,75,.6); }
 #communauteApp .ac-partage__qr p { margin: 0; font-size: 11.5px; color: var(--cm-doux); text-align: center; }
-
-/* 15/12 8h40 (Manu) : Accueil de l appli seulement. Le logo sans fond en haut, à la hauteur des boutons ronds ;
-   « Bonjour Prénom » sur une seule ligne, juste au-dessus des blocs. Sur le site rien ne change. */
-#communauteApp .ac-hello-logo { display: none; }
-html.t360-appli #communauteApp .ac--v2 .ac-hello { display: grid !important; grid-template-columns: minmax(0, 1fr) repeat(4, auto); align-items: center !important; column-gap: 0; row-gap: 16px; }
-html.t360-appli #communauteApp .ac--v2 .ac-hello-logo { display: block; grid-row: 1; grid-column: 1; height: 42px; width: 100%; max-width: 232px; object-fit: contain; object-position: left center; }
-html.t360-appli #communauteApp .ac--v2 .ac-hello-r { display: contents !important; }
-html.t360-appli #communauteApp .ac--v2 .ac-hello-r > .ac-moi { grid-row: 1; margin-left: 10px; }
-html.t360-appli #communauteApp .ac--v2 .ac-hello-r > .ac-pastilles { grid-row: 2; grid-column: 1 / -1; width: 100%; }
-html.t360-appli #communauteApp .ac--v2 .ac-hello > div:not(.ac-hello-r) { grid-row: 3; grid-column: 1 / -1; }
-html.t360-appli #communauteApp .ac--v2 .ac-hello h1 { white-space: nowrap; font-size: 28px; }
