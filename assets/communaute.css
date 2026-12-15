@@ -2445,6 +2445,5 @@ html.t360-appli #communauteApp .ac--v2 .ac-hello-logo { display: block; grid-row
 html.t360-appli #communauteApp .ac--v2 .ac-hello-r { display: contents !important; }
 html.t360-appli #communauteApp .ac--v2 .ac-hello-r > .ac-moi { grid-row: 1; margin-left: 10px; }
 html.t360-appli #communauteApp .ac--v2 .ac-hello-r > .ac-pastilles { grid-row: 2; grid-column: 1 / -1; width: 100%; }
-html.t360-appli #communauteApp .ac--v2 .ac-hello > div:not(.ac-hello-r) { grid-column: 1 / -1; margin-top: -8px; }
-html.t360-appli #communauteApp .ac--v2 .ac-hello-r > .ac-pastilles:not(:has(*)) { display: none; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello > div:not(.ac-hello-r) { grid-row: 3; grid-column: 1 / -1; }
 html.t360-appli #communauteApp .ac--v2 .ac-hello h1 { white-space: nowrap; font-size: 28px; }
