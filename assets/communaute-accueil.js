@@ -920,6 +920,8 @@
     // 12/12 (Manu) : sur le site aussi, la rubrique Admin s ouvre pour les coachs (assets/admin-fil.js).
     if (adm) { adm.addEventListener('click', () => { if (window.T360Appli && window.T360Appli.ouvrirAdmin) window.T360Appli.ouvrirAdmin(); else if (window.T360AdminSite) window.T360AdminSite.ouvrir(); }); if (window.T360Appli && window.T360Appli.majAdmin) window.T360Appli.majAdmin(); }
     brancherGlisser(centre, ctx);
+    // 15/12 (Manu) : la cloche de l'en-tête est recréée à chaque rendu, cachée à 0 : on y remet le vrai compte.
+    try { if (window.T360Notifs && window.T360Notifs.maj) window.T360Notifs.maj(); } catch {}
     centre.querySelectorAll('[data-ac-codes-bascule]').forEach((b) => b.addEventListener('click', () => {
       const sec = b.closest('.ac-codes'); const ouvert = sec.classList.toggle('est-replie') === false;
       b.setAttribute('aria-expanded', String(ouvert));
