@@ -2439,4 +2439,10 @@ body:not(.dark-mode) #communauteApp .ac-piece { filter: drop-shadow(0 4px 8px rg
 
 /* 15/12/2026 (Manu) : appli seulement, l'icône Trader 360 et son trait vertical devant « Bonjour Prénom ». */
 #communauteApp .ac-hello-icone { display: none; }
-html.t360-appli #communauteApp .ac--v2 .ac-hello-icone { display: inline-block; height: .92em; width: auto; aspect-ratio: 164 / 130; margin-right: .3em; vertical-align: -.1em; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello h1 { position: relative; padding-left: 1.28em; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-icone { display: block; position: absolute; left: 0; top: .1em; height: .8em; width: auto; aspect-ratio: 164 / 130; }
+/* La place pour « Emmanuel » aligné sous le B : les ronds se resserrent un peu dans l'appli. */
+@media (max-width: 600px) {
+  html.t360-appli #communauteApp .ac--v2 .ac-hello { gap: 10px; }
+  html.t360-appli #communauteApp .ac--v2 .ac-hello-r { gap: 6px; }
+}
