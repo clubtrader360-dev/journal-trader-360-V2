@@ -105,7 +105,10 @@
   }
 
   async function demarrer(moi, coach) {
-    if (N.pret && N.moi === moi) return;
+    // 15/12 18h23 (Manu) : icône à 2, rien dans l'appli. La barre du haut se redessine sans repasser ici
+    // utilement : sa cloche renaissait « 0 cachée » alors que 2 messages attendaient. Déjà démarré = on
+    // recopie le compte connu sur les cloches qui viennent d'apparaître.
+    if (N.pret && N.moi === moi) { majPastille(); return; }
     N.moi = moi; N.coach = !!coach; N.pret = true;
     try { await charger(); ecouter(); } catch (e) { console.warn('[NOTIFS]', e && e.message); }
   }
@@ -171,5 +174,5 @@
   }, true);
   document.addEventListener('focusout', (e) => { if (e.target === M.champ) setTimeout(fermerMentions, 150); });
 
-  window.T360Notifs = { demarrer, charger, ouvrir, fermer };
+  window.T360Notifs = { demarrer, charger, ouvrir, fermer, maj: majPastille };
 })();
