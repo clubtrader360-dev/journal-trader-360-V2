@@ -2439,10 +2439,13 @@ body:not(.dark-mode) #communauteApp .ac-piece { filter: drop-shadow(0 4px 8px rg
 
 /* 15/12/2026 (Manu) : appli seulement, l'icône Trader 360 et son trait vertical devant « Bonjour Prénom ». */
 #communauteApp .ac-hello-icone { display: none; }
-html.t360-appli #communauteApp .ac--v2 .ac-hello h1 { position: relative; padding-left: 1.28em; }
-html.t360-appli #communauteApp .ac--v2 .ac-hello-icone { display: block; position: absolute; left: 0; top: .1em; height: .8em; width: auto; aspect-ratio: 164 / 130; }
-/* La place pour « Emmanuel » aligné sous le B : les ronds se resserrent un peu dans l'appli. */
+/* 15/12, 10h25 (Manu) : l'icône aussi haute qu'un bouton rond (42 px), le texte centré sur les boutons de droite. */
 @media (max-width: 600px) {
-  html.t360-appli #communauteApp .ac--v2 .ac-hello { gap: 10px; }
+  html.t360-appli #communauteApp .ac--v2 .ac-hello { gap: 10px; align-items: center !important; }
   html.t360-appli #communauteApp .ac--v2 .ac-hello-r { gap: 6px; }
+  html.t360-appli #communauteApp .ac--v2 .ac-hello > div:first-child { display: flex; align-items: center; gap: 8px; }
+  html.t360-appli #communauteApp .ac--v2 .ac-hello-icone { display: block; flex: none; height: 42px; width: auto; aspect-ratio: 164 / 130; }
+  html.t360-appli #communauteApp .ac--v2 .ac-hello > div:first-child > h1 { min-width: 0; }
+  /* Coach : trois boutons ronds, il reste moins de place ; le prénom passe en 22 px pour ne pas toucher les boutons. */
+  html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) h1 { font-size: 22px; }
 }
