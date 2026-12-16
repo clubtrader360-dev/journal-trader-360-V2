@@ -2642,8 +2642,9 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__te
 #communauteApp .ac-coaching .ac-resa { padding: 12px 0; border-top: 1px solid var(--cm-ligne); display: flex; flex-direction: column; gap: 8px; }
 #communauteApp .ac-coaching .ac-resa:first-of-type { border-top: 0; padding-top: 4px; }
 #communauteApp .ac-coaching .ac-resa__t { font-size: 21px; font-weight: 700; line-height: 1.25; color: var(--cm-encre); text-align: center; }
-@media (max-width: 860px) { #communauteApp .ac-coaching .ac-resa__t { font-size: 22px; } }
-#communauteApp .ac-coaching .ac-resa__jour, #communauteApp .ac-coaching .ac-resa__heure { display: block; }
+@media (max-width: 860px) { #communauteApp .ac-coaching .ac-resa__t { font-size: clamp(16px, 5.1vw, 22px); } }
+#communauteApp .ac-coaching .ac-resa__t { white-space: nowrap; }
+#communauteApp .ac-coaching .ac-resa__heure { margin-left: .3em; }
 #communauteApp .ac-coaching .ac-resa__heure { color: var(--cm-or, #E8B84B); }
 #communauteApp .ac-coaching .ac-resa__fort { color: var(--cm-encre); font-weight: 600; }
 #communauteApp .ac-coaching .ac-resa__nb { color: var(--cm-doux); }
