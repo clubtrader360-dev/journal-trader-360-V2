@@ -2635,3 +2635,31 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__te
   #communauteApp .cs-res .cs-cal__s.cs-cal__replay em { font-size: 13.5px; font-family: inherit; }
   #communauteApp .cs-res .cs-cal__f { font-size: 12.5px; }
 }
+
+/* 16/12 19h12 (Manu) : réservation des coachings dans le carré Coaching de l Accueil. */
+#communauteApp .ac-coaching .ac-resa__regle { margin: 0 0 12px; font-size: 15px; line-height: 1.5; color: var(--cm-doux); }
+@media (max-width: 860px) { #communauteApp .ac-coaching .ac-resa__regle { font-size: 16px; } }
+#communauteApp .ac-coaching .ac-resa { padding: 12px 0; border-top: 1px solid var(--cm-ligne); display: flex; flex-direction: column; gap: 8px; }
+#communauteApp .ac-coaching .ac-resa:first-of-type { border-top: 0; padding-top: 4px; }
+#communauteApp .ac-coaching .ac-resa__t { font-size: 21px; font-weight: 700; line-height: 1.25; color: var(--cm-encre); text-align: center; }
+@media (max-width: 860px) { #communauteApp .ac-coaching .ac-resa__t { font-size: clamp(16px, 5.1vw, 22px); } }
+#communauteApp .ac-coaching .ac-resa__t { white-space: nowrap; }
+#communauteApp .ac-coaching .ac-resa__heure { margin-left: .3em; }
+#communauteApp .ac-coaching .ac-resa__heure { color: var(--cm-or, #E8B84B); }
+#communauteApp .ac-coaching .ac-resa__fort { color: var(--cm-encre); font-weight: 600; }
+#communauteApp .ac-coaching .ac-resa__nb { color: var(--cm-doux); }
+#communauteApp .ac-coaching .ac-resa__nb b { font-family: 'JetBrains Mono', monospace; font-feature-settings: 'tnum' 1; font-size: 20px; color: var(--cm-encre); margin-right: 4px; }
+#communauteApp .ac-coaching .ac-resa__noms { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 15px; line-height: 1.5; color: var(--cm-encre); }
+@media (max-width: 860px) { #communauteApp .ac-coaching .ac-resa__noms, #communauteApp .ac-coaching .ac-resa__nb { font-size: 16px; } }
+#communauteApp .ac-coaching .ac-resa__ok { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#communauteApp .ac-coaching .ac-resa__ok > * { margin: 0; width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box; padding: 10px 12px; border-radius: 999px; font-size: 15px; font-weight: 600; }
+#communauteApp .ac-coaching .ac-resa .ac-btn-g { align-self: flex-start; }
+
+/* 16/12 19h33-19h34 (Manu) : plus de bouton « Me rappeler » (les notifications suffisent) ;
+   « Entrer dans la salle » devient le bouton principal ; plus de phrase « le bouton Rejoindre apparaît ici ». */
+#communauteApp .lv-carte .lv-entrer { width: 100%; justify-content: center; margin-top: 16px; }
+
+#communauteApp .ac-coaching .ac-resa__nb--annul { margin-top: 6px; }
+#communauteApp .ac-coaching .ac-resa__noms--annul { color: var(--cm-doux); }
+#communauteApp .ac-coaching .ac-resa__noms--annul .ac-quiet { margin-left: 4px; }
+#communauteApp .ac-coaching .ac-ch .ac-lien { cursor: default; }

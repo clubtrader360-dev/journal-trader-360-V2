@@ -161,6 +161,10 @@
       // 07/12 (Manu et Nadir) : carré Coaching, récaps fabriqués par la salle live après chaque coaching (le membre ne lit que les siens).
       // 07/12, 15h59 (Manu) : pour l instant, le carré Coaching n est visible que des coachs.
       if (ctx.S.coach) prendre('coaching', sur(c.from('coaching_recaps').select('id, date_seance, resume, consignes').eq('user_uuid', moi).order('date_seance', { ascending: false }).limit(5)));
+      // 16/12 19h12 (Manu) : réservation des coachings. Le membre ne lit que les siennes, le coach toutes (RLS).
+      // 16/12 19h41 (Manu) : les coachings à réserver ne dépendent pas de la semaine affichée (le prochain peut être dans 3 semaines).
+      prendre('coachingsAVenir', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').eq('type', 'coaching').gt('debut', new Date().toISOString()).order('debut').limit(3)));
+      prendre('resas', sur(c.from('coaching_reservations').select('creneau_id, user_id, nom, created_at, annule_le').gte('created_at', new Date(Date.now() - 21 * 86400000).toISOString()).order('created_at').limit(500)));
       prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(8)));
       prendre('recents', sur(c.from('communaute_messages').select('salon_id, auteur_nom, contenu, created_at').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(80)));
     }
@@ -202,13 +206,20 @@
     // ⚠️ Quand l état de la salle est connu, c est LUI qui dit s il y a un live : un créneau du
     // planning en cours alors que la salle est fermée n affiche pas « Rejoindre », mais le suivant.
     const salleConnue = !!(salleG && salleG.url);
-    const creneauSuivant = (t.creneaux || []).filter((x) => (salleConnue && !salleG.enDirect ? new Date(x.debut).getTime() > Date.now() : new Date(x.fin).getTime() > Date.now())).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
+    // 16/12 19h06 (Manu) : un créneau commencé (salle ouverte) reste affiché jusqu à sa fin, jamais remplacé
+    // par le suivant ; s il n a pas commencé (salle fermée), il reste affiché 15 min après son heure de début.
+    const MARGE_DEBUT = 15 * 60 * 1000;
+    const creneauSuivant = (t.creneaux || []).filter((x) => new Date(x.fin).getTime() > Date.now() && (salleConnue && !salleG.enDirect ? new Date(x.debut).getTime() + MARGE_DEBUT > Date.now() : true)).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
     const depuisPlanning = creneauSuivant ? {
       titre: `${nomType0[creneauSuivant.type] || 'Live'}${creneauSuivant.animateur ? ' avec ' + creneauSuivant.animateur : ''}${creneauSuivant.titre ? ' · ' + creneauSuivant.titre : ''}`,
       debut: creneauSuivant.debut, fin: creneauSuivant.fin,
       etat: new Date(creneauSuivant.debut).getTime() <= Date.now() ? 'direct' : 'bientot', planning: true,
     } : null;
-    const prochain = (live && live.etat !== 'termine' ? live : null) || ((t.live && t.live.prochains) || [])[0] || depuisPlanning;
+    // 16/12 (Manu) : un créneau du planning déjà commencé passe devant un live programmé plus tard
+    // (sinon le live du lendemain remplaçait le coaching en cours).
+    const prochainProgramme = ((t.live && t.live.prochains) || [])[0] || null;
+    const plusTot = (a, b) => (!a ? b : !b ? a : new Date(b.debut) < new Date(a.debut) ? b : a);
+    const prochain = (live && live.etat !== 'termine' ? live : null) || plusTot(prochainProgramme, depuisPlanning);
 
     // Réponses des coachs à mes questions
     const reps = t.reponses || [];
@@ -396,8 +407,7 @@
         <h3>${esc(prochain.titre || 'Séance commentée')}</h3>
         <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}${prochain.fin ? ` jusqu’à ${heure(prochain.fin)}` : ''}, heure de Paris.</p>
         ${enCours ? '' : `<div class="ac-count" data-ac-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>`}
-        ${enCours ? `<button type="button" class="ac-btn-g" data-ac-rejoindre>${I.play}Rejoindre le live</button>`
-          : `<button type="button" class="ac-btn-g" data-ac-agenda="${esc(prochain.debut)}" data-titre="${esc(prochain.titre || 'Live Trader 360')}">${I.cloche}Me rappeler 10 min avant</button>`}
+        ${enCours ? `<button type="button" class="ac-btn-g" data-ac-rejoindre>${I.play}Rejoindre le live</button>` : ''}
       </div></div>` : (accompagne ? `
       <div class="ac-card ac-live"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Les prochains lives s’afficheront ici, avec leur date et leur heure.</p></div></div>` : '');
 
@@ -617,16 +627,46 @@
 
     /* CARRÉ COACHING (07/12, Manu et Nadir) : après chaque coaching où le membre a pris la parole, la salle live
        range ici, toute seule, ce qui s'est dit pour lui et ses consignes. Le dernier en entier, les précédents repliés. */
-    const carteCoaching = !ctx.S.coach ? '' : (() => {
-      const rc = (t.coaching || []).filter((r) => r && r.resume);
+    /* 16/12 19h12 (Manu) : le coaching se fait sur réservation. Le membre réserve sa place ici ; le coach voit,
+       pour chaque coaching à venir, le nombre de réservations et les noms. Les récaps restent réservés aux coachs. */
+    const resas = t.resas || [];
+    // 16/12 19h41 (Manu) : un coaching commencé n est plus à réserver ; on montre les suivants.
+    const coachingsAVenir = (t.coachingsAVenir || t.creneaux || []).filter((x) => x.type === 'coaching' && new Date(x.debut).getTime() > Date.now())
+      .sort((a, b) => new Date(a.debut) - new Date(b.debut)).slice(0, 3);
+    // 16/12 19h49 (Manu) : la date en gros et centrée, l heure en dessous (pas de coupure au milieu de la ligne).
+    const quandC = (x) => `<span class="ac-resa__jour">${esc(capital(new Date(x.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))}</span><span class="ac-resa__heure">à ${heure(x.debut)}</span>`;
+    const blocResa = !coachingsAVenir.length
+      ? '<p class="ac-quiet ac-pts-vide">Aucun coaching programmé pour l’instant. Les prochains apparaîtront ici, à réserver.</p>'
+      : ctx.S.coach
+        ? coachingsAVenir.map((x) => {
+          const qui = resas.filter((r) => r.creneau_id === x.id && !r.annule_le);
+          const annules = resas.filter((r) => r.creneau_id === x.id && r.annule_le);
+          const quandA = (iso) => `${new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: PARIS })} à ${heure(iso)}`;
+          return `<div class="ac-resa"><div class="ac-resa__t">${quandC(x)}</div>
+            <div class="ac-resa__nb"><b class="ac-num">${qui.length}</b> ${qui.length > 1 ? 'réservations' : 'réservation'}</div>
+            ${qui.length ? `<ul class="ac-resa__noms">${qui.map((r) => `<li>${esc(r.nom || 'Membre')}</li>`).join('')}</ul>` : ''}
+            ${annules.length ? `<div class="ac-resa__nb ac-resa__nb--annul"><b class="ac-num">${annules.length}</b> ${annules.length > 1 ? 'annulations' : 'annulation'}</div>
+              <ul class="ac-resa__noms ac-resa__noms--annul">${annules.map((r) => `<li>${esc(r.nom || 'Membre')} <span class="ac-quiet">annulé le ${esc(quandA(r.annule_le))}</span></li>`).join('')}</ul>` : ''}</div>`;
+        }).join('')
+        : `<p class="ac-resa__regle"><strong class="ac-resa__fort">Le coaching se fait sur réservation. Réserve ta place pour qu’on sache qui sera là.</strong> Nous prenons le temps de t’aider. Nous comptons sur toi pour ta présence. Si tu ne peux plus venir, préviens-nous au plus vite en annulant ta réservation.</p>
+          ${coachingsAVenir.map((x) => {
+            const moiDedans = resas.some((r) => r.creneau_id === x.id && r.user_id === S.moi && !r.annule_le);
+            return `<div class="ac-resa"><div class="ac-resa__t">${quandC(x)}</div>
+              ${moiDedans
+                ? `<div class="ac-resa__ok"><span class="ac-pill ac-pill--or">Place réservée</span><button type="button" class="ac-btn-l" data-ac-resa-annuler="${esc(x.id)}">Je ne peux plus venir</button></div>`
+                : `<button type="button" class="ac-btn-g" data-ac-resa="${esc(x.id)}">Réserver ma place</button>`}</div>`;
+          }).join('')}`;
+    const carteCoaching = (() => {
+      const rc = ctx.S.coach ? (t.coaching || []).filter((r) => r && r.resume) : [];
       const dateC = (d) => capital(new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS }));
       const corps = (r) => `<p class="ac-co__resume">${esc(r.resume)}</p>${(r.consignes || []).length ? `<div class="ac-k ac-co__k">Tes consignes</div><ul class="ac-pts">${r.consignes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
       return `<div class="ac-card ac-resume ac-coaching">
-        <div class="ac-ch"><h2>Coaching</h2>${rc.length ? '<span class="ac-quiet">récap automatique</span>' : ''}</div>
+        <div class="ac-ch"><h2>Coaching</h2>${ctx.S.coach ? '<span class="ac-lien">réservations</span>' : '<span class="ac-lien">sur réservation</span>'}</div>
         <div class="ac-in">
-          ${rc.length ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(dateC(rc[0].date_seance))}</span></div>${corps(rc[0])}
+          ${blocResa}
+          ${ctx.S.coach ? `<div class="ac-k ac-co__k">Récap automatique</div>${rc.length ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(dateC(rc[0].date_seance))}</span></div>${corps(rc[0])}
             ${rc.slice(1).map((r) => `<details class="ac-co__avant"><summary>${esc(dateC(r.date_seance))}</summary>${corps(r)}</details>`).join('')}`
-          : '<p class="ac-quiet ac-pts-vide">Après chaque coaching où tu prends la parole, tu retrouves ici ce qui s’est dit pour toi et tes consignes.</p>'}
+          : '<p class="ac-quiet ac-pts-vide">Après chaque coaching où tu prends la parole, tu retrouves ici ce qui s’est dit pour toi et tes consignes.</p>'}` : ''}
         </div></div>`;
     })();
 
@@ -1010,6 +1050,23 @@
     // 16/12 (Manu) : plus de rubrique Replays dans le journal ; le replay s ouvre ici, dans sa fenêtre.
     centre.querySelectorAll('[data-ac-replays]').forEach((b) => b.addEventListener('click', () => {
       if (window.openReplayDayModal && b.dataset.acReplays) window.openReplayDayModal(b.dataset.acReplays, [Number(b.dataset.acReplayId)]);
+    }));
+    // 16/12 (Manu) : réserver / annuler sa place à un coaching.
+    centre.querySelectorAll('[data-ac-resa], [data-ac-resa-annuler]').forEach((b) => b.addEventListener('click', async () => {
+      const c = window.supabaseClient; if (!c) return;
+      b.disabled = true;
+      const id = b.dataset.acResa || b.dataset.acResaAnnuler;
+      // 16/12 19h45 (Manu) : une annulation n efface rien, elle est datée (les coachs voient l heure d annulation).
+      let error = null;
+      if (b.dataset.acResa) {
+        const r1 = await c.from('coaching_reservations').update({ annule_le: null }).eq('creneau_id', id).eq('user_id', ctx.S.moi).select('id');
+        error = r1.error;
+        if (!error && !(r1.data || []).length) error = (await c.from('coaching_reservations').insert({ creneau_id: id })).error;
+      } else {
+        error = (await c.from('coaching_reservations').update({ annule_le: new Date().toISOString() }).eq('creneau_id', id).eq('user_id', ctx.S.moi)).error;
+      }
+      if (error) { b.disabled = false; b.textContent = 'Réessaie dans un instant'; return; }
+      afficher(centre, ctx);
     }));
     const lue = centre.querySelector('[data-ac-annonce-lue]');
     if (lue) lue.addEventListener('click', async () => {

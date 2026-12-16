@@ -1,3 +1,9 @@
+// 16/12 (Manu) : vue élève d un compte coach. ?vue=eleve l active, ?vue=coach la retire (mémorisé avant la connexion).
+try {
+  const vueQ = new URLSearchParams(location.search).get('vue');
+  if (vueQ === 'eleve') localStorage.setItem('t360.vueEleve', '1');
+  else if (vueQ === 'coach') localStorage.removeItem('t360.vueEleve');
+} catch (e) { /* rien */ }
 // ========================================
 // SUPABASE AUTH - VERSION IIFE (ISOLÉE)
 // ========================================
@@ -108,6 +114,9 @@
             // posait `visibility:hidden` sur #coachApp. Au clic sur « Espace coach », l'espace était
             // bien mis en `display:flex`… mais restait invisible : page blanche, sans aucune erreur.
             // Un coach arrive maintenant dans SON interface, exactement comme restoreSession().
+            // 16/12 19h48 (Manu) : en vue élève, le coach qui se connecte par le formulaire commun ne doit pas
+            // tomber dans l espace coach. On recharge : la restauration de session ouvre l appli comme un élève.
+            try { if (['coach', 'admin'].includes(userData.role) && localStorage.getItem('t360.vueEleve') === '1') { location.reload(); return; } } catch (e) { /* rien */ }
             if (['coach', 'admin'].includes(userData.role)) {
                 console.log('[OK] Connexion coach par le formulaire commun:', userData.email);
                 const coachAppC = document.getElementById('coachApp');
@@ -262,6 +271,8 @@
 
             window.currentUser = coachData;
             console.log('[OK] Connexion coach réussie:', coachData.email);
+            // 16/12 (Manu) : en vue élève, on recharge pour ouvrir l appli comme un élève (voir la restauration de session).
+            try { if (localStorage.getItem('t360.vueEleve') === '1') { location.reload(); return; } } catch (e) { /* rien */ }
             // #19 — le coach est aussi soumis aux conditions (sur son propre compte).
             setTimeout(() => window.maybePromptLegalConsent && window.maybePromptLegalConsent(), 500);
 
@@ -462,13 +473,21 @@
                 console.log('[COACH-VIEW] ✅ vue lecture seule du journal de', studentRow.email);
             }
 
+            // 16/12 19h44 (Manu) : « vue élève » d un compte coach (?vue=eleve, mémorisée) : toute l appli
+            // s affiche comme pour un élève, sur le compte du coach. Ne donne aucun droit (la RLS reste celle du coach).
+            const vueEleve = (() => { try { return localStorage.getItem('t360.vueEleve') === '1'; } catch (e) { return false; } })();
+            if (vueEleve && !coachViewing && ['coach', 'admin'].includes(userData.role)) {
+                effectiveUser = { ...userData, role: 'student' };
+                coachViewing = false;
+                window.T360VueEleve = true;
+            }
             window.currentUser = effectiveUser;
             window.currentUserUuid = effectiveUser.uuid || session.user.id;
             // #19 — check légal (la fonction s'auto-skippe en coach-view via CoachView.isActive()).
             setTimeout(() => window.maybePromptLegalConsent && window.maybePromptLegalConsent(), 600);
 
             // En coach-view on force le rendu de la vue ÉLÈVE, quel que soit le rôle réel.
-            const renderRole = coachViewing ? 'student' : userData.role;
+            const renderRole = (coachViewing || window.T360VueEleve) ? 'student' : userData.role;
 
             // Étape critique : on bascule l'UI. On encapsule pour pouvoir rollback.
             try {
