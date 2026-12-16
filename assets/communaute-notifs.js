@@ -66,7 +66,17 @@
         : '<p class="nt-vide">Rien de nouveau. Quand quelqu’un te mentionne avec « @ » ou répond à ton message, ça arrive ici.</p>'}</div>
       <p class="nt-pied">Réglage par salon : la cloche 🔔 en haut de chaque salon.</p></div>`;
   }
-  async function ouvrir() { N.ouvert = true; panneau().hidden = false; dessiner(); document.querySelectorAll('[data-notif-ouvrir]').forEach((b) => b.setAttribute('aria-expanded', 'true')); }
+  // 14/12 13h34 (Manu) : ouvrir la cloche vaut « vu » : la pastille disparaît sans rien cocher. Les nouvelles
+  // gardent leur surlignage le temps de cette ouverture (on dessine AVANT de marquer, sans redessiner).
+  async function ouvrir() {
+    N.ouvert = true; panneau().hidden = false; dessiner(); document.querySelectorAll('[data-notif-ouvrir]').forEach((b) => b.setAttribute('aria-expanded', 'true'));
+    const ids = N.liste.filter((x) => !x.lu).map((x) => x.id);
+    if (!ids.length) return;
+    N.liste.forEach((x) => { if (ids.includes(x.id)) x.lu = true; });
+    majPastille();
+    const { error } = await sb().from('communaute_notifications').update({ lu: true }).in('id', ids);
+    if (error) console.warn('[NOTIFS] marquer vu à l ouverture :', error.message);
+  }
   function fermer() { N.ouvert = false; const el = document.getElementById('t360Cloche'); if (el) el.hidden = true; document.querySelectorAll('[data-notif-ouvrir]').forEach((b) => b.setAttribute('aria-expanded', 'false')); }
   async function marquer(ids) {
     if (!ids.length) return;
@@ -95,7 +105,10 @@
   }
 
   async function demarrer(moi, coach) {
-    if (N.pret && N.moi === moi) return;
+    // 15/12 18h23 (Manu) : icône à 2, rien dans l'appli. La barre du haut se redessine sans repasser ici
+    // utilement : sa cloche renaissait « 0 cachée » alors que 2 messages attendaient. Déjà démarré = on
+    // recopie le compte connu sur les cloches qui viennent d'apparaître.
+    if (N.pret && N.moi === moi) { majPastille(); return; }
     N.moi = moi; N.coach = !!coach; N.pret = true;
     try { await charger(); ecouter(); } catch (e) { console.warn('[NOTIFS]', e && e.message); }
   }
@@ -161,5 +174,5 @@
   }, true);
   document.addEventListener('focusout', (e) => { if (e.target === M.champ) setTimeout(fermerMentions, 150); });
 
-  window.T360Notifs = { demarrer, charger, ouvrir, fermer };
+  window.T360Notifs = { demarrer, charger, ouvrir, fermer, maj: majPastille };
 })();

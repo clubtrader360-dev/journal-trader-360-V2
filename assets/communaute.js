@@ -1075,14 +1075,19 @@
   /* ── LE MENU PRINCIPAL : Accueil · Journal · Formation · Communauté · Live ──
      En haut sur ordinateur, en bas de l écran sur téléphone (comme une application).
      Il n apparaît qu une fois la personne connectée (classe html.t360-nav). */
+  /* 14/12 12h56 (Manu) : icônes « en volume » (voir communaute.css, .t3). Dégradés partagés dans T3_DEFS. */
+  const T3_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="t3gFace" x1="0" y1="0" x2="0" y2="1"><stop class="s1" offset="0"/><stop class="s2" offset=".55"/><stop class="s3" offset="1"/></linearGradient><linearGradient id="t3gFond" x1="0" y1="0" x2="0" y2="1"><stop class="s1" offset="0"/><stop class="s2" offset="1"/></linearGradient><linearGradient id="t3gFaceOr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#f0c457"/><stop offset="1" stop-color="#a8721a"/></linearGradient><linearGradient id="t3gFondOr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8902a"/><stop offset="1" stop-color="#6f4a0e"/></linearGradient><radialGradient id="t3gBoule" cx=".35" cy=".3" r=".8"><stop class="s1" offset="0"/><stop class="s2" offset="1"/></radialGradient><radialGradient id="t3gBouleOr" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#b47c1e"/></radialGradient></defs></svg>`;
   const ICONES = {
-    accueil: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>',
-    journal: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
-    coach: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-    formation: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
-    communaute: '<path d="M4 5h12v9H8l-4 3z"/><path d="M16 9h4v9l-3-2h-7v-2"/>',
-    live: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
-  };
+  accueil: '<path class="fond" d="M3 11.2 12 3.6l9 7.6-1.6 1.7L12 6.7l-7.4 6.2z"/><path class="face" d="M5.2 11.6 12 6.1l6.8 5.5V19a1.6 1.6 0 0 1-1.6 1.6H6.8A1.6 1.6 0 0 1 5.2 19z"/><rect class="det" x="10" y="14.2" width="4" height="6.4" rx="1"/><path class="lum" d="M7 12.4 12 8.3l1.2 1L7.8 13.6z"/>',
+  coach: '<rect class="face" x="3" y="3.4" width="18" height="17.2" rx="4"/><rect class="det" x="6.6" y="12.4" width="2.6" height="5" rx="1.1"/><rect class="det" x="10.7" y="9.6" width="2.6" height="7.8" rx="1.1"/><rect class="det" x="14.8" y="6.8" width="2.6" height="10.6" rx="1.1"/><path class="lum" d="M5.6 5h12.8a1.6 1.6 0 0 1 1.5 1H4.1a1.6 1.6 0 0 1 1.5-1z"/>',
+  journal: '<rect class="fond" x="4.4" y="3" width="15.6" height="18" rx="2.6"/><rect class="face" x="6.4" y="3" width="13.6" height="18" rx="2.4"/><rect class="det" x="9.2" y="7.4" width="7.8" height="1.8" rx=".9"/><rect class="det" x="9.2" y="11" width="5.6" height="1.8" rx=".9"/><path class="lum" d="M8.6 4.4h9.2c.6 0 1 .3 1.1.7H8.3c.1-.4.2-.7.3-.7z"/>',
+  formation: '<path class="fond" d="M6.4 11.4v4.6c3.2 2.6 8 2.6 11.2 0v-4.6L12 14.2z"/><path class="face" d="M1.8 9.3 12 4.2l10.2 5.1L12 14.4z"/><path class="det" d="M20.4 10.1v5.3" style="stroke-width:1.4;stroke-linecap:round"/><circle class="det" cx="20.4" cy="16.2" r="1.2"/><path class="lum" d="M6.2 8.8 12 5.9l3.2 1.6L9 10.4z"/>',
+  communaute: '<path class="fond" d="M12.6 4.4h5.8A3.2 3.2 0 0 1 21.6 7.6v4.6a3.2 3.2 0 0 1-3.2 3.2h-.4v2.4l-3-2.4h-2.4z"/><path class="face" d="M5.4 6.8h8.4a3.2 3.2 0 0 1 3.2 3.2v4.8a3.2 3.2 0 0 1-3.2 3.2H9.2l-4 3v-3h.2a3.2 3.2 0 0 1-3.2-3.2V10a3.2 3.2 0 0 1 3.2-3.2z"/><circle class="det" cx="6.8" cy="12.4" r="1.1"/><circle class="det" cx="9.6" cy="12.4" r="1.1"/><circle class="det" cx="12.4" cy="12.4" r="1.1"/><path class="lum" d="M5.6 8h8a2 2 0 0 1 1.8 1.1H3.8A2 2 0 0 1 5.6 8z"/>',
+  live: '<path class="fond" d="m16.4 10.2 4.4-2.6a.6.6 0 0 1 .9.5v7.8a.6.6 0 0 1-.9.5l-4.4-2.6z"/><rect class="face" x="2.2" y="6" width="15" height="12" rx="3.4"/><circle class="det" cx="9.7" cy="12" r="3.2"/><circle class="boule" cx="9.7" cy="12" r="1.9"/><circle class="rec" cx="14.6" cy="8.6" r="1"/><path class="lum" d="M5 7.2h9.4a2 2 0 0 1 1.6.8H3.4a2 2 0 0 1 1.6-.8z"/>',
+  admin: '<path class="face" d="M12 2.8 19.6 5.8v5.8c0 4.6-3.2 8.2-7.6 9.6-4.4-1.4-7.6-5-7.6-9.6V5.8z"/><path class="det" d="m8.6 12.1 2.4 2.4 4.4-4.6" style="fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round"/><path class="lum" d="M6.2 6.9 12 4.6v2L6.2 8.6z"/>',
+  perso: '<rect class="fond" x="3.4" y="6" width="17.2" height="2" rx="1"/><rect class="fond" x="3.4" y="11" width="17.2" height="2" rx="1"/><rect class="fond" x="3.4" y="16" width="17.2" height="2" rx="1"/><circle class="boule" cx="15" cy="7" r="2.8"/><circle class="boule" cx="8.6" cy="12" r="2.8"/><circle class="boule" cx="16.6" cy="17" r="2.8"/>',
+  cloche: '<path class="face" d="M12 3.2a6.4 6.4 0 0 1 6.4 6.4v4.6l1.8 2.4a.7.7 0 0 1-.6 1.1H4.4a.7.7 0 0 1-.6-1.1l1.8-2.4V9.6A6.4 6.4 0 0 1 12 3.2z"/><circle class="boule" cx="12" cy="19.6" r="2"/><path class="lum" d="M8.4 6.4A4.6 4.6 0 0 1 12 4.8v1.6a3.2 3.2 0 0 0-2.4 1.1z"/>',
+};
   /**
    * Les entrées du menu selon les droits (Nadir, 01/12/2026) : l accompagnement (journal,
    * communauté, live) et la formation sont deux droits séparés. Quand l accompagnement se
@@ -1130,16 +1135,16 @@
     }
     if (nav.dataset.cle !== cle) {
       nav.dataset.cle = cle;
-      nav.innerHTML = `<span class="t360-nav__marque marque marque--verrou" role="img" aria-label="Trader 360"></span>
+      nav.innerHTML = `${T3_DEFS}<span class="t360-nav__marque marque marque--verrou" role="img" aria-label="Trader 360"></span>
         <div class="t360-nav__liens">${entrees.map(([k, l]) => `
-          <button type="button" data-nav="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
+          <button type="button" data-nav="${k}"><svg class="t3" viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
         <div class="t360-nav__droite">
           <span class="t360-nav__heure" data-nav-heure aria-hidden="true"></span>
-          ${S.coach && window.T360AdminSite ? '<button type="button" class="t360-nav__ib t360-nav__admin" data-nav-admin title="Admin (CEO, Rapport, Brief, Replays)" aria-label="Admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11a6 6 0 0 1 12 0"/><path d="M4.5 11h15"/><path d="M12 5v2"/><path d="M8 11.5a4 4 0 0 0 8 0"/><path d="M5 21c.8-3 3.6-5 7-5s6.2 2 7 5"/></svg><b class="t360-nav__nb" data-admin-nb hidden>0</b></button>' : ''}
-          <button type="button" class="t360-nav__ib" data-nav-perso title="Personnaliser le dashboard" aria-label="Personnaliser le dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+          ${S.coach && window.T360AdminSite ? '<button type="button" class="t360-nav__ib t360-nav__admin" data-nav-admin title="Admin (CEO, Rapport, Brief, Replays)" aria-label="Admin"><svg class="t3" viewBox="0 0 24 24" aria-hidden="true">' + ICONES.admin + '</svg><b class="t360-nav__nb" data-admin-nb hidden>0</b></button>' : ''}
+          <button type="button" class="t360-nav__ib" data-nav-perso title="Personnaliser le dashboard" aria-label="Personnaliser le dashboard"><svg class="t3" viewBox="0 0 24 24" aria-hidden="true">${ICONES.perso}</svg></button>
           <div class="t360-nav__zoom" role="group" aria-label="Zoom de l’affichage"><button type="button" class="t360-nav__loupe t360-nav__loupe--petite" onclick="window.zoomOut && zoomOut()" aria-label="Dézoomer" title="Dézoomer (Cmd −)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6"/></svg></button><span class="zoom-level" title="Revenir à la taille normale" onclick="window.zoomReset && zoomReset()" style="cursor:pointer">100%</span><button type="button" class="t360-nav__loupe t360-nav__loupe--grande" onclick="window.zoomIn && zoomIn()" aria-label="Zoomer" title="Zoomer (Cmd +)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6M10.5 7.5v6"/></svg></button></div>
           <button type="button" class="t360-nav__theme" data-nav-theme role="switch" aria-label="Thème clair"><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}</span><span class="t360-nav__piste"><i></i></span><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'}</span></button>
-          ${entrees.some((x) => x[0] === 'communaute') ? '<button type="button" class="t360-nav__ib t360-nav__cloche" data-notif-ouvrir aria-haspopup="dialog" aria-expanded="false" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>' : ''}
+          ${entrees.some((x) => x[0] === 'communaute') ? '<button type="button" class="t360-nav__ib t360-nav__cloche" data-notif-ouvrir aria-haspopup="dialog" aria-expanded="false" aria-label="Notifications" title="Notifications"><svg class="t3" viewBox="0 0 24 24" aria-hidden="true">' + ICONES.cloche + '</svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>' : ''}
           <button type="button" class="t360-nav__av" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-expanded="false" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
         </div>`;
       { const z = document.getElementById('zoomLevel'); nav.querySelectorAll('.zoom-level').forEach((x) => { if (z) x.textContent = z.textContent; }); }
@@ -1184,7 +1189,26 @@
   /* Le zoom reste dans le journal (Nadir, 02/12) : l Accueil, la Communauté et l espace membre
      sont à taille réelle, le zoom ne sert qu au journal. */
 
+  /** 14/12 (Manu) : l engrenage est un interrupteur. S il est déjà en mode personnalisation, il vaut « Terminé »
+      (le même bouton que celui de la page : l Accueil referme, le journal enregistre). */
+  function persoEnCours() {
+    if (document.querySelector('#communauteApp:not([hidden]) [data-ac-dispo-fin]')) return 'accueil';
+    if (document.body.classList.contains('t360-dash-edit') || document.querySelector('#dashboard.dash-edit, #coachDashboard.dash-edit')) return 'journal';
+    return '';
+  }
+  function majBoutonPerso() {
+    const b = document.querySelector('#t360Nav [data-nav-perso]');
+    if (!b) return;
+    const on = !!persoEnCours();
+    b.setAttribute('aria-pressed', String(on));
+    b.title = on ? 'Terminer la personnalisation' : 'Personnaliser le dashboard';
+  }
+  document.addEventListener('click', () => setTimeout(majBoutonPerso, 60), true);
   async function personnaliserAccueil() {
+    const enCours = persoEnCours();
+    if (enCours === 'accueil') { document.querySelector('#communauteApp [data-ac-dispo-fin]').click(); setTimeout(majBoutonPerso, 60); return; }
+    if (enCours === 'journal') { if (window.dashAct) window.dashAct('save'); setTimeout(majBoutonPerso, 60); return; }
+    setTimeout(majBoutonPerso, 400);
     // Sur le journal, l engrenage ouvre la personnalisation du tableau de bord du journal.
     if (document.getElementById('communauteApp').hidden !== false && visible('mainApp') && typeof window.personnaliserDashboard === 'function') { window.personnaliserDashboard(); return; }
     if (S.vue !== 'accueil' || document.getElementById('communauteApp').hidden) await ouvrir('accueil');
@@ -1367,7 +1391,7 @@
         <p>${esc(jour(prochain.debut))} de ${h(prochain.debut)} à ${h(prochain.fin)}, heure de Paris.</p>
         <div class="ac-count" data-lv-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>
         <button type="button" class="ac-btn-g" data-lv-rappel="${esc(prochain.debut)}" data-fin="${esc(prochain.fin)}" data-titre="${esc(titreDe(prochain) + ' · Trader 360')}">Me rappeler 10 min avant</button>
-        <p class="ac-live__aide">Ajoute le live à ton agenda, avec une alerte 10 minutes avant. Le bouton « Rejoindre » apparaît ici dès que le live commence.</p>
+        <p class="ac-live__aide">Le bouton « Rejoindre » apparaît ici dès que le live commence.</p>
         ${Salle.url ? '<button type="button" class="ac-btn-l lv-entrer" data-lv-rejoindre>Entrer dans la salle</button>' : ''}
       </div></section>`
       : `<section class="ac-card ac-live lv-carte"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Le planning de la semaine arrive le dimanche.</p>${Salle.url ? '<button type="button" class="ac-btn-l lv-entrer" data-lv-rejoindre>Entrer dans la salle</button>' : ''}</div></section>`;
@@ -1421,8 +1445,10 @@
       <iframe class="bf-cadre" title="Le brief marché" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
       <p class="bf-risque">Le brief est informatif et ne constitue pas un conseil en investissement. Le trading comporte un risque de perte en capital.</p>
     </div></div>`;
+    // 14/12 13h54 (Manu) : la bannière manquait. Les images du courriel sont en chemins relatifs (/courriel/…) :
+    // sans adresse de base, le cadre les cherchait sur le journal. La base = la page du brief sur le site.
     const fr = centre.querySelector('.bf-cadre');
-    fr.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>html,body{margin:0;padding:0;background:transparent}body{display:flex;justify-content:center;font-family:Arial,Helvetica,sans-serif;color:#1a1208}img{max-width:100%;height:auto}</style></head><body><div id="c">${b.html}</div></body></html>`;
+    fr.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base href="${esc(b.url || 'https://www.trader360.fr/brief/')}" target="_blank"><style>html,body{margin:0;padding:0;background:transparent}body{display:flex;justify-content:center;font-family:Arial,Helvetica,sans-serif;color:#1a1208}img{max-width:100%;height:auto}</style></head><body><div id="c">${b.html}</div></body></html>`;
     // La hauteur suit le contenu ; sous 640 px, le courriel (600 px) est réduit comme dans un client mail.
     const ajuster = () => {
       try {

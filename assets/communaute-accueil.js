@@ -396,8 +396,7 @@
         <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}${prochain.fin ? ` jusqu’à ${heure(prochain.fin)}` : ''}, heure de Paris.</p>
         ${enCours ? '' : `<div class="ac-count" data-ac-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>`}
         ${enCours ? `<button type="button" class="ac-btn-g" data-ac-rejoindre>${I.play}Rejoindre le live</button>`
-          : `<button type="button" class="ac-btn-g" data-ac-agenda="${esc(prochain.debut)}" data-titre="${esc(prochain.titre || 'Live Trader 360')}">${I.cloche}Me rappeler 10 min avant</button>
-             <p class="ac-live__aide">Ajoute le live à ton agenda (téléphone ou ordinateur), avec une alerte 10 minutes avant.</p>`}
+          : `<button type="button" class="ac-btn-g" data-ac-agenda="${esc(prochain.debut)}" data-titre="${esc(prochain.titre || 'Live Trader 360')}">${I.cloche}Me rappeler 10 min avant</button>`}
       </div></div>` : (accompagne ? `
       <div class="ac-card ac-live"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Les prochains lives s’afficheront ici, avec leur date et leur heure.</p></div></div>` : '');
 
@@ -546,9 +545,10 @@
               return `<div class="ac-eco2__item ${x.impact === 'fort' ? 'est-fort' : ''} ${passee ? 'est-passee' : ''} ${x === prochaine ? 'est-prochaine' : ''}" title="${esc(x.titre_origine)}">
                 <div class="ac-eco2__h ac-num">${esc(x.heure)}</div>
                 <div class="ac-eco2__t">${esc(x.titre)}</div>
-                <div class="ac-eco2__bas">${badge(x)}${x.prevision ? `<span class="ac-num ac-quiet">prévu ${esc(x.prevision)}</span>` : ''}${x.precedent ? `<span class="ac-num ac-quiet">préc. ${esc(x.precedent)}</span>` : ''}</div>
+                <div class="ac-eco2__bas">${badge(x)}${x.prevision || x.precedent ? `<span class="ac-eco2__val">${x.prevision ? `<span class="ac-num ac-quiet">prévu ${esc(x.prevision)}</span>` : ''}${x.precedent ? `<span class="ac-num ac-quiet">préc. ${esc(x.precedent)}</span>` : ''}</span>` : ''}</div>
               </div>`; }).join('')}</div>`
-          : '<p class="ac-eco2__vide">Aucune annonce américaine suivie aujourd’hui. Journée calme côté calendrier.</p>'}
+          // 14/12 13h08 (Manu) : sans annonce, même présentation qu une annonce (une tuile), sans niveau.
+          : '<div class="ac-eco2__liste"><div class="ac-eco2__item est-vide"><div class="ac-eco2__h ac-num">—</div><div class="ac-eco2__t">Aucune annonce prévue aujourd’hui</div></div></div>'}
         <p class="ac-eco2__pied">Heure de Paris · annonces américaines · source Forex Factory</p>
       </section>`;
     })();
@@ -591,19 +591,24 @@
     /* Le lien d affiliation, en petite carte au-dessus de la date (Nadir, 02/12). Si le lien ne se
        charge pas, la carte DIT pourquoi au coach (motif du serveur) : un « n a pas pu être chargé »
        muet ne permet pas de savoir si c est la session, le site ou une clé absente. */
-    // 04/12 (Manu) : retiré de l Accueil, il ira ailleurs (emplacement à donner par Manu).
-    void 0; const carteAffiliation = af && af.actif && af.lien ? `<div class="ac-aff" title="20 % de commission sur le prix HT de la formation, à chaque personne qui s’inscrit grâce à ton lien.">
-        <div class="ac-aff__txt"><span class="ac-lab">Ton lien d’affiliation · <b>20 %</b> de commission</span><span class="ac-num ac-aff__lien">${esc(String(af.lien).replace(/^https?:\/\//, ''))}</span></div>
-        <button type="button" class="ac-copy" data-ac-copier="${esc(af.lien)}">${I.copie}<span>Copier</span></button></div>`
-      : `<div class="ac-aff ac-aff--vide"><span class="ac-lab">Ton lien d’affiliation</span><span class="ac-meta">${af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.'}${S.coach && t.affiliationErreur ? ` <em>(${esc(t.affiliationErreur)})</em>` : ''}</span></div>`;
+    // 04/12 (Manu) : retiré de l Accueil. 14/12 12h41 (Manu) : revient en bas de la carte « Le brief du jour »,
+    // le bouton « Lire le brief » montant en haut à droite. Le lien est celui du membre connecté (mon_affiliation).
+    // 14/12 (Manu) : titre « Ton lien d affiliation » comme celui du brief, une phrase sur les 20 %, lien non visible, juste Copier.
+    // 14/12 13h38 (Manu) : à droite, une vignette comme celle de la salle live : « 20 % » et sa petite flèche.
+    // Toucher la vignette copie le lien du membre (sans lien chargé : « Indisponible pour le moment »).
+    const vignAff = (attr) => `<button type="button" class="ac-piece" ${attr} aria-label="Copier mon lien d’affiliation"><svg viewBox="0 0 56 56" aria-hidden="true"><defs><radialGradient id="acvPieceFond" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#2a2721"/><stop offset="1" stop-color="#0e0d0b"/></radialGradient><linearGradient id="acvPieceOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#e8b84b"/><stop offset="1" stop-color="#9a6a14"/></linearGradient></defs><circle cx="28" cy="28" r="25.5" fill="url(#acvPieceFond)" stroke="url(#acvPieceOr)" stroke-width="2"/><circle cx="28" cy="28" r="20.5" fill="none" stroke="url(#acvPieceOr)" stroke-width=".8" opacity=".45"/><path d="M12 22a17 17 0 0 1 22-11" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".18"/><text x="28" y="33" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-weight="700" font-size="14.5" letter-spacing="-.2" fill="url(#acvPieceOr)">20%</text></svg><span class="ac-piece__lab" aria-hidden="true"></span><i class="ac-vign__fl">${I.copie}</i></button>`;
+    const carteAffiliation = `<div class="ac-ligne3 ac-aff2"><div class="ac-ligne3__txt"><div class="ac-k">Ton lien d’affiliation</div><p class="ac-aff2__p">Nous rémunérons la recommandation,<br>à hauteur de 20 % de commission hors taxe.</p></div>${af && af.actif && af.lien
+      ? vignAff(`data-ac-partager="${esc(af.lien)}"`)
+      : vignAff(`data-ac-copier-vide="${esc(af && af.actif === false ? 'En pause' : 'Indisponible')}" title="${esc(S.coach && t.affiliationErreur ? 'Motif : ' + t.affiliationErreur : '')}"`)}</div>`;
 
     /* Le brief du jour : l archive publique du site (trader360.fr/brief/AAAA-MM-JJ), en semaine. */
     const jourSemaine = new Date(auj + 'T12:00:00Z').getUTCDay();
+    // 14/12 13h42 (Manu) : plus de date ; à droite, la bannière « Brief marché » sur fond foncé, entourage or,
+    // avec sa petite flèche (image assets/brief-vignette-sombre.png, tirée de brief-header-v3.jpg). Toucher la vignette ouvre le brief.
     const carteBrief = `<div class="ac-card ac-tuile ac-brief"><div class="ac-in">
-        <div class="ac-k">Le brief du jour</div>
-        <h3>${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : esc(capital(dateLongue(new Date())))}</h3>
-        <p>Les zones à surveiller sur le S&amp;P 500, l’agenda économique, la volatilité et le contexte de marché, avant l’ouverture.</p>
-        <button type="button" class="ac-btn-l" data-cm-aller="brief">Lire le brief</button>
+        <div class="ac-ligne3"><div class="ac-ligne3__txt"><div class="ac-k">${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : 'Le brief du jour'}</div><p class="ac-aff2__p">Les zones à surveiller sur le S&amp;P 500, l’agenda économique,<br>la volatilité et le contexte de marché, avant l’ouverture.</p></div>
+          <button type="button" class="ac-vign ac-vign--brief" data-cm-aller="brief" aria-label="Lire le brief du jour"><img src="/assets/brief-vignette-sombre.png" alt="" width="420" height="155"><i class="ac-vign__fl">${I.fleche}</i></button></div>
+        ${carteAffiliation}
       </div></div>`;
 
     /* CARRÉ COACHING (07/12, Manu et Nadir) : après chaque coaching où le membre a pris la parole, la salle live
@@ -683,7 +688,7 @@
         ${bandeau}
         <div class="ac-wrap">
           <section class="ac-hello">
-            <div><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
+            <div><img class="ac-hello-icone" src="/assets/marque/t360-icone-barre-or.png" alt="" width="164" height="130"><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
             <div class="ac-hello-r">
               ${''/* 04/12, 14h52 (Manu) : la date n est plus ici, elle est dans la barre du haut avec l heure de Paris. */}
               <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="ac-ico-f" d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8z"/><path class="ac-ico-t" d="M10.3 20a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
@@ -915,10 +920,61 @@
     // 12/12 (Manu) : sur le site aussi, la rubrique Admin s ouvre pour les coachs (assets/admin-fil.js).
     if (adm) { adm.addEventListener('click', () => { if (window.T360Appli && window.T360Appli.ouvrirAdmin) window.T360Appli.ouvrirAdmin(); else if (window.T360AdminSite) window.T360AdminSite.ouvrir(); }); if (window.T360Appli && window.T360Appli.majAdmin) window.T360Appli.majAdmin(); }
     brancherGlisser(centre, ctx);
+    // 15/12 (Manu) : la cloche de l'en-tête est recréée à chaque rendu, cachée à 0 : on y remet le vrai compte.
+    try { if (window.T360Notifs && window.T360Notifs.maj) window.T360Notifs.maj(); } catch {}
     centre.querySelectorAll('[data-ac-codes-bascule]').forEach((b) => b.addEventListener('click', () => {
       const sec = b.closest('.ac-codes'); const ouvert = sec.classList.toggle('est-replie') === false;
       b.setAttribute('aria-expanded', String(ouvert));
       try { localStorage.setItem('t360.accueil.codes', ouvert ? '1' : '0'); } catch (e) { /* rien */ }
+    }));
+    // 14/12 13h22 (Manu) : sans lien chargé, même carte ; Copier affiche « Indisponible pour le moment » 3 s.
+    centre.querySelectorAll('[data-ac-copier-vide]').forEach((b) => b.addEventListener('click', () => {
+      const sp = b.querySelector('span'); const avant = sp.textContent; sp.textContent = b.dataset.acCopierVide; b.classList.add('est-copie');
+      setTimeout(() => { sp.textContent = avant; b.classList.remove('est-copie'); }, 3000);
+    }));
+    /* 14/12 13h53 (Manu) : toucher la pièce 20 % copie le lien ET propose de le partager (SMS, e-mail,
+       Instagram ; « Autres » ouvre le partage du téléphone quand il existe). Le message est [À VALIDER] par Manu. */
+    centre.querySelectorAll('[data-ac-partager]').forEach((b) => b.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      const lien = b.dataset.acPartager;
+      const msg = 'Je me forme au trading avec Trader 360. Si ça t’intéresse, voici mon lien : ' + lien;
+      // 14/12 14h07 (Manu) : là où le téléphone sait partager (iPhone, Android, appli), on ouvre directement son
+      // menu de partage (Copier, Messages, WhatsApp, Instagram…). Appelé tout de suite, sans attendre : Safari
+      // refuse le partage s il n est pas lancé dans le geste. Ailleurs (ordinateur), le panneau maison.
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ text: msg }))) {
+        try { await navigator.share({ title: 'Trader 360', text: msg }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; /* sinon : le panneau maison prend le relais */ }
+      }
+      try { await navigator.clipboard.writeText(lien); } catch (e) { const ta = document.createElement('textarea'); ta.value = lien; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) { /* rien */ } ta.remove(); }
+      document.querySelectorAll('.ac-partage').forEach((x) => x.remove());
+      const enc = encodeURIComponent(msg);
+      const pop = document.createElement('div'); pop.className = 'ac-partage'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Partager mon lien');
+      pop.innerHTML = `<div class="ac-partage__ok">${I.check}<span>Lien copié</span></div><div class="ac-partage__k">Partager</div>
+        <a class="ac-partage__b" href="sms:?&body=${enc}">SMS</a>
+        <a class="ac-partage__b" href="mailto:?subject=${encodeURIComponent('Trader 360')}&body=${enc}">E-mail</a>
+        <a class="ac-partage__b" href="https://www.instagram.com/direct/inbox/" target="_blank" rel="noopener" title="Le lien est copié : colle-le dans ton message">Instagram</a>
+        <button type="button" class="ac-partage__b" data-ac-partage-qr>QR code</button>
+        ${navigator.share ? '<button type="button" class="ac-partage__b" data-ac-partage-autre>Autres…</button>' : ''}`;
+      // Posé au niveau de l application (fixe, sous la pièce) : la carte coupe ce qui dépasse.
+      (document.getElementById('communauteApp') || document.body).appendChild(pop);
+      const place = () => { const r = b.getBoundingClientRect(); const w = pop.offsetWidth; pop.style.top = Math.min(r.bottom + 8, innerHeight - pop.offsetHeight - 8) + 'px'; pop.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px'; };
+      place();
+      const autre = pop.querySelector('[data-ac-partage-autre]');
+      if (autre) autre.addEventListener('click', () => { navigator.share({ title: 'Trader 360', text: msg }).catch(() => {}); });
+      // 14/12 13h57 (Manu) : le QR code du lien, à montrer en vrai (qrcode-generator, MIT, chargé à la demande).
+      pop.querySelector('[data-ac-partage-qr]').addEventListener('click', async () => {
+        if (!window.qrcode) await new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = '/assets/qrcode-generator.js?v=1.4.4'; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }).catch(() => {});
+        if (!window.qrcode) return;
+        const q = window.qrcode(0, 'M'); q.addData(lien); q.make();
+        let z = pop.querySelector('.ac-partage__qr');
+        if (!z) { z = document.createElement('div'); z.className = 'ac-partage__qr'; pop.appendChild(z); }
+        z.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: 'QR code de mon lien d’affiliation' }) + '<p>Fais-le scanner avec l’appareil photo d’un téléphone.</p>';
+        place();
+      });
+      const fermer = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('click', fermer, true); removeEventListener('scroll', fermerDefil, true); } };
+      const fermerDefil = (e) => { if (!pop.contains(e.target)) fermer(e); };
+      addEventListener('scroll', fermerDefil, true);
+      setTimeout(() => document.addEventListener('click', fermer, true), 0);
     }));
     centre.querySelectorAll('[data-ac-copier]').forEach((b) => b.addEventListener('click', async () => {
       const v = b.dataset.acCopier;
