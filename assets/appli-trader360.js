@@ -600,6 +600,14 @@
     }).join('');
   }
   function ouvrirAdmin() { if (!estCoach()) return; poserBoutonAdmin(); if (!$('t360Admin')) return; $('t360Admin').classList.add('ouvert'); rendreAdmin(); chargerAdmin(); }
+  // 16/12 (Manu) : avec 5 onglets, le dernier dépasse sur iPhone. Après chaque rendu, la rangée garde sa position
+  // (pas de saut à chaque rafraîchissement) et l'onglet ouvert est ramené en entier dans l'écran, pastille comprise.
+  function ongletVisible(zone, avant) {
+    const o = zone.querySelector('.onglets'); if (!o) return; o.scrollLeft = avant || 0;
+    const a = o.querySelector('.actif'); if (!a) return;
+    const ro = o.getBoundingClientRect(), ra = a.getBoundingClientRect(), marge = 12;
+    if (ra.left < ro.left + marge) o.scrollLeft -= ro.left + marge - ra.left; else if (ra.right > ro.right - marge) o.scrollLeft += ra.right - (ro.right - marge);
+  }
   function rendreAdmin() {
     const zone = $('t360Admin').firstElementChild; const vus = vusAdmin();
     const sec = ADMIN.sections.find((x) => x.cle === ADMIN.onglet) || ADMIN.sections[0];
@@ -614,7 +622,8 @@
       const C = window.T360Claude; const etoile = C && C.avecEtoile(sec.cle);
       sec.messages.forEach((m, i) => { h += '<div class="msg' + (plusRecent(m.id, vus[sec.cle] || '0') ? ' neuf' : '') + (etoile ? ' avec-claude' : '') + '">' + (etoile ? C.etoile(sec.cle, i) : '') + '<time>' + heure(m.ts) + '</time>' + rendreTexte(m.texte) + '</div>'; });
     }
-    zone.innerHTML = h;
+    const avant = (zone.querySelector('.onglets') || {}).scrollLeft || 0;
+    zone.innerHTML = h; ongletVisible(zone, avant);
     if (sec && sec.messages && window.T360Claude) window.T360Claude.brancher(zone, sec.cle, sec.messages);
     zone.querySelector('.fermer').addEventListener('click', () => $('t360Admin').classList.remove('ouvert'));
     zone.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { ADMIN.onglet = b.dataset.sec; rendreAdmin(); $('t360Admin').scrollTop = 0; }));
@@ -665,7 +674,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '285'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '286'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }

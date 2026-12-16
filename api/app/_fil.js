@@ -1,9 +1,9 @@
 // Rubrique Admin de l'app TRADER 360 : range un message (même format qu'un webhook Discord) dans
-// public.app_admin_fil. Utilisé par les sources du journal elles-mêmes (Brief, replays) et par la
+// public.app_admin_fil. Utilisé par les sources du journal elles-mêmes (Brief, replays, Réel actu) et par la
 // réception /api/app/admin. Ne lève jamais d'erreur : un souci ici ne doit rien casser chez la source.
 import { getServiceClient } from '../tradovate/_lib/auth.js';
 
-export const CANAUX_FIL = ['ceo', 'rapport', 'brief', 'replays'];
+export const CANAUX_FIL = ['ceo', 'rapport', 'brief', 'replays', 'reel_actu'];
 
 export function texteDe(m) {
   if (!m || typeof m !== 'object') return typeof m === 'string' ? m.trim() : '';

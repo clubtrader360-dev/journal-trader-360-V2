@@ -157,6 +157,14 @@
     try { const r = await fetch('/api/app/admin', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }); if (!r.ok) return; A.sections = (await r.json()).sections || []; } catch {}
     const ov = document.getElementById('t360AdminSite'); if (ov && ov.classList.contains('ouvert')) rendre();
   }
+  // 16/12 (Manu) : avec 5 onglets, le dernier dépasse sur iPhone. Après chaque rendu, la rangée garde sa position
+  // (pas de saut à chaque rafraîchissement) et l'onglet ouvert est ramené en entier dans l'écran, pastille comprise.
+  function ongletVisible(zone, avant) {
+    const o = zone.querySelector('.onglets'); if (!o) return; o.scrollLeft = avant || 0;
+    const a = o.querySelector('.actif'); if (!a) return;
+    const ro = o.getBoundingClientRect(), ra = a.getBoundingClientRect(), marge = 12;
+    if (ra.left < ro.left + marge) o.scrollLeft -= ro.left + marge - ra.left; else if (ra.right > ro.right - marge) o.scrollLeft += ra.right - (ro.right - marge);
+  }
   function rendre() {
     const ov = document.getElementById('t360AdminSite'); if (!ov) return; const zone = ov.firstElementChild;
     const sec = A.sections.find((x) => x.cle === A.onglet) || A.sections[0];
@@ -167,7 +175,8 @@
     else if (sec.erreur) h += '<p class="vide">Salon illisible pour l’instant (' + esc(sec.erreur) + ').</p>';
     else if (!sec.messages.length) h += '<p class="vide">' + (sec.cle === 'brief' ? 'Aucun souci sur le Brief.' : 'Rien pour l’instant.') + '</p>';
     else sec.messages.forEach((m, i) => { h += '<div class="msg' + (AVEC_ETOILE.includes(sec.cle) ? ' avec-claude' : '') + '">' + etoile(sec.cle, i) + '<time>' + heure(m.ts) + '</time>' + rendreTexte(m.texte) + '</div>'; });
-    zone.innerHTML = h;
+    const avant = (zone.querySelector('.onglets') || {}).scrollLeft || 0;
+    zone.innerHTML = h; ongletVisible(zone, avant);
     zone.querySelector('.fermer').addEventListener('click', fermer);
     zone.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { A.onglet = b.dataset.sec; rendre(); ov.scrollTop = 0; }));
     if (sec && sec.messages) brancher(zone, sec.cle, sec.messages);
