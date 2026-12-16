@@ -227,6 +227,8 @@
             .select('id, title, description, duration_seconds, vimeo_video_id, vimeo_hash, thumbnail_url')
             .eq('replay_date', dateStr)
             .order('created_at', { ascending: true });
+        // 16/12 (Manu) : seulement les replays de séance, jamais un webinaire ou un module.
+        if (!errReplays && replays) { const garde = replays.filter((r) => !/\b(module|formation|r[ée]union|priv[ée]e?|webinaire|webinar|bonus|tutoriel|tuto|onboarding|interview)\b/i.test(r.title || '') && /\b(?:\d{1,2}\s*h|matin|aprem)\b/i.test(r.title || '')); replays.splice(0, replays.length, ...garde); }
         if (!errReplays && replays && Array.isArray(ids) && ids.length) {
             const garde = replays.filter((r) => ids.includes(r.id));
             if (garde.length) replays.splice(0, replays.length, ...garde);

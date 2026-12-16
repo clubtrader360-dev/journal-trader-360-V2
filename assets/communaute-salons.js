@@ -262,6 +262,8 @@
      sous droits n est pas à nous de le faire. */
   /* Les séries de Reels éducatifs (16/12/2026, Manu) : le texte repris de Discord, mis en forme à l affichage
      (titre et parties en gras, les 4 plateformes sur une ligne en liens nommés), sans réécrire la base. */
+  /** 16/12 (Manu) : un replay de séance seulement, jamais un webinaire ou un module (même règle que le bot). */
+  const estReplayDeSeance = (r) => !/\b(module|formation|r[ée]union|priv[ée]e?|webinaire|webinar|bonus|tutoriel|tuto|onboarding|interview)\b/i.test(r.title || '') && /\b(?:\d{1,2}\s*h|matin|aprem)\b/i.test(r.title || '');
   const PLATEFORMES = /^(instagram|tiktok|youtube|facebook)\s*:?\s+(https?:\/\/\S+)$/i;
   const NOMS = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook' };
   const nu = (x) => String(x || '').replace(/^\*\*|\*\*$/g, '').trim();
@@ -778,7 +780,7 @@
       const sessionDe = (t) => (/\b1[3-6]\s?h|apr[èe]s[\s-]?midi|open\s*us/i.test(t || '') ? 'openus' : /matin|\b[7-9]\s?h\b/i.test(t || '') ? 'matin' : null);
       const seances = [...centre.querySelectorAll('[data-cs-res-seance][data-cs-jour], .cs-cal__c[data-cs-jour] [data-cs-res-seance]')].map((b) => ({ jour: b.dataset.csJour || b.closest('[data-cs-jour]').dataset.csJour, type: b.dataset.csType }));
       const orphelins = {};
-      (data || []).forEach((r) => {
+      (data || []).filter(estReplayDeSeance).forEach((r) => {
         const du = seances.filter((x) => x.jour === r.replay_date);
         const ss = sessionDe(r.title);
         const couvert = ss ? du.some((x) => x.type === ss) : du.length > 0;
@@ -830,7 +832,7 @@
     if (rep) {
       const jour = rep.dataset.csReplayJour, type = rep.dataset.csReplayType;
       const { data } = await c.from('replays').select('id, title, thumbnail_url, duration_seconds').eq('replay_date', jour).order('created_at');
-      const tous = data || [];
+      const tous = (data || []).filter(estReplayDeSeance);
       const deLaSession = tous.filter((r) => (type === 'openus' ? /\b1[3-6]\s?h|apr[èe]s[\s-]?midi|open\s*us/i : /matin|\b[7-9]\s?h\b/i).test(r.title || ''));
       const liste = deLaSession.length ? deLaSession : tous;
       if (liste.length && rep.isConnected) {

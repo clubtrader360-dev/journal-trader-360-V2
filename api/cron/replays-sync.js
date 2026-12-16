@@ -84,7 +84,11 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'DB select error', detail: selErr.message });
     }
     const existingSet = new Set((existing || []).map(r => String(r.vimeo_video_id)));
-    const toInsert = videos.filter(v => !existingSet.has(String(v.video_id)));
+    // 16/12/2026 (Manu) : seuls les replays de séance entrent dans le journal, jamais un webinaire,
+    // un module ou une réunion déposés dans le même dossier Vimeo (même règle que le bot du Mac).
+    const estReplayDeSeance = (t) => !/\b(module|formation|r[ée]union|priv[ée]e?|webinaire|webinar|bonus|tutoriel|tuto|onboarding|interview)\b/i.test(t || '')
+      && /\b(?:\d{1,2}\s*h|matin|aprem)\b/i.test(t || '');
+    const toInsert = videos.filter(v => !existingSet.has(String(v.video_id)) && estReplayDeSeance(v.title));
     console.log('[REPLAYS-SYNC] Nouveaux replays à ajouter:', toInsert.length);
 
     if (toInsert.length === 0) {
