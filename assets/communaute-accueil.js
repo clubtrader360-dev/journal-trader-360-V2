@@ -161,7 +161,7 @@
       // 07/12 (Manu et Nadir) : carré Coaching, récaps fabriqués par la salle live après chaque coaching (le membre ne lit que les siens).
       // 07/12, 15h59 (Manu) : pour l instant, le carré Coaching n est visible que des coachs.
       if (ctx.S.coach) prendre('coaching', sur(c.from('coaching_recaps').select('id, date_seance, resume, consignes').eq('user_uuid', moi).order('date_seance', { ascending: false }).limit(5)));
-      prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(1)));
+      prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(8)));
       prendre('recents', sur(c.from('communaute_messages').select('salon_id, auteur_nom, contenu, created_at').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(80)));
     }
     // La semaine regardée dans le planning (‹ › du planning), si ce n est pas la semaine courante.
@@ -355,7 +355,8 @@
     const carteSeance = (() => {
       const s = (t.seance || [])[0];
       const rp = t.replay;
-      const replay = rp && rp[0];
+      // 16/12 (Manu) : le dernier replay de SÉANCE, jamais un webinaire ou un module.
+      const replay = (rp || []).find((r) => !/\b(module|formation|r[ée]union|priv[ée]e?|webinaire|webinar|bonus|tutoriel|tuto|onboarding|interview)\b/i.test(r.title || '') && /\b(?:\d{1,2}\s*h|matin|aprem)\b/i.test(r.title || ''));
       if (!s && !replay) return '';
       const nbCom = s ? repsDe(s.id).length : 0;
       const lignes = s ? String(s.contenu).split(/\n+/).map((x) => x.trim()).filter(Boolean) : [];
