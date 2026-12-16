@@ -224,20 +224,6 @@
     try { const r = await c.rpc('is_coach'); S.coach = r.data === true; } catch (e) { S.coach = false; }
     try { const r = await c.rpc('est_admin_communaute'); S.admin = r.data === true; } catch (e) { S.admin = false; }
     try { const r = await c.rpc('est_moderateur'); S.modo = r.data === true; } catch (e) { S.modo = false; }
-    // 16/12 19h39 (Manu) : « vue élève » pour les coachs. Avec ?vue=eleve dans l adresse, la communauté s affiche
-    // comme pour un membre (sans les outils de coach). Ça ne donne aucun droit : ça en retire seulement à l écran.
-    try {
-      const q = new URLSearchParams(location.search).get('vue');
-      if (q === 'eleve') sessionStorage.setItem('t360.vueEleve', '1'); else if (q === 'coach') sessionStorage.removeItem('t360.vueEleve');
-      if (sessionStorage.getItem('t360.vueEleve') === '1') { S.coach = false; S.admin = false; S.modo = false; S.vueEleve = true;
-        if (!document.getElementById('t360VueEleve')) {
-          const b = document.createElement('a'); b.id = 't360VueEleve'; b.href = location.pathname + '?vue=coach';
-          b.textContent = 'Vue élève · revenir en vue coach';
-          b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:5000;padding:9px 16px;border-radius:999px;background:#000B25;color:#E8B84B;border:1px solid rgba(232,184,75,.6);font:600 13px Inter,-apple-system,sans-serif;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.45)';
-          document.body.appendChild(b);
-        }
-      }
-    } catch (e) { /* rien */ }
     try {
       const { data: me } = await c.from('users').select('name').eq('uuid', u.id).maybeSingle();
       S.prenom = String((me && me.name) || '').trim().split(/\s+/)[0] || '';
