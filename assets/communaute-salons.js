@@ -779,30 +779,39 @@
       const { data } = await c.from('replays').select('id, title, replay_date').gte('replay_date', debut).lte('replay_date', fin).order('replay_date');
       const sessionDe = (t) => (/\b1[3-6]\s?h|apr[èe]s[\s-]?midi|open\s*us/i.test(t || '') ? 'openus' : /matin|\b[7-9]\s?h\b/i.test(t || '') ? 'matin' : null);
       const seances = [...centre.querySelectorAll('[data-cs-res-seance][data-cs-jour], .cs-cal__c[data-cs-jour] [data-cs-res-seance]')].map((b) => ({ jour: b.dataset.csJour || b.closest('[data-cs-jour]').dataset.csJour, type: b.dataset.csType }));
+      // 16/12 15h38 (Manu) : un replay sans séance publiée s affiche comme une séance (sa session et son
+      // résultat lus dans le titre du replay, « No signal » compris), pas comme un carré « Replay ».
       const orphelins = {};
       (data || []).filter(estReplayDeSeance).forEach((r) => {
         const du = seances.filter((x) => x.jour === r.replay_date);
         const ss = sessionDe(r.title);
         const couvert = ss ? du.some((x) => x.type === ss) : du.length > 0;
-        if (!couvert) (orphelins[r.replay_date] = orphelins[r.replay_date] || []).push(r.id);
+        if (!couvert) (orphelins[r.replay_date] = orphelins[r.replay_date] || []).push({ id: r.id, type: ss || 'matin', lu: /\bno\s*(trade|signal)\b/i.test(r.title || '') ? { r: null, sans: /signal/i.test(r.title) ? 'No signal' : 'No trade' } : lireResultats(String(r.title || '').replace(/^\s*\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\s*-?/, '')) });
       });
-      const ouvrir = (jour) => { if (window.openReplayDayModal) window.openReplayDayModal(jour, orphelins[jour]); };
+      const ouvrir = (jour, ids) => { if (window.openReplayDayModal) window.openReplayDayModal(jour, ids); };
+      const court = (lu) => (lu.r != null ? `${lu.r > 0 ? '+' : lu.r < 0 ? '−' : ''}${Math.abs(lu.r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R` : lu.sans ? (/signal/i.test(lu.sans) ? 'NS' : 'NT') : '·');
       Object.keys(orphelins).forEach((jour) => {
         const cellule = cal && cal.querySelector(`.cs-cal__c[data-cs-jour="${jour}"]`);
-        if (cellule) {
-          cellule.querySelectorAll('.cs-cal__f').forEach((x) => x.remove());
-          cellule.classList.add('a-replay');
-          cellule.insertAdjacentHTML('beforeend', '<button type="button" class="cs-cal__s cs-cal__replay" data-cs-replay-seul title="Replay sans résumé de séance">▶<em>Replay</em></button>');
-          cellule.querySelector('[data-cs-replay-seul]:last-child').addEventListener('click', () => ouvrir(jour));
-        }
-        if (listeJours) {
-          const b = document.createElement('button');
-          b.type = 'button'; b.className = 'cs-res__j cs-res__j--replay'; b.dataset.csJour = jour;
-          b.innerHTML = `<span>▶</span><span class="cs-res__jt"><b>${esc(capital(new Date(jour + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })))}</b><small>Replay</small></span>`;
-          b.addEventListener('click', () => ouvrir(jour));
-          const apres = [...listeJours.children].find((x) => (x.dataset.csJour || '') < jour);
-          listeJours.insertBefore(b, apres || null);
-        }
+        orphelins[jour].forEach((o) => {
+          if (cellule) {
+            cellule.querySelectorAll('.cs-cal__f').forEach((x) => x.remove());
+            cellule.classList.add('a-seance');
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = `cs-cal__s ${o.lu.r > 0 ? 'est-pos' : o.lu.r < 0 ? 'est-neg' : ''}`; b.title = TYPES[o.type].nom;
+            b.innerHTML = `${TYPES[o.type].ic}<em>${esc(court(o.lu))}</em>`;
+            b.addEventListener('click', () => ouvrir(jour, [o.id]));
+            // Matin avant après-midi, comme les séances publiées.
+            if (o.type === 'matin' && cellule.querySelector('.cs-cal__s')) cellule.insertBefore(b, cellule.querySelector('.cs-cal__s')); else cellule.appendChild(b);
+          }
+          if (listeJours) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'cs-res__j'; b.dataset.csJour = jour;
+            b.innerHTML = `<span>${TYPES[o.type].ic}</span><span class="cs-res__jt"><b>${esc(capital(new Date(jour + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })))}</b><small>${TYPES[o.type].court}</small></span>${o.lu.r != null ? pastilleR(o.lu.r) : o.lu.sans ? `<span class="cs-pill">${esc(o.lu.sans)}</span>` : ''}`;
+            b.addEventListener('click', () => ouvrir(jour, [o.id]));
+            const apres = [...listeJours.children].find((x) => (x.dataset.csJour || '') < jour);
+            listeJours.insertBefore(b, apres || null);
+          }
+        });
       });
     }
 
