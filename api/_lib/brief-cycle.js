@@ -34,7 +34,26 @@ function contratsDe(z) {
 }
 
 /** Collecte complète. `options.hier` / `options.zones` : injection pour les tests. */
-export async function collecterTout(dateBrief, { maintenant = new Date(), listeHier, sourcesZones } = {}) {
+// 16/12/2026 (Manu) : l'agenda US du brief suit les étoiles d'INVESTING. Le bot du Mac (t360_annonces_us.py,
+// 22h30 chaque soir) lit Investing et dépose les annonces US 3 étoiles dans la salle live ; on les lit ici et on
+// les donne au modèle. Investing bloqué, liste périmée ou déposée depuis Forex Factory : null, et le modèle
+// cherche lui-même (Investing, puis Forex Factory en secours).
+const ANNONCES_URL = process.env.ANNONCES_INVESTING_URL || 'https://t360-live-test.vercel.app/api/annonces';
+export async function annoncesInvestingDuJour(dateBrief, { maintenant = new Date(), lecteur = fetch } = {}) {
+  const ctrl = new AbortController(); const minuteur = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const r = await lecteur(ANNONCES_URL, { signal: ctrl.signal, headers: { 'User-Agent': 'Trader360-Brief/1.0' } });
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (!d || !Array.isArray(d.annonces) || !/investing/i.test(String(d.source || ''))) return null;
+    if (!d.maj || maintenant.getTime() - Date.parse(d.maj) > 36 * 3600 * 1000) return null;
+    const jour = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+    return d.annonces.filter((a) => a && a.t && a.nom && jour(a.t) === dateBrief).map((a) => ({
+      heure: new Date(a.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }), nom: String(a.nom) }));
+  } catch { return null; } finally { clearTimeout(minuteur); }
+}
+
+export async function collecterTout(dateBrief, { maintenant = new Date(), listeHier, sourcesZones, lecteurAnnonces } = {}) {
   const hier = await collecterHier(dateBrief, { maintenant, ...(listeHier ? { liste: listeHier } : {}) });
   const z = await collecterZones(dateBrief, { maintenant, ...(sourcesZones ? { sources: sourcesZones } : {}) });
   const zones = { es: z.es, cfd: z.cfd, seance: z.seance, contrat: z.contrat,
@@ -49,7 +68,8 @@ export async function collecterTout(dateBrief, { maintenant = new Date(), listeH
     if (z.detail[cle]?.nd) manquants.push({ valeur: `${nom}, clôture, haut et bas (séance du ${z.seance})`, motif: z.detail[cle].motif, essais: z.detail[cle].essais });
   }
   if (!z.detail.es?.nd && typeof z.es.poc !== 'number') manquants.push({ valeur: `POC ES (séance du ${z.seance})`, motif: z.motifs.es.poc, essais: z.detail.poc?.essais || [] });
-  const d = { dateBrief, collecteLe: maintenant.toISOString(), hier, zones, detailZones: z.detail };
+  const investing = await annoncesInvestingDuJour(dateBrief, { maintenant, ...(lecteurAnnonces ? { lecteur: lecteurAnnonces } : {}) });
+  const d = { dateBrief, collecteLe: maintenant.toISOString(), hier, zones, detailZones: z.detail, investing };
   const restants = controlerCompletude({ hier, zones });
   return { ...d, manquants, complet: manquants.length === 0 && restants.length === 0, controle: restants };
 }
@@ -151,6 +171,11 @@ export function versPromptV22(d) {
   const esNd = !ok(zones.es?.cloture);
   return [
     `Places fermées aujourd'hui (calendriers du code) : ${placesFermees(d.dateBrief).join(', ') || 'aucune'}.`,
+    ...(Array.isArray(d.investing)
+      ? ['ANNONCES US 3 ÉTOILES D\'INVESTING POUR AUJOURD\'HUI (lues par le code, elles font foi) :',
+        ...(d.investing.length ? d.investing.map((a) => `  ${a.heure} · ${a.nom}`) : ['  aucune']),
+        'Chacune entre dans l\'agenda avec "impact": 3, à son heure (le mois entre parenthèses retiré du thème). Tu complètes seulement les annonces 2 étoiles et celles des autres pays, depuis Investing.com.']
+      : ['ANNONCES US D\'INVESTING : non fournies ce matin. Tu les cherches sur Investing.com ; si Investing est inaccessible, sur Forex Factory.']),
     'DONNÉES DE MARCHÉ FOURNIES (collectées par le code, chacune sur sa source principale ou sa source de secours).',
     'Tu ne les recopies jamais en chiffres : tu écris leurs jetons (voir « LES CHIFFRES DU BLOC »).',
     L('spx', 'SPX', 'S&P 500'), L('nasdaq', 'NASDAQ', 'Nasdaq Composite'), L('dax', 'DAX', 'DAX'),

@@ -920,7 +920,7 @@ async function calendrierEco(periode = 'jour') {
     date: a.t, jour: jourParis(a.t), titre: String(a.nom || '').replace(/\s*\((Jan|Fév|Mar|Avr|Mai|Juin|Juil|Aoû|Sep|Oct|Nov|Déc)[^)]*\)\s*$/i, ''), titre_origine: a.nom,
     impact: 'fort', prevision: a.fore || '', precedent: a.prev || '',
   }));
-  return { jour: auj, periode, du: deb, au: fin, source: 'Investing',
+  return { jour: auj, periode, du: deb, au: fin, source: deFF.length ? 'Investing et Forex Factory' : 'Investing',
     evenements: [...deFF, ...deInv].sort((a, b) => new Date(a.date) - new Date(b.date)) };
 }
 // Les annonces Investing 3 étoiles déposées par le bot du Mac dans la salle live. null = indisponible.

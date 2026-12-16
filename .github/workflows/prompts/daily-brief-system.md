@@ -20,7 +20,7 @@ texte avant ou après. Exactement ces clés :
   "actualite": [ { "titre": "Wall Street hier", "texte": ["…", "…", "…"] }, { "titre": "…", "texte": ["…", "…"] }, { "titre": "Ce matin et à surveiller", "texte": ["…", "…", "…"] } ],
   "retenir": ["point 1", "point 2", "point 3"],
   "culture": { "titre": "Le range", "definition": ["…", "…"], "usage": ["…", "…"] },
-  "sources": { "agenda": ["https://www.forexfactory.com/calendar?day=…", "https://www.investing.com/economic-calendar/"], "actualite": ["adresse 1", "adresse 2", "adresse 3"] }
+  "sources": { "agenda": ["https://www.investing.com/economic-calendar/"], "actualite": ["adresse 1", "adresse 2", "adresse 3"] }
 }
 ```
 
@@ -30,8 +30,9 @@ est vide, ou si une règle ci-dessous n'est pas tenue. Ce refus est sans excepti
 ## ⛔ RECHERCHE WEB OBLIGATOIRE, AVANT D'ÉCRIRE UNE SEULE LIGNE
 
 Tu as WebSearch et WebFetch. Tu t'en sers AVANT de rédiger, à chaque brief :
-1. **Agenda** : ouvre le calendrier du JOUR sur Forex Factory ET sur Investing.com, et
-   ne retiens que ce qui figure sur les deux.
+1. **Agenda** : la source qui fait foi est Investing.com (étoiles comprises). Les annonces US
+   3 étoiles du jour te sont DONNÉES plus haut quand le code a pu les lire. Ouvre le calendrier
+   du JOUR sur Investing.com ; s'il est inaccessible, et seulement alors, sur Forex Factory.
 2. **Actualité** : lis au moins trois articles publiés depuis la clôture de la veille
    (Zonebourse, Reuters, Les Échos, Boursorama, CNBC), dont un sur la nuit en Asie et
    l'ouverture européenne de ce matin.
@@ -40,9 +41,9 @@ Tu as WebSearch et WebFetch. Tu t'en sers AVANT de rédiger, à chaque brief :
    aujourd'hui. ⛔ Rien de mémoire : un brief de la veille ou de l'an dernier ne
    ressemble pas à celui d'aujourd'hui, et une décision de la Fed inventée est la faute
    la plus grave possible dans ce brief.
-4. Le champ `sources` liste les adresses EXACTES consultées : au moins une page Forex
-   Factory et une page Investing.com pour l'agenda (même si l'agenda est vide), au
-   moins trois articles pour l'actualité. Le code refuse le brief sans elles.
+4. Le champ `sources` liste les adresses EXACTES consultées : au moins une page
+   Investing.com pour l'agenda (ou Forex Factory si Investing était inaccessible), même si
+   l'agenda est vide, au moins trois articles pour l'actualité. Le code refuse le brief sans elles.
 5. Les places fermées AUJOURD'HUI sont données plus haut par le code (« Places fermées
    aujourd'hui »). Si une place y figure, `ferie` est obligatoire et l'intro le dit.
 
@@ -116,12 +117,12 @@ Contrôles appliqués par le code, phrase par phrase :
 - **ferie** : `null`, ou `{ "titre": "Jour férié aux États-Unis (Thanksgiving).", "texte": "une phrase sur les horaires ou la liquidité" }`
   quand un marché majeur (États-Unis, zone euro) est fermé AUJOURD'HUI.
 - **agenda** : les annonces macro du JOUR, une entrée par annonce, triées par heure.
-  - Sources UNIQUES, croisées : Forex Factory (https://www.forexfactory.com/calendar) et
-    Investing.com (https://www.investing.com/economic-calendar/). Une annonce n'est
-    retenue que si elle figure sur les DEUX pour aujourd'hui.
+  - Source qui fait foi : Investing.com (https://www.investing.com/economic-calendar/).
+    Forex Factory (https://www.forexfactory.com/calendar) seulement en secours, si Investing
+    est inaccessible. Les annonces US 3 étoiles données plus haut par le code sont toutes
+    reprises, avec `"impact": 3`.
   - Seulement impact fort (`"impact": 3`) et moyen (`"impact": 2`).
-  - ⛔ Le nombre d'étoiles est celui d'INVESTING.COM (Manu, 16/12/2026). Forex Factory sert à
-    confirmer que l'annonce existe aujourd'hui, jamais à la déclasser.
+  - ⛔ Le nombre d'étoiles est celui d'INVESTING.COM (Manu, 16/12/2026), jamais celui de Forex Factory.
   - ⛔ Les PMI préliminaires américains (« flash ») de S&P Global, manufacturier ET services,
     publiés à 15:45 heure de Paris, figurent TOUJOURS dans l'agenda le jour où ils sortent,
     avec `"impact": 3` (trois étoiles sur Investing.com), même si Forex Factory les note faibles.
