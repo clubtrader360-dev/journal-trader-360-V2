@@ -2635,3 +2635,14 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__te
   #communauteApp .cs-res .cs-cal__s.cs-cal__replay em { font-size: 13.5px; font-family: inherit; }
   #communauteApp .cs-res .cs-cal__f { font-size: 12.5px; }
 }
+
+/* 16/12 19h12 (Manu) : réservation des coachings dans le carré Coaching de l Accueil. */
+#communauteApp .ac-coaching .ac-resa__regle { margin: 0 0 12px; line-height: 1.55; color: var(--cm-doux); font-size: 14px; }
+#communauteApp .ac-coaching .ac-resa { padding: 12px 0; border-top: 1px solid var(--cm-ligne); display: flex; flex-direction: column; gap: 8px; }
+#communauteApp .ac-coaching .ac-resa:first-of-type { border-top: 0; padding-top: 4px; }
+#communauteApp .ac-coaching .ac-resa__t { font-weight: 600; }
+#communauteApp .ac-coaching .ac-resa__nb { color: var(--cm-doux); }
+#communauteApp .ac-coaching .ac-resa__nb b { font-family: 'JetBrains Mono', monospace; font-feature-settings: 'tnum' 1; font-size: 20px; color: var(--cm-encre); margin-right: 4px; }
+#communauteApp .ac-coaching .ac-resa__noms { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+#communauteApp .ac-coaching .ac-resa__ok { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#communauteApp .ac-coaching .ac-resa .ac-btn-g { align-self: flex-start; }
