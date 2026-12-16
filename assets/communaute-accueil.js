@@ -630,7 +630,7 @@
     const resas = t.resas || [];
     const coachingsAVenir = (t.creneaux || []).filter((x) => x.type === 'coaching' && new Date(x.fin).getTime() > Date.now())
       .sort((a, b) => new Date(a.debut) - new Date(b.debut)).slice(0, 3);
-    const quandC = (x) => `${esc(capital(new Date(x.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} · ${heure(x.debut)} à ${heure(x.fin)}`;
+    const quandC = (x) => `${esc(capital(new Date(x.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(x.debut)}`;
     const blocResa = !coachingsAVenir.length
       ? '<p class="ac-quiet ac-pts-vide">Aucun coaching programmé pour l’instant. Les prochains apparaîtront ici, à réserver.</p>'
       : ctx.S.coach
