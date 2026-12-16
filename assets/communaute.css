@@ -2520,3 +2520,7 @@ html:not(.t360-appli) #communauteApp .ac-eco2__pied { font-size: 12px; text-alig
 #communauteApp .cs-fiche__ligne .cs-replay { height: 100%; max-width: none; }
 #communauteApp button.cs-res__an { width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; transition: background-color .3s cubic-bezier(0.16, 1, 0.3, 1); }
 #communauteApp button.cs-res__an:hover { background: rgba(232,184,75,.08); }
+/* 16/12 14h53 (Manu) : Instagram · TikTok · YouTube · Facebook toujours sur une seule ligne, police un peu réduite. */
+#communauteApp .cs-serie__l { flex-wrap: nowrap; white-space: nowrap; gap: 5px; font-size: 12.5px; overflow: hidden; }
+#communauteApp .cs-serie__l a { flex: none; }
+#communauteApp .cs-serie__p { column-gap: 18px; }
