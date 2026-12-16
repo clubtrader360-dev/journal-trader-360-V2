@@ -2469,3 +2469,33 @@ html.t360-appli #communauteApp .ac-eco2__pied { white-space: nowrap; font-size: 
 html:not(.t360-appli) #communauteApp .ac-eco2__val { display: none; }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-eco2__pied,
 html:not(.t360-appli) #communauteApp .ac-eco2__pied { font-size: 12px; text-align: center; }
+
+/* Bibliothèque · Reels éducatifs (16/12/2026, Manu) : une série par bloc, comme sur Discord. */
+#communauteApp .cs-series { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+#communauteApp .cs-serie { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; padding: 18px; background: var(--cm-surface); border: 1px solid var(--cm-ligne); border-radius: 14px; }
+#communauteApp .cs-serie__c { width: 220px; height: auto; border-radius: 10px; object-fit: cover; align-self: start; }
+#communauteApp .cs-serie__k { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--cm-or); }
+#communauteApp .cs-serie__t { margin: 4px 0 2px; font-size: 19px; font-weight: 800; line-height: 1.25; }
+#communauteApp .cs-serie__s { font-size: 13px; color: var(--cm-sourd); margin-bottom: 10px; }
+#communauteApp .cs-serie__p { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 0; }
+#communauteApp .cs-serie__p li { padding: 7px 0; border-top: 1px solid var(--cm-ligne); min-width: 0; }
+#communauteApp .cs-serie__pt { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 14px; }
+#communauteApp .cs-serie__pt b { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#communauteApp .cs-serie__pt span { flex: none; font-size: 12px; color: var(--cm-sourd); font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; }
+#communauteApp .cs-serie__l { margin-top: 2px; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#communauteApp .cs-serie__l a { color: var(--cm-or); font-weight: 600; text-decoration: none; }
+#communauteApp .cs-serie__l a:hover { text-decoration: underline; }
+#communauteApp .cs-serie__l i { font-style: normal; color: var(--cm-sourd); }
+#communauteApp .cs-serie__x { font-size: 13px; color: var(--cm-doux); margin-top: 2px; }
+#communauteApp .cs-serie__a { display: flex; gap: 8px; margin-top: 10px; }
+#communauteApp .cs-serie-n { display: flex; gap: 14px; align-items: flex-start; padding: 14px 18px; margin-bottom: 14px; border: 1px solid var(--cm-or-bord); border-radius: 14px; background: var(--cm-surface); }
+#communauteApp .cs-serie-n__k { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cm-or); border: 1px solid var(--cm-or-bord); }
+#communauteApp .cs-serie-n__b { flex: 1; min-width: 0; }
+#communauteApp .cs-serie-n__t { font-weight: 700; font-size: 14.5px; margin-bottom: 4px; }
+#communauteApp .cs-serie-n .cs-serie__p { grid-template-columns: minmax(0, 1fr); }
+#communauteApp .cs-series__autres { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--cm-sourd); margin: 6px 0 10px; }
+@media (max-width: 900px) {
+  #communauteApp .cs-serie { grid-template-columns: minmax(0, 1fr); }
+  #communauteApp .cs-serie__c { width: 100%; max-width: 320px; }
+  #communauteApp .cs-serie__p { grid-template-columns: minmax(0, 1fr); }
+}

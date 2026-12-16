@@ -192,18 +192,26 @@
     bibliotheque(s, o, visibles) {
       const { esc, texte, S } = o;
       const ic = { reels: '🎬', indicateur: '📈', livres: '📖', archives: '🗂️' };
-      return {
-        hautDePage: true, sansEpingles: true,
-        corps: visibles.length ? `<div class="cs-lib">${visibles.slice().reverse().map((m) => {
+      // 16/12 (Manu) : dans Reels éducatifs, une série = un bloc, comme sur Discord (cover, titre,
+      // parties collées, liens nommés Instagram · TikTok · YouTube · Facebook). Le reste en cartes.
+      const series = visibles.filter(estSerie).sort((a, b) => numSerie(a) - numSerie(b));
+      const nouveaux = visibles.filter((m) => m.piece && m.piece.reels_nouveau);
+      const autres = visibles.filter((m) => !estSerie(m) && !(m.piece && m.piece.reels_nouveau));
+      const cartes = autres.slice().reverse().map((m) => {
           if (m.onglet === 'livres') return carteLivre(m, o);
-          const lien = (String(m.contenu).match(/https?:\/\/\S+/) || [])[0];
-          const desc = reste(m.contenu).replace(/https?:\/\/\S+/g, '').trim();
+          const lien = (String(m.contenu).match(/(?<!\]\()https?:\/\/[^\s)]+/) || [])[0];
+          const desc = reste(m.contenu).replace(/(?<!\]\()https?:\/\/[^\s)]+/g, '').trim();
           return `<article class="cs-li" id="cm-m-${esc(m.id)}"><div class="cs-li__i">${ic[m.onglet] || '📄'}</div><div class="cs-li__t">${esc(premiere(m.contenu).replace(/https?:\/\/\S+/g, ''))}</div>
             ${desc ? `<div class="cs-li__s">${texte(desc.slice(0, 160))}</div>` : ''}
             <div class="cs-li__a">${lien ? `<a class="cs-btn-l" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Ouvrir</a>` : ''}${S.coach ? `<button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}</div></article>`;
-        }).join('')}</div>` : null,
+        }).join('');
+      const blocs = series.map((m) => blocSerie(m, o)).join('');
+      const nouv = nouveaux.slice().reverse().map((m) => blocNouveau(m, o)).join('');
+      return {
+        hautDePage: true, sansEpingles: true,
+        corps: visibles.length ? `${nouv}${blocs ? `<div class="cs-series">${blocs}</div>` : ''}${cartes ? `${blocs ? '<div class="cs-series__autres">Autres vidéos</div>' : ''}<div class="cs-lib">${cartes}</div>` : ''}` : null,
         composer: 'replie', publier: 'Ajouter une ressource',
-        aide: '<b>1re ligne</b> : le titre. Puis une phrase et le lien. Choisis la rubrique.',
+        aide: '<b>1re ligne</b> : le titre. Puis une phrase et le lien. Choisis la rubrique. Pour un lien sur un mot : [le mot](https://…).',
       };
     },
 
@@ -252,6 +260,57 @@
      (fichier texte ou PDF déposé en réponse au post). Les PDF du livre entier ne sont pas
      repris : l application est servie depuis un stockage public, et diffuser un livre
      sous droits n est pas à nous de le faire. */
+  /* Les séries de Reels éducatifs (16/12/2026, Manu) : le texte repris de Discord, mis en forme à l affichage
+     (titre et parties en gras, les 4 plateformes sur une ligne en liens nommés), sans réécrire la base. */
+  const PLATEFORMES = /^(instagram|tiktok|youtube|facebook)\s*:?\s+(https?:\/\/\S+)$/i;
+  const NOMS = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook' };
+  const nu = (x) => String(x || '').replace(/^\*\*|\*\*$/g, '').trim();
+  function estSerie(m) { return !!(m.piece && m.piece.reels_serie) || /^\**\s*S[ée]rie\s+\d+\s*·/i.test(String(m.contenu || '')); }
+  function numSerie(m) { return (m.piece && m.piece.reels_serie) || parseInt((String(m.contenu).match(/S[ée]rie\s+(\d+)/i) || [])[1], 10) || 999; }
+  /** Les parties d un texte de série : [{ titre, liens: [[nom, url]], texte: [lignes] }]. */
+  function parties(l) {
+    const res = []; let cur = null;
+    l.forEach((x) => {
+      const y = nu(x);
+      if (/^partie\s+\d+/i.test(y)) { cur = { titre: y, liens: [], texte: [] }; res.push(cur); return; }
+      const p = y.match(PLATEFORMES);
+      if (p && cur) { cur.liens.push([NOMS[p[1].toLowerCase()], p[2]]); return; }
+      if (cur) cur.texte.push(x);
+    });
+    return res;
+  }
+  function htmlParties(ps, o) {
+    const { esc, texte } = o;
+    return `<ol class="cs-serie__p">${ps.map((p) => {
+      const m = p.titre.match(/^(.*?)\s*·\s*(\d{2}\/\d{2}\/\d{4})$/);
+      return `<li><div class="cs-serie__pt"><b>${esc(m ? m[1] : p.titre)}</b>${m ? `<span>${esc(m[2])}</span>` : ''}</div>
+        ${p.liens.length ? `<div class="cs-serie__l">${p.liens.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join('<i>·</i>')}</div>` : ''}
+        ${p.texte.length ? `<div class="cs-serie__x">${texte(p.texte.join('\n'))}</div>` : ''}</li>`;
+    }).join('')}</ol>`;
+  }
+  function blocSerie(m, o) {
+    const { esc, texte, S } = o;
+    const l = lignes(m.contenu);
+    const titre = nu(l[0]);
+    const sous = l[1] && !/^\**\s*partie/i.test(l[1]) ? nu(l[1]) : '';
+    const couv = m.piece && m.piece.images && m.piece.images[0];
+    const t = titre.match(/^(S[ée]rie\s+\d+)\s*·\s*(.*)$/i);
+    return `<article class="cs-serie" id="cm-m-${esc(m.id)}">
+      ${couv ? `<img class="cs-serie__c" src="${esc(couv)}" alt="${esc(titre)}" loading="lazy">` : ''}
+      <div class="cs-serie__b">
+        <div class="cs-serie__k">${esc(t ? t[1] : 'Série')}</div>
+        <h3 class="cs-serie__t">${esc(t ? t[2] : titre)}</h3>
+        ${sous ? `<div class="cs-serie__s">${texte(sous)}</div>` : ''}
+        ${htmlParties(parties(l), o)}
+        ${S.coach ? `<div class="cs-serie__a"><button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button><button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button></div>` : ''}
+      </div></article>`;
+  }
+  function blocNouveau(m, o) {
+    const { esc } = o;
+    const l = lignes(m.contenu);
+    return `<article class="cs-serie-n" id="cm-m-${esc(m.id)}"><span class="cs-serie-n__k">Nouveau</span><div class="cs-serie-n__b"><div class="cs-serie-n__t">${esc(nu(l[0]).replace(/^nouveau\s*·\s*/i, ''))}</div>${htmlParties(parties(l), o)}</div></article>`;
+  }
+
   function carteLivre(m, o) {
     const { esc, texte, S } = o;
     const couv = m.piece && m.piece.images && m.piece.images[0];
