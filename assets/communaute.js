@@ -22,6 +22,13 @@
  * ⛔ Jamais `style.display` pour masquer : l attribut `hidden`, tenu par une règle `!important`
  *    dans communaute.css (CLAUDE.md, quatre fois rencontré).
  */
+// 16/12 19h44 (Manu) : la vue élève est mémorisée dès l arrivée sur la page, avant la connexion
+// (sinon le ?vue=eleve se perdait au moment de se connecter). Elle reste jusqu au bouton « revenir en vue coach ».
+try {
+  const vueQ = new URLSearchParams(location.search).get('vue');
+  if (vueQ === 'eleve') localStorage.setItem('t360.vueEleve', '1');
+  else if (vueQ === 'coach') localStorage.removeItem('t360.vueEleve');
+} catch (e) { /* rien */ }
 (function () {
   'use strict';
 
@@ -227,9 +234,7 @@
     // 16/12 19h39 (Manu) : « vue élève » pour les coachs. Avec ?vue=eleve dans l adresse, la communauté s affiche
     // comme pour un membre (sans les outils de coach). Ça ne donne aucun droit : ça en retire seulement à l écran.
     try {
-      const q = new URLSearchParams(location.search).get('vue');
-      if (q === 'eleve') sessionStorage.setItem('t360.vueEleve', '1'); else if (q === 'coach') sessionStorage.removeItem('t360.vueEleve');
-      if (sessionStorage.getItem('t360.vueEleve') === '1') { S.coach = false; S.admin = false; S.modo = false; S.vueEleve = true;
+      if (localStorage.getItem('t360.vueEleve') === '1') { S.coach = false; S.admin = false; S.modo = false; S.vueEleve = true;
         if (!document.getElementById('t360VueEleve')) {
           const b = document.createElement('a'); b.id = 't360VueEleve'; b.href = location.pathname + '?vue=coach';
           b.textContent = 'Vue élève · revenir en vue coach';

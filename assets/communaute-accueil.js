@@ -164,7 +164,7 @@
       // 16/12 19h12 (Manu) : réservation des coachings. Le membre ne lit que les siennes, le coach toutes (RLS).
       // 16/12 19h41 (Manu) : les coachings à réserver ne dépendent pas de la semaine affichée (le prochain peut être dans 3 semaines).
       prendre('coachingsAVenir', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').eq('type', 'coaching').gt('debut', new Date().toISOString()).order('debut').limit(3)));
-      prendre('resas', sur(c.from('coaching_reservations').select('creneau_id, user_id, nom, created_at').gte('created_at', new Date(Date.now() - 21 * 86400000).toISOString()).order('created_at').limit(500)));
+      prendre('resas', sur(c.from('coaching_reservations').select('creneau_id, user_id, nom, created_at, annule_le').gte('created_at', new Date(Date.now() - 21 * 86400000).toISOString()).order('created_at').limit(500)));
       prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(8)));
       prendre('recents', sur(c.from('communaute_messages').select('salon_id, auteur_nom, contenu, created_at').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(80)));
     }
@@ -638,14 +638,18 @@
       ? '<p class="ac-quiet ac-pts-vide">Aucun coaching programmé pour l’instant. Les prochains apparaîtront ici, à réserver.</p>'
       : ctx.S.coach
         ? coachingsAVenir.map((x) => {
-          const qui = resas.filter((r) => r.creneau_id === x.id);
+          const qui = resas.filter((r) => r.creneau_id === x.id && !r.annule_le);
+          const annules = resas.filter((r) => r.creneau_id === x.id && r.annule_le);
+          const quandA = (iso) => `${new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: PARIS })} à ${heure(iso)}`;
           return `<div class="ac-resa"><div class="ac-t ac-resa__t">${quandC(x)}</div>
             <div class="ac-resa__nb"><b class="ac-num">${qui.length}</b> ${qui.length > 1 ? 'réservations' : 'réservation'}</div>
-            ${qui.length ? `<ul class="ac-resa__noms">${qui.map((r) => `<li>${esc(r.nom || 'Membre')}</li>`).join('')}</ul>` : ''}</div>`;
+            ${qui.length ? `<ul class="ac-resa__noms">${qui.map((r) => `<li>${esc(r.nom || 'Membre')}</li>`).join('')}</ul>` : ''}
+            ${annules.length ? `<div class="ac-resa__nb ac-resa__nb--annul"><b class="ac-num">${annules.length}</b> ${annules.length > 1 ? 'annulations' : 'annulation'}</div>
+              <ul class="ac-resa__noms ac-resa__noms--annul">${annules.map((r) => `<li>${esc(r.nom || 'Membre')} <span class="ac-quiet">annulé le ${esc(quandA(r.annule_le))}</span></li>`).join('')}</ul>` : ''}</div>`;
         }).join('')
-        : `<p class="ac-resa__regle">Le coaching se fait sur réservation. Réserve ta place pour qu’on sache qui sera là. Merci de respecter notre temps. Si tu réserves, sois vraiment présent. Si tu ne peux plus venir, préviens-nous au plus vite en annulant ta réservation.</p>
+        : `<p class="ac-resa__regle">Le coaching se fait sur réservation. Réserve ta place pour qu’on sache qui sera là. Nous prenons le temps de t’aider. Nous comptons sur toi pour ta présence. Si tu ne peux plus venir, préviens-nous au plus vite en annulant ta réservation.</p>
           ${coachingsAVenir.map((x) => {
-            const moiDedans = resas.some((r) => r.creneau_id === x.id && r.user_id === S.moi);
+            const moiDedans = resas.some((r) => r.creneau_id === x.id && r.user_id === S.moi && !r.annule_le);
             return `<div class="ac-resa"><div class="ac-t ac-resa__t">${quandC(x)}</div>
               ${moiDedans
                 ? `<div class="ac-resa__ok"><span class="ac-pill ac-pill--or">Place réservée</span><button type="button" class="ac-btn-l" data-ac-resa-annuler="${esc(x.id)}">Je ne peux plus venir</button></div>`
@@ -1051,9 +1055,15 @@
       const c = window.supabaseClient; if (!c) return;
       b.disabled = true;
       const id = b.dataset.acResa || b.dataset.acResaAnnuler;
-      const { error } = b.dataset.acResa
-        ? await c.from('coaching_reservations').insert({ creneau_id: id })
-        : await c.from('coaching_reservations').delete().eq('creneau_id', id).eq('user_id', ctx.S.moi);
+      // 16/12 19h45 (Manu) : une annulation n efface rien, elle est datée (les coachs voient l heure d annulation).
+      let error = null;
+      if (b.dataset.acResa) {
+        const r1 = await c.from('coaching_reservations').update({ annule_le: null }).eq('creneau_id', id).eq('user_id', ctx.S.moi).select('id');
+        error = r1.error;
+        if (!error && !(r1.data || []).length) error = (await c.from('coaching_reservations').insert({ creneau_id: id })).error;
+      } else {
+        error = (await c.from('coaching_reservations').update({ annule_le: new Date().toISOString() }).eq('creneau_id', id).eq('user_id', ctx.S.moi)).error;
+      }
       if (error) { b.disabled = false; b.textContent = 'Réessaie dans un instant'; return; }
       afficher(centre, ctx);
     }));

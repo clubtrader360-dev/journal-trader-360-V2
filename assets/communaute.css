@@ -2646,9 +2646,14 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__te
 #communauteApp .ac-coaching .ac-resa__nb b { font-family: 'JetBrains Mono', monospace; font-feature-settings: 'tnum' 1; font-size: 20px; color: var(--cm-encre); margin-right: 4px; }
 #communauteApp .ac-coaching .ac-resa__noms { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 15px; line-height: 1.5; color: var(--cm-encre); }
 @media (max-width: 860px) { #communauteApp .ac-coaching .ac-resa__noms, #communauteApp .ac-coaching .ac-resa__nb { font-size: 16px; } }
-#communauteApp .ac-coaching .ac-resa__ok { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+#communauteApp .ac-coaching .ac-resa__ok { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#communauteApp .ac-coaching .ac-resa__ok > * { margin: 0; width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box; padding: 10px 12px; border-radius: 999px; font-size: 15px; font-weight: 600; }
 #communauteApp .ac-coaching .ac-resa .ac-btn-g { align-self: flex-start; }
 
 /* 16/12 19h33-19h34 (Manu) : plus de bouton « Me rappeler » (les notifications suffisent) ;
    « Entrer dans la salle » devient le bouton principal ; plus de phrase « le bouton Rejoindre apparaît ici ». */
 #communauteApp .lv-carte .lv-entrer { width: 100%; justify-content: center; margin-top: 16px; }
+
+#communauteApp .ac-coaching .ac-resa__nb--annul { margin-top: 6px; }
+#communauteApp .ac-coaching .ac-resa__noms--annul { color: var(--cm-doux); }
+#communauteApp .ac-coaching .ac-resa__noms--annul .ac-quiet { margin-left: 4px; }
