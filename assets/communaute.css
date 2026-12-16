@@ -2593,3 +2593,25 @@ html:not(.t360-appli) #communauteApp .ac-eco2__pied { font-size: 12px; text-alig
   #communauteApp .ac-planning-sem .ac-pl__jour { font-size: 13.5px; letter-spacing: .14em; font-weight: 600; }
   #communauteApp .ac-planning-sem .ac-pl__heures span { font-size: 11.5px; }
 }
+
+/* 16/12 15h21 (Manu) : proposition A sur la preview pour les blocs de l Accueil (hors planning) :
+   contour or fin et bandeau de titre légèrement teinté, séparé par un filet or. */
+#communauteApp .ac--v2 .ac-card:not(.ac-planning-sem) { border-color: rgba(232,184,75,.32); }
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-card:not(.ac-planning-sem) { border-color: rgba(138,101,18,.38); }
+#communauteApp .ac--v2 .ac-card:not(.ac-planning-sem) > .ac-ch { background: rgba(232,184,75,.06); border-bottom: 1px solid rgba(232,184,75,.22); border-radius: 17px 17px 0 0; padding: 14px 22px; margin-bottom: 12px; }
+#communauteApp .ac--v2 .ac-card:not(.ac-planning-sem) .ac-in > .ac-tuile__tete,
+#communauteApp .ac--v2 .ac-card:not(.ac-planning-sem) .ac-tuile__tete:first-child,
+#communauteApp .ac--v2 .ac-tuile.ac-eco2 > .ac-eco2__tete { background: rgba(232,184,75,.06); border-bottom: 1px solid rgba(232,184,75,.22); border-radius: 17px 17px 0 0; margin: -22px -22px 16px; padding: 14px 22px; }
+#communauteApp .ac--v2 .ac-card.ac-kpi2 > .ac-kpi2__tete { background: rgba(232,184,75,.06); border-bottom: 1px solid rgba(232,184,75,.22); border-radius: 17px 17px 0 0; margin: -18px -20px 12px; padding: 12px 20px; }
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-card:not(.ac-planning-sem) > .ac-ch,
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-card:not(.ac-planning-sem) .ac-tuile__tete,
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-tuile.ac-eco2 > .ac-eco2__tete,
+body:not(.dark-mode) #communauteApp .ac--v2 .ac-card.ac-kpi2 > .ac-kpi2__tete { background: #F7EEDC; border-bottom-color: rgba(138,101,18,.25); }
+@media (max-width: 860px) {
+  #communauteApp .ac--v2 .ac-card:not(.ac-planning-sem) > .ac-ch { padding: 12px 18px; }
+  #communauteApp .ac--v2 .ac-card:not(.ac-planning-sem) .ac-in > .ac-tuile__tete,
+  #communauteApp .ac--v2 .ac-card:not(.ac-planning-sem) .ac-tuile__tete:first-child,
+  #communauteApp .ac--v2 .ac-tuile.ac-eco2 > .ac-eco2__tete { margin: -22px -18px 14px; padding: 12px 18px; }
+}
+/* Les chiffres du haut (bandeau de KPI sur ordinateur) restent une seule bande, sans bandeau par case. */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__tete { background: none; border-bottom: 0; margin: 0; padding: 0; border-radius: 0; }
