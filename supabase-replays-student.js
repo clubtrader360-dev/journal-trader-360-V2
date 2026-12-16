@@ -70,18 +70,20 @@
         const tete = document.getElementById('replayCalendarHeader');
         if (!grid) return;
         const jours = joursAffiches();
-        const cols = `repeat(${jours.length}, minmax(0, 1fr))`;
+        // 16/12 (Manu) : comme le tableau de bord, une colonne Semaine à droite des jours.
+        const cols = `repeat(${jours.length + 1}, minmax(0, 1fr))`;
         grid.style.gridTemplateColumns = cols;
-        if (tete) { tete.style.gridTemplateColumns = cols; tete.innerHTML = jours.map((j) => `<div>${JOURS_COURTS[j]}</div>`).join(''); }
+        if (tete) { tete.style.gridTemplateColumns = cols; tete.innerHTML = jours.map((j) => `<div>${JOURS_COURTS[j]}</div>`).join('') + '<div class="rp-col-sem">Semaine</div>'; }
         const todayStr = isoLocal(new Date());
         let html = '';
-        semainesDuMois(year, month).forEach((lundi) => {
+        semainesDuMois(year, month).forEach((lundi, i) => {
             jours.forEach((j) => {
                 const d = new Date(lundi); d.setDate(lundi.getDate() + j);
                 const dateStr = isoLocal(d);
                 const hors = d.getMonth() !== month;
                 html += `<div class="rp-jour${hors ? ' est-hors' : ''}${dateStr === todayStr ? ' est-auj' : ''}" ${hors ? '' : `data-replay-date="${dateStr}"`}><div class="rp-jour__n">${d.getDate()}</div></div>`;
             });
+            html += `<div class="rp-sem est-vide" data-replay-sem="${i}"><div class="rp-sem__t">Semaine ${i + 1}</div><div class="rp-sem__v">0</div></div>`;
         });
         grid.innerHTML = html;
     }
@@ -99,8 +101,8 @@
             cell.onclick = () => openReplayDayModal(dateStr);
             cell.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openReplayDayModal(dateStr); } };
             cell.innerHTML = `<div class="rp-jour__n">${parseInt(dateStr.split('-')[2], 10)}</div>
-                <div><div class="rp-jour__c"><b>${count}</b><span>${count === 1 ? 'replay' : 'replays'}</span></div>
-                ${vus ? `<div class="rp-jour__vu">${vus === count ? 'Vu' : `${vus} vu${vus > 1 ? 's' : ''}`}</div>` : ''}</div>`;
+                <div class="rp-jour__c"><b>${count}</b><span>${count === 1 ? 'replay' : 'replays'}</span></div>
+                ${vus ? `<div class="rp-jour__vu">✓ ${vus === count ? 'vu' : `${vus} vu${vus > 1 ? 's' : ''}`}</div>` : ''}`;
         });
     }
 
@@ -142,7 +144,7 @@
             const w = weekend();
             const sat = document.getElementById('replayShowSat'), sun = document.getElementById('replayShowSun');
             if (sat) sat.checked = w.sat; if (sun) sun.checked = w.sun;
-            setTimeout(() => document.addEventListener('click', function fermer(e) { if (!r.contains(e.target) && !e.target.closest('.rp-tete__ico')) { r.hidden = true; document.removeEventListener('click', fermer); } }), 0);
+            setTimeout(() => document.addEventListener('click', function fermer(e) { if (!r.contains(e.target) && !e.target.closest('.cal-tete__ico')) { r.hidden = true; document.removeEventListener('click', fermer); } }), 0);
         }
     }
     function applyReplayWeekend() {
@@ -163,28 +165,25 @@
         const daysCount = Object.keys(byDate).length;
         const totalEl = document.getElementById('replayMonthTotal');
         const daysEl  = document.getElementById('replayMonthDays');
-        if (totalEl) totalEl.textContent = total === 1 ? '1 replay' : `${total} replays`;
-        if (daysEl) daysEl.textContent = daysCount <= 1 ? `${daysCount} jour actif` : `${daysCount} jours actifs`;
+        if (totalEl) totalEl.textContent = String(total);
+        if (daysEl) daysEl.textContent = daysCount <= 1 ? `${daysCount} jour` : `${daysCount} jours`;
     }
 
     // ===== SEMAINES (en grand, lundi → dimanche) =====
 
     function updateReplayWeekSummary(byDate, year, month) {
-        const box = document.getElementById('replayWeeklyStatsContainer');
-        if (!box) return;
-        const court = (d) => `${d.getDate()} ${MONTHS_FR[d.getMonth()].slice(0, 3).toLowerCase()}${MONTHS_FR[d.getMonth()].length > 4 ? '.' : ''}`;
-        box.innerHTML = semainesDuMois(year, month).map((lundi, i) => {
-            const fin = new Date(lundi); fin.setDate(lundi.getDate() + 6);
-            let c = 0, jours = 0;
+        semainesDuMois(year, month).forEach((lundi, i) => {
+            const el = document.querySelector(`#replayCalendarGrid [data-replay-sem="${i}"]`);
+            if (!el) return;
+            let c = 0;
             for (let k = 0; k < 7; k++) {
                 const d = new Date(lundi); d.setDate(lundi.getDate() + k);
                 const items = d.getMonth() === month ? byDate[isoLocal(d)] : null;
-                if (items && items.length) { c += items.length; jours++; }
+                if (items) c += items.length;
             }
-            return `<div class="rp-sem${c ? '' : ' est-vide'}"><div class="rp-sem__k">Semaine ${i + 1}</div><div class="rp-sem__d">du ${court(lundi)} au ${court(fin)}</div>
-                <div class="rp-sem__v"><b>${c}</b><span>${c === 1 ? 'replay' : 'replays'}</span></div>
-                <div class="rp-sem__j">${jours <= 1 ? `${jours} jour` : `${jours} jours`}</div></div>`;
-        }).join('');
+            el.classList.toggle('est-vide', !c);
+            el.querySelector('.rp-sem__v').innerHTML = c ? `${c}<small>${c === 1 ? 'replay' : 'replays'}</small>` : '0';
+        });
     }
 
     // ===== SUJETS D'UNE VIDÉO (description : « 00:00 Le sujet » par ligne) =====

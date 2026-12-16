@@ -4,50 +4,51 @@
 #replays .rp-sous-titre { font-size: 16px; color: #e8b84b; font-weight: 500; letter-spacing: .01em; margin: 0; }
 body:not(.dark-mode) #replays .rp-sous-titre { color: #8A6512; }
 
-/* En-tête du mois */
-#replays .rp-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
-#replays .rp-tete__nav { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #e8b84b; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); cursor: pointer; transition: background .3s cubic-bezier(0.16, 1, 0.3, 1); }
-#replays .rp-tete__nav:hover { background: rgba(232,184,75,.10); }
-#replays .rp-tete__centre { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; position: relative; }
-#replays .rp-tete__mois { font-family: Inter, -apple-system, sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; color: var(--aube-text-primary, #f4f1ea); }
-#replays .rp-tete__stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
-#replays .rp-tete__chip { display: inline-flex; align-items: baseline; gap: 8px; padding: 7px 16px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); font-size: 15px; }
-#replays .rp-tete__l { font-size: 13px; color: var(--aube-text-secondary, #a8a397); }
-#replays .rp-tete__v { font-weight: 700; color: #e8b84b; }
-#replays .rp-tete__ico { width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 14px; color: #e8b84b; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); cursor: pointer; }
-#replays .rp-tete__ico:hover { background: rgba(232,184,75,.10); }
+/* 16/12 12h46 (Manu) : le calendrier reprend celui du tableau de bord (mêmes tailles, même en-tête
+   .cal-tete, cases centrées, colonne Semaine à droite). Le contenu suit le zoom du journal comme le reste. */
 #replays .rp-reglages { position: absolute; top: 100%; right: 0; z-index: 30; margin-top: 8px; min-width: 230px; text-align: left; padding: 14px 16px; border-radius: 14px; background: #16171c; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 18px 40px -20px rgba(0,0,0,.7); }
-#replays .rp-reglages h4 { font-size: 13px; font-weight: 700; margin: 0 0 8px; color: var(--aube-text-primary, #f4f1ea); }
+#replays .rp-reglages h4 { font-size: 14px; font-weight: 700; margin: 0 0 8px; color: var(--aube-text-primary, #f4f1ea); }
 #replays .rp-reglages label { display: flex; align-items: center; gap: 10px; padding: 7px 4px; font-size: 14px; cursor: pointer; color: var(--aube-text-primary, #f4f1ea); }
 #replays .rp-reglages input { accent-color: #ac862b; width: 16px; height: 16px; }
+body:not(.dark-mode) #replays .rp-reglages { background: #fff; border-color: #E9DFCC; }
+body:not(.dark-mode) #replays .rp-reglages h4, body:not(.dark-mode) #replays .rp-reglages label { color: #2D281F; }
+#replays .cal-tete__chip b { font-weight: 600; color: var(--aube-text-primary, #f4f1ea); }
+body:not(.dark-mode) #replays .cal-tete__chip b { color: #2D281F; }
 
-/* La grille : colonnes posées par le script (5 par défaut, 6 ou 7 avec le week-end) */
-#replays .rp-grille { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-#replays .rp-grille--tete { margin-bottom: 8px; }
-#replays .rp-grille--tete > div { text-align: center; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--aube-text-secondary, #a8a397); padding: 6px 0; }
-#replays #replayCalendarGrid > .rp-jour { min-height: 96px; padding: 10px 12px; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; border-radius: 14px; background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.06); text-align: left; overflow: hidden; min-width: 0; font-size: 14px; }
-#replays .rp-jour__n { font-size: 14px; font-weight: 600; color: var(--aube-text-secondary, #a8a397); }
-#replays .rp-jour.est-hors { opacity: .35; }
-#replays #replayCalendarGrid > .rp-jour.est-auj { border-color: rgba(232,184,75,.55); }
-#replays #replayCalendarGrid > .rp-jour.a-replay { cursor: pointer; background: linear-gradient(180deg, rgba(232,184,75,.16), rgba(232,184,75,.07)); border-color: rgba(232,184,75,.45); transition: transform .3s cubic-bezier(0.16, 1, 0.3, 1), background .3s cubic-bezier(0.16, 1, 0.3, 1); }
-#replays #replayCalendarGrid > .rp-jour.a-replay:hover { transform: translateY(-2px); background: linear-gradient(180deg, rgba(232,184,75,.24), rgba(232,184,75,.10)); }
-#replays .rp-jour.a-replay .rp-jour__n { color: var(--aube-text-primary, #f4f1ea); }
-#replays .rp-jour__c { display: flex; align-items: baseline; gap: 6px; }
-#replays .rp-jour__c b { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 26px; font-weight: 700; line-height: 1; color: #e8b84b; }
-#replays .rp-jour__c span { font-size: 13px; color: var(--aube-text-primary, #f4f1ea); }
-#replays .rp-jour__vu { font-size: 12px; color: var(--aube-text-secondary, #a8a397); margin-top: 4px; }
+#replays .rp-grille { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+#replays .rp-grille--tete { margin-bottom: 16px; }
+#replays .rp-grille--tete > div { text-align: center; font-weight: 600; padding: 8px 0; color: var(--aube-text-secondary, #a8a397); }
+#replays .rp-grille--tete > .rp-col-sem { color: #ac862b; }
+#mainApp #replays #replayCalendarGrid > .rp-jour { min-height: 80px; padding: 12px 4px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; text-align: center; border-radius: 8px; overflow: hidden; min-width: 0; }
+#replays .rp-jour__n { font-weight: 600; color: var(--aube-text-primary, #f4f1ea); }
+#replays .rp-jour.est-hors .rp-jour__n { color: var(--aube-text-secondary, #a8a397); opacity: .45; }
+#mainApp #replays #replayCalendarGrid > .rp-jour.est-auj { box-shadow: inset 0 0 0 1px rgba(232,184,75,.6); }
+#mainApp #replays #replayCalendarGrid > .rp-jour.a-replay { cursor: pointer; background: rgba(232,184,75,.14) !important; border: 1px solid rgba(232,184,75,.45) !important; }
+#mainApp #replays #replayCalendarGrid > .rp-jour.a-replay:hover { background: rgba(232,184,75,.24) !important; border-radius: 8px; }
+#replays .rp-jour__c { display: flex; align-items: baseline; justify-content: center; gap: 6px; line-height: 1.1; white-space: nowrap; }
+#replays .rp-jour__c b { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; color: #e8b84b; }
+#replays .rp-jour__c span { font-size: 15px; font-weight: 600; color: #e8b84b; }
+#replays .rp-jour__vu { font-size: 13px; color: var(--aube-text-secondary, #a8a397); }
+body:not(.dark-mode) #mainApp #replays #replayCalendarGrid > .rp-jour.a-replay { background: rgba(172,134,43,.14) !important; border-color: rgba(172,134,43,.5) !important; }
+body:not(.dark-mode) #replays .rp-jour__c b, body:not(.dark-mode) #replays .rp-jour__c span { color: #8A6512; }
+body:not(.dark-mode) #replays .rp-jour__n { color: #2D281F; }
+/* La colonne Semaine, comme au tableau de bord */
+#mainApp #replays #replayCalendarGrid > .rp-sem { min-height: 80px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.09); text-align: center; min-width: 0; }
+#replays .rp-sem__t { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #e8b84b; white-space: nowrap; }
+#replays .rp-sem__v { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 22px; font-weight: 700; color: var(--aube-text-primary, #ececee); white-space: nowrap; }
+#replays .rp-sem__v small { font-family: Inter, -apple-system, sans-serif; font-size: 14px; font-weight: 600; margin-left: 4px; }
+#mainApp #replays #replayCalendarGrid > .rp-sem.est-vide { background: none; border-color: transparent; }
+#replays .rp-sem.est-vide .rp-sem__v { color: var(--aube-text-secondary, #8d8c87); font-size: 15px; }
+body:not(.dark-mode) #mainApp #replays #replayCalendarGrid > .rp-sem { background: rgba(0,0,0,.03); border-color: rgba(0,0,0,.09); }
+body:not(.dark-mode) #replays .rp-sem__t { color: #8A6512; }
+body:not(.dark-mode) #replays .rp-sem__v { color: #2D281F; }
 #replays .rp-vide { grid-column: 1 / -1; text-align: center; padding: 20px; color: var(--aube-text-secondary, #a8a397); }
-
-/* Les semaines, en grand */
-#replays .rp-semaines { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 22px; }
-#replays .rp-sem { padding: 16px 18px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); }
-#replays .rp-sem__k { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #e8b84b; }
-#replays .rp-sem__d { font-size: 13px; color: var(--aube-text-secondary, #a8a397); margin-top: 2px; }
-#replays .rp-sem__v { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; }
-#replays .rp-sem__v b { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 30px; font-weight: 700; line-height: 1; color: var(--aube-text-primary, #f4f1ea); }
-#replays .rp-sem__v span { font-size: 15px; color: var(--aube-text-primary, #f4f1ea); }
-#replays .rp-sem__j { font-size: 14px; color: var(--aube-text-secondary, #a8a397); margin-top: 6px; }
-#replays .rp-sem.est-vide b { color: var(--aube-text-secondary, #a8a397); }
+@media (max-width: 640px) {
+  #mainApp #replays #replayCalendarGrid > .rp-jour, #mainApp #replays #replayCalendarGrid > .rp-sem { min-height: 58px; padding: 6px 2px; }
+  #replays .rp-jour__c { flex-direction: column; align-items: center; gap: 0; }
+  #replays .rp-jour__c b { font-size: 16px; } #replays .rp-jour__c span { font-size: 10px; } #replays .rp-jour__vu { display: none; }
+  #replays .rp-sem__t { font-size: 9.5px; letter-spacing: .02em; } #replays .rp-sem__v { font-size: 14px; } #replays .rp-sem__v small { display: none; }
+}
 
 /* Fenêtres : jour et vidéo */
 .rp-voile { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5,6,9,.62); backdrop-filter: blur(4px); }
@@ -86,27 +87,7 @@ body:not(.dark-mode) #replays .rp-sous-titre { color: #8A6512; }
 .rp-sujets-video { padding: 6px 24px 22px; }
 .rp-sujets-video:empty { display: none; }
 
-/* Aube claire */
-body:not(.dark-mode) #replays .rp-tete__nav, body:not(.dark-mode) #replays .rp-tete__ico, body:not(.dark-mode) #replays .rp-tete__chip { background: #fff; border-color: #E9DFCC; }
-body:not(.dark-mode) #replays .rp-tete__nav, body:not(.dark-mode) #replays .rp-tete__ico, body:not(.dark-mode) #replays .rp-tete__v, body:not(.dark-mode) #replays .rp-sem__k, body:not(.dark-mode) #replays .rp-jour__c b { color: #8A6512; }
-body:not(.dark-mode) #replays .rp-tete__mois, body:not(.dark-mode) #replays .rp-sem__v b, body:not(.dark-mode) #replays .rp-sem__v span, body:not(.dark-mode) #replays .rp-jour__c span, body:not(.dark-mode) #replays .rp-jour.a-replay .rp-jour__n { color: #2D281F; }
-body:not(.dark-mode) #replays #replayCalendarGrid > .rp-jour, body:not(.dark-mode) #replays .rp-sem { background: #fff; border-color: #EADFC9; }
-body:not(.dark-mode) #replays #replayCalendarGrid > .rp-jour.a-replay { background: linear-gradient(180deg, #FBF1DA, #F7EBD0); border-color: #D9B86A; }
-body:not(.dark-mode) #replays .rp-reglages { background: #fff; border-color: #E9DFCC; }
-body:not(.dark-mode) #replays .rp-reglages h4, body:not(.dark-mode) #replays .rp-reglages label { color: #2D281F; }
-
 @media (max-width: 640px) {
-  #replays .rp-tete__mois { font-size: 21px; }
-  #replays .rp-tete__chip { font-size: 13.5px; padding: 6px 12px; }
-  #replays .rp-grille { gap: 5px; }
-  #replays #replayCalendarGrid > .rp-jour { min-height: 66px; padding: 7px 6px; border-radius: 10px; }
-  #replays .rp-jour__n { font-size: 12px; }
-  #replays .rp-jour__c { flex-direction: column; gap: 0; align-items: flex-start; }
-  #replays .rp-jour__c b { font-size: 20px; }
-  #replays .rp-jour__c span { font-size: 11px; }
-  #replays .rp-jour__vu { display: none; }
-  #replays .rp-grille--tete > div { font-size: 11px; letter-spacing: .02em; }
-  #replays .rp-semaines { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rp-modale__tete { padding: 16px 18px 12px; }
   .rp-modale__tete h2 { font-size: 19px; }
   .rp-modale__corps { padding: 14px 16px 18px; }
@@ -116,15 +97,8 @@ body:not(.dark-mode) #replays .rp-reglages h4, body:not(.dark-mode) #replays .rp
   .rp-sujets-video { padding: 4px 14px 18px; }
 }
 
-/* 16/12 12h39 (Manu) : « par défaut, il faudrait que ça soit comme ça » (après avoir agrandi).
-   Le contenu du journal est affiché à 70 % par défaut (ZOOM_DEFAULT de index.html) : la page Replays et
-   ses fenêtres compensent ce 70 %, pour s'afficher en taille réelle par défaut. Le bouton de zoom de la
-   barre du haut garde son effet (tout grandit ou rapetisse dans la même proportion). */
-#replays, #replayDayModal, #replayPlayerModal { zoom: 1.4286; }
-#mainApp #replays .rp-sous-titre, #replays .section-header p.rp-sous-titre { font-size: 18px; color: #e8b84b !important; font-weight: 500; }
+/* Fenêtres du jour et de la vidéo : le journal s'affiche à 70 % par défaut (ZOOM_DEFAULT), elles compensent
+   pour s'ouvrir en taille réelle (validé par Manu le 16/12 : les sujets ainsi, « c'est super »). */
+#replayDayModal, #replayPlayerModal { zoom: 1.4286; }
+#mainApp #replays .rp-sous-titre, #replays .section-header p.rp-sous-titre { font-size: 20px; color: #e8b84b !important; font-weight: 500; }
 body:not(.dark-mode) #mainApp #replays .rp-sous-titre { color: #8A6512 !important; }
-/* Le survol hérité d'aube.css (aplat doré, coins de 8 px) ne s'applique pas à ces cases. */
-#mainApp #replays #replayCalendarGrid > .rp-jour:hover { border-radius: 14px !important; background: rgba(255,255,255,.025) !important; }
-#mainApp #replays #replayCalendarGrid > .rp-jour.a-replay:hover { background: linear-gradient(180deg, rgba(232,184,75,.24), rgba(232,184,75,.10)) !important; }
-body:not(.dark-mode) #mainApp #replays #replayCalendarGrid > .rp-jour:hover { background: #fff !important; }
-body:not(.dark-mode) #mainApp #replays #replayCalendarGrid > .rp-jour.a-replay:hover { background: linear-gradient(180deg, #F8EACB, #F3E2BE) !important; }

@@ -2474,7 +2474,7 @@
 <script src="https://player.vimeo.com/api/player.js"></script>
 <script src="/supabase-vimeo.js?v=20260523"></script>
 <script src="/supabase-replays.js?v=20260523"></script>
-<script src="/supabase-replays-student.js?v=20261216a"></script>
+<script src="/supabase-replays-student.js?v=20261216c"></script>
 <!-- Espace formation : les donnees d abord, la logique ensuite. -->
 <script src="/supabase-acces.js?v=20261204j"></script>
 <script src="/assets/connexion.js"></script>
@@ -3589,7 +3589,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261211j">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
     <link rel="stylesheet" href="/assets/communaute.css?v=20261216b">
-    <link rel="stylesheet" href="/assets/replays.css?v=20261216b">
+    <link rel="stylesheet" href="/assets/replays.css?v=20261216c">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
          reste en place tant que l Accueil (ou la page visée par l adresse) n est pas affiché.
@@ -6255,14 +6255,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             <p class="rp-sous-titre">Sessions de trading enregistrées par tes coachs</p>
         </div>
         <div class="trader-card p-6">
-            <div class="rp-tete">
-                <button onclick="changeReplayMonth(-1)" class="rp-tete__nav" aria-label="Mois précédent" title="Mois précédent"><i class="fas fa-chevron-left"></i></button>
-                <div class="rp-tete__centre">
-                    <span id="replayCurrentMonthLabel" class="rp-tete__mois"></span>
-                    <div class="rp-tete__stats">
-                        <span class="rp-tete__chip"><span class="rp-tete__l">Ce mois-ci</span><span id="replayMonthTotal" class="rp-tete__v">0 replay</span></span>
-                        <span class="rp-tete__chip"><span id="replayMonthDays" class="rp-tete__v">0 jour actif</span></span>
-                        <button type="button" onclick="toggleReplaySettings()" class="rp-tete__ico" title="Paramètres d'affichage" aria-label="Paramètres d'affichage"><i class="fas fa-cog"></i></button>
+            <div class="cal-tete flex justify-between items-center mb-6">
+                <button onclick="changeReplayMonth(-1)" class="cal-tete__nav" aria-label="Mois précédent" title="Mois précédent"><i class="fas fa-chevron-left"></i></button>
+                <div class="cal-tete__centre" style="position: relative;">
+                    <span id="replayCurrentMonthLabel" class="cal-tete__mois"></span>
+                    <div class="cal-tete__stats">
+                        <span class="cal-tete__chip"><span class="cal-tete__l">Replays du mois</span><b id="replayMonthTotal">0</b></span>
+                        <span class="cal-tete__chip"><b id="replayMonthDays">0 jour</b><span class="cal-tete__l">avec replay</span></span>
+                        <button type="button" onclick="toggleReplaySettings()" class="cal-tete__ico" title="Paramètres d'affichage" aria-label="Paramètres d'affichage"><i class="fas fa-cog"></i></button>
                     </div>
                     <div id="replaySettings" class="rp-reglages" hidden>
                         <h4>Affichage du calendrier</h4>
@@ -6270,13 +6270,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <label><input type="checkbox" id="replayShowSun" onchange="applyReplayWeekend()"> Afficher le dimanche</label>
                     </div>
                 </div>
-                <button onclick="changeReplayMonth(1)" class="rp-tete__nav" aria-label="Mois suivant" title="Mois suivant"><i class="fas fa-chevron-right"></i></button>
+                <button onclick="changeReplayMonth(1)" class="cal-tete__nav" aria-label="Mois suivant" title="Mois suivant"><i class="fas fa-chevron-right"></i></button>
             </div>
             <div id="replayCalendarHeader" class="rp-grille rp-grille--tete"></div>
             <div id="replayCalendarGrid" class="rp-grille">
                 <p class="rp-vide">Chargement…</p>
             </div>
-            <div id="replayWeeklyStatsContainer" class="rp-semaines"></div>
         </div>
     </div>
 
