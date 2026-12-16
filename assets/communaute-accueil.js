@@ -636,14 +636,14 @@
       : ctx.S.coach
         ? coachingsAVenir.map((x) => {
           const qui = resas.filter((r) => r.creneau_id === x.id);
-          return `<div class="ac-resa"><div class="ac-resa__t">${quandC(x)}</div>
+          return `<div class="ac-resa"><div class="ac-t ac-resa__t">${quandC(x)}</div>
             <div class="ac-resa__nb"><b class="ac-num">${qui.length}</b> ${qui.length > 1 ? 'réservations' : 'réservation'}</div>
-            ${qui.length ? `<ul class="ac-resa__noms">${qui.map((r) => `<li>${esc(r.nom || 'Membre')}</li>`).join('')}</ul>` : '<p class="ac-quiet">Personne n’a encore réservé.</p>'}</div>`;
+            ${qui.length ? `<ul class="ac-resa__noms">${qui.map((r) => `<li>${esc(r.nom || 'Membre')}</li>`).join('')}</ul>` : ''}</div>`;
         }).join('')
         : `<p class="ac-resa__regle">Le coaching se fait sur réservation. Réserve ta place pour qu’on sache qui sera là. Merci de respecter notre temps. Si tu réserves, sois vraiment présent. Si tu ne peux plus venir, préviens-nous au plus vite en annulant ta réservation.</p>
           ${coachingsAVenir.map((x) => {
             const moiDedans = resas.some((r) => r.creneau_id === x.id && r.user_id === S.moi);
-            return `<div class="ac-resa"><div class="ac-resa__t">${quandC(x)}</div>
+            return `<div class="ac-resa"><div class="ac-t ac-resa__t">${quandC(x)}</div>
               ${moiDedans
                 ? `<div class="ac-resa__ok"><span class="ac-pill ac-pill--or">Place réservée</span><button type="button" class="ac-btn-l" data-ac-resa-annuler="${esc(x.id)}">Je ne peux plus venir</button></div>`
                 : `<button type="button" class="ac-btn-g" data-ac-resa="${esc(x.id)}">Réserver ma place</button>`}</div>`;
