@@ -48,7 +48,8 @@ export async function annoncesInvestingDuJour(dateBrief, { maintenant = new Date
     if (!d || !Array.isArray(d.annonces) || !/investing/i.test(String(d.source || ''))) return null;
     if (!d.maj || maintenant.getTime() - Date.parse(d.maj) > 36 * 3600 * 1000) return null;
     const jour = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
-    return d.annonces.filter((a) => a && a.t && a.nom && jour(a.t) === dateBrief).map((a) => ({
+    // 16/12 (Manu) : les stocks de pétrole brut ne comptent pas pour le S&P 500, jamais dans le brief.
+    return d.annonces.filter((a) => a && a.t && a.nom && jour(a.t) === dateBrief && !/p[ée]trole|crude oil/i.test(String(a.nom))).map((a) => ({
       heure: new Date(a.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }), nom: String(a.nom) }));
   } catch { return null; } finally { clearTimeout(minuteur); }
 }

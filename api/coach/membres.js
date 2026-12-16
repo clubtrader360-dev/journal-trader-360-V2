@@ -915,7 +915,7 @@ async function calendrierEco(periode = 'jour') {
   if (!inv) return { jour: auj, periode, du: deb, au: fin, source: 'Forex Factory', evenements };
   const limite = Date.now() - 60 * 60 * 1000;
   const deFF = evenements.filter((x) => x.impact === 'ferie' || /\bUoM\b|Michigan/i.test(x.titre_origine || '') || (new Date(x.date).getTime() <= limite && x.impact === 'fort'));
-  const deInv = inv.filter((a) => dansPeriode({ date: a.t })).map((a) => ({
+  const deInv = inv.filter((a) => dansPeriode({ date: a.t }) && !ECO_EXCLUES.test(String(a.nom || ''))).map((a) => ({
     heure: new Date(a.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', 'h'),
     date: a.t, jour: jourParis(a.t), titre: String(a.nom || '').replace(/\s*\((Jan|Fév|Mar|Avr|Mai|Juin|Juil|Aoû|Sep|Oct|Nov|Déc)[^)]*\)\s*$/i, ''), titre_origine: a.nom,
     impact: 'fort', prevision: a.fore || '', precedent: a.prev || '',
@@ -923,6 +923,8 @@ async function calendrierEco(periode = 'jour') {
   return { jour: auj, periode, du: deb, au: fin, source: deFF.length ? 'Investing et Forex Factory' : 'Investing',
     evenements: [...deFF, ...deInv].sort((a, b) => new Date(a.date) - new Date(b.date)) };
 }
+// 16/12 11h46 (Manu) : les stocks de pétrole brut n'ont pas d'impact fort sur le S&P 500 : jamais affichés.
+const ECO_EXCLUES = /p[ée]trole|crude oil/i;
 // Les annonces Investing 3 étoiles déposées par le bot du Mac dans la salle live. null = indisponible.
 const INVESTING_URL = process.env.ANNONCES_INVESTING_URL || 'https://t360-live-test.vercel.app/api/annonces';
 let _invCache = { le: 0, annonces: null };

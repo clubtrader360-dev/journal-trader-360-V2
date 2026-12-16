@@ -123,6 +123,7 @@ Contrôles appliqués par le code, phrase par phrase :
     reprises, avec `"impact": 3`.
   - Seulement impact fort (`"impact": 3`) et moyen (`"impact": 2`).
   - ⛔ Le nombre d'étoiles est celui d'INVESTING.COM (Manu, 16/12/2026), jamais celui de Forex Factory.
+  - ⛔ Jamais les stocks de pétrole brut (EIA, API) : pas d'impact fort sur le S&P 500 (Manu, 16/12/2026).
   - ⛔ Les PMI préliminaires américains (« flash ») de S&P Global, manufacturier ET services,
     publiés à 15:45 heure de Paris, figurent TOUJOURS dans l'agenda le jour où ils sortent,
     avec `"impact": 3` (trois étoiles sur Investing.com), même si Forex Factory les note faibles.
