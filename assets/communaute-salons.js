@@ -520,7 +520,7 @@
           <span class="cm-post__t">${esc(nomMois(cle))}</span>
           <span class="cm-post__m">${du.length} séance${du.length > 1 ? 's' : ''}</span>
           <span class="cm-post__b">${bilanMois(du)}</span></button>
-        ${ouvert ? `<div class="cs-res__jours">${du.map((x) => `<button type="button" class="cs-res__j ${choisie && choisie.id === x.id ? 'est-actif' : ''}" data-cs-res-seance="${esc(x.id)}">
+        ${ouvert ? `<div class="cs-res__jours" data-cs-res-jours="${cle}">${du.map((x) => `<button type="button" class="cs-res__j ${choisie && choisie.id === x.id ? 'est-actif' : ''}" data-cs-res-seance="${esc(x.id)}" data-cs-jour="${x.jour}" data-cs-type="${x.type}">
           <span>${TYPES[x.type].ic}</span><span class="cs-res__jt"><b>${esc(jourLisible(x.jour))}</b><small>${TYPES[x.type].court}${x.heure != null ? ' · ' + x.heure + 'h' : ''}</small></span>${resPastille(x)}</button>`).join('')}</div>` : ''}</div>`;
     }).join('') : '<p class="cm-vide">Aucune séance publiée.</p>'}</nav>`;
 
@@ -656,8 +656,8 @@
       const vide = !xs.length && passe ? (FERIES_US[j] ? `<span class="cs-cal__f" title="Marché américain fermé : ${esc(FERIES_US[j])}">Férié US</span>`
         : COURTES_US[j] ? `<span class="cs-cal__f" title="Séance courte aux États-Unis : ${esc(COURTES_US[j])}">Séance courte US</span>`
         : '<span class="cs-cal__f">Pas de trading</span>') : '';
-      cases.push(`<div class="cs-cal__c ${xs.length ? 'a-seance' : ''} ${xs.length && sm > 0 ? 'est-pos' : xs.length && sm < 0 ? 'est-neg' : ''} ${we ? 'est-we' : ''} ${j === auj ? 'est-auj' : ''}"><span>${d}</span>
-        ${vide}${xs.map((x) => `<button type="button" class="cs-cal__s ${x.lu.r > 0 ? 'est-pos' : x.lu.r < 0 ? 'est-neg' : ''}" data-cs-res-seance="${esc(x.id)}" title="${esc(TYPES[x.type].nom)}">${TYPES[x.type].ic}<em>${x.lu.r != null ? `${x.lu.r > 0 ? '+' : x.lu.r < 0 ? '−' : ''}${Math.abs(x.lu.r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R` : x.lu.pct != null ? `${x.lu.pct > 0 ? '+' : x.lu.pct < 0 ? '−' : ''}${Math.abs(x.lu.pct).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %` : x.lu.sans ? 'NT' : x.plan ? 'plan' : '·'}</em></button>`).join('')}</div>`);
+      cases.push(`<div data-cs-jour="${j}" class="cs-cal__c ${xs.length ? 'a-seance' : ''} ${xs.length && sm > 0 ? 'est-pos' : xs.length && sm < 0 ? 'est-neg' : ''} ${we ? 'est-we' : ''} ${j === auj ? 'est-auj' : ''}"><span>${d}</span>
+        ${vide}${xs.map((x) => `<button type="button" class="cs-cal__s ${x.lu.r > 0 ? 'est-pos' : x.lu.r < 0 ? 'est-neg' : ''}" data-cs-res-seance="${esc(x.id)}" data-cs-type="${x.type}" title="${esc(TYPES[x.type].nom)}">${TYPES[x.type].ic}<em>${x.lu.r != null ? `${x.lu.r > 0 ? '+' : x.lu.r < 0 ? '−' : ''}${Math.abs(x.lu.r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R` : x.lu.pct != null ? `${x.lu.pct > 0 ? '+' : x.lu.pct < 0 ? '−' : ''}${Math.abs(x.lu.pct).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %` : x.lu.sans ? 'NT' : x.plan ? 'plan' : '·'}</em></button>`).join('')}</div>`);
     }
     const i = mois.indexOf(cle);
     return `<section class="cs-cal" aria-label="Calendrier des séances">
@@ -764,6 +764,43 @@
   async function brancher(centre, s, o) {
     const { S, esc, sb } = o;
     const c = sb();
+
+    // 16/12 15h02 (Manu) : un replay sans séance publiée s affiche quand même, « quoi qu il arrive » :
+    // sa date et « Replay », dans le calendrier et dans la liste du mois. L équipe complète ensuite.
+    const listeJours = centre.querySelector('[data-cs-res-jours]');
+    const cal = centre.querySelector('.cs-cal');
+    if ((listeJours || cal) && S.resMois) {
+      const debut = S.resMois + '-01';
+      const fin = new Date(Date.UTC(+S.resMois.slice(0, 4), +S.resMois.slice(5, 7), 0)).toISOString().slice(0, 10);
+      const { data } = await c.from('replays').select('id, title, replay_date').gte('replay_date', debut).lte('replay_date', fin).order('replay_date');
+      const sessionDe = (t) => (/\b1[3-6]\s?h|apr[èe]s[\s-]?midi|open\s*us/i.test(t || '') ? 'openus' : /matin|\b[7-9]\s?h\b/i.test(t || '') ? 'matin' : null);
+      const seances = [...centre.querySelectorAll('[data-cs-res-seance][data-cs-jour], .cs-cal__c[data-cs-jour] [data-cs-res-seance]')].map((b) => ({ jour: b.dataset.csJour || b.closest('[data-cs-jour]').dataset.csJour, type: b.dataset.csType }));
+      const orphelins = {};
+      (data || []).forEach((r) => {
+        const du = seances.filter((x) => x.jour === r.replay_date);
+        const ss = sessionDe(r.title);
+        const couvert = ss ? du.some((x) => x.type === ss) : du.length > 0;
+        if (!couvert) (orphelins[r.replay_date] = orphelins[r.replay_date] || []).push(r.id);
+      });
+      const ouvrir = (jour) => { if (window.openReplayDayModal) window.openReplayDayModal(jour, orphelins[jour]); };
+      Object.keys(orphelins).forEach((jour) => {
+        const cellule = cal && cal.querySelector(`.cs-cal__c[data-cs-jour="${jour}"]`);
+        if (cellule) {
+          cellule.querySelectorAll('.cs-cal__f').forEach((x) => x.remove());
+          cellule.classList.add('a-replay');
+          cellule.insertAdjacentHTML('beforeend', '<button type="button" class="cs-cal__s cs-cal__replay" data-cs-replay-seul title="Replay sans résumé de séance">▶<em>Replay</em></button>');
+          cellule.querySelector('[data-cs-replay-seul]:last-child').addEventListener('click', () => ouvrir(jour));
+        }
+        if (listeJours) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'cs-res__j cs-res__j--replay'; b.dataset.csJour = jour;
+          b.innerHTML = `<span>▶</span><span class="cs-res__jt"><b>${esc(capital(new Date(jour + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })))}</b><small>Replay</small></span>`;
+          b.addEventListener('click', () => ouvrir(jour));
+          const apres = [...listeJours.children].find((x) => (x.dataset.csJour || '') < jour);
+          listeJours.insertBefore(b, apres || null);
+        }
+      });
+    }
 
     // Reels éducatifs : clic droit sur une série (coachs) → Modifier / Supprimer.
     centre.querySelectorAll('[data-cs-serie-menu]').forEach((bloc) => bloc.addEventListener('contextmenu', (e) => {

@@ -2538,3 +2538,7 @@ html:not(.t360-appli) #communauteApp .ac-eco2__pied { font-size: 12px; text-alig
 #communauteApp .cs-fiche__ligne .cs-fiche__puce small { font-size: 12.5px; }
 #communauteApp .cs-fiche__ligne .cs-fiche__puce .cs-r { font-size: 26px; padding: 4px 12px; align-self: flex-start; }
 #communauteApp .cs-fiche__ligne .cs-fiche__puce b { font-size: 16px; }
+/* 16/12 15h02 (Manu) : replay sans séance publiée, signalé par sa date et « Replay ». */
+#communauteApp .cs-cal__s.cs-cal__replay { color: var(--cm-or); border-color: var(--cm-or-bord); background: rgba(232,184,75,.08); }
+#communauteApp .cs-cal__s.cs-cal__replay em { color: var(--cm-or); }
+#communauteApp .cs-res__j--replay small { color: var(--cm-or); }
