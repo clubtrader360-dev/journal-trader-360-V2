@@ -263,7 +263,7 @@
   /* Les séries de Reels éducatifs (16/12/2026, Manu) : le texte repris de Discord, mis en forme à l affichage
      (titre et parties en gras, les 4 plateformes sur une ligne en liens nommés), sans réécrire la base. */
   /** 16/12 (Manu) : un replay de séance seulement, jamais un webinaire ou un module (même règle que le bot). */
-  const estReplayDeSeance = (r) => !/\b(module|formation|r[ée]union|priv[ée]e?|webinaire|webinar|bonus|tutoriel|tuto|onboarding|interview)\b/i.test(r.title || '') && /\b(?:\d{1,2}\s*h|matin|aprem)\b/i.test(r.title || '');
+  const estReplayDeSeance = (r) => !/\b(module|formation|r[ée]union|priv[ée]e?|webinaire|webinar|bonus|tutoriel|tuto|onboarding|interview)\b/i.test(r.title || '') && /\b(?:\d{1,2}\s*h|matin|aprem|am)\b/i.test(r.title || '');
   const PLATEFORMES = /^(instagram|tiktok|youtube|facebook)\s*:?\s+(https?:\/\/\S+)$/i;
   const NOMS = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook' };
   const nu = (x) => String(x || '').replace(/^\*\*|\*\*$/g, '').trim();
@@ -777,7 +777,7 @@
       const debut = S.resMois + '-01';
       const fin = new Date(Date.UTC(+S.resMois.slice(0, 4), +S.resMois.slice(5, 7), 0)).toISOString().slice(0, 10);
       const { data } = await c.from('replays').select('id, title, replay_date').gte('replay_date', debut).lte('replay_date', fin).order('replay_date');
-      const sessionDe = (t) => (/\b1[3-6]\s?h|apr[èe]s[\s-]?midi|open\s*us/i.test(t || '') ? 'openus' : /matin|\b[7-9]\s?h\b/i.test(t || '') ? 'matin' : null);
+      const sessionDe = (t) => (/\b1[3-6]\s?h|apr[èe]s[\s-]?midi|\baprem\b|\bam\b|open\s*us/i.test(t || '') ? 'openus' : /matin|\b[7-9]\s?h\b/i.test(t || '') ? 'matin' : null);
       const seances = [...centre.querySelectorAll('[data-cs-res-seance][data-cs-jour], .cs-cal__c[data-cs-jour] [data-cs-res-seance]')].map((b) => ({ jour: b.dataset.csJour || b.closest('[data-cs-jour]').dataset.csJour, type: b.dataset.csType }));
       // 16/12 15h38 (Manu) : un replay sans séance publiée s affiche comme une séance (sa session et son
       // résultat lus dans le titre du replay, « No signal » compris), pas comme un carré « Replay ».
@@ -842,7 +842,7 @@
       const jour = rep.dataset.csReplayJour, type = rep.dataset.csReplayType;
       const { data } = await c.from('replays').select('id, title, thumbnail_url, duration_seconds').eq('replay_date', jour).order('created_at');
       const tous = (data || []).filter(estReplayDeSeance);
-      const deLaSession = tous.filter((r) => (type === 'openus' ? /\b1[3-6]\s?h|apr[èe]s[\s-]?midi|open\s*us/i : /matin|\b[7-9]\s?h\b/i).test(r.title || ''));
+      const deLaSession = tous.filter((r) => (type === 'openus' ? /\b1[3-6]\s?h|apr[èe]s[\s-]?midi|\baprem\b|\bam\b|open\s*us/i : /matin|\b[7-9]\s?h\b/i).test(r.title || ''));
       const liste = deLaSession.length ? deLaSession : tous;
       if (liste.length && rep.isConnected) {
         const r0 = liste[0];

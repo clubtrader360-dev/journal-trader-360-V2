@@ -356,7 +356,7 @@
       const s = (t.seance || [])[0];
       const rp = t.replay;
       // 16/12 (Manu) : le dernier replay de SÉANCE, jamais un webinaire ou un module.
-      const replay = (rp || []).find((r) => !/\b(module|formation|r[ée]union|priv[ée]e?|webinaire|webinar|bonus|tutoriel|tuto|onboarding|interview)\b/i.test(r.title || '') && /\b(?:\d{1,2}\s*h|matin|aprem)\b/i.test(r.title || ''));
+      const replay = (rp || []).find((r) => !/\b(module|formation|r[ée]union|priv[ée]e?|webinaire|webinar|bonus|tutoriel|tuto|onboarding|interview)\b/i.test(r.title || '') && /\b(?:\d{1,2}\s*h|matin|aprem|am)\b/i.test(r.title || ''));
       if (!s && !replay) return '';
       const nbCom = s ? repsDe(s.id).length : 0;
       const lignes = s ? String(s.contenu).split(/\n+/).map((x) => x.trim()).filter(Boolean) : [];
