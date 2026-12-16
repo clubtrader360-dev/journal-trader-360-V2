@@ -115,3 +115,16 @@ body:not(.dark-mode) #replays .rp-reglages h4, body:not(.dark-mode) #replays .rp
   .rp-sujet { font-size: 15px; gap: 10px; padding: 8px 6px; }
   .rp-sujets-video { padding: 4px 14px 18px; }
 }
+
+/* 16/12 12h39 (Manu) : « par défaut, il faudrait que ça soit comme ça » (après avoir agrandi).
+   Le contenu du journal est affiché à 70 % par défaut (ZOOM_DEFAULT de index.html) : la page Replays et
+   ses fenêtres compensent ce 70 %, pour s'afficher en taille réelle par défaut. Le bouton de zoom de la
+   barre du haut garde son effet (tout grandit ou rapetisse dans la même proportion). */
+#replays, #replayDayModal, #replayPlayerModal { zoom: 1.4286; }
+#mainApp #replays .rp-sous-titre, #replays .section-header p.rp-sous-titre { font-size: 18px; color: #e8b84b !important; font-weight: 500; }
+body:not(.dark-mode) #mainApp #replays .rp-sous-titre { color: #8A6512 !important; }
+/* Le survol hérité d'aube.css (aplat doré, coins de 8 px) ne s'applique pas à ces cases. */
+#mainApp #replays #replayCalendarGrid > .rp-jour:hover { border-radius: 14px !important; background: rgba(255,255,255,.025) !important; }
+#mainApp #replays #replayCalendarGrid > .rp-jour.a-replay:hover { background: linear-gradient(180deg, rgba(232,184,75,.24), rgba(232,184,75,.10)) !important; }
+body:not(.dark-mode) #mainApp #replays #replayCalendarGrid > .rp-jour:hover { background: #fff !important; }
+body:not(.dark-mode) #mainApp #replays #replayCalendarGrid > .rp-jour.a-replay:hover { background: linear-gradient(180deg, #F8EACB, #F3E2BE) !important; }
