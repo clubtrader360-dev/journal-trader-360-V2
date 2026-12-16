@@ -1,7 +1,8 @@
 // ========================================
 // API ROUTE : SYNC AUTOMATIQUE DES REPLAYS DEPUIS VIMEO
 // Route : /api/cron/replays-sync
-// Cron : Lun-Ven à 19h heure Paris (17h ET 18h UTC pour couvrir CET/CEST)
+// Cron (16/12/2026, Manu) : tous les jours, 15 min après chaque passage du bot Mac (11h15, 17h15, 18h Paris) :
+// 10h30, 16h30, 17h15 UTC, plus le filet de 18h UTC. Heures UTC : une heure plus tard en heure d été.
 // ========================================
 // Récupère la page 1 (50 dernières) du dossier "REPLAY LIVE" sur Vimeo,
 // insère les vidéos pas encore présentes dans la table `replays`.
