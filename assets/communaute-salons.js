@@ -510,7 +510,7 @@
     // Les mois anciens sont notés en % du compte : on n additionne jamais des R et des %.
     const bilanMois = (xs) => (xs.some((x) => x.lu.r != null) ? pastilleR(somme(xs)) : '');
     const annees = [...new Set(mois.map((m) => m.slice(0, 4)))];
-    const gauche = `<nav class="cs-res__mois" aria-label="Séances par mois">${annees.map((a) => { const da = liste.filter((x) => x.jour.startsWith(a)); return `<div class="cs-res__an"><div><small>Résultat ${a}</small><span class="cs-sourd">${da.length} séance${da.length > 1 ? 's' : ''}</span></div>${bilanMois(da) || '<b>0 R</b>'}</div>
+    const gauche = `<nav class="cs-res__mois" aria-label="Séances par mois">${annees.map((a) => { const da = liste.filter((x) => x.jour.startsWith(a)); return `<button type="button" class="cs-res__an" data-cs-res-mois="${esc(mois.find((m) => m.startsWith(a)) || '')}" title="Voir le calendrier du dernier mois"><div><small>Résultat ${a}</small><span class="cs-sourd">${da.length} séance${da.length > 1 ? 's' : ''}</span></div>${bilanMois(da) || '<b>0 R</b>'}</button>
       <p class="cs-res__note">Résultat indicatif : tous les résumés de séance n’ont pas été publiés cette année, et certains sont estimés d’après le nombre de TP et de SL.</p>`; }).join('')}${mois.length ? mois.map((cle) => {
       const du = liste.filter((x) => x.jour.startsWith(cle));
       const ouvert = cle === S.resMois;
@@ -541,6 +541,7 @@
       }
       const decor = `<div class="cs-fiche">
         <div class="cs-fiche__t"><span class="cs-pill">${TYPES[x.type].ic} ${TYPES[x.type].nom}</span><h2>${esc(jourLisible(x.jour))}</h2>${resPastille(x).replace('cs-r ', 'cs-r cs-r--grand ')}</div>
+        <div class="cs-fiche__ligne">
         ${(() => {
           // Chaque coach écrit à sa façon : Manu distingue Standard et Agressif, Nadir annonce un
           // seul résultat et ses trades. La ligne de chiffres a donc la même place pour tous, et
@@ -551,6 +552,7 @@
           return puces.length || extra ? `<div class="cs-fiche__p">${puces.map((p) => `<span class="cs-fiche__puce"><small>${esc(p.nom)}${p.note ? ' · ' + esc(p.note) : ''}</small>${pastilleR(p.r)}</span>`).join('')}${extra}</div>` : '';
         })()}
         <div class="cs-fiche__replay" data-cs-replay-jour="${esc(x.jour)}" data-cs-replay-type="${esc(x.type)}" hidden></div>
+        </div>
         ${lien ? `<a class="cs-btn-l cs-fiche__video" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">▶ Voir la séance en vidéo</a>` : ''}
         ${html}
         ${x.images.length ? `<div class="cm-images cm-images--${Math.min(x.images.length, 3)}">${x.images.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
