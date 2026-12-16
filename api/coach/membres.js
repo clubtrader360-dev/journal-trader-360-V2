@@ -870,6 +870,7 @@ const ffFr = (t) => { for (const [re, fr] of FF_FR) if (re.test(t)) return t.rep
 // Annonces à impact « faible » chez Forex Factory que l équipe met quand même au planning du
 // dimanche (image du 30/11 : ADP, PMI, inscriptions au chômage, stocks de pétrole).
 const FF_SUIVIS = /^(ADP Non-Farm Employment Change|Unemployment Claims|Crude Oil Inventories|(Final |Flash )?(Services|Manufacturing) PMI|ISM (Manufacturing|Services) PMI)$/i;
+const FF_FORTS = /^Flash (Manufacturing|Services) PMI$/i;
 async function calendrierEco(periode = 'jour') {
   if (!_ffCache.donnees || Date.now() - _ffCache.le > 30 * 60 * 1000) {
     const ctrl = new AbortController();
@@ -899,7 +900,8 @@ async function calendrierEco(periode = 'jour') {
     .map((e) => ({
       heure: new Date(e.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', 'h'),
       date: e.date, jour: jourParis(e.date), titre: ffFr(String(e.title || '')), titre_origine: e.title,
-      impact: e.impact === 'High' ? 'fort' : e.impact === 'Medium' ? 'moyen' : /Holiday/i.test(e.impact || '') ? 'ferie' : 'faible',
+      // 16/12 11h38 (Manu) : les PMI préliminaires (flash) comptent parmi les annonces les plus importantes : forts.
+      impact: e.impact === 'High' || FF_FORTS.test(String(e.title || '')) ? 'fort' : e.impact === 'Medium' ? 'moyen' : /Holiday/i.test(e.impact || '') ? 'ferie' : 'faible',
       prevision: e.forecast || '', precedent: e.previous || '',
     }))
     .sort((a, b) => new Date(a.date) - new Date(b.date));
