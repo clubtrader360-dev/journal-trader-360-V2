@@ -202,13 +202,20 @@
     // ⚠️ Quand l état de la salle est connu, c est LUI qui dit s il y a un live : un créneau du
     // planning en cours alors que la salle est fermée n affiche pas « Rejoindre », mais le suivant.
     const salleConnue = !!(salleG && salleG.url);
-    const creneauSuivant = (t.creneaux || []).filter((x) => (salleConnue && !salleG.enDirect ? new Date(x.debut).getTime() > Date.now() : new Date(x.fin).getTime() > Date.now())).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
+    // 16/12 19h06 (Manu) : un créneau commencé (salle ouverte) reste affiché jusqu à sa fin, jamais remplacé
+    // par le suivant ; s il n a pas commencé (salle fermée), il reste affiché 15 min après son heure de début.
+    const MARGE_DEBUT = 15 * 60 * 1000;
+    const creneauSuivant = (t.creneaux || []).filter((x) => new Date(x.fin).getTime() > Date.now() && (salleConnue && !salleG.enDirect ? new Date(x.debut).getTime() + MARGE_DEBUT > Date.now() : true)).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
     const depuisPlanning = creneauSuivant ? {
       titre: `${nomType0[creneauSuivant.type] || 'Live'}${creneauSuivant.animateur ? ' avec ' + creneauSuivant.animateur : ''}${creneauSuivant.titre ? ' · ' + creneauSuivant.titre : ''}`,
       debut: creneauSuivant.debut, fin: creneauSuivant.fin,
       etat: new Date(creneauSuivant.debut).getTime() <= Date.now() ? 'direct' : 'bientot', planning: true,
     } : null;
-    const prochain = (live && live.etat !== 'termine' ? live : null) || ((t.live && t.live.prochains) || [])[0] || depuisPlanning;
+    // 16/12 (Manu) : un créneau du planning déjà commencé passe devant un live programmé plus tard
+    // (sinon le live du lendemain remplaçait le coaching en cours).
+    const prochainProgramme = ((t.live && t.live.prochains) || [])[0] || null;
+    const plusTot = (a, b) => (!a ? b : !b ? a : new Date(b.debut) < new Date(a.debut) ? b : a);
+    const prochain = (live && live.etat !== 'termine' ? live : null) || plusTot(prochainProgramme, depuisPlanning);
 
     // Réponses des coachs à mes questions
     const reps = t.reponses || [];
