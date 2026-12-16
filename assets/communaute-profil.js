@@ -21,24 +21,46 @@
   const sb = () => window.supabaseClient || null;
   const nombre = (n) => Number(n || 0).toLocaleString('fr-FR').replace(/ /g, ' ');
 
-  /* ── Les photos de tous les membres (communauté, menu) : un cache commun ── */
+  /* ── Les photos de tous les membres (communauté, menu) : un cache commun ──
+     16/12 (Manu) : comme Discord, une personne = une photo, partout et tout de suite. Chaque rond porte
+     data-av-user ; quand une photo change (la sienne, ou celle d un autre relue après 5 min), TOUS les
+     ronds déjà affichés de cette personne sont remplacés. Avant : un cache figé pour la session, et les
+     messages déjà à l écran gardaient l ancienne photo. */
   const photos = {};
+  const lu = {};
+  const FRAIS = 5 * 60 * 1000;
+  function appliquer(id) {
+    const url = photos[id];
+    document.querySelectorAll(`[data-av-user="${CSS.escape(String(id))}"]`).forEach((el) => {
+      const img = el.querySelector('img');
+      if (url && img && img.getAttribute('src') === url) return;
+      if (url) { el.innerHTML = `<img src="${esc(url)}" alt="" loading="lazy" decoding="async">`; el.classList.add('a-photo'); }
+      else { el.textContent = initiales(el.dataset.avNom || '?'); el.classList.remove('a-photo'); }
+    });
+  }
   async function chargerPhotos(ids) {
-    const manquants = [...new Set(ids)].filter((id) => id && !(id in photos));
+    const maintenant = Date.now();
+    const manquants = [...new Set(ids)].filter((id) => id && (!(id in photos) || maintenant - (lu[id] || 0) > FRAIS));
     if (!manquants.length || !sb()) return photos;
-    manquants.forEach((id) => { photos[id] = null; });
+    manquants.forEach((id) => { if (!(id in photos)) photos[id] = null; lu[id] = maintenant; });
     try {
       const { data } = await sb().from('profils').select('user_id, photo_url').in('user_id', manquants);
-      (data || []).forEach((p) => { photos[p.user_id] = p.photo_url || null; });
-    } catch (e) { /* les initiales restent */ }
+      const trouves = {};
+      (data || []).forEach((p) => { trouves[p.user_id] = p.photo_url || null; });
+      manquants.forEach((id) => {
+        const nouvelle = trouves[id] || null;
+        if (photos[id] !== nouvelle) { photos[id] = nouvelle; appliquer(id); }
+      });
+    } catch (e) { /* les photos connues restent */ }
     return photos;
   }
   /** Un avatar : la photo si elle existe, sinon les initiales. */
   function avatar(userId, nom, classe) {
     const url = photos[userId];
+    const lien = userId ? ` data-av-user="${esc(userId)}" data-av-nom="${esc(nom)}"` : '';
     return url
-      ? `<span class="${classe} a-photo"><img src="${esc(url)}" alt="" loading="lazy" decoding="async"></span>`
-      : `<span class="${classe}">${esc(initiales(nom))}</span>`;
+      ? `<span class="${classe} a-photo"${lien}><img src="${esc(url)}" alt="" loading="lazy" decoding="async"></span>`
+      : `<span class="${classe}"${lien}>${esc(initiales(nom))}</span>`;
   }
 
   /* ── L état du panneau ── */
@@ -59,7 +81,7 @@
     P.photo = (pr.data && pr.data.photo_url) || null;
     if (pr.data && pr.data.prenom) P.nom = [pr.data.prenom, pr.data.nom_famille].filter(Boolean).join(' ');
     P.discord = pr.data ? { id: pr.data.discord_id, pseudo: pr.data.discord_pseudo, prouve: !!pr.data.discord_lie_le } : null;
-    photos[u.id] = P.photo;
+    photos[u.id] = P.photo; lu[u.id] = Date.now(); appliquer(u.id);
     P.reperes = rep.error ? null : rep.data;
     return true;
   }
@@ -349,8 +371,8 @@
       const url = c.storage.from('avatars').getPublicUrl(chemin).data.publicUrl;
       const { error: e2 } = await c.from('profils').upsert({ user_id: P.moi, photo_url: url, photo_source: 'app' }, { onConflict: 'user_id' });
       if (e2) throw e2;
-      P.photo = url; photos[P.moi] = url;
-      majRonds();
+      P.photo = url; photos[P.moi] = url; lu[P.moi] = Date.now();
+      majRonds(); appliquer(P.moi);
       rendre('Photo mise à jour.');
     } catch (e) {
       console.warn('[PROFIL] photo :', e && e.message);
@@ -371,6 +393,13 @@
 
   /** Au chargement de la session : les ronds prennent la photo. */
   async function preparerRonds() { try { if (await charger()) { majRonds(); retourDiscord(); } } catch (e) { /* les initiales restent */ } }
+
+  // 16/12 : une photo changée ailleurs arrive aussi sur un écran resté ouvert (l appli peut rester ouverte des jours).
+  setInterval(() => {
+    if (document.hidden) return;
+    const ids = [...document.querySelectorAll('[data-av-user]')].map((el) => el.dataset.avUser);
+    if (ids.length) chargerPhotos(ids);
+  }, FRAIS);
 
   window.T360Profil = { ouvrir, fermer, avatar, chargerPhotos, photos, majRonds, preparerRonds };
 })();
