@@ -2463,3 +2463,40 @@ html.t360-appli #communauteApp .ac-eco2__val:not(:has(.ac-quiet:not([hidden]))) 
 html.t360-appli #communauteApp .ac-eco2__item:not(.est-prochaine) .ac-eco2__val { display: none; }
 /* 15/12, 12h27 (Manu) : appli, la mention source du bloc annonces tient sur une seule ligne. */
 html.t360-appli #communauteApp .ac-eco2__pied { white-space: nowrap; font-size: min(10px, 2.4vw); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; }
+
+/* ══ 16/12 (Nadir) : comme Discord ═══════════════════════════════════════════════════════
+   Réactions : toute la palette (« ＋ ») ; modifier un message sur place ; messages vocaux ;
+   sélecteur d emojis qui reste ouvert d un onglet à l autre. */
+.t360-emojis { width: 320px; max-width: calc(100vw - 16px); }
+.t360-emojis__o { overflow-x: auto; scrollbar-width: none; }
+.t360-emojis__o::-webkit-scrollbar { display: none; }
+.t360-emojis__o button { flex: none; }
+.t360-emojis__t { margin: 6px 10px 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9c9b94; }
+.t360-emojis__g { max-height: 240px; overscroll-behavior: contain; }
+@media (max-width: 560px) { .t360-emojis__g { grid-template-columns: repeat(8, 1fr); max-height: 210px; } .t360-emojis__g button { font-size: 22px; padding: 7px 0; } }
+
+#communauteApp .cm-reac--plus { font-size: 12px; font-weight: 700; color: var(--cm-doux); display: inline-flex; align-items: center; gap: 2px; }
+#communauteApp .cm-reac--plus span { font-size: 13px; filter: grayscale(1); opacity: .8; }
+#communauteApp .cm-reac--plus:hover span { filter: none; opacity: 1; }
+
+#communauteApp .cm-edition { margin: 6px 0 4px; }
+#communauteApp .cm-edition textarea { width: 100%; box-sizing: border-box; resize: none; min-height: 44px; max-height: 320px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--cm-or-bord); background: var(--cm-surface-2); color: var(--cm-encre); font: inherit; font-size: 15px; line-height: 1.5; outline: none; }
+#communauteApp .cm-edition__pied { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12.5px; color: var(--cm-sourd); }
+#communauteApp .cm-lien { appearance: none; border: 0; background: none; padding: 0; font: inherit; color: var(--cm-or); cursor: pointer; }
+#communauteApp .cm-lien:hover { text-decoration: underline; }
+
+#communauteApp .cm-vocal-b { appearance: none; width: 36px; height: 36px; flex: none; border-radius: 10px; border: 1px solid rgba(128,128,128,.28); background: none; cursor: pointer; display: grid; place-items: center; color: var(--cm-doux); }
+#communauteApp .cm-vocal-b svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#communauteApp .cm-vocal-b:hover { border-color: rgba(232,184,75,.5); color: var(--cm-or); }
+#communauteApp form.est-vocal > :not(.cm-vocal-rec):not(.cm-composer__erreur) { display: none !important; }
+#communauteApp .cm-vocal-rec { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--cm-or-bord); background: var(--cm-surface); }
+#communauteApp .cm-vocal-rec__point { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; animation: cmVocalPouls 1.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+@keyframes cmVocalPouls { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { #communauteApp .cm-vocal-rec__point { animation: none; } }
+#communauteApp .cm-vocal-rec__t { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 15px; color: var(--cm-encre); }
+#communauteApp .cm-vocal-rec__aide { flex: 1; font-size: 13px; color: var(--cm-sourd); }
+#communauteApp .cm-vocal-rec__annuler { appearance: none; border: 1px solid var(--cm-ligne); background: none; color: var(--cm-doux); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+#communauteApp .cm-vocal-rec__envoyer { appearance: none; border: 0; border-radius: 10px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: #120E07; background: linear-gradient(180deg, var(--cm-or-2), var(--cm-or)); }
+#communauteApp .cm-vocal { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; max-width: 420px; }
+#communauteApp .cm-vocal audio { flex: 1; min-width: 0; height: 36px; }
+#communauteApp .cm-vocal__d { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 12px; color: var(--cm-sourd); }

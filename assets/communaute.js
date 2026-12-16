@@ -405,7 +405,10 @@
     const par = {};
     liste.forEach((r) => { (par[r.emoji] = par[r.emoji] || []).push(r.user_id); });
     const posees = Object.keys(par).map((e) => `<button type="button" class="cm-reac ${par[e].includes(S.moi) ? 'est-mien' : ''}" data-cm-reac="${esc(m.id)}" data-emoji="${e}">${e} <b>${par[e].length}</b></button>`).join('');
-    return `<div class="cm-reacs">${posees}<span class="cm-reac-choix">${EMOJIS.map((e) => `<button type="button" class="cm-reac cm-reac--ajout" data-cm-reac="${esc(m.id)}" data-emoji="${e}" aria-label="Réagir ${e}">${e}</button>`).join('')}</span></div>`;
+    // 16/12 (Nadir) : toute la palette, comme Discord. Les six rapides restent ; « ＋ » ouvre le
+    // sélecteur complet (assets/communaute-emoji.js, mode réaction).
+    const plus = window.T360Emoji ? `<button type="button" class="cm-reac cm-reac--plus" data-emoji-reaction="${esc(m.id)}" aria-label="Choisir un autre emoji" title="Tous les emojis">＋<span aria-hidden="true">😊</span></button>` : '';
+    return `<div class="cm-reacs">${posees}<span class="cm-reac-choix">${EMOJIS.map((e) => `<button type="button" class="cm-reac cm-reac--ajout" data-cm-reac="${esc(m.id)}" data-emoji="${e}" aria-label="Réagir ${e}">${e}</button>`).join('')}${plus}</span></div>`;
   }
 
   /** Les pièces jointes reprises de Discord : images (galerie), fichiers, liens. */
@@ -416,7 +419,10 @@
     const imgs = (p.images || []).filter((u) => (p.app ? String(u).startsWith(STOCKAGE_PHOTOS) : /^https:\/\//.test(u)));
     const fic = (p.fichiers || []).filter((f) => f && f.nom);
     const liens = (p.liens || []).filter((l) => l && /^https?:\/\//.test(l.url));
-    return `${imgs.length ? `<div class="cm-images cm-images--${Math.min(imgs.length, 3)}">${imgs.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></a>`).join('')}</div>` : ''}
+    // Un vocal : seulement depuis notre stockage (comme les photos).
+    const audio = p.app && p.audio && String(p.audio.url || '').startsWith(STOCKAGE_PHOTOS) ? p.audio : null;
+    const vocal = audio ? `<div class="cm-vocal"><span class="cm-vocal__ic" aria-hidden="true">🎤</span><audio controls preload="metadata" src="${esc(audio.url)}"></audio>${audio.duree ? `<span class="cm-vocal__d">${esc(window.T360Vocal ? window.T360Vocal.duree(audio.duree) : audio.duree + ' s')}</span>` : ''}</div>` : '';
+    return `${vocal}${imgs.length ? `<div class="cm-images cm-images--${Math.min(imgs.length, 3)}">${imgs.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></a>`).join('')}</div>` : ''}
       ${fic.length ? `<div class="cm-fichiers">${fic.map((f) => (f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.nom)}</a>` : `<span>📎 ${esc(f.nom)} (non repris)</span>`)).join('')}</div>` : ''}
       ${liens.length ? `<div class="cm-fichiers">${liens.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(l.titre || l.url)}</a>`).join('')}</div>` : ''}`;
   }
@@ -667,7 +673,7 @@
       : (s.id === 'resultats' && S.resParent ? (S.messages.concat(...Object.values(S.reponses)).find((m) => m.id === S.resParent) || null) : null);
     const composer = forum ? (S.nouvelle ? (reserve ? 'aucun' : 'bas') : (sel ? 'bas' : 'aucun')) : (reponse ? 'bas' : (V.composer === 'replie' && reserve ? 'aucun' : (V.composer || 'bas')));
     const vide = `<div class="cm-vide cm-vide--grand"><span>${esc(ongletActuel ? ongletActuel.icone || s.icone : s.icone)}</span><b>${S.onglet === 'tous' ? 'Aucun message pour l’instant.' : 'Rien dans cet onglet pour l’instant.'}</b><small>${V.videAide || (reserve ? 'Les coachs publieront ici.' : S.onglet === 'miennes' ? 'Ce que tu publies ici apparaîtra dans cet onglet.' : 'Lance la conversation.')}</small></div>`;
-    const titreDe = (m) => { const l = String(m.contenu || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || (m.piece && m.piece.images && m.piece.images.length ? '📷 Image' : '…'); return l.replace(/[*_`#>]/g, '').slice(0, 90); };
+    const titreDe = (m) => { const l = String(m.contenu || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || (m.piece && m.piece.audio ? '🎤 Message vocal' : m.piece && m.piece.images && m.piece.images.length ? '📷 Image' : '…'); return l.replace(/[*_`#>]/g, '').slice(0, 90); };
     const fil = forum
       ? `<div class="cm-forum ${S.forumDetail || S.nouvelle ? 'mob-detail' : 'mob-liste'}">
           <div class="cm-forum__liste" role="list">${visibles.length ? visibles.slice().reverse().map((m) => {
@@ -693,7 +699,7 @@
             : `${!reponse && !reponseForum && rubriques.length ? `<label class="cm-rubrique">Rubrique <select data-cm-rubrique><option value="">Aucune</option>${rubriques.map((o) => `<option value="${esc(o.id)}" ${S.onglet === o.id ? 'selected' : ''}>${esc(o.icone || '')} ${esc(o.nom)}</option>`).join('')}</select></label>` : ''}
                ${!reponse && !reponseForum && V.aide ? `<p class="cm-composer__aide">${V.aide}</p>` : ''}
                <div class="cm-apercus" data-cm-apercus>${htmlApercus()}</div>
-               <div class="cm-outils"><label class="cm-photo-btn" title="Joindre des photos (4 au plus)" aria-label="Joindre des photos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><input type="file" accept="image/*" multiple data-cm-photos hidden></label>${window.T360Emoji ? window.T360Emoji.bouton('[data-cm-saisie]') : ''}</div>
+               <div class="cm-outils"><label class="cm-photo-btn" title="Joindre des photos (4 au plus)" aria-label="Joindre des photos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><input type="file" accept="image/*" multiple data-cm-photos hidden></label>${window.T360Emoji ? window.T360Emoji.bouton('[data-cm-saisie]') : ''}${window.T360Vocal ? window.T360Vocal.bouton() : ''}</div>
                <textarea data-cm-saisie rows="1" maxlength="4000" placeholder="${esc(reponse || reponseForum ? 'Ta réponse…' : (V.placeholder || 'Écris dans ' + s.nom + '…'))}" aria-label="Message"></textarea>
                <button type="submit" class="cm-envoyer" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>`}
           <p class="cm-composer__erreur" data-cm-erreur hidden></p>
@@ -786,17 +792,37 @@
     }
   }
 
+  /** Un vocal enregistré : on le dépose dans le stockage, puis on l envoie comme un message. */
+  async function envoyerVocal(blob, type, duree, ext) {
+    const app = document.getElementById('communauteApp');
+    const err = app && app.querySelector('[data-cm-erreur]');
+    try {
+      if (blob.size > 24 * 1024 * 1024) throw new Error('vocal trop long');
+      const chemin = `membres/${S.moi}/${(crypto.randomUUID && crypto.randomUUID()) || Date.now() + '-' + Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await sb().storage.from('communaute-fichiers').upload(chemin, blob, { contentType: type.split(';')[0], upsert: false, cacheControl: '31536000' });
+      if (error) throw error;
+      S.vocal = { url: sb().storage.from('communaute-fichiers').getPublicUrl(chemin).data.publicUrl, duree };
+      await envoyer();
+    } catch (e) {
+      console.warn('[COMMUNAUTÉ] vocal :', e && e.message);
+      if (err) { err.textContent = 'Vocal non envoyé : ' + ((e && e.message) || 'réessaie'); err.hidden = false; }
+    } finally { S.vocal = null; }
+  }
+
   async function envoyer() {
     const app = document.getElementById('communauteApp');
     const t = app.querySelector('[data-cm-saisie]');
     const err = app.querySelector('[data-cm-erreur]');
     if (!t) return;
     const contenu = t.value.trim();
-    if (!contenu && !S.photos.length) return;
+    if (!contenu && !S.photos.length && !S.vocal) return;
     if (S.photosEnCours) { if (err) { err.textContent = 'Attends la fin de l’envoi des photos.'; err.hidden = false; } return; }
     t.disabled = true;
     const ligne = { salon_id: S.vue, contenu };
-    if (S.photos.length) ligne.piece = { app: true, images: S.photos.slice(0, 4) };
+    if (S.photos.length || S.vocal) {
+      ligne.piece = { app: true, images: S.photos.slice(0, 4) };
+      if (S.vocal) ligne.piece.audio = { url: S.vocal.url, duree: S.vocal.duree };
+    }
     const enForum = FORUMS.includes(S.vue);
     if (enForum && !S.nouvelle && S.selection) ligne.parent_id = S.selection;
     else if (S.vue === 'resultats' && S.resParent && !S.repondreA) ligne.parent_id = S.resParent;
@@ -860,6 +886,10 @@
     if (d.cmAnnulerReponse !== undefined) { S.repondreA = null; rendreSalon(); return; }
     if (d.cmDeplier) { S.ouverts.add(d.cmDeplier); rendreSalon(); return; }
     if (d.cmReac) return reagir(d.cmReac, d.emoji);
+    if (d.cmVocal !== undefined && window.T360Vocal) { const f = b.closest('form'); if (f) window.T360Vocal.demarrer(f, envoyerVocal); return; }
+    if (d.emojiReaction && window.T360Emoji) { const id = d.emojiReaction; window.T360Emoji.choisir(b, (e) => reagir(id, e)); return; }
+    if (d.cmEditionAnnuler !== undefined) return finEdition(b.closest('.cm-msg'), false);
+    if (d.cmEditionOk !== undefined) return finEdition(b.closest('.cm-msg'), true);
     if (d.cmSupprimer) {
       if (!confirm('Supprimer ce message ?')) return;
       await sb().from('communaute_messages').update({ supprime: true }).eq('id', d.cmSupprimer);
@@ -901,12 +931,42 @@
     if (el && m) el.outerHTML = htmlReactions(m);
   }
 
-  async function modifier(id) {
+  /* ── MODIFIER UN MESSAGE, SUR PLACE (16/12, Nadir : « comme Discord », plus de fenêtre du navigateur) ──
+     Le texte devient un champ à la même place. Entrée enregistre, Maj + Entrée va à la ligne,
+     Échap annule. Inspiration : l édition en ligne de Discord et de Slack. */
+  function modifier(id) {
     const m = S.messages.find((x) => x.id === id) || Object.values(S.reponses).flat().find((x) => x.id === id);
-    if (!m) return;
-    const nouveau = prompt('Modifier ton message :', m.contenu);
-    if (nouveau == null || !nouveau.trim() || nouveau.trim() === m.contenu) return;
-    await sb().from('communaute_messages').update({ contenu: nouveau.trim().slice(0, 4000) }).eq('id', id);
+    const art = document.getElementById('cm-m-' + id);
+    if (!m || !art || art.querySelector('.cm-edition')) return;
+    const zone = art.querySelector('.cm-msg__corps'); if (!zone) return;
+    const texteEl = art.querySelector('[data-cm-texte]');
+    const form = document.createElement('div'); form.className = 'cm-edition';
+    form.innerHTML = `<textarea data-cm-edition rows="2" maxlength="4000" aria-label="Modifier ton message"></textarea>
+      <div class="cm-edition__pied"><span>Échap pour <button type="button" class="cm-lien" data-cm-edition-annuler>annuler</button> · Entrée pour <button type="button" class="cm-lien" data-cm-edition-ok>enregistrer</button></span>${window.T360Emoji ? window.T360Emoji.bouton('[data-cm-edition]') : ''}</div>`;
+    const t = form.querySelector('textarea'); t.value = m.contenu || '';
+    if (texteEl) { texteEl.hidden = true; texteEl.after(form); }
+    else { const tete = zone.querySelector('.cm-msg__tete'); (tete || zone.firstChild).after(form); }
+    art.dataset.edition = id;
+    const ajuster = () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 320) + 'px'; };
+    t.addEventListener('input', ajuster);
+    t.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finEdition(art, false); }
+      else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); finEdition(art, true); }
+    });
+    ajuster(); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+  }
+  async function finEdition(art, enregistrer) {
+    if (!art) return;
+    const id = art.dataset.edition; const form = art.querySelector('.cm-edition');
+    const t = form && form.querySelector('textarea');
+    const m = S.messages.find((x) => x.id === id) || Object.values(S.reponses).flat().find((x) => x.id === id);
+    const fin = () => { if (form) form.remove(); const tx = art.querySelector('[data-cm-texte]'); if (tx) tx.hidden = false; delete art.dataset.edition; };
+    if (!enregistrer || !t || !m) return fin();
+    const nouveau = t.value.trim();
+    if (!nouveau || nouveau === String(m.contenu || '').trim()) return fin();
+    t.disabled = true;
+    const { error } = await sb().from('communaute_messages').update({ contenu: nouveau.slice(0, 4000) }).eq('id', id);
+    if (error) { t.disabled = false; const p = form.querySelector('.cm-edition__pied span'); if (p) p.textContent = 'Pas enregistré : ' + error.message; return; }
     await chargerSalon(S.vue); rendreSalon();
   }
 
