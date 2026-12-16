@@ -2524,3 +2524,11 @@ html:not(.t360-appli) #communauteApp .ac-eco2__pied { font-size: 12px; text-alig
 #communauteApp .cs-serie__l { flex-wrap: nowrap; white-space: nowrap; gap: 5px; font-size: 12.5px; overflow: hidden; }
 #communauteApp .cs-serie__l a { flex: none; }
 #communauteApp .cs-serie__p { column-gap: 18px; }
+/* 16/12 14h57 (Manu) : titre de la série tout à gauche, cover centrée à hauteur des parties 1 à 9. */
+#communauteApp .cs-serie { display: block; }
+#communauteApp .cs-serie__corps { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: center; margin-top: 12px; }
+#communauteApp .cs-serie__corps .cs-serie__c { align-self: center; }
+#communauteApp .cs-serie__corps > .cs-serie__p:only-child { grid-column: 1 / -1; }
+@media (max-width: 900px) { #communauteApp .cs-serie__corps { grid-template-columns: minmax(0, 1fr); } }
+#communauteApp .cs-serie__l { font-size: 12px; gap: 4px; letter-spacing: -.005em; }
+#communauteApp .cs-serie__corps { grid-template-columns: 200px minmax(0, 1fr); }

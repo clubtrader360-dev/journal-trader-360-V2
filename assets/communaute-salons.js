@@ -295,14 +295,15 @@
     const sous = l[1] && !/^\**\s*partie/i.test(l[1]) ? nu(l[1]) : '';
     const couv = m.piece && m.piece.images && m.piece.images[0];
     const t = titre.match(/^(S[ée]rie\s+\d+)\s*·\s*(.*)$/i);
-    return `<article class="cs-serie" id="cm-m-${esc(m.id)}">
-      ${couv ? `<img class="cs-serie__c" src="${esc(couv)}" alt="${esc(titre)}" loading="lazy">` : ''}
-      <div class="cs-serie__b">
-        <div class="cs-serie__k">${esc(t ? t[1] : 'Série')}</div>
-        <h3 class="cs-serie__t">${esc(t ? t[2] : titre)}</h3>
-        ${sous ? `<div class="cs-serie__s">${texte(sous)}</div>` : ''}
+    // 16/12 14h57 (Manu) : le titre tout à gauche sur toute la largeur, la cover centrée à côté des
+    // parties 1 à 9 ; Modifier / Supprimer au clic droit (coachs), sans boutons dans le bloc.
+    return `<article class="cs-serie" id="cm-m-${esc(m.id)}"${S.coach ? ` data-cs-serie-menu="${esc(m.id)}"` : ''}>
+      <div class="cs-serie__k">${esc(t ? t[1] : 'Série')}</div>
+      <h3 class="cs-serie__t">${esc(t ? t[2] : titre)}</h3>
+      ${sous ? `<div class="cs-serie__s">${texte(sous)}</div>` : ''}
+      <div class="cs-serie__corps">
+        ${couv ? `<img class="cs-serie__c" src="${esc(couv)}" alt="${esc(titre)}" loading="lazy">` : ''}
         ${htmlParties(parties(l), o)}
-        ${S.coach ? `<div class="cs-serie__a"><button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button><button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button></div>` : ''}
       </div></article>`;
   }
   function blocNouveau(m, o) {
@@ -763,6 +764,26 @@
   async function brancher(centre, s, o) {
     const { S, esc, sb } = o;
     const c = sb();
+
+    // Reels éducatifs : clic droit sur une série (coachs) → Modifier / Supprimer.
+    centre.querySelectorAll('[data-cs-serie-menu]').forEach((bloc) => bloc.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      document.querySelectorAll('.cm-menu-salon, .cm-menu-salon__voile').forEach((x) => x.remove());
+      const id = bloc.dataset.csSerieMenu;
+      const voile = document.createElement('div'); voile.className = 'cm-menu-salon__voile';
+      const menu = document.createElement('div'); menu.className = 'cm-menu-salon'; menu.setAttribute('role', 'menu');
+      menu.innerHTML = `<button type="button" role="menuitem" data-cm-modifier="${esc(id)}"><span class="cm-menu-salon__coche">✎</span><span><b>Modifier</b></span></button>
+        <button type="button" role="menuitem" data-cm-supprimer="${esc(id)}"><span class="cm-menu-salon__coche">🗑</span><span><b>Supprimer</b></span></button>`;
+      const fermer = () => { voile.remove(); menu.remove(); document.removeEventListener('keydown', echap, true); };
+      const echap = (k) => { if (k.key === 'Escape') fermer(); };
+      voile.addEventListener('click', fermer); voile.addEventListener('contextmenu', (k) => { k.preventDefault(); fermer(); });
+      menu.addEventListener('click', () => setTimeout(fermer, 0));
+      (document.getElementById('communauteApp') || document.body).append(voile, menu);
+      const r = menu.getBoundingClientRect();
+      menu.style.left = Math.max(8, Math.min(e.clientX, innerWidth - r.width - 8)) + 'px';
+      menu.style.top = Math.max(8, Math.min(e.clientY, innerHeight - r.height - 8)) + 'px';
+      document.addEventListener('keydown', echap, true);
+    }));
 
     // 16/12 (Manu) : la carte « Voir le replay » dans la fiche d une séance. Le replay du même jour
     // et de la même session (« Matin » / « 15h » dans son titre) ; sinon tous les replays du jour.
