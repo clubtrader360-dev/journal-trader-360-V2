@@ -2463,3 +2463,9 @@ html.t360-appli #communauteApp .ac-eco2__val:not(:has(.ac-quiet:not([hidden]))) 
 html.t360-appli #communauteApp .ac-eco2__item:not(.est-prochaine) .ac-eco2__val { display: none; }
 /* 15/12, 12h27 (Manu) : appli, la mention source du bloc annonces tient sur une seule ligne. */
 html.t360-appli #communauteApp .ac-eco2__pied { white-space: nowrap; font-size: min(10px, 2.4vw); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; }
+
+/* 16/12 11h30 (Manu), site seulement : pas de « prévu / préc. » dans « À surveiller aujourd'hui »,
+   et la phrase du bas à la taille de « Prochaine annonce », centrée. L'appli garde son affichage. */
+html:not(.t360-appli) #communauteApp .ac-eco2__val { display: none; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-eco2__pied,
+html:not(.t360-appli) #communauteApp .ac-eco2__pied { font-size: 12px; text-align: center; }
