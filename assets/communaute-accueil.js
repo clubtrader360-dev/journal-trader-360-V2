@@ -532,7 +532,10 @@
     const carteEco = (() => {
       const e = t.eco;
       if (!e) return '';
-      const ev = (e.evenements || []).filter((x) => x.jour === auj);
+      // 16/12 11h36 (Manu) : seulement les annonces fortes, plus les indices du Michigan (2 étoiles).
+      // Les jours fériés restent (marché fermé ou réduit). Plus d ADP, PMI, pétrole ni inscriptions au chômage ici.
+      const retenue = (x) => x.impact === 'fort' || x.impact === 'ferie' || /\bUoM\b|Michigan/i.test(String(x.titre_origine || x.titre || ''));
+      const ev = (e.evenements || []).filter((x) => x.jour === auj && retenue(x));
       const maintenant = Date.now();
       const prochaine = ev.find((x) => new Date(x.date).getTime() > maintenant - 60000);
       const badge = (x) => x.impact === 'fort' ? '<span class="ac-imp">Fort</span>' : x.impact === 'moyen' ? '<span class="ac-pill">Moyen</span>' : x.impact === 'ferie' ? '<span class="ac-pill">Férié</span>' : '<span class="ac-pill ac-pill--doux">Suivi</span>';
@@ -715,12 +718,12 @@
      questions et salons dans une colonne, derniers trades à côté.
      v: 3 → une disposition enregistrée avant cette version n est plus reprise. */
   const ORIGINE = {
-    // 04/12, 17h20 (Manu) : ordre par défaut sur téléphone = live, brief, codes, à surveiller,
-    // planning, résumé de séance, salons, puis le reste. Sur ordinateur : live et brief à gauche,
-    // codes et à surveiller à droite ; sous le planning, résumé + salons + questions à gauche, trades à droite.
-    v: 4,
-    ordre: ['annonce', 'kpis', 'live', 'brief', 'codes', 'eco', 'formation', 'planning', 'seance', 'coaching', 'salons', 'questions', 'trades'],
-    col: { annonce: 'large', kpis: 'large', live: 'g', brief: 'g', codes: 'd', eco: 'd', formation: 'g', planning: 'large', seance: 'g', coaching: 'd', salons: 'g', questions: 'g', trades: 'd' },
+    // 16/12 11h35 (Manu) : la disposition de Manu devient celle de tout le monde. Sur ordinateur : live puis
+    // « À surveiller aujourd hui » à gauche, brief puis codes promo à droite, le planning en pleine largeur dessous.
+    // v5 : les dispositions enregistrées avant (v4) sont ignorées, tout le monde repart de celle-ci.
+    v: 5,
+    ordre: ['annonce', 'kpis', 'live', 'eco', 'brief', 'codes', 'formation', 'planning', 'seance', 'coaching', 'salons', 'questions', 'trades'],
+    col: { annonce: 'large', kpis: 'large', live: 'g', eco: 'g', brief: 'd', codes: 'd', formation: 'g', planning: 'large', seance: 'g', coaching: 'd', salons: 'g', questions: 'g', trades: 'd' },
     masques: [],
   };
   let _dispo = null;
