@@ -633,7 +633,8 @@
     // 16/12 19h41 (Manu) : un coaching commencé n est plus à réserver ; on montre les suivants.
     const coachingsAVenir = (t.coachingsAVenir || t.creneaux || []).filter((x) => x.type === 'coaching' && new Date(x.debut).getTime() > Date.now())
       .sort((a, b) => new Date(a.debut) - new Date(b.debut)).slice(0, 3);
-    const quandC = (x) => `${esc(capital(new Date(x.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(x.debut)}`;
+    // 16/12 19h49 (Manu) : la date en gros et centrée, l heure en dessous (pas de coupure au milieu de la ligne).
+    const quandC = (x) => `<span class="ac-resa__jour">${esc(capital(new Date(x.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))}</span><span class="ac-resa__heure">à ${heure(x.debut)}</span>`;
     const blocResa = !coachingsAVenir.length
       ? '<p class="ac-quiet ac-pts-vide">Aucun coaching programmé pour l’instant. Les prochains apparaîtront ici, à réserver.</p>'
       : ctx.S.coach
@@ -641,16 +642,16 @@
           const qui = resas.filter((r) => r.creneau_id === x.id && !r.annule_le);
           const annules = resas.filter((r) => r.creneau_id === x.id && r.annule_le);
           const quandA = (iso) => `${new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: PARIS })} à ${heure(iso)}`;
-          return `<div class="ac-resa"><div class="ac-t ac-resa__t">${quandC(x)}</div>
+          return `<div class="ac-resa"><div class="ac-resa__t">${quandC(x)}</div>
             <div class="ac-resa__nb"><b class="ac-num">${qui.length}</b> ${qui.length > 1 ? 'réservations' : 'réservation'}</div>
             ${qui.length ? `<ul class="ac-resa__noms">${qui.map((r) => `<li>${esc(r.nom || 'Membre')}</li>`).join('')}</ul>` : ''}
             ${annules.length ? `<div class="ac-resa__nb ac-resa__nb--annul"><b class="ac-num">${annules.length}</b> ${annules.length > 1 ? 'annulations' : 'annulation'}</div>
               <ul class="ac-resa__noms ac-resa__noms--annul">${annules.map((r) => `<li>${esc(r.nom || 'Membre')} <span class="ac-quiet">annulé le ${esc(quandA(r.annule_le))}</span></li>`).join('')}</ul>` : ''}</div>`;
         }).join('')
-        : `<p class="ac-resa__regle">Le coaching se fait sur réservation. Réserve ta place pour qu’on sache qui sera là. Nous prenons le temps de t’aider. Nous comptons sur toi pour ta présence. Si tu ne peux plus venir, préviens-nous au plus vite en annulant ta réservation.</p>
+        : `<p class="ac-resa__regle"><strong class="ac-resa__fort">Le coaching se fait sur réservation. Réserve ta place pour qu’on sache qui sera là.</strong> Nous prenons le temps de t’aider. Nous comptons sur toi pour ta présence. Si tu ne peux plus venir, préviens-nous au plus vite en annulant ta réservation.</p>
           ${coachingsAVenir.map((x) => {
             const moiDedans = resas.some((r) => r.creneau_id === x.id && r.user_id === S.moi && !r.annule_le);
-            return `<div class="ac-resa"><div class="ac-t ac-resa__t">${quandC(x)}</div>
+            return `<div class="ac-resa"><div class="ac-resa__t">${quandC(x)}</div>
               ${moiDedans
                 ? `<div class="ac-resa__ok"><span class="ac-pill ac-pill--or">Place réservée</span><button type="button" class="ac-btn-l" data-ac-resa-annuler="${esc(x.id)}">Je ne peux plus venir</button></div>`
                 : `<button type="button" class="ac-btn-g" data-ac-resa="${esc(x.id)}">Réserver ma place</button>`}</div>`;
