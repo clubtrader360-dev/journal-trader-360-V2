@@ -2474,7 +2474,7 @@
 <script src="https://player.vimeo.com/api/player.js"></script>
 <script src="/supabase-vimeo.js?v=20260523"></script>
 <script src="/supabase-replays.js?v=20260523"></script>
-<script src="/supabase-replays-student.js?v=20260523"></script>
+<script src="/supabase-replays-student.js?v=20261216a"></script>
 <!-- Espace formation : les donnees d abord, la logique ensuite. -->
 <script src="/supabase-acces.js?v=20261204j"></script>
 <script src="/assets/connexion.js"></script>
@@ -3589,6 +3589,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261211j">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
     <link rel="stylesheet" href="/assets/communaute.css?v=20261216b">
+    <link rel="stylesheet" href="/assets/replays.css?v=20261216a">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
          reste en place tant que l Accueil (ou la page visée par l adresse) n est pas affiché.
@@ -6245,83 +6246,37 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         </div>
     </div>
 
-    <!-- Section Replays (élève) -->
+    <!-- Section Replays (élève). 16/12/2026 (Manu) : refaite comme le calendrier des trades, plus lisible.
+         Lundi → vendredi par défaut (samedi et dimanche en option dans la roue), chiffres en grand, sujets de chaque
+         vidéo visibles dans le détail du jour et sous la vidéo. -->
     <div id="replays" class="section hidden">
-        <div class="section-header">
+        <div class="section-header rp-entete">
             <h1>Replays</h1>
-            <p class="text-gray-600">Sessions de trading enregistrées par ton coach</p>
+            <p class="rp-sous-titre">Sessions de trading enregistrées par tes coachs</p>
         </div>
         <div class="trader-card p-6">
-            <!-- Navigation mois + stats header -->
-            <div class="flex justify-between items-center mb-6">
-                <button onclick="changeReplayMonth(-1)" class="text-gray-600 hover:text-gray-800">
-                    <i class="fas fa-chevron-left"></i>
-                </button>
-                <div>
-                    <span id="replayCurrentMonthLabel" class="text-xl font-bold"></span>
-                    <div class="text-sm text-gray-600 mt-1">
-                        Ce mois-ci &nbsp;&nbsp;&nbsp;
-                        <span id="replayMonthTotal" class="font-semibold text-gray-600">0 replay</span>
-                        &nbsp;
-                        <span id="replayMonthDays">0 jour actif</span>
+            <div class="rp-tete">
+                <button onclick="changeReplayMonth(-1)" class="rp-tete__nav" aria-label="Mois précédent" title="Mois précédent"><i class="fas fa-chevron-left"></i></button>
+                <div class="rp-tete__centre">
+                    <span id="replayCurrentMonthLabel" class="rp-tete__mois"></span>
+                    <div class="rp-tete__stats">
+                        <span class="rp-tete__chip"><span class="rp-tete__l">Ce mois-ci</span><span id="replayMonthTotal" class="rp-tete__v">0 replay</span></span>
+                        <span class="rp-tete__chip"><span id="replayMonthDays" class="rp-tete__v">0 jour actif</span></span>
+                        <button type="button" onclick="toggleReplaySettings()" class="rp-tete__ico" title="Paramètres d'affichage" aria-label="Paramètres d'affichage"><i class="fas fa-cog"></i></button>
+                    </div>
+                    <div id="replaySettings" class="rp-reglages" hidden>
+                        <h4>Affichage du calendrier</h4>
+                        <label><input type="checkbox" id="replayShowSat" onchange="applyReplayWeekend()"> Afficher le samedi</label>
+                        <label><input type="checkbox" id="replayShowSun" onchange="applyReplayWeekend()"> Afficher le dimanche</label>
                     </div>
                 </div>
-                <button onclick="changeReplayMonth(1)" class="text-gray-600 hover:text-gray-800">
-                    <i class="fas fa-chevron-right"></i>
-                </button>
+                <button onclick="changeReplayMonth(1)" class="rp-tete__nav" aria-label="Mois suivant" title="Mois suivant"><i class="fas fa-chevron-right"></i></button>
             </div>
-            <!-- En-têtes colonnes -->
-            <div class="grid grid-cols-7 gap-2 mb-4">
-                <div class="text-center font-semibold text-gray-600 py-2">Dim</div>
-                <div class="text-center font-semibold text-gray-600 py-2">Lun</div>
-                <div class="text-center font-semibold text-gray-600 py-2">Mar</div>
-                <div class="text-center font-semibold text-gray-600 py-2">Mer</div>
-                <div class="text-center font-semibold text-gray-600 py-2">Jeu</div>
-                <div class="text-center font-semibold text-gray-600 py-2">Ven</div>
-                <div class="text-center font-semibold text-gray-600 py-2">Sam</div>
+            <div id="replayCalendarHeader" class="rp-grille rp-grille--tete"></div>
+            <div id="replayCalendarGrid" class="rp-grille">
+                <p class="rp-vide">Chargement…</p>
             </div>
-            <!-- Grille calendrier -->
-            <div id="replayCalendarGrid" class="grid grid-cols-7 gap-2">
-                <p class="col-span-7 text-center text-gray-500 py-4">Chargement...</p>
-            </div>
-            <!-- Weekly Replay Summary -->
-            <div class="mt-6 traderzella-banner weekly-stats-banner" id="replayWeeklyStatsContainer">
-                <div class="metric-item">
-                    <div class="metric-header">Semaine 1</div>
-                    <div class="metric-main">
-                        <div class="metric-value-medium" id="replayWeek1Count">0 replay</div>
-                        <div style="font-size: 12px; color: var(--aube-text-secondary, rgba(255,255,255,0.6)); margin-top: 4px;" id="replayWeek1Days">0 jour</div>
-                    </div>
-                </div>
-                <div class="metric-item">
-                    <div class="metric-header">Semaine 2</div>
-                    <div class="metric-main">
-                        <div class="metric-value-medium" id="replayWeek2Count">0 replay</div>
-                        <div style="font-size: 12px; color: var(--aube-text-secondary, rgba(255,255,255,0.6)); margin-top: 4px;" id="replayWeek2Days">0 jour</div>
-                    </div>
-                </div>
-                <div class="metric-item">
-                    <div class="metric-header">Semaine 3</div>
-                    <div class="metric-main">
-                        <div class="metric-value-medium" id="replayWeek3Count">0 replay</div>
-                        <div style="font-size: 12px; color: var(--aube-text-secondary, rgba(255,255,255,0.6)); margin-top: 4px;" id="replayWeek3Days">0 jour</div>
-                    </div>
-                </div>
-                <div class="metric-item">
-                    <div class="metric-header">Semaine 4</div>
-                    <div class="metric-main">
-                        <div class="metric-value-medium" id="replayWeek4Count">0 replay</div>
-                        <div style="font-size: 12px; color: var(--aube-text-secondary, rgba(255,255,255,0.6)); margin-top: 4px;" id="replayWeek4Days">0 jour</div>
-                    </div>
-                </div>
-                <div class="metric-item">
-                    <div class="metric-header">Semaine 5</div>
-                    <div class="metric-main">
-                        <div class="metric-value-medium" id="replayWeek5Count">0 replay</div>
-                        <div style="font-size: 12px; color: var(--aube-text-secondary, rgba(255,255,255,0.6)); margin-top: 4px;" id="replayWeek5Days">0 jour</div>
-                    </div>
-                </div>
-            </div>
+            <div id="replayWeeklyStatsContainer" class="rp-semaines"></div>
         </div>
     </div>
 
@@ -6412,57 +6367,41 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         </div>
     </div>
 
-    <!-- Modal : Vidéos du jour (Replays) -->
-    <div id="replayDayModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
-        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 max-h-[80vh] flex flex-col">
-            <div class="flex items-center justify-between p-5 border-b border-gray-100">
-                <h2 id="replayDayModalTitle" class="text-lg font-bold text-gray-900"></h2>
-                <button onclick="closeReplayDayModal()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+    <!-- Modal : Vidéos du jour (Replays), 16/12/2026 : plus large, date en titre, sujets de chaque vidéo. -->
+    <div id="replayDayModal" class="rp-voile hidden" onclick="if(event.target===this)closeReplayDayModal()">
+        <div class="rp-modale" role="dialog" aria-modal="true" aria-labelledby="replayDayModalTitle">
+            <div class="rp-modale__tete">
+                <div><div class="rp-modale__k">Replays du jour</div><h2 id="replayDayModalTitle"></h2></div>
+                <button onclick="closeReplayDayModal()" class="rp-x" aria-label="Fermer">&times;</button>
             </div>
-            <div id="replayDayModalList" class="overflow-y-auto flex-1 p-5 space-y-3">
-                <p class="text-gray-500 text-center py-4">Chargement...</p>
-            </div>
-            <div class="p-4 border-t border-gray-100">
-                <button onclick="closeReplayDayModal()"
-                    class="w-full py-2 border border-gray-300 rounded text-sm text-gray-700 hover:bg-gray-50">
-                    Fermer
-                </button>
-            </div>
+            <div id="replayDayModalList" class="rp-modale__corps"><p class="rp-vide">Chargement…</p></div>
         </div>
     </div>
 
-    <!-- Modal : Player vidéo (Replays) -->
-    <div id="replayPlayerModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden">
-        <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl mx-4 flex flex-col" style="max-height:90vh;">
-            <!-- Header -->
-            <div class="flex items-center justify-between p-4 border-b border-gray-100 flex-shrink-0">
-                <h2 id="replayPlayerTitle" class="text-base font-bold text-gray-900 truncate pr-4"></h2>
-                <button onclick="closeReplayPlayer()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none flex-shrink-0">&times;</button>
+    <!-- Modal : Player vidéo (Replays), sujets sous la vidéo (16/12/2026). -->
+    <div id="replayPlayerModal" class="rp-voile rp-voile--fonce hidden">
+        <div class="rp-modale rp-modale--video" role="dialog" aria-modal="true" aria-labelledby="replayPlayerTitle">
+            <div class="rp-modale__tete">
+                <h2 id="replayPlayerTitle"></h2>
+                <button onclick="closeReplayPlayer()" class="rp-x" aria-label="Fermer">&times;</button>
             </div>
-            <!-- Video + watermark -->
-            <div oncontextmenu="return false" style="background:#000;user-select:none;flex:1;overflow:hidden;">
-                <div id="replayPlayerIframeWrap" style="position:relative;padding-bottom:56.25%;width:100%;">
-                    <!-- Iframe slot -->
-                    <div id="replayPlayerIframeSlot" style="position:absolute;top:0;left:0;width:100%;height:100%;"></div>
-                    <!-- Watermark centré -->
-                    <div id="replayPlayerWatermark"
-                         style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-                                z-index:20;pointer-events:none;text-align:center;
-                                color:white;opacity:0.18;font-size:18px;font-weight:600;
-                                text-shadow:0 1px 3px rgba(0,0,0,.5);user-select:none;line-height:1.5;">
+            <div class="rp-modale__defile">
+                <div oncontextmenu="return false" style="background:#000;user-select:none;">
+                    <div id="replayPlayerIframeWrap" style="position:relative;padding-bottom:56.25%;width:100%;">
+                        <div id="replayPlayerIframeSlot" style="position:absolute;top:0;left:0;width:100%;height:100%;"></div>
+                        <div id="replayPlayerWatermark"
+                             style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+                                    z-index:20;pointer-events:none;text-align:center;
+                                    color:white;opacity:0.18;font-size:18px;font-weight:600;
+                                    text-shadow:0 1px 3px rgba(0,0,0,.5);user-select:none;line-height:1.5;">
+                        </div>
                     </div>
                 </div>
+                <div id="replayPlayerSujets" class="rp-sujets-video"></div>
             </div>
-            <!-- Footer -->
-            <div class="flex gap-3 p-4 border-t border-gray-100 flex-shrink-0">
-                <button onclick="closeReplayPlayer()"
-                        class="flex-1 py-2 border border-gray-300 rounded text-sm text-gray-700 hover:bg-gray-50">
-                    Fermer
-                </button>
-                <button onclick="closeReplayPlayer(); document.getElementById('replayDayModal')?.classList.remove('hidden')"
-                        class="flex-1 py-2 bg-blue-600 text-white rounded text-sm font-semibold hover:bg-blue-700">
-                    ← Retour à la liste
-                </button>
+            <div class="rp-modale__pied">
+                <button onclick="closeReplayPlayer(); document.getElementById('replayDayModal')?.classList.remove('hidden')" class="rp-btn rp-btn--contour">← Retour à la liste</button>
+                <button onclick="closeReplayPlayer()" class="rp-btn rp-btn--contour">Fermer</button>
             </div>
         </div>
     </div>
