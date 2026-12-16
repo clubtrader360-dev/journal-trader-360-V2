@@ -2532,3 +2532,9 @@ html:not(.t360-appli) #communauteApp .ac-eco2__pied { font-size: 12px; text-alig
 @media (max-width: 900px) { #communauteApp .cs-serie__corps { grid-template-columns: minmax(0, 1fr); } }
 #communauteApp .cs-serie__l { font-size: 12px; gap: 4px; letter-spacing: -.005em; }
 #communauteApp .cs-serie__corps { grid-template-columns: 200px minmax(0, 1fr); }
+/* 16/12 14h58 (Manu) : le résultat une seule fois, dans un bloc de la même hauteur que « Voir le replay », chiffre plus gros. */
+#communauteApp .cs-fiche__ligne > .cs-fiche__p { align-items: stretch; }
+#communauteApp .cs-fiche__ligne .cs-fiche__puce { justify-content: center; gap: 8px; padding: 12px 20px; min-height: 92px; border-radius: 14px; }
+#communauteApp .cs-fiche__ligne .cs-fiche__puce small { font-size: 12.5px; }
+#communauteApp .cs-fiche__ligne .cs-fiche__puce .cs-r { font-size: 26px; padding: 4px 12px; align-self: flex-start; }
+#communauteApp .cs-fiche__ligne .cs-fiche__puce b { font-size: 16px; }

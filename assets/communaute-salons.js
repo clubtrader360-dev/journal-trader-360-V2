@@ -541,7 +541,7 @@
           <section class="cs-fiche__s cs-fiche__s--retenir"><h3>Résultat</h3>${res ? `<p>${esc(res).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*\*?/g, '').replace(/\n/g, '<br>')}</p>` : '<p>Pas de résultat noté pour cette séance.</p>'}</section>`;
       }
       const decor = `<div class="cs-fiche">
-        <div class="cs-fiche__t"><span class="cs-pill">${TYPES[x.type].ic} ${TYPES[x.type].nom}</span><h2>${esc(jourLisible(x.jour))}</h2>${resPastille(x).replace('cs-r ', 'cs-r cs-r--grand ')}</div>
+        <div class="cs-fiche__t"><span class="cs-pill">${TYPES[x.type].ic} ${TYPES[x.type].nom}</span><h2>${esc(jourLisible(x.jour))}</h2>${x.lu.puces.length || x.lu.r != null ? '' : resPastille(x).replace('cs-r ', 'cs-r cs-r--grand ')}</div>
         <div class="cs-fiche__ligne">
         ${(() => {
           // Chaque coach écrit à sa façon : Manu distingue Standard et Agressif, Nadir annonce un
