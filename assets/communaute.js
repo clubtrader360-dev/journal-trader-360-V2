@@ -353,9 +353,16 @@
       .eq('salon_id', id).is('parent_id', null).order('created_at', { ascending: false }).limit(PAGE_FORUM[id] || PAGE);
     if (S.chargement !== jeton) return false;
     if (error) throw error;
-    S.messages = (msgs || []).reverse();
-    const ids = S.messages.map((m) => m.id);
-    S.reponses = {}; S.reactions = {};
+    // ⛔ 16/12 (Nadir : « novembre compte les séances en double ») : deux chargements du même salon
+    // peuvent se croiser (clic sur un mois, temps réel, retour sur le salon). Le premier, devenu
+    // périmé, continuait d ajouter SES réponses dans les tableaux remis à zéro par le second :
+    // chaque réponse apparaissait deux fois, donc chaque séance comptait double, jusqu au
+    // rafraîchissement. On remplit maintenant des tableaux LOCAUX, on vérifie après chaque attente
+    // que ce chargement est toujours le bon, et on ne publie le résultat qu à la fin.
+    const messages = (msgs || []).reverse();
+    const ids = messages.map((m) => m.id);
+    const reponses = {}; const reactions = {};
+    const ajouter = (table, cle, x) => { const l = (table[cle] = table[cle] || []); if (!l.some((y) => (y.id && y.id === x.id) || (!y.id && y.message_id === x.message_id && y.user_id === x.user_id && y.emoji === x.emoji))) l.push(x); };
     if (ids.length) {
       // Par paquets de 120 identifiants : une liste .in() trop longue dépasse la taille d URL
       // acceptée et la requête échoue en silence (Résultats compte ~300 fils et ~1 500 réponses).
@@ -370,18 +377,23 @@
         parPaquets(ids, (p) => c.from('communaute_messages').select(CHAMPS).in('parent_id', p).order('created_at', { ascending: true })),
         parPaquets(ids, (p) => c.from('communaute_reactions').select('message_id, user_id, emoji').in('message_id', p)),
       ]);
-      (rep.data || []).forEach((r) => { (S.reponses[r.parent_id] = S.reponses[r.parent_id] || []).push(r); });
+      if (S.chargement !== jeton) return false;
+      (rep.data || []).forEach((r) => ajouter(reponses, r.parent_id, r));
       // Un second niveau : les commentaires posés sur une réponse (une séance de Résultats, qui était une réponse dans le fil Discord du mois).
       if ((rep.data || []).length) {
         const { data: rep2 } = await parPaquets(rep.data.map((r) => r.id), (p) => c.from('communaute_messages').select(CHAMPS).in('parent_id', p).order('created_at', { ascending: true }));
-        (rep2 || []).forEach((r) => { (S.reponses[r.parent_id] = S.reponses[r.parent_id] || []).push(r); });
+        if (S.chargement !== jeton) return false;
+        (rep2 || []).forEach((r) => ajouter(reponses, r.parent_id, r));
       }
-      (reac.data || []).forEach((r) => { (S.reactions[r.message_id] = S.reactions[r.message_id] || []).push(r); });
+      (reac.data || []).forEach((r) => ajouter(reactions, r.message_id, r));
       if ((rep.data || []).length) {
         const { data: reac2 } = await parPaquets((rep.data || []).map((r) => r.id), (p) => c.from('communaute_reactions').select('message_id, user_id, emoji').in('message_id', p));
-        (reac2 || []).forEach((r) => { (S.reactions[r.message_id] = S.reactions[r.message_id] || []).push(r); });
+        if (S.chargement !== jeton) return false;
+        (reac2 || []).forEach((r) => ajouter(reactions, r.message_id, r));
       }
     }
+    if (S.chargement !== jeton) return false;
+    S.messages = messages; S.reponses = reponses; S.reactions = reactions;
     if (window.T360Profil) await window.T360Profil.chargerPhotos(S.messages.map((m) => m.user_id).concat(Object.values(S.reponses).flat().map((r) => r.user_id)));
     return true;
   }

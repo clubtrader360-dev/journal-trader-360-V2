@@ -400,7 +400,9 @@
     S.messages.filter((m) => !m.supprime).forEach((racine) => {
       // Sans onglet choisi (publié depuis « Toutes ») : la session se lit dans le titre du récap.
       const type = TYPES[racine.onglet] ? racine.onglet : sessionDuTexte(racine.contenu);
-      const fil = [racine, ...((S.reponses[racine.id] || []).filter((r) => !r.supprime))];
+      // Une réponse présente deux fois (chargements croisés) ne compte jamais deux séances (16/12).
+      const vus = new Set([racine.id]);
+      const fil = [racine, ...((S.reponses[racine.id] || []).filter((r) => !r.supprime && !vus.has(r.id) && vus.add(r.id)))];
       let cour = null;
       fil.forEach((m) => {
         const coach = m.auteur_role === 'coach';
@@ -975,6 +977,7 @@
     brancher: (centre, s, o) => { brancher(centre, s, o).catch((e) => console.warn('[COMMUNAUTÉ] vue', s.id, e && e.message)); },
     _resultatR: resultatR,
     _lire: (t) => lireResultats(t),
-    _session: (t) => sessionDuTexte(t), // pour les bancs d essai
+    _session: (t) => sessionDuTexte(t),
+    _seances: (S) => construireSeances(S), // pour les bancs d essai // pour les bancs d essai
   };
 })();
