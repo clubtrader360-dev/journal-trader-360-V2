@@ -552,7 +552,7 @@
               </div>`; }).join('')}</div>`
           // 14/12 13h08 (Manu) : sans annonce, même présentation qu une annonce (une tuile), sans niveau.
           : '<div class="ac-eco2__liste"><div class="ac-eco2__item est-vide"><div class="ac-eco2__h ac-num">—</div><div class="ac-eco2__t">Aucune annonce prévue aujourd’hui</div></div></div>'}
-        <p class="ac-eco2__pied">Heure de Paris · annonces américaines · source Forex Factory</p>
+        <p class="ac-eco2__pied">Heure de Paris · annonces américaines · source ${esc(e.source || 'Forex Factory')}</p>
       </section>`;
     })();
 
