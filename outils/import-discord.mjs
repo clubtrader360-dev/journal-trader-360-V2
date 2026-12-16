@@ -582,6 +582,25 @@ async function dejaDansLeStockage() {
   return noms;
 }
 
+/** La borne du rattrapage : la date du dernier message de CET EXPORT déjà présent en base.
+ *  ⛔ 16/12 : la borne était « le dernier message source = discord en base ». Or d autres outils
+ *  écrivent aussi des lignes marquées discord (les reels, le 15/12 à 20h05) : la borne sautait au
+ *  15/12, et les 27 messages postés sur Discord entre le 4 et le 15 décembre étaient sautés en
+ *  silence (« 0 nouveau »). Seuls comptent maintenant les identifiants Discord de l export. */
+async function borneRattrapage(lignes) {
+  if (opts.includes('--tout')) return null;
+  const ids = new Set(lignes.map((l) => l.discord_id));
+  const enBase = new Set();
+  for (let de = 0; ; de += 1000) {
+    const lot = await supabase(`/rest/v1/communaute_messages?select=discord_id&discord_id=not.is.null&order=discord_id&offset=${de}&limit=1000`);
+    lot.forEach((x) => { if (ids.has(x.discord_id)) enBase.add(x.discord_id); });
+    if (lot.length < 1000) break;
+  }
+  let max = null;
+  lignes.forEach((l) => { if (enBase.has(l.discord_id)) { const t = new Date(l.created_at).getTime(); if (max === null || t > max) max = t; } });
+  return max;
+}
+
 async function importer(ecrire) {
   const d = charger();
   const corr = lireJson(path.join(DOSSIER, 'correspondances.json'), null);
@@ -594,8 +613,7 @@ async function importer(ecrire) {
   Object.entries(parSalonApp).sort((a, b) => b[1] - a[1]).forEach(([s, n]) => console.log(`  ${s.padEnd(16)} ${String(n).padStart(6)}`));
   console.log(`  ${'TOTAL'.padEnd(16)} ${String(lignes.length).padStart(6)}  (dont ${lignes.filter((l) => l.parent_discord).length} réponses, ${lignes.filter((l) => !l.user_id).length} d auteurs sans compte)`);
   if (!ecrire) {
-    const dern = (await supabase('/rest/v1/communaute_messages?select=created_at,discord_id&source=eq.discord&order=created_at.desc&limit=1'))[0];
-    const b = opts.includes('--tout') || !dern ? null : new Date(dern.created_at).getTime();
+    const b = await borneRattrapage(lignes);
     const nouveaux = b === null ? lignes : lignes.filter((l) => new Date(l.created_at).getTime() > b);
     const parS = {}; nouveaux.forEach((l) => { const k = l.salon_id + (l.onglet ? '/' + l.onglet : ''); parS[k] = (parS[k] || 0) + 1; });
     console.log(`\n  NOUVEAUX DEPUIS LE DERNIER IMPORT${b ? ` (${new Date(b).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })})` : ''} : ${nouveaux.length}`);
@@ -616,8 +634,7 @@ async function importer(ecrire) {
   // déjà en base. Depuis le premier import, la base a été réorganisée (archives rattachées aux
   // résultats, fils des succès, FAQ, pièges…) et des messages ont pu être retirés : sans cette
   // borne, l import les ferait réapparaître. « --tout » lève la borne (premier import uniquement).
-  const dernier = (await supabase('/rest/v1/communaute_messages?select=created_at&source=eq.discord&order=created_at.desc&limit=1'))[0];
-  const borne = opts.includes('--tout') || !dernier ? null : new Date(dernier.created_at).getTime();
+  const borne = await borneRattrapage(lignes);
   const aFaire = lignes.filter((l) => !existants.has(l.discord_id) && (borne === null || new Date(l.created_at).getTime() > borne));
   console.log(`\n  ${existants.size} déjà en base, ${aFaire.length} à écrire${borne ? ` (postérieurs au ${new Date(borne).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })})` : ''}. Recopie des fichiers…`);
   const urls = {};
