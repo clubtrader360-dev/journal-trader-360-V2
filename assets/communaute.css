@@ -2646,3 +2646,7 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__te
 #communauteApp .ac-coaching .ac-resa__noms { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
 #communauteApp .ac-coaching .ac-resa__ok { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 #communauteApp .ac-coaching .ac-resa .ac-btn-g { align-self: flex-start; }
+
+/* 16/12 19h33-19h34 (Manu) : plus de bouton « Me rappeler » (les notifications suffisent) ;
+   « Entrer dans la salle » devient le bouton principal ; plus de phrase « le bouton Rejoindre apparaît ici ». */
+#communauteApp .lv-carte .lv-entrer { width: 100%; justify-content: center; margin-top: 16px; }

@@ -1459,18 +1459,15 @@
         <h3>${esc(titreDe(prochain))}</h3>
         <p>${esc(jour(prochain.debut))} de ${h(prochain.debut)} à ${h(prochain.fin)}, heure de Paris.</p>
         <div class="ac-count" data-lv-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>
-        <button type="button" class="ac-btn-g" data-lv-rappel="${esc(prochain.debut)}" data-fin="${esc(prochain.fin)}" data-titre="${esc(titreDe(prochain) + ' · Trader 360')}">Me rappeler 10 min avant</button>
-        <p class="ac-live__aide">Le bouton « Rejoindre » apparaît ici dès que le live commence.</p>
-        ${Salle.url ? '<button type="button" class="ac-btn-l lv-entrer" data-lv-rejoindre>Entrer dans la salle</button>' : ''}
+        ${Salle.url ? '<button type="button" class="ac-btn-g lv-entrer" data-lv-rejoindre><svg class="ac-i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Entrer dans la salle</button>' : ''}
       </div></section>`
-      : `<section class="ac-card ac-live lv-carte"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Le planning de la semaine arrive le dimanche.</p>${Salle.url ? '<button type="button" class="ac-btn-l lv-entrer" data-lv-rejoindre>Entrer dans la salle</button>' : ''}</div></section>`;
+      : `<section class="ac-card ac-live lv-carte"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Le planning de la semaine arrive le dimanche.</p>${Salle.url ? '<button type="button" class="ac-btn-g lv-entrer" data-lv-rejoindre><svg class="ac-i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Entrer dans la salle</button>' : ''}</div></section>`;
     const suite = cr.filter((x) => x !== prochain && x !== enCours).slice(0, 6);
     centre.innerHTML = `<div class="ac"><div class="ac-wrap lv">
       <section class="ac-hello"><div><p class="ac-eyebrow">Salle live Trader 360</p><h1>Live</h1><p class="ac-sub">Les séances commentées en direct avec les coachs.</p></div></section>
       ${carte}
       ${suite.length ? `<section class="ac-card lv-suite"><div class="ac-ch"><h2>Les prochains lives</h2><span class="ac-quiet">Heure de Paris</span></div>
-        ${suite.map((x) => `<div class="ac-row"><span class="ac-jour ac-num">${esc(jour(x.debut).split(' ').slice(0, 2).join(' '))}</span><div class="ac-x"><div class="ac-t">${esc(titreDe(x))}</div><div class="ac-s">${h(x.debut)} → ${h(x.fin)}</div></div>
-          <button type="button" class="ac-btn-l" data-lv-rappel="${esc(x.debut)}" data-fin="${esc(x.fin)}" data-titre="${esc(titreDe(x) + ' · Trader 360')}">Me rappeler</button></div>`).join('')}</section>` : ''}
+        ${suite.map((x) => `<div class="ac-row"><span class="ac-jour ac-num">${esc(jour(x.debut).split(' ').slice(0, 2).join(' '))}</span><div class="ac-x"><div class="ac-t">${esc(titreDe(x))}</div><div class="ac-s">${h(x.debut)} → ${h(x.fin)}</div></div></div>`).join('')}</section>` : ''}
     </div></div>`;
     centre.querySelectorAll('[data-lv-rejoindre]').forEach((b) => b.addEventListener('click', async () => { b.disabled = true; if (!(await Salle.integrer())) { b.disabled = false; b.textContent = 'Salle injoignable, réessaie dans un instant'; } }));
     centre.querySelectorAll('[data-lv-rappel]').forEach((b) => b.addEventListener('click', () => agenda(b.dataset.lvRappel, b.dataset.fin, b.dataset.titre)));
