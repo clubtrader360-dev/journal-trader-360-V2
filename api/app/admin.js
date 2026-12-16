@@ -7,7 +7,7 @@
 // de ce fichier (même format JSON qu'un webhook Discord : content, embeds). Le message est rangé dans
 // public.app_admin_fil, puis renvoyé tel quel vers l'ancien webhook Discord tant qu'il existe (paramètre
 // relais). Le jour où Discord disparaît, il suffit de retirer &relais=... de l'adresse.
-//   Canaux : ceo · rapport · brief (l'app n'affiche que les soucis) · replays
+//   Canaux : ceo · rapport · brief (l'app n'affiche que les soucis) · replays · reel_actu
 //   POST ?c=<canal>&k=<clé>[&relais=<webhook Discord>]  → réception d'une source (sans session)
 //   POST ?c=<canal> + Authorization: Bearer CRON_SECRET  → réception depuis les crons du journal (GitHub)
 //   GET  (Bearer coach)                                 → { sections:[{ cle, titre, messages:[{ id, ts, texte }] }] }
@@ -22,6 +22,7 @@ const CANAUX = [
   { cle: 'rapport', titre: 'Rapport' },
   { cle: 'brief', titre: 'Brief', filtre: (t) => !/^\s*(✅|📨)/.test(t) && !/Rapport hebdo envoyé|Archive des briefs à jour/.test(t) },
   { cle: 'replays', titre: 'Replays' },
+  { cle: 'reel_actu', titre: 'Réel actu' },
 ];
 const SECRET = () => process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '';
 const cleCanal = (c) => crypto.createHmac('sha256', SECRET()).update('app-admin:' + c).digest('hex').slice(0, 32);
