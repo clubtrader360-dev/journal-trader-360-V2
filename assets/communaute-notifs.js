@@ -150,9 +150,18 @@
     const r = champ.getBoundingClientRect(); const b = boite();
     b.innerHTML = choix.map((c, i) => `<button type="button" role="option" data-mention="${i}" class="${i === 0 ? 'est-actif' : ''}" aria-selected="${i === 0}"><b>@${esc(c.texte)}</b>${c.detail ? `<small>${esc(c.detail)}</small>` : ''}</button>`).join('');
     b.hidden = false;
-    b.style.left = Math.max(8, r.left) + 'px';
-    b.style.width = Math.min(320, r.width) + 'px';
-    b.style.bottom = (window.innerHeight - r.top + 6) + 'px';
+    // 16/12 (Nadir) : sur téléphone, la liste partait tout en haut, hors de vue. Le clavier ouvert
+    // réduit la partie visible de l écran : on place la liste juste AU-DESSUS du champ, mesurée dans
+    // cette partie visible (visualViewport), et en dessous s il n y a pas la place.
+    const vv = window.visualViewport; const haut = vv ? vv.offsetTop : 0; const largeur = vv ? vv.width : window.innerWidth;
+    const l = Math.min(320, Math.max(220, r.width), largeur - 16);
+    b.style.width = l + 'px';
+    b.style.left = Math.max(8, Math.min(largeur - l - 8, r.left)) + 'px';
+    b.style.bottom = 'auto';
+    const h = b.offsetHeight;
+    let top = r.top - h - 6;
+    if (top < haut + 8) top = r.bottom + 6;
+    b.style.top = top + 'px';
   }
   function inserer(i) {
     const c = M.choix[i]; const ch = M.champ; if (!c || !ch) return;
