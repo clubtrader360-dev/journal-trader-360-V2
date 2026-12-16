@@ -550,6 +550,7 @@
           const extra = tr.length >= 2 ? `<span class="cs-fiche__puce"><small>Trades</small><b>${tr.length} · ${tr.filter((v) => v > 0).length} gagnant${tr.filter((v) => v > 0).length > 1 ? 's' : ''}, ${tr.filter((v) => v < 0).length} perdant${tr.filter((v) => v < 0).length > 1 ? 's' : ''}</b></span>` : '';
           return puces.length || extra ? `<div class="cs-fiche__p">${puces.map((p) => `<span class="cs-fiche__puce"><small>${esc(p.nom)}${p.note ? ' · ' + esc(p.note) : ''}</small>${pastilleR(p.r)}</span>`).join('')}${extra}</div>` : '';
         })()}
+        <div class="cs-fiche__replay" data-cs-replay-jour="${esc(x.jour)}" data-cs-replay-type="${esc(x.type)}" hidden></div>
         ${lien ? `<a class="cs-btn-l cs-fiche__video" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">▶ Voir la séance en vidéo</a>` : ''}
         ${html}
         ${x.images.length ? `<div class="cm-images cm-images--${Math.min(x.images.length, 3)}">${x.images.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
@@ -760,6 +761,26 @@
   async function brancher(centre, s, o) {
     const { S, esc, sb } = o;
     const c = sb();
+
+    // 16/12 (Manu) : la carte « Voir le replay » dans la fiche d une séance. Le replay du même jour
+    // et de la même session (« Matin » / « 15h » dans son titre) ; sinon tous les replays du jour.
+    const rep = centre.querySelector('[data-cs-replay-jour]');
+    if (rep) {
+      const jour = rep.dataset.csReplayJour, type = rep.dataset.csReplayType;
+      const { data } = await c.from('replays').select('id, title, thumbnail_url, duration_seconds').eq('replay_date', jour).order('created_at');
+      const tous = data || [];
+      const deLaSession = tous.filter((r) => (type === 'openus' ? /\b1[3-6]\s?h|apr[èe]s[\s-]?midi|open\s*us/i : /matin|\b[7-9]\s?h\b/i).test(r.title || ''));
+      const liste = deLaSession.length ? deLaSession : tous;
+      if (liste.length && rep.isConnected) {
+        const r0 = liste[0];
+        rep.innerHTML = `<button type="button" class="cs-replay" data-cs-replay-ouvrir>
+          <span class="cs-replay__img">${r0.thumbnail_url ? `<img src="${esc(r0.thumbnail_url)}" alt="" loading="lazy">` : ''}<span class="cs-replay__play"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></span>
+          <span class="cs-replay__t"><b>Voir le replay</b><small>${liste.length > 1 ? `${liste.length} vidéos de la séance` : 'Les sujets de la séance et la vidéo'}${r0.duration_seconds ? ' · ' + Math.round(r0.duration_seconds / 60) + ' min' : ''}</small></span>
+          <span class="cs-replay__fl" aria-hidden="true">›</span></button>`;
+        rep.hidden = false;
+        rep.querySelector('[data-cs-replay-ouvrir]').addEventListener('click', () => { if (window.openReplayDayModal) window.openReplayDayModal(jour, liste.map((r) => r.id)); });
+      }
+    }
 
     // « Lu par N membres » sous les annonces
     const lus = [...centre.querySelectorAll('[data-cs-lu]')];

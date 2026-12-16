@@ -51,7 +51,7 @@ body:not(.dark-mode) #replays .rp-sem__v { color: #2D281F; }
 }
 
 /* Fenêtres : jour et vidéo */
-.rp-voile { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5,6,9,.62); backdrop-filter: blur(4px); }
+.rp-voile { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5,6,9,.62); backdrop-filter: blur(4px); }
 .rp-voile.hidden { display: none; }
 .rp-voile--fonce { background: rgba(0,0,0,.8); }
 .rp-modale { width: 100%; max-width: 760px; max-height: 88vh; display: flex; flex-direction: column; border-radius: 18px; background: #14151a; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 30px 80px -30px rgba(0,0,0,.8); color: #f4f1ea; overflow: hidden; }
@@ -97,8 +97,19 @@ body:not(.dark-mode) #replays .rp-sem__v { color: #2D281F; }
   .rp-sujets-video { padding: 4px 14px 18px; }
 }
 
-/* Fenêtres du jour et de la vidéo : le journal s'affiche à 70 % par défaut (ZOOM_DEFAULT), elles compensent
-   pour s'ouvrir en taille réelle (validé par Manu le 16/12 : les sujets ainsi, « c'est super »). */
-#replayDayModal, #replayPlayerModal { zoom: 1.4286; }
 #mainApp #replays .rp-sous-titre, #replays .section-header p.rp-sous-titre { font-size: 20px; color: #e8b84b !important; font-weight: 500; }
 body:not(.dark-mode) #mainApp #replays .rp-sous-titre { color: #8A6512 !important; }
+
+/* 16/12 (Manu) : les fenêtres sont rattachées au corps de la page (ouvertes aussi depuis la communauté),
+   hors du zoom à 70 % du journal : elles s'affichent en taille réelle. L'image de la vidéo remplace le
+   bouton « Regarder » : un gros bouton au milieu de l'image, sous les sujets. */
+.rp-item .rp-item__meta { margin-top: 4px; }
+.rp-lecteur { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 16px; padding: 0; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; overflow: hidden; cursor: pointer; background: #0b0c10; }
+.rp-lecteur img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .4s cubic-bezier(0.16, 1, 0.3, 1); }
+.rp-lecteur::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.45)); }
+.rp-lecteur__btn { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #fff; }
+.rp-lecteur__rond { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; padding-left: 4px; background: linear-gradient(180deg, #f0c766, #d4af37); color: #1a1408; box-shadow: 0 12px 30px -10px rgba(0,0,0,.7); transition: transform .3s cubic-bezier(0.16, 1, 0.3, 1); }
+.rp-lecteur__btn b { font-size: 16px; font-weight: 700; letter-spacing: .02em; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+.rp-lecteur:hover img { transform: scale(1.03); }
+.rp-lecteur:hover .rp-lecteur__rond { transform: scale(1.08); }
+.rp-lecteur:focus-visible { outline: 2px solid #e8b84b; outline-offset: 2px; }

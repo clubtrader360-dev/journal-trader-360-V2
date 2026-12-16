@@ -2474,7 +2474,7 @@
 <script src="https://player.vimeo.com/api/player.js"></script>
 <script src="/supabase-vimeo.js?v=20260523"></script>
 <script src="/supabase-replays.js?v=20260523"></script>
-<script src="/supabase-replays-student.js?v=20261216c"></script>
+<script src="/supabase-replays-student.js?v=20261216d"></script>
 <!-- Espace formation : les donnees d abord, la logique ensuite. -->
 <script src="/supabase-acces.js?v=20261204j"></script>
 <script src="/assets/connexion.js"></script>
@@ -3588,8 +3588,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261211j">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261216c">
-    <link rel="stylesheet" href="/assets/replays.css?v=20261216c">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261216d">
+    <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
          reste en place tant que l Accueil (ou la page visée par l adresse) n est pas affiché.
@@ -4659,9 +4659,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="sidebar-item" data-section="accounting" onclick="showSection('accounting')">
                     <i class="fas fa-wallet mr-3"></i>Comptabilité
                 </div>
-                <div class="sidebar-item" data-section="replays" onclick="showSection('replays')">
-                    <i class="fas fa-play-circle mr-3"></i>Replays
-                </div>
+                <!-- 16/12 (Manu) : plus de rubrique Replays dans le journal. Les replays s'ouvrent depuis
+                     Communauté > Résultats et replay des séances (carte « Voir le replay » de chaque séance). -->
                 <div class="sidebar-item" data-section="myProfile" onclick="showSection('myProfile')">
                     <i class="fas fa-user-cog mr-3"></i>Mon Profil
                 </div>
@@ -18676,9 +18675,9 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
          latérale du journal et de l espace coach, et depuis l en-tête de la formation. -->
     <script src="/assets/communaute-emoji.js?v=20261204i"></script>
     <script src="/assets/communaute-profil.js?v=20261216a"></script>
-    <script src="/assets/communaute-accueil.js?v=20261216d"></script>
+    <script src="/assets/communaute-accueil.js?v=20261216e"></script>
     <script src="/assets/carte-france.js?v=20261204i"></script>
-    <script src="/assets/communaute-salons.js?v=20261216a"></script>
+    <script src="/assets/communaute-salons.js?v=20261216b"></script>
     <script src="/assets/communaute-admin.js?v=20261212q"></script>
     <script src="/assets/communaute-notifs.js?v=20261215i"></script>
     <script src="/assets/communaute-mp.js?v=20261207a"></script>

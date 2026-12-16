@@ -365,7 +365,7 @@
           ${s ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(capital(new Date(s.created_at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))}</span><span class="ac-quiet">publié par ${esc(s.auteur_nom)} à ${heure(s.created_at)}</span></div>
             <ul class="ac-pts">${lignes.slice(0, 3).map((l) => `<li>${esc(l.length > 180 ? l.slice(0, 180) + '…' : l)}</li>`).join('')}</ul>`
           : '<p class="ac-quiet ac-pts-vide">Les coachs publieront ici le résumé de chaque séance.</p>'}
-          <div class="ac-rm-foot">${replay ? `<button type="button" class="ac-btn-l" data-ac-replays>${I.play}Revoir le replay</button>` : '<span></span>'}
+          <div class="ac-rm-foot">${replay ? `<button type="button" class="ac-btn-l" data-ac-replays="${esc(replay.replay_date || '')}" data-ac-replay-id="${esc(replay.id)}">${I.play}Revoir le replay</button>` : '<span></span>'}
             ${s ? `<button type="button" class="ac-quiet ac-lien-sourd" data-cm-aller="resultats" data-cm-cible="${esc(s.id)}">${nbCom} commentaire${nbCom > 1 ? 's' : ''} dans Résultats des séances</button>` : ''}</div>
         </div></div>`;
     })();
@@ -1006,9 +1006,9 @@
       if (window.Communaute) window.Communaute.quitterVers('formation');
       setTimeout(() => { if (window.Formation && window.Formation.ouvrirLecon) window.Formation.ouvrirLecon(id); }, 60);
     }));
+    // 16/12 (Manu) : plus de rubrique Replays dans le journal ; le replay s ouvre ici, dans sa fenêtre.
     centre.querySelectorAll('[data-ac-replays]').forEach((b) => b.addEventListener('click', () => {
-      if (window.Communaute) window.Communaute.quitterVers('journal');
-      setTimeout(() => { if (window.showSection) window.showSection('replays'); }, 60);
+      if (window.openReplayDayModal && b.dataset.acReplays) window.openReplayDayModal(b.dataset.acReplays, [Number(b.dataset.acReplayId)]);
     }));
     const lue = centre.querySelector('[data-ac-annonce-lue]');
     if (lue) lue.addEventListener('click', async () => {

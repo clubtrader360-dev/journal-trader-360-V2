@@ -207,8 +207,12 @@
 
     // ===== MODAL VIDÉOS DU JOUR =====
 
-    async function openReplayDayModal(dateStr) {
-        const modal   = document.getElementById('replayDayModal');
+    /** Les fenêtres vivent dans la page du journal : on les rattache au corps de la page pour
+     *  qu'elles s'ouvrent aussi depuis la communauté (16/12, Manu : replays dans Résultats des séances). */
+    function versLeCorps(el) { if (el && el.parentElement !== document.body) document.body.appendChild(el); return el; }
+
+    async function openReplayDayModal(dateStr, ids) {
+        const modal   = versLeCorps(document.getElementById('replayDayModal'));
         const titleEl = document.getElementById('replayDayModalTitle');
         const listEl  = document.getElementById('replayDayModalList');
         if (!modal || !titleEl || !listEl) return;
@@ -220,9 +224,13 @@
 
         const { data: replays, error: errReplays } = await supabase
             .from('replays')
-            .select('id, title, description, duration_seconds, vimeo_video_id, vimeo_hash')
+            .select('id, title, description, duration_seconds, vimeo_video_id, vimeo_hash, thumbnail_url')
             .eq('replay_date', dateStr)
             .order('created_at', { ascending: true });
+        if (!errReplays && replays && Array.isArray(ids) && ids.length) {
+            const garde = replays.filter((r) => ids.includes(r.id));
+            if (garde.length) replays.splice(0, replays.length, ...garde);
+        }
         if (errReplays || !replays || replays.length === 0) { listEl.innerHTML = '<p class="rp-vide">Aucun replay pour ce jour.</p>'; return; }
 
         const { data: views } = await supabase.from('replay_views').select('replay_id, completed, progress_seconds').in('replay_id', replays.map(r => r.id));
@@ -234,13 +242,15 @@
             const v = viewMap[r.id];
             const badge = v?.completed ? '<span class="rp-badge rp-badge--fini">✓ Vu</span>'
                 : v?.progress_seconds > 0 ? '<span class="rp-badge rp-badge--cours">En cours</span>' : '';
+            // 16/12 (Manu) : les sujets d'abord, puis l'image de la vidéo avec un gros bouton Regarder au milieu.
             return `<article class="rp-item">
-                <div class="rp-item__tete">
-                    <div><h3 class="rp-item__titre">${escHtml(r.title)}</h3>
-                        <div class="rp-item__meta">${r.duration_seconds ? `<span>${duree(r.duration_seconds)}</span>` : ''}${badge}</div></div>
-                    <button type="button" class="rp-btn" onclick="openReplayPlayer(${r.id})">▶ Regarder</button>
-                </div>
+                <h3 class="rp-item__titre">${escHtml(r.title)}</h3>
+                <div class="rp-item__meta">${r.duration_seconds ? `<span>${duree(r.duration_seconds)}</span>` : ''}${badge}</div>
                 ${htmlSujets(r.description, (x) => `onclick="openReplayPlayer(${r.id}, ${x.sec})" title="Regarder à partir de ${escHtml(x.t)}"`)}
+                <button type="button" class="rp-lecteur" onclick="openReplayPlayer(${r.id})" aria-label="Regarder le replay : ${escHtml(r.title)}">
+                    ${r.thumbnail_url ? `<img src="${escHtml(r.thumbnail_url)}" alt="" loading="lazy">` : ''}
+                    <span class="rp-lecteur__btn"><span class="rp-lecteur__rond"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><b>Regarder</b></span>
+                </button>
             </article>`;
         }).join('');
     }
@@ -255,7 +265,7 @@
         const replay  = _replayCacheById[replayId];
         if (!replay) return;
 
-        const modal   = document.getElementById('replayPlayerModal');
+        const modal   = versLeCorps(document.getElementById('replayPlayerModal'));
         const titleEl = document.getElementById('replayPlayerTitle');
         const slotEl  = document.getElementById('replayPlayerIframeSlot');
         const wmEl    = document.getElementById('replayPlayerWatermark');
