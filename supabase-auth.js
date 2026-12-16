@@ -114,6 +114,9 @@ try {
             // posait `visibility:hidden` sur #coachApp. Au clic sur « Espace coach », l'espace était
             // bien mis en `display:flex`… mais restait invisible : page blanche, sans aucune erreur.
             // Un coach arrive maintenant dans SON interface, exactement comme restoreSession().
+            // 16/12 19h48 (Manu) : en vue élève, le coach qui se connecte par le formulaire commun ne doit pas
+            // tomber dans l espace coach. On recharge : la restauration de session ouvre l appli comme un élève.
+            try { if (['coach', 'admin'].includes(userData.role) && localStorage.getItem('t360.vueEleve') === '1') { location.reload(); return; } } catch (e) { /* rien */ }
             if (['coach', 'admin'].includes(userData.role)) {
                 console.log('[OK] Connexion coach par le formulaire commun:', userData.email);
                 const coachAppC = document.getElementById('coachApp');
