@@ -162,6 +162,8 @@
       // 07/12, 15h59 (Manu) : pour l instant, le carré Coaching n est visible que des coachs.
       if (ctx.S.coach) prendre('coaching', sur(c.from('coaching_recaps').select('id, date_seance, resume, consignes').eq('user_uuid', moi).order('date_seance', { ascending: false }).limit(5)));
       // 16/12 19h12 (Manu) : réservation des coachings. Le membre ne lit que les siennes, le coach toutes (RLS).
+      // 16/12 19h41 (Manu) : les coachings à réserver ne dépendent pas de la semaine affichée (le prochain peut être dans 3 semaines).
+      prendre('coachingsAVenir', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').eq('type', 'coaching').gt('debut', new Date().toISOString()).order('debut').limit(3)));
       prendre('resas', sur(c.from('coaching_reservations').select('creneau_id, user_id, nom, created_at').gte('created_at', new Date(Date.now() - 21 * 86400000).toISOString()).order('created_at').limit(500)));
       prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(8)));
       prendre('recents', sur(c.from('communaute_messages').select('salon_id, auteur_nom, contenu, created_at').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(80)));
@@ -628,7 +630,8 @@
     /* 16/12 19h12 (Manu) : le coaching se fait sur réservation. Le membre réserve sa place ici ; le coach voit,
        pour chaque coaching à venir, le nombre de réservations et les noms. Les récaps restent réservés aux coachs. */
     const resas = t.resas || [];
-    const coachingsAVenir = (t.creneaux || []).filter((x) => x.type === 'coaching' && new Date(x.fin).getTime() > Date.now())
+    // 16/12 19h41 (Manu) : un coaching commencé n est plus à réserver ; on montre les suivants.
+    const coachingsAVenir = (t.coachingsAVenir || t.creneaux || []).filter((x) => x.type === 'coaching' && new Date(x.debut).getTime() > Date.now())
       .sort((a, b) => new Date(a.debut) - new Date(b.debut)).slice(0, 3);
     const quandC = (x) => `${esc(capital(new Date(x.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(x.debut)}`;
     const blocResa = !coachingsAVenir.length
