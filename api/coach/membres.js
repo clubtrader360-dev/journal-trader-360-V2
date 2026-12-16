@@ -870,6 +870,7 @@ const ffFr = (t) => { for (const [re, fr] of FF_FR) if (re.test(t)) return t.rep
 // Annonces à impact « faible » chez Forex Factory que l équipe met quand même au planning du
 // dimanche (image du 30/11 : ADP, PMI, inscriptions au chômage, stocks de pétrole).
 const FF_SUIVIS = /^(ADP Non-Farm Employment Change|Unemployment Claims|Crude Oil Inventories|(Final |Flash )?(Services|Manufacturing) PMI|ISM (Manufacturing|Services) PMI)$/i;
+const FF_FORTS = /^Flash (Manufacturing|Services) PMI$/i;
 async function calendrierEco(periode = 'jour') {
   if (!_ffCache.donnees || Date.now() - _ffCache.le > 30 * 60 * 1000) {
     const ctrl = new AbortController();
@@ -899,11 +900,49 @@ async function calendrierEco(periode = 'jour') {
     .map((e) => ({
       heure: new Date(e.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', 'h'),
       date: e.date, jour: jourParis(e.date), titre: ffFr(String(e.title || '')), titre_origine: e.title,
-      impact: e.impact === 'High' ? 'fort' : e.impact === 'Medium' ? 'moyen' : /Holiday/i.test(e.impact || '') ? 'ferie' : 'faible',
+      // 16/12 11h38 (Manu) : les PMI préliminaires (flash) comptent parmi les annonces les plus importantes : forts.
+      impact: e.impact === 'High' || FF_FORTS.test(String(e.title || '')) ? 'fort' : e.impact === 'Medium' ? 'moyen' : /Holiday/i.test(e.impact || '') ? 'ferie' : 'faible',
       prevision: e.forecast || '', precedent: e.previous || '',
     }))
     .sort((a, b) => new Date(a.date) - new Date(b.date));
-  return { jour: auj, periode, du: deb, au: fin, source: 'Forex Factory', evenements };
+  // 16/12 11h42 (Manu) : les étoiles d'INVESTING font foi, comme pour le Calendrier ECO.
+  // Le bot du Mac (t360_annonces_us.py, chaque soir 22h30) lit Investing et dépose les annonces US 3 étoiles
+  // à venir dans la salle live (GET public /api/annonces). Elles deviennent les annonces fortes ; de Forex
+  // Factory on ne garde que les jours fériés, les indices du Michigan (2 étoiles, voulus par Manu) et ce qui
+  // est déjà passé depuis plus d'une heure (la salle ne garde que l'à-venir). Investing muet ou périmé (plus
+  // de 36 h) : on reste sur Forex Factory seul, comme avant.
+  const inv = await annoncesInvesting();
+  if (!inv) return { jour: auj, periode, du: deb, au: fin, source: 'Forex Factory', evenements };
+  const limite = Date.now() - 60 * 60 * 1000;
+  const deFF = evenements.filter((x) => x.impact === 'ferie' || /\bUoM\b|Michigan/i.test(x.titre_origine || '') || (new Date(x.date).getTime() <= limite && x.impact === 'fort'));
+  const deInv = inv.filter((a) => dansPeriode({ date: a.t }) && !ECO_EXCLUES.test(String(a.nom || ''))).map((a) => ({
+    heure: new Date(a.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', 'h'),
+    date: a.t, jour: jourParis(a.t), titre: String(a.nom || '').replace(/\s*\((Jan|Fév|Mar|Avr|Mai|Juin|Juil|Aoû|Sep|Oct|Nov|Déc)[^)]*\)\s*$/i, ''), titre_origine: a.nom,
+    impact: 'fort', prevision: a.fore || '', precedent: a.prev || '',
+  }));
+  return { jour: auj, periode, du: deb, au: fin, source: deFF.length ? 'Investing et Forex Factory' : 'Investing',
+    evenements: [...deFF, ...deInv].sort((a, b) => new Date(a.date) - new Date(b.date)) };
+}
+// 16/12 11h46 (Manu) : les stocks de pétrole brut n'ont pas d'impact fort sur le S&P 500 : jamais affichés.
+const ECO_EXCLUES = /p[ée]trole|crude oil/i;
+// Les annonces Investing 3 étoiles déposées par le bot du Mac dans la salle live. null = indisponible.
+const INVESTING_URL = process.env.ANNONCES_INVESTING_URL || 'https://t360-live-test.vercel.app/api/annonces';
+let _invCache = { le: 0, annonces: null };
+async function annoncesInvesting() {
+  if (_invCache.annonces && Date.now() - _invCache.le < 15 * 60 * 1000) return _invCache.annonces;
+  const ctrl = new AbortController(); const minuteur = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const r = await fetch(INVESTING_URL, { signal: ctrl.signal, headers: { 'User-Agent': 'Trader360-Journal/1.0' } });
+    if (!r.ok) throw new Error('annonces ' + r.status);
+    const d = await r.json();
+    const frais = d && d.maj && Date.now() - Date.parse(d.maj) < 36 * 3600 * 1000;
+    if (!frais || !Array.isArray(d.annonces) || !/investing/i.test(String(d.source || ''))) throw new Error('annonces périmées ou pas d Investing');
+    _invCache = { le: Date.now(), annonces: d.annonces.filter((a) => a && a.t && a.nom) };
+  } catch (e) {
+    console.warn('[ECO] Investing indisponible, Forex Factory seul :', e.message);
+    _invCache = { le: Date.now(), annonces: null };
+  } finally { clearTimeout(minuteur); }
+  return _invCache.annonces;
 }
 
 /* ══ CRM DES LEADS (27/10) ══════════════════════════════════════════════════

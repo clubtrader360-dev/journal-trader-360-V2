@@ -365,7 +365,7 @@
           ${s ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(capital(new Date(s.created_at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))}</span><span class="ac-quiet">publié par ${esc(s.auteur_nom)} à ${heure(s.created_at)}</span></div>
             <ul class="ac-pts">${lignes.slice(0, 3).map((l) => `<li>${esc(l.length > 180 ? l.slice(0, 180) + '…' : l)}</li>`).join('')}</ul>`
           : '<p class="ac-quiet ac-pts-vide">Les coachs publieront ici le résumé de chaque séance.</p>'}
-          <div class="ac-rm-foot">${replay ? `<button type="button" class="ac-btn-l" data-ac-replays>${I.play}Revoir le replay</button>` : '<span></span>'}
+          <div class="ac-rm-foot">${replay ? `<button type="button" class="ac-btn-l" data-ac-replays="${esc(replay.replay_date || '')}" data-ac-replay-id="${esc(replay.id)}">${I.play}Revoir le replay</button>` : '<span></span>'}
             ${s ? `<button type="button" class="ac-quiet ac-lien-sourd" data-cm-aller="resultats" data-cm-cible="${esc(s.id)}">${nbCom} commentaire${nbCom > 1 ? 's' : ''} dans Résultats des séances</button>` : ''}</div>
         </div></div>`;
     })();
@@ -532,7 +532,10 @@
     const carteEco = (() => {
       const e = t.eco;
       if (!e) return '';
-      const ev = (e.evenements || []).filter((x) => x.jour === auj);
+      // 16/12 11h36 (Manu) : seulement les annonces fortes, plus les indices du Michigan (2 étoiles).
+      // Les jours fériés restent (marché fermé ou réduit). Plus d ADP, PMI, pétrole ni inscriptions au chômage ici.
+      const retenue = (x) => x.impact === 'fort' || x.impact === 'ferie' || /\bUoM\b|Michigan/i.test(String(x.titre_origine || x.titre || ''));
+      const ev = (e.evenements || []).filter((x) => x.jour === auj && retenue(x));
       const maintenant = Date.now();
       const prochaine = ev.find((x) => new Date(x.date).getTime() > maintenant - 60000);
       const badge = (x) => x.impact === 'fort' ? '<span class="ac-imp">Fort</span>' : x.impact === 'moyen' ? '<span class="ac-pill">Moyen</span>' : x.impact === 'ferie' ? '<span class="ac-pill">Férié</span>' : '<span class="ac-pill ac-pill--doux">Suivi</span>';
@@ -549,7 +552,7 @@
               </div>`; }).join('')}</div>`
           // 14/12 13h08 (Manu) : sans annonce, même présentation qu une annonce (une tuile), sans niveau.
           : '<div class="ac-eco2__liste"><div class="ac-eco2__item est-vide"><div class="ac-eco2__h ac-num">—</div><div class="ac-eco2__t">Aucune annonce prévue aujourd’hui</div></div></div>'}
-        <p class="ac-eco2__pied">Heure de Paris · annonces américaines · source Forex Factory</p>
+        <p class="ac-eco2__pied">Heure de Paris · annonces américaines · source ${esc(e.source || 'Forex Factory')}</p>
       </section>`;
     })();
 
@@ -715,12 +718,12 @@
      questions et salons dans une colonne, derniers trades à côté.
      v: 3 → une disposition enregistrée avant cette version n est plus reprise. */
   const ORIGINE = {
-    // 04/12, 17h20 (Manu) : ordre par défaut sur téléphone = live, brief, codes, à surveiller,
-    // planning, résumé de séance, salons, puis le reste. Sur ordinateur : live et brief à gauche,
-    // codes et à surveiller à droite ; sous le planning, résumé + salons + questions à gauche, trades à droite.
-    v: 4,
-    ordre: ['annonce', 'kpis', 'live', 'brief', 'codes', 'eco', 'formation', 'planning', 'seance', 'coaching', 'salons', 'questions', 'trades'],
-    col: { annonce: 'large', kpis: 'large', live: 'g', brief: 'g', codes: 'd', eco: 'd', formation: 'g', planning: 'large', seance: 'g', coaching: 'd', salons: 'g', questions: 'g', trades: 'd' },
+    // 16/12 11h35 (Manu) : la disposition de Manu devient celle de tout le monde. Sur ordinateur : live puis
+    // « À surveiller aujourd hui » à gauche, brief puis codes promo à droite, le planning en pleine largeur dessous.
+    // v5 : les dispositions enregistrées avant (v4) sont ignorées, tout le monde repart de celle-ci.
+    v: 5,
+    ordre: ['annonce', 'kpis', 'live', 'eco', 'brief', 'codes', 'formation', 'planning', 'seance', 'coaching', 'salons', 'questions', 'trades'],
+    col: { annonce: 'large', kpis: 'large', live: 'g', eco: 'g', brief: 'd', codes: 'd', formation: 'g', planning: 'large', seance: 'g', coaching: 'd', salons: 'g', questions: 'g', trades: 'd' },
     masques: [],
   };
   let _dispo = null;
@@ -1003,9 +1006,9 @@
       if (window.Communaute) window.Communaute.quitterVers('formation');
       setTimeout(() => { if (window.Formation && window.Formation.ouvrirLecon) window.Formation.ouvrirLecon(id); }, 60);
     }));
+    // 16/12 (Manu) : plus de rubrique Replays dans le journal ; le replay s ouvre ici, dans sa fenêtre.
     centre.querySelectorAll('[data-ac-replays]').forEach((b) => b.addEventListener('click', () => {
-      if (window.Communaute) window.Communaute.quitterVers('journal');
-      setTimeout(() => { if (window.showSection) window.showSection('replays'); }, 60);
+      if (window.openReplayDayModal && b.dataset.acReplays) window.openReplayDayModal(b.dataset.acReplays, [Number(b.dataset.acReplayId)]);
     }));
     const lue = centre.querySelector('[data-ac-annonce-lue]');
     if (lue) lue.addEventListener('click', async () => {
