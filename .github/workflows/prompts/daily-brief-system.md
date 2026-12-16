@@ -120,6 +120,12 @@ Contrôles appliqués par le code, phrase par phrase :
     Investing.com (https://www.investing.com/economic-calendar/). Une annonce n'est
     retenue que si elle figure sur les DEUX pour aujourd'hui.
   - Seulement impact fort (`"impact": 3`) et moyen (`"impact": 2`).
+  - ⛔ Le nombre d'étoiles est celui d'INVESTING.COM (Manu, 16/12/2026). Forex Factory sert à
+    confirmer que l'annonce existe aujourd'hui, jamais à la déclasser.
+  - ⛔ Les PMI préliminaires américains (« flash ») de S&P Global, manufacturier ET services,
+    publiés à 15:45 heure de Paris, figurent TOUJOURS dans l'agenda le jour où ils sortent,
+    avec `"impact": 3` (trois étoiles sur Investing.com), même si Forex Factory les note faibles.
+    Thèmes : « PMI manufacturier préliminaire » et « PMI des services préliminaire ».
   - `heure` en heure de Paris, format `HH:MM`. Les heures qui font foi sont celles de la
     ligne « Heures de Paris ce jour » en tête de ce message.
   - `pays` : code à deux lettres parmi US, EU, DE, FR, GB, JP, CN, CH, CA, AU, NZ, IT, ES.
