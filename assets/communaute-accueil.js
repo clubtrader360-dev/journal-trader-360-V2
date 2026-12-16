@@ -661,7 +661,7 @@
       const dateC = (d) => capital(new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS }));
       const corps = (r) => `<p class="ac-co__resume">${esc(r.resume)}</p>${(r.consignes || []).length ? `<div class="ac-k ac-co__k">Tes consignes</div><ul class="ac-pts">${r.consignes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
       return `<div class="ac-card ac-resume ac-coaching">
-        <div class="ac-ch"><h2>Coaching</h2>${ctx.S.coach ? '<span class="ac-quiet">réservations</span>' : '<span class="ac-quiet">sur réservation</span>'}</div>
+        <div class="ac-ch"><h2>Coaching</h2>${ctx.S.coach ? '<span class="ac-lien">réservations</span>' : '<span class="ac-lien">sur réservation</span>'}</div>
         <div class="ac-in">
           ${blocResa}
           ${ctx.S.coach ? `<div class="ac-k ac-co__k">Récap automatique</div>${rc.length ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(dateC(rc[0].date_seance))}</span></div>${corps(rc[0])}

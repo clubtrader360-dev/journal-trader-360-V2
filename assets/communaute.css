@@ -2662,3 +2662,4 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__te
 #communauteApp .ac-coaching .ac-resa__nb--annul { margin-top: 6px; }
 #communauteApp .ac-coaching .ac-resa__noms--annul { color: var(--cm-doux); }
 #communauteApp .ac-coaching .ac-resa__noms--annul .ac-quiet { margin-left: 4px; }
+#communauteApp .ac-coaching .ac-ch .ac-lien { cursor: default; }
