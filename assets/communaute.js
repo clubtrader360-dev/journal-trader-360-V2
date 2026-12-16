@@ -37,12 +37,21 @@
 
   const sb = () => window.supabaseClient || null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  /** Texte d un message : échappé, liens cliquables, retours à la ligne. */
-  const texte = (s) => esc(s)
-    .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
-    // Les mentions (« @Prénom N. », « @trader360 ») ressortent, en or quand c est moi qui suis cité
-    .replace(/(^|[\s(>])@(trader360|[A-Za-zÀ-ÖØ-öø-ÿ'-]{2,30}(?:\s[A-ZÀ-Ö]\.)?)/g, (t, av, nom) => `${av}<span class="cm-mention ${S.prenom && nom.toLowerCase().startsWith(S.prenom.toLowerCase()) || /^(trader360|tous)$/i.test(nom) ? 'est-moi' : ''}">@${nom}</span>`)
-    .replace(/\n/g, '<br>');
+  /** Texte d un message : échappé, liens cliquables, retours à la ligne.
+      16/12 (Manu) : aussi **gras** et liens nommés [Libellé](https://adresse), sur le texte DÉJÀ échappé
+      (aucune balise ni attribut ne peut venir du contenu ; seules les adresses http(s) deviennent des liens).
+      Un lien nommé est mis de côté le temps de l autolien, pour que son adresse ne soit pas reliée deux fois. */
+  const texte = (s) => {
+    const nommes = [];
+    return esc(s)
+      .replace(/\[([^\]\n]{1,80})\]\((https?:\/\/[^\s()<]+)\)/g, (t, lib, url) => { nommes.push(`<a href="${url}" target="_blank" rel="noopener noreferrer">${lib}</a>`); return `\u0000${nommes.length - 1}\u0000`; })
+      .replace(/(https?:\/\/[^\s<\u0000]+[^\s<.,;:!?)\]\u0000])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
+      // Les mentions (« @Prénom N. », « @trader360 ») ressortent, en or quand c est moi qui suis cité
+      .replace(/(^|[\s(>])@(trader360|[A-Za-zÀ-ÖØ-öø-ÿ'-]{2,30}(?:\s[A-ZÀ-Ö]\.)?)/g, (t, av, nom) => `${av}<span class="cm-mention ${S.prenom && nom.toLowerCase().startsWith(S.prenom.toLowerCase()) || /^(trader360|tous)$/i.test(nom) ? 'est-moi' : ''}">@${nom}</span>`)
+      .replace(/\n/g, '<br>')
+      .replace(/\u0000(\d+)\u0000/g, (t, i) => nommes[+i] || '');
+  };
   const initiales = (nom) => String(nom || '?').replace(/\./g, '').split(/\s+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
   const quand = (iso) => {
     const d = new Date(iso), maintenant = new Date();
