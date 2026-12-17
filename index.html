@@ -10008,10 +10008,15 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         const ZOOM_MIN = 0.5;   // 12/12 (Manu) : on peut aussi dézoomer sous la taille par défaut
         const ZOOM_MAX = 1.5;
         const ZOOM_STEP = 0.1;
-        const ZOOM_DEFAULT = 0.7;  // ← 70% par défaut (élèves qui n'ont jamais ajusté leur zoom)
+        // 17/12 14h04 (Manu) : 90 % par défaut pour tous les membres (avant : 70 %).
+        // L ancien 70 % était enregistré à chaque ouverture, même sans geste de l élève : un « 0.7 »
+        // enregistré avant ce changement compte comme « jamais réglé » et passe à 90 %.
+        const ZOOM_DEFAULT = 0.9;
+        const ZOOM_VERSION_KEY = 'appZoomV';
         function _readZoom() {
             const stored = localStorage.getItem(ZOOM_KEY);
-            if (stored === null) return ZOOM_DEFAULT;  // jamais set → 70%
+            if (stored === null) return ZOOM_DEFAULT;
+            if (stored === '0.7' && localStorage.getItem(ZOOM_VERSION_KEY) !== '2') return ZOOM_DEFAULT;
             const v = parseFloat(stored);
             return isFinite(v) && v >= ZOOM_MIN && v <= ZOOM_MAX ? v : ZOOM_DEFAULT;
         }
@@ -10037,7 +10042,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             // 12/12 (Manu) : le zoom de la barre du haut doit marcher partout, aussi sur l Accueil et la communauté.
             const targets = document.querySelectorAll('.main-content');
             // 12/12 (Manu) : la communauté et l Accueil suivent le zoom, à partir de leur taille normale
-            // (70 % du journal = taille normale ici, pour que rien ne rétrécisse tant que personne ne zoome).
+            // (le zoom par défaut du journal = taille normale ici, pour que rien ne change tant que personne ne zoome).
             document.querySelectorAll('#communauteApp [data-cm-centre]').forEach((el) => {
                 const r = Math.round(clamped / ZOOM_DEFAULT * 100) / 100;
                 if (r === 1) el.style.removeProperty('zoom'); else el.style.zoom = String(r);
@@ -10053,6 +10058,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 console.warn('[ZOOM] CSS zoom non supporté — valeur ignorée');
             }
             localStorage.setItem(ZOOM_KEY, String(clamped));
+            localStorage.setItem(ZOOM_VERSION_KEY, '2');
             const label = Math.round(clamped * 100) + '%';
             document.querySelectorAll('.zoom-level').forEach(el => { el.textContent = label; });
 
