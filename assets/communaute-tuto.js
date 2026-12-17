@@ -54,7 +54,13 @@
     document.body.appendChild(el);
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-tuto-vu]');
-      if (b) { if (b.disabled) return; marquerVu(); fermer(); return; }
+      if (b) {
+        if (b.disabled) return;
+        const plusTard = !!(el.querySelector('[data-tuto-plustard]') || {}).checked;
+        marquerVu(); fermer();
+        if (plusTard) setTimeout(montrerRepere, 350); // 17/12 (Manu) : on montre où la vidéo l attend
+        return;
+      }
       if (e.target.closest('[data-tuto-plustard]')) return; // la case se coche normalement
       if (T.obligatoire) return; // la première fois : on ne sort que par « Continuer »
       if (e.target.closest('[data-tuto-fermer]') || e.target.classList.contains('tu-voile')) fermer();
@@ -100,6 +106,27 @@
       n.classList.toggle('tu-note--or', pt.checked);
     });
     setTimeout(() => { const b = el.querySelector('[data-tuto-vu]'); if (b) b.focus({ preventScroll: true }); }, 50);
+  }
+  /** « À regarder plus tard » coché : une bulle dorée montre la photo de profil, là où la vidéo l attend. */
+  function montrerRepere() {
+    const av = [...document.querySelectorAll('[data-profil-ouvrir]')].find((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; });
+    if (!av) return;
+    document.querySelectorAll('.tu-repere').forEach((x) => x.remove());
+    const r = av.getBoundingClientRect();
+    const bulle = document.createElement('div');
+    bulle.className = 'tu-repere'; bulle.setAttribute('role', 'status');
+    bulle.innerHTML = '<b>Ta vidéo t’attend ici</b>Clique sur ta photo, puis sur « Revoir la vidéo de présentation ».';
+    document.body.appendChild(bulle);
+    const l = Math.max(12, Math.min(window.innerWidth - bulle.offsetWidth - 12, r.right - bulle.offsetWidth + 14));
+    const dessous = r.bottom + 14 + bulle.offsetHeight < window.innerHeight - 8; // photo en bas de l écran (appli) : bulle au-dessus
+    bulle.classList.toggle('tu-repere--haut', !dessous);
+    bulle.style.left = l + 'px'; bulle.style.top = (dessous ? r.bottom + 14 : r.top - 14 - bulle.offsetHeight) + 'px';
+    bulle.style.setProperty('--fl', Math.max(16, Math.min(bulle.offsetWidth - 16, r.left + r.width / 2 - l)) + 'px');
+    av.classList.add('tu-av-repere');
+    let fini = false;
+    const finir = () => { if (fini) return; fini = true; bulle.remove(); av.classList.remove('tu-av-repere'); document.removeEventListener('click', finir, true); };
+    setTimeout(() => document.addEventListener('click', finir, true), 300);
+    setTimeout(finir, 15000);
   }
   function fermer() {
     const el = document.getElementById('t360Tuto'); if (!el) return;

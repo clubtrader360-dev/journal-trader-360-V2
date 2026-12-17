@@ -2728,3 +2728,11 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__te
 #t360Tuto .tu-plustard input { width: 18px; height: 18px; accent-color: #e8b84b; cursor: pointer; }
 #t360Tuto .tu-note--or { color: #e8b84b; }
 @media (max-width: 560px) { #t360Tuto .tu-plustard { margin: 0 auto; } }
+/* 17/12 (Manu) : « À regarder plus tard » coché, la photo de profil est montrée du doigt */
+.tu-repere { position: fixed; z-index: 100000; max-width: 280px; padding: 12px 14px; border-radius: 12px; background: #15161b; border: 1px solid #e8b84b; color: #ececee; font-size: 13px; line-height: 1.45; box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 18px rgba(232,184,75,.25); animation: tuRepere .35s ease-out; }
+.tu-repere b { display: block; color: #e8b84b; font-size: 14px; margin-bottom: 3px; }
+.tu-repere::before { content: ''; position: absolute; top: -7px; left: var(--fl, 50%); width: 12px; height: 12px; margin-left: -6px; background: #15161b; border-left: 1px solid #e8b84b; border-top: 1px solid #e8b84b; transform: rotate(45deg); }
+.tu-repere--haut::before { top: auto; bottom: -7px; transform: rotate(225deg); }
+.tu-av-repere { box-shadow: 0 0 0 3px #e8b84b, 0 0 22px rgba(232,184,75,.7) !important; animation: tuPouls 1.4s ease-in-out infinite; }
+@keyframes tuRepere { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes tuPouls { 50% { box-shadow: 0 0 0 5px rgba(232,184,75,.55), 0 0 30px rgba(232,184,75,.85) !important; } }
