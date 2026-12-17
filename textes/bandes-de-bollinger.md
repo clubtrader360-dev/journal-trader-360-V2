@@ -1,13 +1,14 @@
 ---
 slug: bandes-de-bollinger
 nom: Bandes de Bollinger
-publie_le: 2026-11-27
+publie_le: 2026-12-17
 source: brief quotidien, archive automatique
 schema: assets/culture/bandes-de-bollinger.png
 ---
 
-Les bandes de Bollinger forment une enveloppe tracée autour d'une moyenne mobile, construite à partir de l'écart type des prix sur une période donnée.
-Elles se resserrent quand la volatilité baisse et s'écartent quand elle augmente, dessinant un couloir qui respire avec le marché.
-Un trader observe la largeur du couloir pour évaluer si le marché est calme ou agité, et pour situer un prix par rapport à sa moyenne récente.
-Un resserrement marqué des bandes signale souvent une phase de faible volatilité qui peut précéder un mouvement plus ample, sans dire dans quel sens.
-Les sorties ou les retours à l'intérieur des bandes aident aussi à lire la force d'une impulsion de prix, en complément d'autres outils.
+Les bandes de Bollinger forment une enveloppe autour d'une moyenne mobile, tracée à quelques écarts-types au-dessus et en dessous.
+Plus les prix sont dispersés, plus les bandes s'écartent.
+Un trader observe la largeur des bandes pour mesurer la volatilité.
+Des bandes resserrées annoncent souvent une phase calme, des bandes larges une phase agitée.
+Un prix qui touche une bande n'est pas un signal à lui seul.
+Il sert de repère de contexte, à combiner avec d'autres éléments.
