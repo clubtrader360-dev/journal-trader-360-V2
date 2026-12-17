@@ -659,10 +659,15 @@ body:not(.dark-mode) #t360Profil { --pf-fond: #fffdf8; --pf-ligne: #e6dcc8; --pf
 #t360Profil .pf-parrain .pf-copier { flex: none; appearance: none; border: 1px solid rgba(232,184,75,.5); background: none; color: #e8b84b; border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
 .ac-bloc--repere > .ac-card { box-shadow: 0 0 0 2px rgba(232,184,75,.85); transition: box-shadow .4s cubic-bezier(0.16, 1, 0.3, 1); }
 #t360Profil .pf-note { margin: 10px 0 0; font-size: 11px; color: var(--pf-sourd); }
+/* 17/12 22h17 (Manu) : le menu du profil défile quand il est plus haut que l écran (téléphone). */
+/* Dans l appli installée, la barre du bas passait par-dessus le bas du menu : le menu passe devant. */
+html.t360-appli #t360Profil { z-index: 2147483050; }
+.tu-repere { z-index: 2147483060 !important; }
+#t360Profil .pf-carte { max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 /* Téléphone : le panneau monte du bas, au-dessus de la barre d onglets */
 @media (max-width: 1023.98px) {
   #t360Profil .pf-voile { background: rgba(0,0,0,.45); }
-  #t360Profil .pf-carte { top: auto; right: 0; left: 0; bottom: 0; width: auto; max-width: none; border-radius: 18px 18px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); animation-name: pf-monte; }
+  #t360Profil .pf-carte { top: auto; right: 0; left: 0; bottom: 0; width: auto; max-width: none; border-radius: 18px 18px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); animation-name: pf-monte; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px)); }
   @keyframes pf-monte { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 }
 
