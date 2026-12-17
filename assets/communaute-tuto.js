@@ -5,6 +5,7 @@
  * 17/12/2026 (Manu) : vidéo de Manu « la visite » (9 min), bouton « Continuer » actif tout de suite,
  * case « À regarder plus tard » qui rappelle que la vidéo est dans le profil, et « Revoir la vidéo de
  * présentation de ta plateforme » toujours présent dans le menu du profil.
+ * 17/12 22h16 (Manu) : mêmes boutons depuis le profil (case « À regarder plus tard » + « Continuer vers mon espace »).
  * Avant : ni « Plus tard », ni fermeture par le fond ou Échap, bouton actif à 90 %. C est alors enregistré dans profils.tuto_vu_le
  * et elle ne revient plus jamais. On la revoit librement (fermable) depuis le panneau du profil.
  * Les coachs ne sont jamais bloqués. Filet : si le lecteur Vimeo ne répond pas, le bouton s active
@@ -84,8 +85,8 @@
       <p class="tu-sous">Neuf minutes pour voir où tout se trouve : l’Accueil, la Formation, ton journal, la Communauté et le Live.</p>
       <div class="tu-video"><iframe src="https://player.vimeo.com/video/${TUTO.vimeo}?${p}" title="Le tour du nouvel espace Trader 360" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe></div>
       <div class="tu-actions">
-        ${T.obligatoire ? '<label class="tu-plustard"><input type="checkbox" data-tuto-plustard> À regarder plus tard</label>' : '<button type="button" class="tu-b tu-b--l" data-tuto-fermer>Fermer</button>'}
-        <button type="button" class="tu-b tu-b--or" data-tuto-vu>${T.obligatoire ? 'Continuer vers mon espace' : 'C’est vu'}</button>
+        <label class="tu-plustard"><input type="checkbox" data-tuto-plustard> À regarder plus tard</label>
+        <button type="button" class="tu-b tu-b--or" data-tuto-vu>Continuer vers mon espace</button>
       </div>
       <p class="tu-note" data-tuto-attente>Tu peux la revoir à tout moment depuis ton profil.</p>
     </div>`;
