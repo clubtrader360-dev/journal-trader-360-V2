@@ -524,6 +524,7 @@
           <span class="cm-post__t">${esc(nomMois(cle))}</span>
           <span class="cm-post__m">${du.length} séance${du.length > 1 ? 's' : ''}</span>
           <span class="cm-post__b">${bilanMois(du)}</span></button>
+        ${ouvert ? calendrierResultats(o, du, mois, true) : ''}
         ${ouvert ? `<div class="cs-res__jours" data-cs-res-jours="${cle}">${du.map((x) => `<button type="button" class="cs-res__j ${choisie && choisie.id === x.id ? 'est-actif' : ''}" data-cs-res-seance="${esc(x.id)}" data-cs-jour="${x.jour}" data-cs-type="${x.type}">
           <span>${TYPES[x.type].ic}</span><span class="cs-res__jt"><b>${esc(jourLisible(x.jour))}</b><small>${TYPES[x.type].court}${x.heure != null ? ' · ' + x.heure + 'h' : ''}</small></span>${resPastille(x)}</button>`).join('')}</div>` : ''}</div>`;
     }).join('') : '<p class="cm-vide">Aucune séance publiée.</p>'}</nav>`;
@@ -640,7 +641,9 @@
 
   /* Le calendrier du mois : pour chaque jour, la séance du matin et celle de l après-midi.
      Le vert et le rouge sont ici à leur place : ce sont des résultats. */
-  function calendrierResultats(o, du, mois) {
+  /* 17/12 7h48 (Manu) : sur l application, le calendrier passe en premier dans le mois ouvert, avant la
+     liste des séances, et un glissement de gauche à droite change de mois (mob = cette version-là). */
+  function calendrierResultats(o, du, mois, mob) {
     const { esc, S } = o;
     const cle = S.resMois; const an = +cle.slice(0, 4); const mo = +cle.slice(5, 7) - 1;
     const auj = jourParis(new Date().toISOString());
@@ -664,7 +667,7 @@
         ${vide}${xs.map((x) => `<button type="button" class="cs-cal__s ${x.lu.r > 0 ? 'est-pos' : x.lu.r < 0 ? 'est-neg' : ''}" data-cs-res-seance="${esc(x.id)}" data-cs-type="${x.type}" title="${esc(TYPES[x.type].nom)}">${TYPES[x.type].ic}<em>${x.lu.r != null ? `${x.lu.r > 0 ? '+' : x.lu.r < 0 ? '−' : ''}${Math.abs(x.lu.r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R` : x.lu.pct != null ? `${x.lu.pct > 0 ? '+' : x.lu.pct < 0 ? '−' : ''}${Math.abs(x.lu.pct).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %` : x.lu.sans ? 'NT' : x.plan ? 'plan' : '·'}</em></button>`).join('')}</div>`);
     }
     const i = mois.indexOf(cle);
-    return `<section class="cs-cal" aria-label="Calendrier des séances">
+    return `<section class="cs-cal${mob ? ' cs-cal--mob' : ''}${mob && S.resSens ? ' cs-glisse-' + S.resSens : ''}" aria-label="Calendrier des séances"${mob ? ' data-cs-res-glisse' : ''}>
       <div class="cs-cal__h"><button type="button" class="cs-cal__nav" data-cs-res-mois="${esc(mois[i + 1] || '')}" aria-label="Mois précédent" ${mois[i + 1] ? '' : 'disabled'}>‹</button><b>${esc(nomMois(cle))}</b><button type="button" class="cs-cal__nav" data-cs-res-mois="${esc(mois[i - 1] || '')}" aria-label="Mois suivant" ${i > 0 ? '' : 'disabled'}>›</button>
         <span class="cs-sourd cs-cal__bilan">🌅 matin · 🇺🇸 après-midi · NT : no trade</span></div>
       <div class="cs-cal__g cs-cal__g--5">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven'].map((x) => `<span class="cs-cal__j">${x}</span>`).join('')}${cases.join('')}</div>
@@ -773,6 +776,7 @@
     // sa date et « Replay », dans le calendrier et dans la liste du mois. L équipe complète ensuite.
     const listeJours = centre.querySelector('[data-cs-res-jours]');
     const cal = centre.querySelector('.cs-cal');
+    const cals = [...centre.querySelectorAll('.cs-cal')]; // ordinateur + version application
     if ((listeJours || cal) && S.resMois) {
       const debut = S.resMois + '-01';
       const fin = new Date(Date.UTC(+S.resMois.slice(0, 4), +S.resMois.slice(5, 7), 0)).toISOString().slice(0, 10);
@@ -791,9 +795,9 @@
       const ouvrir = (jour, ids) => { if (window.openReplayDayModal) window.openReplayDayModal(jour, ids); };
       const court = (lu) => (lu.r != null ? `${lu.r > 0 ? '+' : lu.r < 0 ? '−' : ''}${Math.abs(lu.r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R` : lu.sans ? (/signal/i.test(lu.sans) ? 'NS' : 'NT') : '·');
       Object.keys(orphelins).forEach((jour) => {
-        const cellule = cal && cal.querySelector(`.cs-cal__c[data-cs-jour="${jour}"]`);
+        const cellules = cals.map((k) => k.querySelector(`.cs-cal__c[data-cs-jour="${jour}"]`)).filter(Boolean);
         orphelins[jour].forEach((o) => {
-          if (cellule) {
+          cellules.forEach((cellule) => {
             cellule.querySelectorAll('.cs-cal__f').forEach((x) => x.remove());
             cellule.classList.add('a-seance');
             const b = document.createElement('button');
@@ -802,7 +806,7 @@
             b.addEventListener('click', () => ouvrir(jour, [o.id]));
             // Matin avant après-midi, comme les séances publiées.
             if (o.type === 'matin' && cellule.querySelector('.cs-cal__s')) cellule.insertBefore(b, cellule.querySelector('.cs-cal__s')); else cellule.appendChild(b);
-          }
+          });
           if (listeJours) {
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'cs-res__j'; b.dataset.csJour = jour;
@@ -1051,7 +1055,24 @@
     }));
 
     // Résultats : changer de mois
-    centre.querySelectorAll('[data-cs-res-mois]').forEach((b) => b.addEventListener('click', () => { if (!b.dataset.csResMois) return; S.resMois = b.dataset.csResMois; S.resSeance = null; o.rendreSalon(); }));
+    centre.querySelectorAll('[data-cs-res-mois]').forEach((b) => b.addEventListener('click', () => { if (!b.dataset.csResMois) return; S.resSens = b.classList.contains('cs-cal__nav') ? (b.getAttribute('aria-label') === 'Mois suivant' ? 'g' : 'd') : null; S.resMois = b.dataset.csResMois; S.resSeance = null; o.rendreSalon(); }));
+    // Glisser sur le mois ouvert (application) : vers la gauche = mois suivant, vers la droite = mois précédent.
+    const glisse = centre.querySelector('[data-cs-res-glisse]');
+    if (glisse) {
+      const bloc = glisse.closest('.cs-res__m') || glisse;
+      let x0 = null; let y0 = 0;
+      bloc.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+      bloc.addEventListener('touchend', (e) => {
+        if (x0 == null) return; const t = e.changedTouches[0]; const dx = t.clientX - x0; const dy = t.clientY - y0; x0 = null;
+        if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        const cible = glisse.querySelector(`.cs-cal__nav[aria-label="${dx < 0 ? 'Mois suivant' : 'Mois précédent'}"]`);
+        if (!cible || cible.disabled || !cible.dataset.csResMois) return;
+        S.resSens = dx < 0 ? 'g' : 'd'; S.resMois = cible.dataset.csResMois; S.resSeance = null; o.rendreSalon();
+        const neuf = document.querySelector('#communauteApp .cs-res__m.est-ouvert');
+        if (neuf) neuf.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }, { passive: true });
+    }
+    S.resSens = null;
     centre.querySelectorAll('[data-cs-res-seance]').forEach((b) => b.addEventListener('click', () => { S.resSeance = b.dataset.csResSeance; o.rendreSalon(); centre.scrollTop = 0; }));
     const rr = centre.querySelector('[data-cs-res-retour]'); if (rr) rr.addEventListener('click', () => { S.resSeance = null; o.rendreSalon(); });
 
