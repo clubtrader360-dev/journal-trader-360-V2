@@ -2707,3 +2707,17 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__te
   html:not(.t360-appli) #communauteApp .cm-entete .cm-alerte__b span { display: none; }
   html:not(.t360-appli) #communauteApp .cm-entete::before { background: var(--cm-fond); }
 }
+
+/* 17/12 (Manu) : qui a réagi, au survol d une réaction (appui long au doigt), comme sur Discord. */
+#communauteApp .cm-qui-reac { position: absolute; z-index: 60; display: flex; align-items: center; gap: 10px; max-width: min(320px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 10px; background: var(--cm-surface); border: 1px solid var(--cm-or-bord); box-shadow: 0 10px 28px rgba(0,0,0,.45); color: var(--cm-encre); font-size: 13px; line-height: 1.35; animation: cm-qui-reac .2s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .cm-qui-reac__e { font-size: 26px; line-height: 1; flex: none; }
+#communauteApp .cm-qui-reac__t { color: var(--cm-doux); }
+#communauteApp .cm-qui-reac__t b { color: var(--cm-encre); font-weight: 600; }
+@keyframes cm-qui-reac { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+#communauteApp .cm-reac[data-cm-reac]:not(.cm-reac--ajout) { -webkit-touch-callout: none; user-select: none; }
+#communauteApp .cm-qui-reac__autres { appearance: none; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--cm-or); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+#communauteApp .cm-qui-reac.est-liste { flex-direction: column; align-items: stretch; gap: 6px; width: 240px; padding: 10px 12px; }
+#communauteApp .cm-qui-reac__tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; color: var(--cm-encre); }
+#communauteApp .cm-qui-reac__x { appearance: none; border: 0; background: none; color: var(--cm-doux); font-size: 14px; cursor: pointer; width: 32px; height: 32px; margin: -6px -8px -6px 0; }
+#communauteApp .cm-qui-reac__l { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
+#communauteApp .cm-qui-reac__l li { padding: 6px 2px; border-top: 1px solid var(--cm-ligne); color: var(--cm-encre); }
