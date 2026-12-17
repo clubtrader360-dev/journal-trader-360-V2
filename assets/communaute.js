@@ -968,41 +968,73 @@ try {
     const m = S.messages.find((x) => x.user_id === uid) || Object.values(S.reponses).flat().find((x) => x.user_id === uid);
     return (m && m.auteur_nom) || 'Un membre';
   }
-  function texteQuiAReagi(id, emoji) {
+  // Discord : 3 noms au survol, puis « et N autres » ; un clic sur « N autres » donne toute la liste.
+  const QUI_MAX = 3;
+  function nomsQuiAReagi(id, emoji) {
     const qui = (S.reactions[id] || []).filter((r) => r.emoji === emoji).map((r) => r.user_id);
-    const noms = qui.sort((a, b) => (a === S.moi) - (b === S.moi)).map(nomReac);
-    const MAX = 12;
-    const vus = noms.slice(0, MAX); const reste = noms.length - vus.length;
+    return qui.sort((a, b) => (a === S.moi) - (b === S.moi)).map(nomReac);
+  }
+  function texteQuiAReagi(id, emoji) {
+    const noms = nomsQuiAReagi(id, emoji);
+    const vus = noms.slice(0, QUI_MAX); const reste = noms.length - vus.length;
     const liste = vus.length > 1 ? `${vus.slice(0, -1).join(', ')}${reste ? ', ' + vus[vus.length - 1] : ' et ' + vus[vus.length - 1]}` : (vus[0] || '');
     return `${liste}${reste ? ` et ${reste} autre${reste > 1 ? 's' : ''}` : ''}`;
   }
   function brancherQuiAReagi(racine) {
-    let bulle = null; let minuteur = 0; let appui = 0;
+    let bulle = null; let minuteur = 0; let appui = 0; let courant = null;
     const cible = (e) => { const b = e.target.closest && e.target.closest('.cm-reac[data-cm-reac]:not(.cm-reac--ajout)'); return b && racine.contains(b) ? b : null; };
-    const cacher = () => { clearTimeout(minuteur); if (bulle) { bulle.remove(); bulle = null; } };
-    const montrer = async (b) => {
-      cacher();
-      const id = b.dataset.cmReac; const emoji = b.dataset.emoji;
-      const poser = () => {
-        if (!b.isConnected) return;
-        const txt = texteQuiAReagi(id, emoji); if (!txt) return;
-        if (!bulle) { bulle = document.createElement('div'); bulle.className = 'cm-qui-reac'; bulle.setAttribute('role', 'tooltip'); racine.appendChild(bulle); }
-        const plusieurs = txt.includes(' et ') || txt.includes(',');
-        // 17/12 17h14 (Manu) : seulement les noms, pas l emoji devant.
-        bulle.innerHTML = `<span class="cm-qui-reac__t">${txt === 'Toi' ? '<b>Tu</b> as réagi' : `<b>${esc(txt)}</b> ${plusieurs ? 'ont' : 'a'} réagi`}</span>`;
-        const r = b.getBoundingClientRect(); const rr = racine.getBoundingClientRect();
-        const w = bulle.offsetWidth; const h = bulle.offsetHeight;
-        let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
-        let y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
-        bulle.style.left = (x - rr.left) + 'px'; bulle.style.top = (y - rr.top) + 'px';
-      };
-      poser(); await chargerNomsReac(); poser();
+    const cacher = () => { clearTimeout(minuteur); courant = null; if (bulle) { bulle.remove(); bulle = null; } };
+    const cacherBientot = () => { clearTimeout(minuteur); minuteur = setTimeout(cacher, 250); };
+    const placer = (b) => {
+      const r = b.getBoundingClientRect(); const rr = racine.getBoundingClientRect();
+      const w = bulle.offsetWidth; const h = bulle.offsetHeight;
+      let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+      let y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
+      bulle.style.left = (x - rr.left) + 'px'; bulle.style.top = (y - rr.top) + 'px';
     };
-    racine.addEventListener('mouseover', (e) => { const b = cible(e); if (b && !b.contains(e.relatedTarget)) { clearTimeout(minuteur); minuteur = setTimeout(() => montrer(b), 250); } });
-    racine.addEventListener('mouseout', (e) => { const b = cible(e); if (b && !b.contains(e.relatedTarget)) cacher(); });
-    racine.addEventListener('touchstart', (e) => { const b = cible(e); if (!b) return; clearTimeout(appui); appui = setTimeout(() => { S.appuiReac = Date.now(); montrer(b); minuteur = setTimeout(cacher, 4000); }, 450); }, { passive: true });
+    const creer = () => {
+      if (bulle) return;
+      bulle = document.createElement('div'); bulle.className = 'cm-qui-reac'; bulle.setAttribute('role', 'tooltip');
+      bulle.addEventListener('mouseenter', () => clearTimeout(minuteur));
+      bulle.addEventListener('mouseleave', () => { if (!bulle || !bulle.classList.contains('est-liste')) cacherBientot(); });
+      bulle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (e.target.closest('[data-qui-fermer]')) return cacher();
+        if (e.target.closest('[data-qui-tous]') && courant) liste(courant);
+      });
+      racine.appendChild(bulle);
+    };
+    const resume = (b) => {
+      if (!b.isConnected) return;
+      const noms = nomsQuiAReagi(b.dataset.cmReac, b.dataset.emoji); if (!noms.length) return;
+      creer(); bulle.classList.remove('est-liste');
+      const vus = noms.slice(0, QUI_MAX); const reste = noms.length - vus.length;
+      let txt;
+      if (noms.length === 1 && noms[0] === 'Toi') txt = '<b>Tu</b> as réagi';
+      else {
+        const t = reste ? vus.map(esc).join(', ') : (vus.length > 1 ? `${vus.slice(0, -1).map(esc).join(', ')} et ${esc(vus[vus.length - 1])}` : esc(vus[0]));
+        txt = `<b>${t}</b>${reste ? ` et <button type="button" class="cm-qui-reac__autres" data-qui-tous>${reste} autre${reste > 1 ? 's' : ''}</button>` : ''} ${noms.length > 1 ? 'ont' : 'a'} réagi`;
+      }
+      bulle.innerHTML = `<span class="cm-qui-reac__t">${txt}</span>`;
+      placer(b);
+    };
+    const liste = (b) => {
+      const noms = nomsQuiAReagi(b.dataset.cmReac, b.dataset.emoji);
+      creer(); clearTimeout(minuteur); bulle.classList.add('est-liste');
+      bulle.innerHTML = `<div class="cm-qui-reac__tete"><span>${noms.length} réaction${noms.length > 1 ? 's' : ''}</span><button type="button" class="cm-qui-reac__x" data-qui-fermer aria-label="Fermer">✕</button></div><ul class="cm-qui-reac__l">${noms.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
+      placer(b);
+    };
+    const montrer = async (b) => { cacher(); courant = b; resume(b); await chargerNomsReac(); if (courant === b && bulle && !bulle.classList.contains('est-liste')) resume(b); };
+    racine.addEventListener('mouseover', (e) => { const b = cible(e); if (b && !b.contains(e.relatedTarget)) { if (courant === b && bulle) { clearTimeout(minuteur); return; } clearTimeout(minuteur); minuteur = setTimeout(() => montrer(b), 250); } });
+    racine.addEventListener('mouseout', (e) => { const b = cible(e); if (b && !b.contains(e.relatedTarget) && !(bulle && bulle.contains(e.relatedTarget))) { if (bulle && bulle.classList.contains('est-liste')) return; cacherBientot(); } });
+    racine.addEventListener('touchstart', (e) => {
+      if (bulle && !bulle.contains(e.target) && !cible(e)) cacher();
+      const b = cible(e); if (!b) return; clearTimeout(appui);
+      appui = setTimeout(() => { S.appuiReac = Date.now(); montrer(b); }, 450);
+    }, { passive: true });
     ['touchend', 'touchmove', 'touchcancel'].forEach((t) => racine.addEventListener(t, () => clearTimeout(appui), { passive: true }));
-    racine.addEventListener('scroll', cacher, true);
+    document.addEventListener('mousedown', (e) => { if (bulle && bulle.classList.contains('est-liste') && !bulle.contains(e.target)) cacher(); });
+    racine.addEventListener('scroll', (e) => { if (bulle && !bulle.contains(e.target)) cacher(); }, true);
   }
 
   async function reagir(id, emoji) {
