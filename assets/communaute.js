@@ -988,7 +988,8 @@ try {
         const txt = texteQuiAReagi(id, emoji); if (!txt) return;
         if (!bulle) { bulle = document.createElement('div'); bulle.className = 'cm-qui-reac'; bulle.setAttribute('role', 'tooltip'); racine.appendChild(bulle); }
         const plusieurs = txt.includes(' et ') || txt.includes(',');
-        bulle.innerHTML = `<span class="cm-qui-reac__e">${esc(emoji)}</span><span class="cm-qui-reac__t">${txt === 'Toi' ? '<b>Tu</b> as réagi' : `<b>${esc(txt)}</b> ${plusieurs ? 'ont' : 'a'} réagi`}</span>`;
+        // 17/12 17h14 (Manu) : seulement les noms, pas l emoji devant.
+        bulle.innerHTML = `<span class="cm-qui-reac__t">${txt === 'Toi' ? '<b>Tu</b> as réagi' : `<b>${esc(txt)}</b> ${plusieurs ? 'ont' : 'a'} réagi`}</span>`;
         const r = b.getBoundingClientRect(); const rr = racine.getBoundingClientRect();
         const w = bulle.offsetWidth; const h = bulle.offsetHeight;
         let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
