@@ -2,8 +2,10 @@
  *
  * À la première arrivée sur l Accueil, une vidéo de 3 minutes présente l espace (Accueil,
  * Communauté, Live, journal). Décision de Nadir (03/12) : elle est OBLIGATOIRE la première fois.
- * Ni « Plus tard », ni fermeture par le fond ou Échap : le bouton « Continuer vers mon espace »
- * ne s active qu une fois la vidéo regardée (90 %). C est alors enregistré dans profils.tuto_vu_le
+ * 17/12/2026 (Manu) : vidéo de Manu « la visite » (9 min), bouton « Continuer » actif tout de suite,
+ * case « À regarder plus tard » qui rappelle que la vidéo est dans le profil, et « Revoir la vidéo de
+ * présentation de ta plateforme » toujours présent dans le menu du profil.
+ * Avant : ni « Plus tard », ni fermeture par le fond ou Échap, bouton actif à 90 %. C est alors enregistré dans profils.tuto_vu_le
  * et elle ne revient plus jamais. On la revoit librement (fermable) depuis le panneau du profil.
  * Les coachs ne sont jamais bloqués. Filet : si le lecteur Vimeo ne répond pas, le bouton s active
  * après la durée de la vidéo, pour qu aucun membre ne reste enfermé.
@@ -17,10 +19,11 @@
   'use strict';
   const TUTO = {
     actif: true, // validée par Nadir le 04/12/2026
-    vimeo: '1252532808', hash: 'dc938b5034', // « Tuto_T360_Nouvel_espace_membre » (Vimeo, 2 min 58)
+    // 17/12/2026 (Manu) : la visite complète de Manu remplace le tuto de Nadir.
+    vimeo: '1256291307', hash: '4e8ecdde1e', // « Ton espace Trader 360 · la visite (v2) » (Vimeo, 9 min 01)
   };
   const sb = () => window.supabaseClient || null;
-  const DUREE_S = 178; // durée de la vidéo : sert au filet si le lecteur ne répond pas
+  const DUREE_S = 541; // durée de la vidéo : sert au filet si le lecteur ne répond pas
   const T = { moi: null, vu: null, ouvert: false, lecteur: null, marque: false, obligatoire: false, filet: null };
   const estCoach = () => !!(window.currentUser && window.currentUser.role === 'coach');
 
@@ -49,6 +52,7 @@
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-tuto-vu]');
       if (b) { if (b.disabled) return; marquerVu(); fermer(); return; }
+      if (e.target.closest('[data-tuto-plustard]')) return; // la case se coche normalement
       if (T.obligatoire) return; // la première fois : on ne sort que par « Continuer »
       if (e.target.closest('[data-tuto-fermer]') || e.target.classList.contains('tu-voile')) fermer();
     });
@@ -67,14 +71,14 @@
     el.innerHTML = `<div class="tu-voile"></div><div class="tu-carte">
       ${T.obligatoire ? '' : '<button type="button" class="tu-x" data-tuto-fermer aria-label="Fermer la vidéo">✕</button>'}
       <p class="tu-sur">${T.obligatoire ? 'Bienvenue' : 'Le tour de l’espace'}</p>
-      <h2 id="t360TutoTitre">Le tour de ton nouvel espace</h2>
-      <p class="tu-sous">Trois minutes pour voir où tout se trouve : l’Accueil, la Communauté, le Live et ton journal.${T.obligatoire ? ' Regarde-la jusqu’au bout pour accéder à ton espace.' : ''}</p>
+      <h2 id="t360TutoTitre">La visite de ta plateforme</h2>
+      <p class="tu-sous">Neuf minutes pour voir où tout se trouve : l’Accueil, la Formation, ton journal, la Communauté et le Live.</p>
       <div class="tu-video"><iframe src="https://player.vimeo.com/video/${TUTO.vimeo}?${p}" title="Le tour du nouvel espace Trader 360" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe></div>
       <div class="tu-actions">
-        ${T.obligatoire ? '' : '<button type="button" class="tu-b tu-b--l" data-tuto-fermer>Fermer</button>'}
-        <button type="button" class="tu-b tu-b--or" data-tuto-vu ${T.obligatoire ? 'disabled aria-disabled="true"' : ''}>${T.obligatoire ? 'Continuer vers mon espace' : 'C’est vu'}</button>
+        ${T.obligatoire ? '<label class="tu-plustard"><input type="checkbox" data-tuto-plustard> À regarder plus tard</label>' : '<button type="button" class="tu-b tu-b--l" data-tuto-fermer>Fermer</button>'}
+        <button type="button" class="tu-b tu-b--or" data-tuto-vu>${T.obligatoire ? 'Continuer vers mon espace' : 'C’est vu'}</button>
       </div>
-      <p class="tu-note" data-tuto-attente>${T.obligatoire ? 'Le bouton s’active à la fin de la vidéo.' : 'Tu peux la revoir à tout moment depuis ton profil.'}</p>
+      <p class="tu-note" data-tuto-attente>Tu peux la revoir à tout moment depuis ton profil.</p>
     </div>`;
     el.hidden = false; T.ouvert = true;
     document.documentElement.classList.add('tu-ouvert');
@@ -82,14 +86,17 @@
     try {
       if (window.Vimeo && window.Vimeo.Player) {
         T.lecteur = new window.Vimeo.Player(el.querySelector('iframe'));
-        T.lecteur.on('timeupdate', (d) => { if (d && d.percent >= 0.9) { marquerVu(); liberer(); } });
-        T.lecteur.on('ended', () => { marquerVu(); liberer(); });
+        T.lecteur.on('ended', () => { marquerVu(); });
       }
     } catch (e) { /* le filet ci-dessous prend le relais */ }
-    // Filet : lecteur absent ou muet, le membre n est jamais enfermé (durée de la vidéo + 20 s).
-    clearTimeout(T.filet);
-    if (T.obligatoire) T.filet = setTimeout(liberer, ((window.Vimeo && window.Vimeo.Player) ? DUREE_S + 20 : 15) * 1000);
-    setTimeout(() => { const b = el.querySelector(T.obligatoire ? '.tu-video iframe' : '[data-tuto-vu]'); if (b) b.focus({ preventScroll: true }); }, 50);
+    // 17/12 (Manu) : plus besoin de regarder la vidéo pour passer au site, le bouton est actif tout de suite.
+    const pt = el.querySelector('[data-tuto-plustard]');
+    if (pt) pt.addEventListener('change', () => {
+      const n = el.querySelector('[data-tuto-attente]'); if (!n) return;
+      n.textContent = pt.checked ? 'C’est noté : la vidéo est maintenant disponible dans ton profil, là où tu as ta photo.' : 'Tu peux la revoir à tout moment depuis ton profil.';
+      n.classList.toggle('tu-note--or', pt.checked);
+    });
+    setTimeout(() => { const b = el.querySelector('[data-tuto-vu]'); if (b) b.focus({ preventScroll: true }); }, 50);
   }
   function fermer() {
     const el = document.getElementById('t360Tuto'); if (!el) return;
