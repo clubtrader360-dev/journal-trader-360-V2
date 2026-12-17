@@ -47,6 +47,8 @@
   function resumeModes(o) {
     return E.ref.modes.filter((m) => o.modes?.[m.cle]?.actif).map((m) => {
       const t = Number(o.modes[m.cle].total);
+      // Abonnement 12 mois : premier mois distinct, puis mensualités égales.
+      if (m.premier) { const p = Number(o.modes[m.cle].premier) || 0; return `${txt(m.nom)} : ${eur(p)} puis ${m.echeances - 1} × ${eur((t - p) / (m.echeances - 1))}`; }
       return m.echeances > 1 ? `${m.nom.replace('Carte bancaire', 'CB')} : ${m.echeances} × ${eur(t / m.echeances)}` : `${m.nom.replace('Carte bancaire', 'CB')} : ${eur(t)}`;
     }).join('<br>');
   }
@@ -162,6 +164,17 @@
     const neuve = !o.id;
     const tunnels = E.d.tunnels;
     const modes = E.ref.modes.map((m) => { const v = (o.modes && o.modes[m.cle]) || { actif: false, total: '' };
+      /**
+       * ABONNEMENT 12 MOIS : on saisit ce que l'élève lit (premier mois, puis mensualité),
+       * et le total envoyé au site s'en déduit. Saisir un total obligerait à faire la
+       * division de tête, et une mensualité qui ne tombe pas juste serait refusée.
+       */
+      if (m.premier) {
+        const p = v.premier ? Number(v.premier) : '';
+        const mens = v.premier && Number(v.total) > 0 ? Math.round(((Number(v.total) - Number(v.premier)) / (m.echeances - 1)) * 100) / 100 : '';
+        return `<div class="of-mode"><label class="am-switch"><input type="checkbox" data-of-mode-actif="${m.cle}" ${v.actif ? 'checked' : ''}><i></i></label><span><b>${txt(m.nom)}</b><small class="of-pale">${txt(m.aide)}</small></span>
+        <span class="of-ligne"><input type="number" min="1" step="0.01" class="of-prix" data-of-mode-premier="${m.cle}" value="${p}" placeholder="1er mois" title="Premier mois"><span class="of-pale">puis</span><input type="number" min="1" step="0.01" class="of-prix" data-of-mode-mensualite="${m.cle}" value="${mens}" placeholder="par mois" title="Mensualité des ${m.echeances - 1} mois suivants"></span><span class="of-pale of-mono" data-of-mode-detail="${m.cle}"></span></div>`;
+      }
       return `<div class="of-mode"><label class="am-switch"><input type="checkbox" data-of-mode-actif="${m.cle}" ${v.actif ? 'checked' : ''}><i></i></label><span><b>${txt(m.nom)}</b><small class="of-pale">${txt(m.aide)}</small></span>
         <input type="number" min="1" step="0.01" class="of-prix" data-of-mode-total="${m.cle}" value="${v.total === '' ? '' : Number(v.total)}" placeholder="total"><span class="of-pale of-mono" data-of-mode-detail="${m.cle}"></span></div>`; }).join('');
     const [st] = STATUTS[o.statut || 'brouillon'];
@@ -175,10 +188,11 @@
           <label class="bo-tun-champ"><span>Type</span><select data-of-type>${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${o.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
           <label class="bo-tun-champ" data-of-bloc-formation><span>Formation</span><select data-of-formation>${E.ref.formations.map((f) => `<option value="${f.cle}" ${o.formation_cle === f.cle ? 'selected' : ''}>${txt(f.nom)}</option>`).join('')}</select></label>
           <label class="bo-tun-champ of-large"><span>Tunnel de vente lié <small class="of-pale">(bouton « Je m'inscris et je paie » sur sa page, seulement si l offre est publique)</small></span><select data-of-tunnel><option value="">Aucun</option>${tunnels.map((t) => `<option value="${t.id}" ${o.tunnel_id === t.id ? 'selected' : ''}>${txt(t.titre)} (${txt(t.type)}, ${t.statut === 'publie' ? 'publié' : txt(t.statut)})</option>`).join('')}</select></label>
+          <label class="bo-tun-champ of-large"><span>Texte d'accueil de la page <small class="of-pale">(facultatif ; vide = « Comme convenu pendant notre échange… », le texte d'après un appel)</small></span><textarea rows="2" maxlength="600" data-of-chapo>${txt(o.chapo || '')}</textarea></label>
           <label class="bo-tun-champ of-large"><span>Ce qui est inclus <small class="of-pale">(une ligne par point, affiché dans le récapitulatif)</small></span><textarea rows="4" data-of-inclus>${txt((o.inclus || []).join('\n'))}</textarea></label>
         </div>
         <h3 class="of-sous">Modes de paiement proposés</h3>
-        <p class="bo-source" style="margin-top:0">Le prix est le TOTAL payé par l'élève dans ce mode. En plusieurs fois, l'échéance se calcule toute seule.</p>
+        <p class="bo-source" style="margin-top:0">Le prix est le TOTAL payé par l'élève dans ce mode. En plusieurs fois, l'échéance se calcule toute seule. Abonnement : le premier mois, puis la mensualité.</p>
         ${modes}
         <div class="of-actions" style="margin-top:16px">
           <button type="button" class="bo-btn bo-btn--or" data-of-enregistrer>Enregistrer</button>
@@ -199,6 +213,12 @@
       const t = Number(i.value);
       const el = document.querySelector(`[data-of-mode-detail="${m.cle}"]`);
       if (el) el.textContent = t > 0 && m.echeances > 1 ? `= ${m.echeances} × ${eur(Math.floor((t * 100) / m.echeances) / 100)}` : '';
+    });
+    document.querySelectorAll('[data-of-mode-premier]').forEach((i) => {
+      const m = E.ref.modes.find((x) => x.cle === i.dataset.ofModePremier);
+      const p = Number(i.value); const mens = Number((document.querySelector(`[data-of-mode-mensualite="${m.cle}"]`) || {}).value);
+      const el = document.querySelector(`[data-of-mode-detail="${m.cle}"]`);
+      if (el) el.textContent = p > 0 && mens > 0 ? `= ${eur(p + mens * (m.echeances - 1))} sur ${m.echeances} mois${mens > p ? ' · ⚠ le premier mois doit être au moins égal à la mensualité' : ''}` : '';
     });
     const type = document.querySelector('[data-of-type]');
     const f = document.querySelector('[data-of-bloc-formation]');
@@ -224,8 +244,16 @@
   function lireEditeur() {
     const v = (s) => (document.querySelector(s) || {}).value || '';
     const modes = {};
-    E.ref.modes.forEach((m) => { modes[m.cle] = { actif: !!(document.querySelector(`[data-of-mode-actif="${m.cle}"]`) || {}).checked, total: Number(v(`[data-of-mode-total="${m.cle}"]`)) || 0 }; });
-    return { id: E.edition.id || null, nom: v('[data-of-nom]'), slug: v('[data-of-slug]'), type: v('[data-of-type]'), acces: v('[data-of-acces]') || 'invitation', formation_cle: v('[data-of-formation]'), tunnel_id: v('[data-of-tunnel]') || null, inclus: v('[data-of-inclus]'), modes };
+    E.ref.modes.forEach((m) => {
+      const actif = !!(document.querySelector(`[data-of-mode-actif="${m.cle}"]`) || {}).checked;
+      if (m.premier) {
+        // Le total se déduit au centime : premier mois + mensualité × mois restants.
+        const p = Math.round((Number(v(`[data-of-mode-premier="${m.cle}"]`)) || 0) * 100);
+        const mens = Math.round((Number(v(`[data-of-mode-mensualite="${m.cle}"]`)) || 0) * 100);
+        modes[m.cle] = { actif, premier: p / 100, total: (p + mens * (m.echeances - 1)) / 100 };
+      } else modes[m.cle] = { actif, total: Number(v(`[data-of-mode-total="${m.cle}"]`)) || 0 };
+    });
+    return { id: E.edition.id || null, chapo: v('[data-of-chapo]'), nom: v('[data-of-nom]'), slug: v('[data-of-slug]'), type: v('[data-of-type]'), acces: v('[data-of-acces]') || 'invitation', formation_cle: v('[data-of-formation]'), tunnel_id: v('[data-of-tunnel]') || null, inclus: v('[data-of-inclus]'), modes };
   }
   async function rafraichir() {
     const z = $('boOffresCommande');
@@ -237,7 +265,7 @@
   }
 
   document.addEventListener('input', (e) => {
-    if (e.target.matches('[data-of-mode-total]')) majDetails();
+    if (e.target.matches('[data-of-mode-total], [data-of-mode-premier], [data-of-mode-mensualite]')) majDetails();
     if (e.target.matches('[data-of-nom]')) { const s = document.querySelector('[data-of-slug]'); if (s && !s.dataset.touche) s.value = slugDe(e.target.value); }
     if (e.target.matches('[data-of-slug]')) e.target.dataset.touche = '1';
   });
