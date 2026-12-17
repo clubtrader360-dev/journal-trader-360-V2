@@ -5,7 +5,8 @@
  * 17/12/2026 (Manu) : vidéo de Manu « la visite » (9 min), bouton « Continuer » actif tout de suite,
  * case « À regarder plus tard » qui rappelle que la vidéo est dans le profil, et « Revoir la vidéo de
  * présentation de ta plateforme » toujours présent dans le menu du profil.
- * 17/12 22h16 (Manu) : mêmes boutons depuis le profil (case « À regarder plus tard » + « Continuer vers mon espace »).
+ * 17/12 22h20 (Manu) : un seul bouton « À regarder plus tard · Continuer vers mon espace » (première connexion et profil),
+ * puis une fenêtre qui montre en image où retrouver la vidéo (menu de la photo de profil), puis la bulle sur la photo.
  * Avant : ni « Plus tard », ni fermeture par le fond ou Échap, bouton actif à 90 %. C est alors enregistré dans profils.tuto_vu_le
  * et elle ne revient plus jamais. On la revoit librement (fermable) depuis le panneau du profil.
  * Les coachs ne sont jamais bloqués. Filet : si le lecteur Vimeo ne répond pas, le bouton s active
@@ -57,9 +58,8 @@
       const b = e.target.closest('[data-tuto-vu]');
       if (b) {
         if (b.disabled) return;
-        const plusTard = !!(el.querySelector('[data-tuto-plustard]') || {}).checked;
         marquerVu(); fermer();
-        if (plusTard) setTimeout(montrerRepere, 350); // 17/12 (Manu) : on montre où la vidéo l attend
+        setTimeout(montrerOu, 250); // 17/12 22h20 (Manu) : un seul bouton, puis une fenêtre qui montre où retrouver la vidéo
         return;
       }
       if (e.target.closest('[data-tuto-plustard]')) return; // la case se coche normalement
@@ -85,8 +85,7 @@
       <p class="tu-sous">Neuf minutes pour voir où tout se trouve : l’Accueil, la Formation, ton journal, la Communauté et le Live.</p>
       <div class="tu-video"><iframe src="https://player.vimeo.com/video/${TUTO.vimeo}?${p}" title="Le tour du nouvel espace Trader 360" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe></div>
       <div class="tu-actions">
-        <label class="tu-plustard"><input type="checkbox" data-tuto-plustard> À regarder plus tard</label>
-        <button type="button" class="tu-b tu-b--or" data-tuto-vu>Continuer vers mon espace</button>
+        <button type="button" class="tu-b tu-b--or tu-b--plein" data-tuto-vu>À regarder plus tard · Continuer vers mon espace</button>
       </div>
       <p class="tu-note" data-tuto-attente>Tu peux la revoir à tout moment depuis ton profil.</p>
     </div>`;
@@ -100,15 +99,27 @@
       }
     } catch (e) { /* le filet ci-dessous prend le relais */ }
     // 17/12 (Manu) : plus besoin de regarder la vidéo pour passer au site, le bouton est actif tout de suite.
-    const pt = el.querySelector('[data-tuto-plustard]');
-    if (pt) pt.addEventListener('change', () => {
-      const n = el.querySelector('[data-tuto-attente]'); if (!n) return;
-      n.textContent = pt.checked ? 'C’est noté : la vidéo est maintenant disponible dans ton profil, là où tu as ta photo.' : 'Tu peux la revoir à tout moment depuis ton profil.';
-      n.classList.toggle('tu-note--or', pt.checked);
-    });
     setTimeout(() => { const b = el.querySelector('[data-tuto-vu]'); if (b) b.focus({ preventScroll: true }); }, 50);
   }
-  /** « À regarder plus tard » coché : une bulle dorée montre la photo de profil, là où la vidéo l attend. */
+  /** Après « À regarder plus tard · Continuer » : une fenêtre avec l image du menu de la photo de profil. */
+  function montrerOu() {
+    document.querySelectorAll('#t360TutoOu').forEach((x) => x.remove());
+    const o = document.createElement('div'); o.id = 't360TutoOu';
+    o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 't360TutoOuTitre');
+    o.innerHTML = `<div class="tu-voile" data-ou-fermer></div><div class="tu-carte tu-carte--ou">
+      <p class="tu-sur">C’est noté</p>
+      <h2 id="t360TutoOuTitre">Ta vidéo t’attend dans ton profil</h2>
+      <p class="tu-sous">Clique sur ta photo de profil, puis sur « Revoir la vidéo de présentation de ta plateforme ».</p>
+      <img class="tu-ou-img" src="/assets/mail/visite-profil.png?v=1" alt="Le menu de ta photo de profil, avec « Revoir la vidéo de présentation de ta plateforme » entouré en doré">
+      <div class="tu-actions"><button type="button" class="tu-b tu-b--or tu-b--plein" data-ou-fermer>J’ai compris</button></div>
+    </div>`;
+    document.body.appendChild(o);
+    document.documentElement.classList.add('tu-ouvert');
+    const fin = () => { o.remove(); document.documentElement.classList.remove('tu-ouvert'); setTimeout(montrerRepere, 200); };
+    o.addEventListener('click', (e) => { if (e.target.closest('[data-ou-fermer]')) fin(); });
+    setTimeout(() => { const b = o.querySelector('button'); if (b) b.focus({ preventScroll: true }); }, 50);
+  }
+  /** Après la fenêtre : une bulle dorée montre la photo de profil, là où la vidéo l attend. */
   function montrerRepere() {
     const av = [...document.querySelectorAll('[data-profil-ouvrir]')].find((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; });
     if (!av) return;

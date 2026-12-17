@@ -2741,3 +2741,15 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__te
 .tu-av-repere { box-shadow: 0 0 0 3px #e8b84b, 0 0 22px rgba(232,184,75,.7) !important; animation: tuPouls 1.4s ease-in-out infinite; }
 @keyframes tuRepere { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes tuPouls { 50% { box-shadow: 0 0 0 5px rgba(232,184,75,.55), 0 0 30px rgba(232,184,75,.85) !important; } }
+
+/* 17/12 22h20 (Manu) : un seul bouton, puis la fenêtre « Ta vidéo t'attend dans ton profil » avec l'image du menu */
+#t360Tuto .tu-b--plein { width: 100%; padding: 14px 18px; font-size: 15px; }
+#t360TutoOu { position: fixed; inset: 0; z-index: 2147483070; display: grid; place-items: center; padding: 18px; font-family: Inter, system-ui, -apple-system, sans-serif; }
+#t360TutoOu .tu-voile { position: absolute; inset: 0; background: rgba(5,5,8,.78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#t360TutoOu .tu-carte--ou { position: relative; width: 100%; max-width: 420px; max-height: calc(100dvh - 36px); overflow-y: auto; background: #111216; border: 1px solid rgba(232,184,75,.35); border-radius: 18px; padding: 22px; color: #ececee; box-shadow: 0 30px 80px -20px rgba(0,0,0,.8); animation: tuRepere .35s ease-out; }
+#t360TutoOu .tu-sur { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #e8b84b; }
+#t360TutoOu h2 { margin: 0 0 8px; font-size: 20px; line-height: 1.25; color: #f4f1ea; }
+#t360TutoOu .tu-sous { margin: 0 0 16px; font-size: 14px; line-height: 1.55; color: #b9b5ab; }
+#t360TutoOu .tu-ou-img { display: block; width: 100%; max-width: 300px; margin: 0 auto 18px; border-radius: 14px; }
+#t360TutoOu .tu-actions { display: flex; margin: 0; }
+#t360TutoOu .tu-b { width: 100%; padding: 14px 18px; font-size: 15px; appearance: none; font-family: inherit; font-weight: 700; border: 0; border-radius: 12px; cursor: pointer; color: #120E07; background: linear-gradient(180deg, #f3cf72, #e8b84b); box-shadow: 0 8px 30px -10px rgba(232,184,75,.55); }
