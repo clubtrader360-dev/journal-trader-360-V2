@@ -2721,3 +2721,10 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__te
 #communauteApp .cm-qui-reac__x { appearance: none; border: 0; background: none; color: var(--cm-doux); font-size: 14px; cursor: pointer; width: 32px; height: 32px; margin: -6px -8px -6px 0; }
 #communauteApp .cm-qui-reac__l { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
 #communauteApp .cm-qui-reac__l li { padding: 6px 2px; border-top: 1px solid var(--cm-ligne); color: var(--cm-encre); }
+
+/* 17/12 (Manu) : case « À regarder plus tard » à gauche du bouton Continuer. */
+#t360Tuto .tu-actions { align-items: center; }
+#t360Tuto .tu-plustard { margin-right: auto; display: inline-flex; align-items: center; gap: 9px; font-size: 14px; color: #ececee; cursor: pointer; user-select: none; }
+#t360Tuto .tu-plustard input { width: 18px; height: 18px; accent-color: #e8b84b; cursor: pointer; }
+#t360Tuto .tu-note--or { color: #e8b84b; }
+@media (max-width: 560px) { #t360Tuto .tu-plustard { margin: 0 auto; } }
