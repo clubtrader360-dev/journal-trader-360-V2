@@ -103,7 +103,13 @@ try {
       <button type="button" class="cm-burger" data-cm-menu aria-label="Liste des salons">☰ Salons</button>
       <button type="button" class="cm-tiroir-fermer" data-cm-menu aria-label="Fermer la liste des salons">✕</button>`;
     document.body.appendChild(el);
-    el.addEventListener('click', (e) => { if (S.appuiLong && Date.now() - S.appuiLong < 700 && e.target.closest('[data-cm-menu-salon]')) { e.preventDefault(); e.stopPropagation(); return; } clic(e); }, true);
+    el.addEventListener('click', (e) => {
+      if (S.appuiLong && Date.now() - S.appuiLong < 700 && e.target.closest('[data-cm-menu-salon]')) { e.preventDefault(); e.stopPropagation(); return; }
+      // Le doigt qui se lève après l appui long sur une réaction ne doit pas retirer ou poser la réaction.
+      if (S.appuiReac && Date.now() - S.appuiReac < 700 && e.target.closest('.cm-reac[data-cm-reac]')) { e.preventDefault(); e.stopPropagation(); return; }
+      clic(e);
+    }, true);
+    brancherQuiAReagi(el);
     brancherMenuSalon(el);
     el.addEventListener('keydown', clavier);
     el.addEventListener('submit', (e) => { e.preventDefault(); envoyer(); });
@@ -432,7 +438,7 @@ try {
     const liste = S.reactions[m.id] || [];
     const par = {};
     liste.forEach((r) => { (par[r.emoji] = par[r.emoji] || []).push(r.user_id); });
-    const posees = Object.keys(par).map((e) => `<button type="button" class="cm-reac ${par[e].includes(S.moi) ? 'est-mien' : ''}" data-cm-reac="${esc(m.id)}" data-emoji="${e}">${e} <b>${par[e].length}</b></button>`).join('');
+    const posees = Object.keys(par).map((e) => `<button type="button" class="cm-reac ${par[e].includes(S.moi) ? 'est-mien' : ''}" data-cm-reac="${esc(m.id)}" data-emoji="${e}" aria-label="${esc(e + ' : ' + texteQuiAReagi(m.id, e))}">${e} <b>${par[e].length}</b></button>`).join('');
     // 16/12 (Nadir) : toute la palette, comme Discord. Les six rapides restent ; « ＋ » ouvre le
     // sélecteur complet (assets/communaute-emoji.js, mode réaction).
     const plus = window.T360Emoji ? `<button type="button" class="cm-reac cm-reac--plus" data-emoji-reaction="${esc(m.id)}" aria-label="Choisir un autre emoji" title="Tous les emojis">＋<span aria-hidden="true">😊</span></button>` : '';
@@ -945,6 +951,57 @@ try {
     }
     // Entrée envoie, Maj + Entrée va à la ligne (comme Discord et Slack).
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('[data-cm-saisie]')) { e.preventDefault(); envoyer(); }
+  }
+
+  /* 17/12 17h10 (Manu) : « comme sur Discord », en passant sur une réaction on voit QUI a réagi.
+     Souris : survol. Doigt : appui long (le simple appui pose ou retire toujours la réaction).
+     Les noms viennent de l annuaire de la communauté (rpc communaute_annuaire), chargé une fois,
+     et en attendant des auteurs des messages déjà affichés. */
+  let annuaireReac = null;
+  function chargerNomsReac() {
+    if (!annuaireReac) annuaireReac = sb().rpc('communaute_annuaire').then(({ data }) => { S.noms = S.noms || {}; (data || []).forEach((x) => { if (x.id && x.nom) S.noms[x.id] = x.nom; }); }).catch(() => {});
+    return annuaireReac;
+  }
+  function nomReac(uid) {
+    if (uid === S.moi) return 'Toi';
+    if (S.noms && S.noms[uid]) return S.noms[uid];
+    const m = S.messages.find((x) => x.user_id === uid) || Object.values(S.reponses).flat().find((x) => x.user_id === uid);
+    return (m && m.auteur_nom) || 'Un membre';
+  }
+  function texteQuiAReagi(id, emoji) {
+    const qui = (S.reactions[id] || []).filter((r) => r.emoji === emoji).map((r) => r.user_id);
+    const noms = qui.sort((a, b) => (a === S.moi) - (b === S.moi)).map(nomReac);
+    const MAX = 12;
+    const vus = noms.slice(0, MAX); const reste = noms.length - vus.length;
+    const liste = vus.length > 1 ? `${vus.slice(0, -1).join(', ')}${reste ? ', ' + vus[vus.length - 1] : ' et ' + vus[vus.length - 1]}` : (vus[0] || '');
+    return `${liste}${reste ? ` et ${reste} autre${reste > 1 ? 's' : ''}` : ''}`;
+  }
+  function brancherQuiAReagi(racine) {
+    let bulle = null; let minuteur = 0; let appui = 0;
+    const cible = (e) => { const b = e.target.closest && e.target.closest('.cm-reac[data-cm-reac]:not(.cm-reac--ajout)'); return b && racine.contains(b) ? b : null; };
+    const cacher = () => { clearTimeout(minuteur); if (bulle) { bulle.remove(); bulle = null; } };
+    const montrer = async (b) => {
+      cacher();
+      const id = b.dataset.cmReac; const emoji = b.dataset.emoji;
+      const poser = () => {
+        if (!b.isConnected) return;
+        const txt = texteQuiAReagi(id, emoji); if (!txt) return;
+        if (!bulle) { bulle = document.createElement('div'); bulle.className = 'cm-qui-reac'; bulle.setAttribute('role', 'tooltip'); racine.appendChild(bulle); }
+        const plusieurs = txt.includes(' et ') || txt.includes(',');
+        bulle.innerHTML = `<span class="cm-qui-reac__e">${esc(emoji)}</span><span class="cm-qui-reac__t">${txt === 'Toi' ? '<b>Tu</b> as réagi' : `<b>${esc(txt)}</b> ${plusieurs ? 'ont' : 'a'} réagi`}</span>`;
+        const r = b.getBoundingClientRect(); const rr = racine.getBoundingClientRect();
+        const w = bulle.offsetWidth; const h = bulle.offsetHeight;
+        let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+        let y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
+        bulle.style.left = (x - rr.left) + 'px'; bulle.style.top = (y - rr.top) + 'px';
+      };
+      poser(); await chargerNomsReac(); poser();
+    };
+    racine.addEventListener('mouseover', (e) => { const b = cible(e); if (b && !b.contains(e.relatedTarget)) { clearTimeout(minuteur); minuteur = setTimeout(() => montrer(b), 250); } });
+    racine.addEventListener('mouseout', (e) => { const b = cible(e); if (b && !b.contains(e.relatedTarget)) cacher(); });
+    racine.addEventListener('touchstart', (e) => { const b = cible(e); if (!b) return; clearTimeout(appui); appui = setTimeout(() => { S.appuiReac = Date.now(); montrer(b); minuteur = setTimeout(cacher, 4000); }, 450); }, { passive: true });
+    ['touchend', 'touchmove', 'touchcancel'].forEach((t) => racine.addEventListener(t, () => clearTimeout(appui), { passive: true }));
+    racine.addEventListener('scroll', cacher, true);
   }
 
   async function reagir(id, emoji) {
