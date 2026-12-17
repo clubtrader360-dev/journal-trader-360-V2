@@ -22,6 +22,13 @@
  * ⛔ Jamais `style.display` pour masquer : l attribut `hidden`, tenu par une règle `!important`
  *    dans communaute.css (CLAUDE.md, quatre fois rencontré).
  */
+// 16/12 19h44 (Manu) : la vue élève est mémorisée dès l arrivée sur la page, avant la connexion
+// (sinon le ?vue=eleve se perdait au moment de se connecter). Elle reste jusqu au bouton « revenir en vue coach ».
+try {
+  const vueQ = new URLSearchParams(location.search).get('vue');
+  if (vueQ === 'eleve') localStorage.setItem('t360.vueEleve', '1');
+  else if (vueQ === 'coach') localStorage.removeItem('t360.vueEleve');
+} catch (e) { /* rien */ }
 (function () {
   'use strict';
 
@@ -37,12 +44,21 @@
 
   const sb = () => window.supabaseClient || null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  /** Texte d un message : échappé, liens cliquables, retours à la ligne. */
-  const texte = (s) => esc(s)
-    .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
-    // Les mentions (« @Prénom N. », « @trader360 ») ressortent, en or quand c est moi qui suis cité
-    .replace(/(^|[\s(>])@(trader360|[A-Za-zÀ-ÖØ-öø-ÿ'-]{2,30}(?:\s[A-ZÀ-Ö]\.)?)/g, (t, av, nom) => `${av}<span class="cm-mention ${S.prenom && nom.toLowerCase().startsWith(S.prenom.toLowerCase()) || /^(trader360|tous)$/i.test(nom) ? 'est-moi' : ''}">@${nom}</span>`)
-    .replace(/\n/g, '<br>');
+  /** Texte d un message : échappé, liens cliquables, retours à la ligne.
+      16/12 (Manu) : aussi **gras** et liens nommés [Libellé](https://adresse), sur le texte DÉJÀ échappé
+      (aucune balise ni attribut ne peut venir du contenu ; seules les adresses http(s) deviennent des liens).
+      Un lien nommé est mis de côté le temps de l autolien, pour que son adresse ne soit pas reliée deux fois. */
+  const texte = (s) => {
+    const nommes = [];
+    return esc(s)
+      .replace(/\[([^\]\n]{1,80})\]\((https?:\/\/[^\s()<]+)\)/g, (t, lib, url) => { nommes.push(`<a href="${url}" target="_blank" rel="noopener noreferrer">${lib}</a>`); return `\u0000${nommes.length - 1}\u0000`; })
+      .replace(/(https?:\/\/[^\s<\u0000]+[^\s<.,;:!?)\]\u0000])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
+      // Les mentions (« @Prénom N. », « @trader360 ») ressortent, en or quand c est moi qui suis cité
+      .replace(/(^|[\s(>])@(trader360|[A-Za-zÀ-ÖØ-öø-ÿ'-]{2,30}(?:\s[A-ZÀ-Ö]\.)?)/g, (t, av, nom) => `${av}<span class="cm-mention ${S.prenom && nom.toLowerCase().startsWith(S.prenom.toLowerCase()) || /^(trader360|tous)$/i.test(nom) ? 'est-moi' : ''}">@${nom}</span>`)
+      .replace(/\n/g, '<br>')
+      .replace(/\u0000(\d+)\u0000/g, (t, i) => nommes[+i] || '');
+  };
   const initiales = (nom) => String(nom || '?').replace(/\./g, '').split(/\s+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
   const quand = (iso) => {
     const d = new Date(iso), maintenant = new Date();
@@ -215,6 +231,18 @@
     try { const r = await c.rpc('is_coach'); S.coach = r.data === true; } catch (e) { S.coach = false; }
     try { const r = await c.rpc('est_admin_communaute'); S.admin = r.data === true; } catch (e) { S.admin = false; }
     try { const r = await c.rpc('est_moderateur'); S.modo = r.data === true; } catch (e) { S.modo = false; }
+    // 16/12 19h39 (Manu) : « vue élève » pour les coachs. Avec ?vue=eleve dans l adresse, la communauté s affiche
+    // comme pour un membre (sans les outils de coach). Ça ne donne aucun droit : ça en retire seulement à l écran.
+    try {
+      if (localStorage.getItem('t360.vueEleve') === '1') { S.coach = false; S.admin = false; S.modo = false; S.vueEleve = true;
+        if (!document.getElementById('t360VueEleve')) {
+          const b = document.createElement('a'); b.id = 't360VueEleve'; b.href = location.pathname + '?vue=coach';
+          b.textContent = 'Vue élève · revenir en vue coach';
+          b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:5000;padding:9px 16px;border-radius:999px;background:#000B25;color:#E8B84B;border:1px solid rgba(232,184,75,.6);font:600 13px Inter,-apple-system,sans-serif;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.45)';
+          document.body.appendChild(b);
+        }
+      }
+    } catch (e) { /* rien */ }
     try {
       const { data: me } = await c.from('users').select('name').eq('uuid', u.id).maybeSingle();
       S.prenom = String((me && me.name) || '').trim().split(/\s+/)[0] || '';
@@ -1450,18 +1478,15 @@
         <h3>${esc(titreDe(prochain))}</h3>
         <p>${esc(jour(prochain.debut))} de ${h(prochain.debut)} à ${h(prochain.fin)}, heure de Paris.</p>
         <div class="ac-count" data-lv-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>
-        <button type="button" class="ac-btn-g" data-lv-rappel="${esc(prochain.debut)}" data-fin="${esc(prochain.fin)}" data-titre="${esc(titreDe(prochain) + ' · Trader 360')}">Me rappeler 10 min avant</button>
-        <p class="ac-live__aide">Le bouton « Rejoindre » apparaît ici dès que le live commence.</p>
-        ${Salle.url ? '<button type="button" class="ac-btn-l lv-entrer" data-lv-rejoindre>Entrer dans la salle</button>' : ''}
+        ${Salle.url ? '<button type="button" class="ac-btn-g lv-entrer" data-lv-rejoindre><svg class="ac-i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Entrer dans la salle</button>' : ''}
       </div></section>`
-      : `<section class="ac-card ac-live lv-carte"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Le planning de la semaine arrive le dimanche.</p>${Salle.url ? '<button type="button" class="ac-btn-l lv-entrer" data-lv-rejoindre>Entrer dans la salle</button>' : ''}</div></section>`;
+      : `<section class="ac-card ac-live lv-carte"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Le planning de la semaine arrive le dimanche.</p>${Salle.url ? '<button type="button" class="ac-btn-g lv-entrer" data-lv-rejoindre><svg class="ac-i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Entrer dans la salle</button>' : ''}</div></section>`;
     const suite = cr.filter((x) => x !== prochain && x !== enCours).slice(0, 6);
     centre.innerHTML = `<div class="ac"><div class="ac-wrap lv">
       <section class="ac-hello"><div><p class="ac-eyebrow">Salle live Trader 360</p><h1>Live</h1><p class="ac-sub">Les séances commentées en direct avec les coachs.</p></div></section>
       ${carte}
       ${suite.length ? `<section class="ac-card lv-suite"><div class="ac-ch"><h2>Les prochains lives</h2><span class="ac-quiet">Heure de Paris</span></div>
-        ${suite.map((x) => `<div class="ac-row"><span class="ac-jour ac-num">${esc(jour(x.debut).split(' ').slice(0, 2).join(' '))}</span><div class="ac-x"><div class="ac-t">${esc(titreDe(x))}</div><div class="ac-s">${h(x.debut)} → ${h(x.fin)}</div></div>
-          <button type="button" class="ac-btn-l" data-lv-rappel="${esc(x.debut)}" data-fin="${esc(x.fin)}" data-titre="${esc(titreDe(x) + ' · Trader 360')}">Me rappeler</button></div>`).join('')}</section>` : ''}
+        ${suite.map((x) => `<div class="ac-row"><span class="ac-jour ac-num">${esc(jour(x.debut).split(' ').slice(0, 2).join(' '))}</span><div class="ac-x"><div class="ac-t">${esc(titreDe(x))}</div><div class="ac-s">${h(x.debut)} → ${h(x.fin)}</div></div></div>`).join('')}</section>` : ''}
     </div></div>`;
     centre.querySelectorAll('[data-lv-rejoindre]').forEach((b) => b.addEventListener('click', async () => { b.disabled = true; if (!(await Salle.integrer())) { b.disabled = false; b.textContent = 'Salle injoignable, réessaie dans un instant'; } }));
     centre.querySelectorAll('[data-lv-rappel]').forEach((b) => b.addEventListener('click', () => agenda(b.dataset.lvRappel, b.dataset.fin, b.dataset.titre)));

@@ -2,9 +2,8 @@
    RUBRIQUE ADMIN : ÉTOILE CLAUDE + VERSION SITE (12/12/2026, demande de Manu)
    ------------------------------------------------------------------------
    1. Étoile Claude, discrète en haut à droite de chaque bloc CEO, Rapport et Brief (appli ET site) :
-      un appui copie le sujet du bloc et ouvre le projet Claude « CEO TRADER 360 ». Le lien d'un projet
-      Claude ne sait pas pré-remplir le message (essayé le 12/12 : le paramètre q est ignoré sur une page
-      de projet), d'où la copie : il reste à coller dans le projet.
+      un appui ouvre l'application Claude sur une nouvelle conversation, le bloc déjà écrit (17/12).
+      Aucun lien Claude ne vise un projet avec un message pré-écrit : la conversation s'ouvre hors projet.
    2. Sur le site (navigateur, appli non installée), la rubrique Admin s'ouvre aussi pour les coachs,
       depuis le bouton Admin de l'Accueil de la communauté. Mêmes données (/api/app/admin), même rendu.
       Jamais pour un élève : l'API refuse tout compte non coach.
@@ -88,16 +87,27 @@
     try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch { return false; }
   }
   // HTML du bouton (vide pour les onglets sans étoile, comme Replays).
-  function etoile(canal, i) { return AVEC_ETOILE.includes(canal) ? '<button type="button" class="t360-claude" data-claude="' + i + '" aria-label="Ouvrir ce sujet dans Claude" title="Ouvrir dans Claude (projet CEO TRADER 360)">' + ICONE + '</button>' : ''; }
+  function etoile(canal, i) { return AVEC_ETOILE.includes(canal) ? '<button type="button" class="t360-claude" data-claude="' + i + '" aria-label="Ouvrir ce sujet dans l’application Claude" title="Ouvrir dans l’application Claude, message déjà écrit">' + ICONE + '</button>' : ''; }
   function brancher(zone, canal, messages) {
     zone.querySelectorAll('[data-claude]').forEach((b) => b.addEventListener('click', async (e) => {
       e.stopPropagation();
       const m = messages[Number(b.dataset.claude)]; if (!m) return;
-      // La fenêtre s'ouvre tout de suite (dans le geste du doigt), sinon le téléphone la bloque.
-      const w = window.open(PROJET, '_blank', 'noopener');
-      const ok = await copier(sujet(canal, m));
-      toast(ok ? 'Sujet copié : colle-le dans le projet CEO TRADER 360.' : 'Copie impossible : le projet s’ouvre, recopie le sujet.');
-      if (!w) location.href = PROJET;
+      // 17/12 8h52 (Manu) : un appui ouvre l'APPLICATION Claude (ordinateur ou téléphone) sur une
+      // nouvelle conversation où le bloc est déjà écrit, sans passer par une page de connexion.
+      // Lien officiel claude://claude.ai/new?q= (support.claude.com, article 14729294 ; q coupé vers
+      // 14 000 caractères). Le texte est aussi copié, au cas où l'application ne s'ouvre pas.
+      const texte = sujet(canal, m).slice(0, 12000);
+      copier(texte);
+      const appli = 'claude://claude.ai/new?q=' + encodeURIComponent(texte);
+      let parti = false;
+      const vu = () => { if (document.visibilityState === 'hidden') parti = true; };
+      document.addEventListener('visibilitychange', vu);
+      window.addEventListener('pagehide', vu);
+      location.href = appli;
+      setTimeout(() => {
+        document.removeEventListener('visibilitychange', vu); window.removeEventListener('pagehide', vu);
+        if (!parti) toast('L’application Claude ne s’est pas ouverte. Le sujet est copié : colle-le dans Claude.');
+      }, 1800);
     }));
   }
   window.T360Claude = { etoile, brancher, avecEtoile: (c) => AVEC_ETOILE.includes(c) };

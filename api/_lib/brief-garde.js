@@ -205,7 +205,8 @@ export function controlerProse(p) {
   const url = (u) => typeof u === 'string' && /^https?:\/\/[^\s]+\.[a-z]{2,}/i.test(u);
   const ag = Array.isArray(p.sources?.agenda) ? p.sources.agenda.filter(url) : [];
   const ac = Array.isArray(p.sources?.actualite) ? p.sources.actualite.filter(url) : [];
-  if (!ag.some((u) => /forexfactory\.com/i.test(u)) || !ag.some((u) => /investing\.com/i.test(u))) m.push('sources de l\'agenda absentes (Forex Factory ET Investing.com exigés) : prose écrite sans recherche ?');
+  // 16/12/2026 (Manu) : Investing fait foi ; Forex Factory seulement en secours si Investing bloque. L'un OU l'autre.
+  if (!ag.some((u) => /investing\.com|forexfactory\.com/i.test(u))) m.push('sources de l\'agenda absentes (Investing.com, ou Forex Factory en secours) : prose écrite sans recherche ?');
   if (ac.length < 3) m.push(`sources de l'actualité insuffisantes (${ac.length} adresse(s), 3 exigées) : prose écrite sans recherche ?`);
   return m;
 }

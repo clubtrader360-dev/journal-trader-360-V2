@@ -46,210 +46,214 @@
     }
 
     // ===== CALENDRIER =====
+    // 16/12/2026 (Manu) : lundi → vendredi par défaut ; samedi et dimanche en option (roue), retenus sur l'appareil.
+    const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    function weekend() {
+        let w = { sat: false, sun: false };
+        try { w = { ...w, ...(JSON.parse(localStorage.getItem('replayWeekend') || '{}')) }; } catch (e) { /* défaut */ }
+        return w;
+    }
+    function joursAffiches() { const w = weekend(); return [0, 1, 2, 3, 4].concat(w.sat ? [5] : [], w.sun ? [6] : []); }
+    const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    /** Les semaines (lundi) qui touchent le mois. */
+    function semainesDuMois(year, month) {
+        const premier = new Date(year, month, 1, 12);
+        const lundi = new Date(premier); lundi.setDate(premier.getDate() - ((premier.getDay() + 6) % 7));
+        const dernier = new Date(year, month + 1, 0, 12);
+        const res = [];
+        for (let l = new Date(lundi); l <= dernier; l.setDate(l.getDate() + 7)) res.push(new Date(l));
+        return res;
+    }
 
     function buildCalendarSkeleton(year, month) {
         const grid = document.getElementById('replayCalendarGrid');
+        const tete = document.getElementById('replayCalendarHeader');
         if (!grid) return;
-
-        const today    = new Date();
-        const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-        const startDate = new Date(year, month, 1);
-        startDate.setDate(1 - startDate.getDay()); // recule au dimanche
-
+        const jours = joursAffiches();
+        // 16/12 (Manu) : comme le tableau de bord, une colonne Semaine à droite des jours.
+        const cols = `repeat(${jours.length + 1}, minmax(0, 1fr))`;
+        grid.style.gridTemplateColumns = cols;
+        if (tete) { tete.style.gridTemplateColumns = cols; tete.innerHTML = jours.map((j) => `<div>${JOURS_COURTS[j]}</div>`).join('') + '<div class="rp-col-sem">Semaine</div>'; }
+        const todayStr = isoLocal(new Date());
         let html = '';
-        for (let i = 0; i < 42; i++) {
-            const cell = new Date(startDate);
-            cell.setDate(startDate.getDate() + i);
-            const isCurrentMonth = cell.getMonth() === month && cell.getFullYear() === year;
-            const dy      = cell.getDate();
-            const dateStr = `${cell.getFullYear()}-${String(cell.getMonth() + 1).padStart(2, '0')}-${String(dy).padStart(2, '0')}`;
-            const isToday = dateStr === todayStr;
-
-            if (!isCurrentMonth) {
-                html += `<div class="text-center py-3 cursor-pointer rounded transition-all text-gray-300"><div class="font-semibold">${dy}</div></div>`;
-            } else {
-                const ring      = isToday ? ' ring-2 ring-blue-300' : '';
-                const todayAttr = isToday ? ' data-today="true"' : '';
-                html += `<div data-replay-date="${dateStr}"${todayAttr} class="text-center py-3 cursor-pointer rounded transition-all text-gray-700 hover:bg-gray-100${ring}"><div class="font-semibold">${dy}</div></div>`;
-            }
-        }
+        semainesDuMois(year, month).forEach((lundi, i) => {
+            jours.forEach((j) => {
+                const d = new Date(lundi); d.setDate(lundi.getDate() + j);
+                const dateStr = isoLocal(d);
+                const hors = d.getMonth() !== month;
+                html += `<div class="rp-jour${hors ? ' est-hors' : ''}${dateStr === todayStr ? ' est-auj' : ''}" ${hors ? '' : `data-replay-date="${dateStr}"`}><div class="rp-jour__n">${d.getDate()}</div></div>`;
+            });
+            html += `<div class="rp-sem est-vide" data-replay-sem="${i}"><div class="rp-sem__t">Semaine ${i + 1}</div><div class="rp-sem__v">0</div></div>`;
+        });
         grid.innerHTML = html;
     }
 
     function markCellsWithReplays(byDate) {
         Object.entries(byDate).forEach(([dateStr, items]) => {
-            const cell = document.querySelector(`[data-replay-date="${dateStr}"]`);
+            const cell = document.querySelector(`#replayCalendarGrid [data-replay-date="${dateStr}"]`);
             if (!cell) return;
-            const count   = items.length;
-            const isToday = cell.hasAttribute('data-today');
-            const ring    = isToday ? ' ring-2 ring-amber-500' : '';
-            const day     = parseInt(dateStr.split('-')[2], 10);
-            cell.className = `text-center py-3 cursor-pointer rounded transition-all bg-amber-100 text-amber-800 hover:bg-amber-200${ring}`;
-            cell.setAttribute('onclick', `openReplayDayModal('${dateStr}')`);
-            cell.innerHTML = `<div class="font-semibold">${day}</div><div class="text-xs mt-1 space-y-0.5"><div class="font-bold text-xl">${count}</div><div class="opacity-75">${count === 1 ? 'replay' : 'replays'}</div></div>`;
+            const count = items.length;
+            const vus = items.filter((x) => x.view && x.view.completed).length;
+            cell.classList.add('a-replay');
+            cell.setAttribute('role', 'button');
+            cell.setAttribute('tabindex', '0');
+            cell.setAttribute('aria-label', `${count} ${count === 1 ? 'replay' : 'replays'} le ${dateStr.split('-').reverse().join('/')}`);
+            cell.onclick = () => openReplayDayModal(dateStr);
+            cell.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openReplayDayModal(dateStr); } };
+            cell.innerHTML = `<div class="rp-jour__n">${parseInt(dateStr.split('-')[2], 10)}</div>
+                <div class="rp-jour__c"><b>${count}</b><span>${count === 1 ? 'replay' : 'replays'}</span></div>
+                ${vus ? `<div class="rp-jour__vu">✓ ${vus === count ? 'vu' : `${vus} vu${vus > 1 ? 's' : ''}`}</div>` : ''}`;
         });
     }
 
+    let _dernierRendu = null;
     async function renderReplayCalendar(year, month) {
         const label = document.getElementById('replayCurrentMonthLabel');
         if (!document.getElementById('replayCalendarGrid')) return;
-
         if (label) label.textContent = `${MONTHS_FR[month]} ${year}`;
-
-        // Squelette toujours rendu en premier — calendrier visible même sans données
         buildCalendarSkeleton(year, month);
 
         const firstDay = `${year}-${String(month + 1).padStart(2, '0')}-01`;
-        const lastDay  = new Date(year, month + 1, 0).toISOString().slice(0, 10);
-
+        const lastDay  = isoLocal(new Date(year, month + 1, 0, 12));
         const { data: replays, error: errReplays } = await supabase
             .from('replays')
             .select('id, title, replay_date, vimeo_video_id, vimeo_hash')
             .gte('replay_date', firstDay)
             .lte('replay_date', lastDay)
             .order('replay_date', { ascending: true });
-
-        if (errReplays) {
-            console.error('[REPLAYS-STUDENT] renderReplayCalendar error:', errReplays?.message || errReplays?.code, errReplays);
-            // Le squelette reste visible — les marqueurs amber n'apparaîtront pas
-            return;
-        }
-
-        if (!replays || replays.length === 0) {
-            updateReplayStatsHeader({});
-            updateReplayWeekSummary({}, year, month);
-            return;
-        }
-
-        const ids = replays.map(r => r.id);
-        const { data: views, error: errViews } = await supabase
-            .from('replay_views')
-            .select('replay_id, completed, progress_seconds')
-            .in('replay_id', ids);
-
-        const viewsByReplayId = {};
-        if (!errViews && views) {
-            views.forEach(v => { viewsByReplayId[v.replay_id] = v; });
-        }
+        if (errReplays) { console.error('[REPLAYS-STUDENT] renderReplayCalendar error:', errReplays?.message || errReplays?.code, errReplays); return; }
 
         const byDate = {};
-        replays.forEach(r => {
-            if (!byDate[r.replay_date]) byDate[r.replay_date] = [];
-            byDate[r.replay_date].push({ ...r, view: viewsByReplayId[r.id] || null });
-        });
-
+        if (replays && replays.length) {
+            const { data: views, error: errViews } = await supabase
+                .from('replay_views').select('replay_id, completed, progress_seconds').in('replay_id', replays.map(r => r.id));
+            const viewsByReplayId = {};
+            if (!errViews && views) views.forEach(v => { viewsByReplayId[v.replay_id] = v; });
+            replays.forEach(r => { (byDate[r.replay_date] = byDate[r.replay_date] || []).push({ ...r, view: viewsByReplayId[r.id] || null }); });
+        }
+        _dernierRendu = { byDate, year, month };
         markCellsWithReplays(byDate);
         updateReplayStatsHeader(byDate);
         updateReplayWeekSummary(byDate, year, month);
+    }
+
+    function toggleReplaySettings() {
+        const r = document.getElementById('replaySettings'); if (!r) return;
+        r.hidden = !r.hidden;
+        if (!r.hidden) {
+            const w = weekend();
+            const sat = document.getElementById('replayShowSat'), sun = document.getElementById('replayShowSun');
+            if (sat) sat.checked = w.sat; if (sun) sun.checked = w.sun;
+            setTimeout(() => document.addEventListener('click', function fermer(e) { if (!r.contains(e.target) && !e.target.closest('.cal-tete__ico')) { r.hidden = true; document.removeEventListener('click', fermer); } }), 0);
+        }
+    }
+    function applyReplayWeekend() {
+        const sat = document.getElementById('replayShowSat'), sun = document.getElementById('replayShowSun');
+        try { localStorage.setItem('replayWeekend', JSON.stringify({ sat: !!(sat && sat.checked), sun: !!(sun && sun.checked) })); } catch (e) { /* rien */ }
+        if (_dernierRendu) {
+            buildCalendarSkeleton(_dernierRendu.year, _dernierRendu.month);
+            markCellsWithReplays(_dernierRendu.byDate);
+            updateReplayWeekSummary(_dernierRendu.byDate, _dernierRendu.year, _dernierRendu.month);
+        } else renderReplayCalendar(currentReplayYear, currentReplayMonth);
     }
 
     // ===== STATS HEADER =====
 
     function updateReplayStatsHeader(byDate) {
         let total = 0;
-        const activeDays = new Set();
-        Object.entries(byDate).forEach(([dateStr, items]) => {
-            total += items.length;
-            activeDays.add(dateStr);
-        });
-        const daysCount = activeDays.size;
+        Object.values(byDate).forEach((items) => { total += items.length; });
+        const daysCount = Object.keys(byDate).length;
         const totalEl = document.getElementById('replayMonthTotal');
         const daysEl  = document.getElementById('replayMonthDays');
-        if (totalEl) {
-            totalEl.textContent = total === 1 ? '1 replay' : `${total} replays`;
-            totalEl.className   = 'font-semibold ' + (total > 0 ? 'text-amber-600' : 'text-gray-600');
-        }
-        if (daysEl) {
-            daysEl.textContent = daysCount <= 1 ? `${daysCount} jour actif` : `${daysCount} jours actifs`;
-        }
+        if (totalEl) totalEl.textContent = String(total);
+        if (daysEl) daysEl.textContent = daysCount <= 1 ? `${daysCount} jour` : `${daysCount} jours`;
     }
 
-    // ===== WEEK SUMMARY CARDS =====
+    // ===== SEMAINES (en grand, lundi → dimanche) =====
 
     function updateReplayWeekSummary(byDate, year, month) {
-        const startOfGrid = new Date(year, month, 1);
-        startOfGrid.setDate(1 - startOfGrid.getDay()); // recule au dimanche
-
-        const weekData = Array.from({ length: 5 }, () => ({ count: 0, days: new Set() }));
-
-        Object.entries(byDate).forEach(([dateStr, items]) => {
-            const d    = new Date(dateStr + 'T12:00:00');
-            const base = new Date(startOfGrid);
-            base.setHours(12, 0, 0, 0);
-            const row = Math.floor((d - base) / (7 * 24 * 3600 * 1000));
-            if (row >= 0 && row < 5) {
-                weekData[row].count += items.length;
-                weekData[row].days.add(dateStr);
+        semainesDuMois(year, month).forEach((lundi, i) => {
+            const el = document.querySelector(`#replayCalendarGrid [data-replay-sem="${i}"]`);
+            if (!el) return;
+            let c = 0;
+            for (let k = 0; k < 7; k++) {
+                const d = new Date(lundi); d.setDate(lundi.getDate() + k);
+                const items = d.getMonth() === month ? byDate[isoLocal(d)] : null;
+                if (items) c += items.length;
             }
+            el.classList.toggle('est-vide', !c);
+            el.querySelector('.rp-sem__v').innerHTML = c ? `${c}<small>${c === 1 ? 'replay' : 'replays'}</small>` : '0';
         });
-
-        for (let i = 0; i < 5; i++) {
-            const countEl = document.getElementById(`replayWeek${i + 1}Count`);
-            const daysEl  = document.getElementById(`replayWeek${i + 1}Days`);
-            if (!countEl || !daysEl) continue;
-            const c = weekData[i].count;
-            const d = weekData[i].days.size;
-            countEl.textContent = c === 1 ? '1 replay' : `${c} replays`;
-            countEl.className   = 'text-xl font-bold mb-1 ' + (c > 0 ? 'text-amber-600' : 'text-gray-400');
-            daysEl.textContent  = d <= 1 ? `${d} jour` : `${d} jours`;
-        }
     }
+
+    // ===== SUJETS D'UNE VIDÉO (description : « 00:00 Le sujet » par ligne) =====
+
+    function lireSujets(description) {
+        return String(description || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+            const m = l.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s+[-·–]?\s*(.+)$/);
+            if (!m) return { texte: l };
+            const sec = m[3] !== undefined ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : (+m[1]) * 60 + (+m[2]);
+            return { t: m[0].split(/\s/)[0], sec, texte: m[4] };
+        });
+    }
+    function htmlSujets(description, attrs) {
+        const s = lireSujets(description);
+        if (!s.length) return '';
+        return `<div class="rp-sujets__k">Les sujets de la séance</div><ul class="rp-sujets">${s.map((x) => x.sec === undefined
+            ? `<li><div class="rp-sujet rp-sujet--texte"><span>${escHtml(x.texte)}</span></div></li>`
+            : `<li><button type="button" class="rp-sujet" ${attrs(x)}><time>${escHtml(x.t)}</time><span>${escHtml(x.texte)}</span></button></li>`).join('')}</ul>`;
+    }
+    const duree = (s) => { const m = Math.round((s || 0) / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 
     // ===== MODAL VIDÉOS DU JOUR =====
 
-    async function openReplayDayModal(dateStr) {
-        const modal     = document.getElementById('replayDayModal');
-        const titleEl   = document.getElementById('replayDayModalTitle');
-        const listEl    = document.getElementById('replayDayModalList');
+    /** Les fenêtres vivent dans la page du journal : on les rattache au corps de la page pour
+     *  qu'elles s'ouvrent aussi depuis la communauté (16/12, Manu : replays dans Résultats des séances). */
+    function versLeCorps(el) { if (el && el.parentElement !== document.body) document.body.appendChild(el); return el; }
+
+    async function openReplayDayModal(dateStr, ids) {
+        const modal   = versLeCorps(document.getElementById('replayDayModal'));
+        const titleEl = document.getElementById('replayDayModalTitle');
+        const listEl  = document.getElementById('replayDayModalList');
         if (!modal || !titleEl || !listEl) return;
 
-        const [y, m, d] = dateStr.split('-');
-        titleEl.textContent = `Vidéos du ${d}/${m}/${y}`;
-        listEl.innerHTML    = '<p class="text-gray-500 text-center py-4">Chargement...</p>';
+        const jour = new Date(dateStr + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        titleEl.textContent = jour.charAt(0).toUpperCase() + jour.slice(1);
+        listEl.innerHTML = '<p class="rp-vide">Chargement…</p>';
         modal.classList.remove('hidden');
 
         const { data: replays, error: errReplays } = await supabase
             .from('replays')
-            .select('id, title, vimeo_video_id, vimeo_hash')
+            .select('id, title, description, duration_seconds, vimeo_video_id, vimeo_hash, thumbnail_url')
             .eq('replay_date', dateStr)
             .order('created_at', { ascending: true });
-
-        if (errReplays || !replays || replays.length === 0) {
-            listEl.innerHTML = '<p class="text-gray-500 text-center py-4">Aucun replay pour ce jour.</p>';
-            return;
+        // 16/12 (Manu) : seulement les replays de séance, jamais un webinaire ou un module.
+        if (!errReplays && replays) { const garde = replays.filter((r) => !/\b(module|formation|r[ée]union|priv[ée]e?|webinaire|webinar|bonus|tutoriel|tuto|onboarding|interview)\b/i.test(r.title || '') && /\b(?:\d{1,2}\s*h|matin|aprem|am)\b/i.test(r.title || '')); replays.splice(0, replays.length, ...garde); }
+        if (!errReplays && replays && Array.isArray(ids) && ids.length) {
+            const garde = replays.filter((r) => ids.includes(r.id));
+            if (garde.length) replays.splice(0, replays.length, ...garde);
         }
+        if (errReplays || !replays || replays.length === 0) { listEl.innerHTML = '<p class="rp-vide">Aucun replay pour ce jour.</p>'; return; }
 
-        const ids = replays.map(r => r.id);
-        const { data: views } = await supabase
-            .from('replay_views')
-            .select('replay_id, completed, progress_seconds')
-            .in('replay_id', ids);
-
+        const { data: views } = await supabase.from('replay_views').select('replay_id, completed, progress_seconds').in('replay_id', replays.map(r => r.id));
         const viewMap = {};
         (views || []).forEach(v => { viewMap[v.replay_id] = v; });
-
         replays.forEach(r => { _replayCacheById[r.id] = r; });
 
         listEl.innerHTML = replays.map(r => {
-            const v    = viewMap[r.id];
-            let badge  = '';
-            if (v?.completed) {
-                badge = '<span class="inline-flex items-center gap-1 text-xs font-medium text-green-800 bg-green-100 px-2 py-0.5 rounded-full">✓ Terminé</span>';
-            } else if (v?.progress_seconds > 0) {
-                badge = '<span class="inline-flex items-center gap-1 text-xs font-medium text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">⏳ En cours</span>';
-            }
-
-            return `
-            <div class="flex items-center justify-between gap-3 py-3 border-b border-gray-100 last:border-0">
-                <div class="min-w-0 flex-1">
-                    <p class="text-sm font-medium text-gray-900 line-clamp-2">${escHtml(r.title)}</p>
-                    ${badge ? `<div class="mt-1">${badge}</div>` : ''}
-                </div>
-                <button onclick="openReplayPlayer(${r.id})"
-                    class="flex-shrink-0 px-3 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded hover:bg-blue-700 whitespace-nowrap">
-                    Regarder
+            const v = viewMap[r.id];
+            const badge = v?.completed ? '<span class="rp-badge rp-badge--fini">✓ Vu</span>'
+                : v?.progress_seconds > 0 ? '<span class="rp-badge rp-badge--cours">En cours</span>' : '';
+            // 16/12 (Manu) : les sujets d'abord, puis l'image de la vidéo avec un gros bouton Regarder au milieu.
+            return `<article class="rp-item">
+                <h3 class="rp-item__titre">${escHtml(r.title)}</h3>
+                <div class="rp-item__meta">${r.duration_seconds ? `<span>${duree(r.duration_seconds)}</span>` : ''}${badge}</div>
+                ${htmlSujets(r.description, (x) => `onclick="openReplayPlayer(${r.id}, ${x.sec})" title="Regarder à partir de ${escHtml(x.t)}"`)}
+                <button type="button" class="rp-lecteur" onclick="openReplayPlayer(${r.id})" aria-label="Regarder le replay : ${escHtml(r.title)}">
+                    ${r.thumbnail_url ? `<img src="${escHtml(r.thumbnail_url)}" alt="" loading="lazy">` : ''}
+                    <span class="rp-lecteur__btn"><span class="rp-lecteur__rond"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><b>Regarder</b></span>
                 </button>
-            </div>`;
+            </article>`;
         }).join('');
     }
 
@@ -259,11 +263,11 @@
 
     // ===== PLAYER (Phase 5) =====
 
-    async function openReplayPlayer(replayId) {
+    async function openReplayPlayer(replayId, depart) {
         const replay  = _replayCacheById[replayId];
         if (!replay) return;
 
-        const modal   = document.getElementById('replayPlayerModal');
+        const modal   = versLeCorps(document.getElementById('replayPlayerModal'));
         const titleEl = document.getElementById('replayPlayerTitle');
         const slotEl  = document.getElementById('replayPlayerIframeSlot');
         const wmEl    = document.getElementById('replayPlayerWatermark');
@@ -277,6 +281,11 @@
 
         // Titre
         titleEl.textContent = replay.title || 'Replay';
+
+        // 16/12 (Manu) : les sujets de la séance sous la vidéo ; un sujet touché = la vidéo y va.
+        const sujetsEl = document.getElementById('replayPlayerSujets');
+        if (sujetsEl) sujetsEl.innerHTML = htmlSujets(replay.description, (x) => `data-rp-aller="${x.sec}" title="Aller à ${escHtml(x.t)}"`);
+        if (sujetsEl) sujetsEl.onclick = (e) => { const b = e.target.closest('[data-rp-aller]'); if (b && _activePlayer) { _activePlayer.setCurrentTime(+b.dataset.rpAller).then(() => _activePlayer.play()).catch(() => {}); } };
 
         // Iframe Vimeo avec player épuré
         const params = new URLSearchParams({ title: '0', byline: '0', portrait: '0', dnt: '1' });
@@ -310,6 +319,7 @@
         _lastUpsertTime = 0;
 
         _activePlayer.ready().then(() => {
+            if (typeof depart === 'number' && depart >= 0) { _activePlayer.setCurrentTime(depart).then(() => _activePlayer.play()).catch(() => {}); return; }
             if (existingView?.progress_seconds > 0 && !existingView?.completed)
                 _activePlayer.setCurrentTime(existingView.progress_seconds);
         });
@@ -378,6 +388,8 @@
     window.closeReplayPlayer       = closeReplayPlayer;
     window.updateReplayStatsHeader = updateReplayStatsHeader;
     window.updateReplayWeekSummary = updateReplayWeekSummary;
+    window.toggleReplaySettings    = toggleReplaySettings;
+    window.applyReplayWeekend      = applyReplayWeekend;
 
     console.log('[REPLAYS-STUDENT] ✅ Module chargé.');
 })();

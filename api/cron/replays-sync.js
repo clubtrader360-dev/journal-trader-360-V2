@@ -1,7 +1,8 @@
 // ========================================
 // API ROUTE : SYNC AUTOMATIQUE DES REPLAYS DEPUIS VIMEO
 // Route : /api/cron/replays-sync
-// Cron : Lun-Ven à 19h heure Paris (17h ET 18h UTC pour couvrir CET/CEST)
+// Cron (16/12/2026, Manu) : tous les jours, 15 min après chaque passage du bot Mac (11h15, 17h15, 18h Paris) :
+// 10h30, 16h30, 17h15 UTC, plus le filet de 18h UTC. Heures UTC : une heure plus tard en heure d été.
 // ========================================
 // Récupère la page 1 (50 dernières) du dossier "REPLAY LIVE" sur Vimeo,
 // insère les vidéos pas encore présentes dans la table `replays`.
@@ -83,7 +84,11 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'DB select error', detail: selErr.message });
     }
     const existingSet = new Set((existing || []).map(r => String(r.vimeo_video_id)));
-    const toInsert = videos.filter(v => !existingSet.has(String(v.video_id)));
+    // 16/12/2026 (Manu) : seuls les replays de séance entrent dans le journal, jamais un webinaire,
+    // un module ou une réunion déposés dans le même dossier Vimeo (même règle que le bot du Mac).
+    const estReplayDeSeance = (t) => !/\b(module|formation|r[ée]union|priv[ée]e?|webinaire|webinar|bonus|tutoriel|tuto|onboarding|interview)\b/i.test(t || '')
+      && /\b(?:\d{1,2}\s*h|matin|aprem|am)\b/i.test(t || '');
+    const toInsert = videos.filter(v => !existingSet.has(String(v.video_id)) && estReplayDeSeance(v.title));
     console.log('[REPLAYS-SYNC] Nouveaux replays à ajouter:', toInsert.length);
 
     if (toInsert.length === 0) {

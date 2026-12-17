@@ -192,18 +192,26 @@
     bibliotheque(s, o, visibles) {
       const { esc, texte, S } = o;
       const ic = { reels: '🎬', indicateur: '📈', livres: '📖', archives: '🗂️' };
-      return {
-        hautDePage: true, sansEpingles: true,
-        corps: visibles.length ? `<div class="cs-lib">${visibles.slice().reverse().map((m) => {
+      // 16/12 (Manu) : dans Reels éducatifs, une série = un bloc, comme sur Discord (cover, titre,
+      // parties collées, liens nommés Instagram · TikTok · YouTube · Facebook). Le reste en cartes.
+      const series = visibles.filter(estSerie).sort((a, b) => numSerie(a) - numSerie(b));
+      const nouveaux = visibles.filter((m) => m.piece && m.piece.reels_nouveau);
+      const autres = visibles.filter((m) => !estSerie(m) && !(m.piece && m.piece.reels_nouveau));
+      const cartes = autres.slice().reverse().map((m) => {
           if (m.onglet === 'livres') return carteLivre(m, o);
-          const lien = (String(m.contenu).match(/https?:\/\/\S+/) || [])[0];
-          const desc = reste(m.contenu).replace(/https?:\/\/\S+/g, '').trim();
+          const lien = (String(m.contenu).match(/(?<!\]\()https?:\/\/[^\s)]+/) || [])[0];
+          const desc = reste(m.contenu).replace(/(?<!\]\()https?:\/\/[^\s)]+/g, '').trim();
           return `<article class="cs-li" id="cm-m-${esc(m.id)}"><div class="cs-li__i">${ic[m.onglet] || '📄'}</div><div class="cs-li__t">${esc(premiere(m.contenu).replace(/https?:\/\/\S+/g, ''))}</div>
             ${desc ? `<div class="cs-li__s">${texte(desc.slice(0, 160))}</div>` : ''}
             <div class="cs-li__a">${lien ? `<a class="cs-btn-l" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Ouvrir</a>` : ''}${S.coach ? `<button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}</div></article>`;
-        }).join('')}</div>` : null,
+        }).join('');
+      const blocs = series.map((m) => blocSerie(m, o)).join('');
+      const nouv = nouveaux.slice().reverse().map((m) => blocNouveau(m, o)).join('');
+      return {
+        hautDePage: true, sansEpingles: true,
+        corps: visibles.length ? `${nouv}${blocs ? `<div class="cs-series">${blocs}</div>` : ''}${cartes ? `${blocs ? '<div class="cs-series__autres">Autres vidéos</div>' : ''}<div class="cs-lib">${cartes}</div>` : ''}` : null,
         composer: 'replie', publier: 'Ajouter une ressource',
-        aide: '<b>1re ligne</b> : le titre. Puis une phrase et le lien. Choisis la rubrique.',
+        aide: '<b>1re ligne</b> : le titre. Puis une phrase et le lien. Choisis la rubrique. Pour un lien sur un mot : [le mot](https://…).',
       };
     },
 
@@ -252,6 +260,60 @@
      (fichier texte ou PDF déposé en réponse au post). Les PDF du livre entier ne sont pas
      repris : l application est servie depuis un stockage public, et diffuser un livre
      sous droits n est pas à nous de le faire. */
+  /* Les séries de Reels éducatifs (16/12/2026, Manu) : le texte repris de Discord, mis en forme à l affichage
+     (titre et parties en gras, les 4 plateformes sur une ligne en liens nommés), sans réécrire la base. */
+  /** 16/12 (Manu) : un replay de séance seulement, jamais un webinaire ou un module (même règle que le bot). */
+  const estReplayDeSeance = (r) => !/\b(module|formation|r[ée]union|priv[ée]e?|webinaire|webinar|bonus|tutoriel|tuto|onboarding|interview)\b/i.test(r.title || '') && /\b(?:\d{1,2}\s*h|matin|aprem|am)\b/i.test(r.title || '');
+  const PLATEFORMES = /^(instagram|tiktok|youtube|facebook)\s*:?\s+(https?:\/\/\S+)$/i;
+  const NOMS = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook' };
+  const nu = (x) => String(x || '').replace(/^\*\*|\*\*$/g, '').trim();
+  function estSerie(m) { return !!(m.piece && m.piece.reels_serie) || /^\**\s*S[ée]rie\s+\d+\s*·/i.test(String(m.contenu || '')); }
+  function numSerie(m) { return (m.piece && m.piece.reels_serie) || parseInt((String(m.contenu).match(/S[ée]rie\s+(\d+)/i) || [])[1], 10) || 999; }
+  /** Les parties d un texte de série : [{ titre, liens: [[nom, url]], texte: [lignes] }]. */
+  function parties(l) {
+    const res = []; let cur = null;
+    l.forEach((x) => {
+      const y = nu(x);
+      if (/^partie\s+\d+/i.test(y)) { cur = { titre: y, liens: [], texte: [] }; res.push(cur); return; }
+      const p = y.match(PLATEFORMES);
+      if (p && cur) { cur.liens.push([NOMS[p[1].toLowerCase()], p[2]]); return; }
+      if (cur) cur.texte.push(x);
+    });
+    return res;
+  }
+  function htmlParties(ps, o) {
+    const { esc, texte } = o;
+    return `<ol class="cs-serie__p">${ps.map((p) => {
+      const m = p.titre.match(/^(.*?)\s*·\s*(\d{2}\/\d{2}\/\d{4})$/);
+      return `<li><div class="cs-serie__pt"><b>${esc(m ? m[1] : p.titre)}</b>${m ? `<span>${esc(m[2])}</span>` : ''}</div>
+        ${p.liens.length ? `<div class="cs-serie__l">${p.liens.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join('<i>·</i>')}</div>` : ''}
+        ${p.texte.length ? `<div class="cs-serie__x">${texte(p.texte.join('\n'))}</div>` : ''}</li>`;
+    }).join('')}</ol>`;
+  }
+  function blocSerie(m, o) {
+    const { esc, texte, S } = o;
+    const l = lignes(m.contenu);
+    const titre = nu(l[0]);
+    const sous = l[1] && !/^\**\s*partie/i.test(l[1]) ? nu(l[1]) : '';
+    const couv = m.piece && m.piece.images && m.piece.images[0];
+    const t = titre.match(/^(S[ée]rie\s+\d+)\s*·\s*(.*)$/i);
+    // 16/12 14h57 (Manu) : le titre tout à gauche sur toute la largeur, la cover centrée à côté des
+    // parties 1 à 9 ; Modifier / Supprimer au clic droit (coachs), sans boutons dans le bloc.
+    return `<article class="cs-serie" id="cm-m-${esc(m.id)}"${S.coach ? ` data-cs-serie-menu="${esc(m.id)}"` : ''}>
+      <div class="cs-serie__k">${esc(t ? t[1] : 'Série')}</div>
+      <h3 class="cs-serie__t">${esc(t ? t[2] : titre)}</h3>
+      ${sous ? `<div class="cs-serie__s">${texte(sous)}</div>` : ''}
+      <div class="cs-serie__corps">
+        ${couv ? `<img class="cs-serie__c" src="${esc(couv)}" alt="${esc(titre)}" loading="lazy">` : ''}
+        ${htmlParties(parties(l), o)}
+      </div></article>`;
+  }
+  function blocNouveau(m, o) {
+    const { esc } = o;
+    const l = lignes(m.contenu);
+    return `<article class="cs-serie-n" id="cm-m-${esc(m.id)}"><span class="cs-serie-n__k">Nouveau</span><div class="cs-serie-n__b"><div class="cs-serie-n__t">${esc(nu(l[0]).replace(/^nouveau\s*·\s*/i, ''))}</div>${htmlParties(parties(l), o)}</div></article>`;
+  }
+
   function carteLivre(m, o) {
     const { esc, texte, S } = o;
     const couv = m.piece && m.piece.images && m.piece.images[0];
@@ -453,7 +515,7 @@
     // Les mois anciens sont notés en % du compte : on n additionne jamais des R et des %.
     const bilanMois = (xs) => (xs.some((x) => x.lu.r != null) ? pastilleR(somme(xs)) : '');
     const annees = [...new Set(mois.map((m) => m.slice(0, 4)))];
-    const gauche = `<nav class="cs-res__mois" aria-label="Séances par mois">${annees.map((a) => { const da = liste.filter((x) => x.jour.startsWith(a)); return `<div class="cs-res__an"><div><small>Résultat ${a}</small><span class="cs-sourd">${da.length} séance${da.length > 1 ? 's' : ''}</span></div>${bilanMois(da) || '<b>0 R</b>'}</div>
+    const gauche = `<nav class="cs-res__mois" aria-label="Séances par mois">${annees.map((a) => { const da = liste.filter((x) => x.jour.startsWith(a)); return `<button type="button" class="cs-res__an" data-cs-res-mois="${esc(mois.find((m) => m.startsWith(a)) || '')}" title="Voir le calendrier du dernier mois"><div><small>Résultat ${a}</small><span class="cs-sourd">${da.length} séance${da.length > 1 ? 's' : ''}</span></div>${bilanMois(da) || '<b>0 R</b>'}</button>
       <p class="cs-res__note">Résultat indicatif : tous les résumés de séance n’ont pas été publiés cette année, et certains sont estimés d’après le nombre de TP et de SL.</p>`; }).join('')}${mois.length ? mois.map((cle) => {
       const du = liste.filter((x) => x.jour.startsWith(cle));
       const ouvert = cle === S.resMois;
@@ -462,7 +524,8 @@
           <span class="cm-post__t">${esc(nomMois(cle))}</span>
           <span class="cm-post__m">${du.length} séance${du.length > 1 ? 's' : ''}</span>
           <span class="cm-post__b">${bilanMois(du)}</span></button>
-        ${ouvert ? `<div class="cs-res__jours">${du.map((x) => `<button type="button" class="cs-res__j ${choisie && choisie.id === x.id ? 'est-actif' : ''}" data-cs-res-seance="${esc(x.id)}">
+        ${ouvert ? calendrierResultats(o, du, mois, true) : ''}
+        ${ouvert ? `<div class="cs-res__jours" data-cs-res-jours="${cle}">${du.map((x) => `<button type="button" class="cs-res__j ${choisie && choisie.id === x.id ? 'est-actif' : ''}" data-cs-res-seance="${esc(x.id)}" data-cs-jour="${x.jour}" data-cs-type="${x.type}">
           <span>${TYPES[x.type].ic}</span><span class="cs-res__jt"><b>${esc(jourLisible(x.jour))}</b><small>${TYPES[x.type].court}${x.heure != null ? ' · ' + x.heure + 'h' : ''}</small></span>${resPastille(x)}</button>`).join('')}</div>` : ''}</div>`;
     }).join('') : '<p class="cm-vide">Aucune séance publiée.</p>'}</nav>`;
 
@@ -483,7 +546,8 @@
           <section class="cs-fiche__s cs-fiche__s--retenir"><h3>Résultat</h3>${res ? `<p>${esc(res).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*\*?/g, '').replace(/\n/g, '<br>')}</p>` : '<p>Pas de résultat noté pour cette séance.</p>'}</section>`;
       }
       const decor = `<div class="cs-fiche">
-        <div class="cs-fiche__t"><span class="cs-pill">${TYPES[x.type].ic} ${TYPES[x.type].nom}</span><h2>${esc(jourLisible(x.jour))}</h2>${resPastille(x).replace('cs-r ', 'cs-r cs-r--grand ')}</div>
+        <div class="cs-fiche__t"><span class="cs-pill">${TYPES[x.type].ic} ${TYPES[x.type].nom}</span><h2>${esc(jourLisible(x.jour))}</h2>${x.lu.puces.length || x.lu.r != null ? '' : resPastille(x).replace('cs-r ', 'cs-r cs-r--grand ')}</div>
+        <div class="cs-fiche__ligne">
         ${(() => {
           // Chaque coach écrit à sa façon : Manu distingue Standard et Agressif, Nadir annonce un
           // seul résultat et ses trades. La ligne de chiffres a donc la même place pour tous, et
@@ -493,6 +557,8 @@
           const extra = tr.length >= 2 ? `<span class="cs-fiche__puce"><small>Trades</small><b>${tr.length} · ${tr.filter((v) => v > 0).length} gagnant${tr.filter((v) => v > 0).length > 1 ? 's' : ''}, ${tr.filter((v) => v < 0).length} perdant${tr.filter((v) => v < 0).length > 1 ? 's' : ''}</b></span>` : '';
           return puces.length || extra ? `<div class="cs-fiche__p">${puces.map((p) => `<span class="cs-fiche__puce"><small>${esc(p.nom)}${p.note ? ' · ' + esc(p.note) : ''}</small>${pastilleR(p.r)}</span>`).join('')}${extra}</div>` : '';
         })()}
+        <div class="cs-fiche__replay" data-cs-replay-jour="${esc(x.jour)}" data-cs-replay-type="${esc(x.type)}" hidden></div>
+        </div>
         ${lien ? `<a class="cs-btn-l cs-fiche__video" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">▶ Voir la séance en vidéo</a>` : ''}
         ${html}
         ${x.images.length ? `<div class="cm-images cm-images--${Math.min(x.images.length, 3)}">${x.images.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
@@ -575,7 +641,9 @@
 
   /* Le calendrier du mois : pour chaque jour, la séance du matin et celle de l après-midi.
      Le vert et le rouge sont ici à leur place : ce sont des résultats. */
-  function calendrierResultats(o, du, mois) {
+  /* 17/12 7h48 (Manu) : sur l application, le calendrier passe en premier dans le mois ouvert, avant la
+     liste des séances, et un glissement de gauche à droite change de mois (mob = cette version-là). */
+  function calendrierResultats(o, du, mois, mob) {
     const { esc, S } = o;
     const cle = S.resMois; const an = +cle.slice(0, 4); const mo = +cle.slice(5, 7) - 1;
     const auj = jourParis(new Date().toISOString());
@@ -595,11 +663,11 @@
       const vide = !xs.length && passe ? (FERIES_US[j] ? `<span class="cs-cal__f" title="Marché américain fermé : ${esc(FERIES_US[j])}">Férié US</span>`
         : COURTES_US[j] ? `<span class="cs-cal__f" title="Séance courte aux États-Unis : ${esc(COURTES_US[j])}">Séance courte US</span>`
         : '<span class="cs-cal__f">Pas de trading</span>') : '';
-      cases.push(`<div class="cs-cal__c ${xs.length ? 'a-seance' : ''} ${xs.length && sm > 0 ? 'est-pos' : xs.length && sm < 0 ? 'est-neg' : ''} ${we ? 'est-we' : ''} ${j === auj ? 'est-auj' : ''}"><span>${d}</span>
-        ${vide}${xs.map((x) => `<button type="button" class="cs-cal__s ${x.lu.r > 0 ? 'est-pos' : x.lu.r < 0 ? 'est-neg' : ''}" data-cs-res-seance="${esc(x.id)}" title="${esc(TYPES[x.type].nom)}">${TYPES[x.type].ic}<em>${x.lu.r != null ? `${x.lu.r > 0 ? '+' : x.lu.r < 0 ? '−' : ''}${Math.abs(x.lu.r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R` : x.lu.pct != null ? `${x.lu.pct > 0 ? '+' : x.lu.pct < 0 ? '−' : ''}${Math.abs(x.lu.pct).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %` : x.lu.sans ? 'NT' : x.plan ? 'plan' : '·'}</em></button>`).join('')}</div>`);
+      cases.push(`<div data-cs-jour="${j}" class="cs-cal__c ${xs.length ? 'a-seance' : ''} ${xs.length && sm > 0 ? 'est-pos' : xs.length && sm < 0 ? 'est-neg' : ''} ${we ? 'est-we' : ''} ${j === auj ? 'est-auj' : ''}"><span>${d}</span>
+        ${vide}${xs.map((x) => `<button type="button" class="cs-cal__s ${x.lu.r > 0 ? 'est-pos' : x.lu.r < 0 ? 'est-neg' : ''}" data-cs-res-seance="${esc(x.id)}" data-cs-type="${x.type}" title="${esc(TYPES[x.type].nom)}">${TYPES[x.type].ic}<em>${x.lu.r != null ? `${x.lu.r > 0 ? '+' : x.lu.r < 0 ? '−' : ''}${Math.abs(x.lu.r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R` : x.lu.pct != null ? `${x.lu.pct > 0 ? '+' : x.lu.pct < 0 ? '−' : ''}${Math.abs(x.lu.pct).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %` : x.lu.sans ? 'NT' : x.plan ? 'plan' : '·'}</em></button>`).join('')}</div>`);
     }
     const i = mois.indexOf(cle);
-    return `<section class="cs-cal" aria-label="Calendrier des séances">
+    return `<section class="cs-cal${mob ? ' cs-cal--mob' : ''}${mob && S.resSens ? ' cs-glisse-' + S.resSens : ''}" aria-label="Calendrier des séances"${mob ? ' data-cs-res-glisse' : ''}>
       <div class="cs-cal__h"><button type="button" class="cs-cal__nav" data-cs-res-mois="${esc(mois[i + 1] || '')}" aria-label="Mois précédent" ${mois[i + 1] ? '' : 'disabled'}>‹</button><b>${esc(nomMois(cle))}</b><button type="button" class="cs-cal__nav" data-cs-res-mois="${esc(mois[i - 1] || '')}" aria-label="Mois suivant" ${i > 0 ? '' : 'disabled'}>›</button>
         <span class="cs-sourd cs-cal__bilan">🌅 matin · 🇺🇸 après-midi · NT : no trade</span></div>
       <div class="cs-cal__g cs-cal__g--5">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven'].map((x) => `<span class="cs-cal__j">${x}</span>`).join('')}${cases.join('')}</div>
@@ -703,6 +771,93 @@
   async function brancher(centre, s, o) {
     const { S, esc, sb } = o;
     const c = sb();
+
+    // 16/12 15h02 (Manu) : un replay sans séance publiée s affiche quand même, « quoi qu il arrive » :
+    // sa date et « Replay », dans le calendrier et dans la liste du mois. L équipe complète ensuite.
+    const listeJours = centre.querySelector('[data-cs-res-jours]');
+    const cal = centre.querySelector('.cs-cal');
+    const cals = [...centre.querySelectorAll('.cs-cal')]; // ordinateur + version application
+    if ((listeJours || cal) && S.resMois) {
+      const debut = S.resMois + '-01';
+      const fin = new Date(Date.UTC(+S.resMois.slice(0, 4), +S.resMois.slice(5, 7), 0)).toISOString().slice(0, 10);
+      const { data } = await c.from('replays').select('id, title, replay_date').gte('replay_date', debut).lte('replay_date', fin).order('replay_date');
+      const sessionDe = (t) => (/\b1[3-6]\s?h|apr[èe]s[\s-]?midi|\baprem\b|\bam\b|open\s*us/i.test(t || '') ? 'openus' : /matin|\b[7-9]\s?h\b/i.test(t || '') ? 'matin' : null);
+      const seances = [...centre.querySelectorAll('[data-cs-res-seance][data-cs-jour], .cs-cal__c[data-cs-jour] [data-cs-res-seance]')].map((b) => ({ jour: b.dataset.csJour || b.closest('[data-cs-jour]').dataset.csJour, type: b.dataset.csType }));
+      // 16/12 15h38 (Manu) : un replay sans séance publiée s affiche comme une séance (sa session et son
+      // résultat lus dans le titre du replay, « No signal » compris), pas comme un carré « Replay ».
+      const orphelins = {};
+      (data || []).filter(estReplayDeSeance).forEach((r) => {
+        const du = seances.filter((x) => x.jour === r.replay_date);
+        const ss = sessionDe(r.title);
+        const couvert = ss ? du.some((x) => x.type === ss) : du.length > 0;
+        if (!couvert) (orphelins[r.replay_date] = orphelins[r.replay_date] || []).push({ id: r.id, type: ss || 'matin', lu: /\bno\s*(trade|signal)\b/i.test(r.title || '') ? { r: null, sans: /signal/i.test(r.title) ? 'No signal' : 'No trade' } : lireResultats(String(r.title || '').replace(/^\s*\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\s*-?/, '')) });
+      });
+      const ouvrir = (jour, ids) => { if (window.openReplayDayModal) window.openReplayDayModal(jour, ids); };
+      const court = (lu) => (lu.r != null ? `${lu.r > 0 ? '+' : lu.r < 0 ? '−' : ''}${Math.abs(lu.r).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} R` : lu.sans ? (/signal/i.test(lu.sans) ? 'NS' : 'NT') : '·');
+      Object.keys(orphelins).forEach((jour) => {
+        const cellules = cals.map((k) => k.querySelector(`.cs-cal__c[data-cs-jour="${jour}"]`)).filter(Boolean);
+        orphelins[jour].forEach((o) => {
+          cellules.forEach((cellule) => {
+            cellule.querySelectorAll('.cs-cal__f').forEach((x) => x.remove());
+            cellule.classList.add('a-seance');
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = `cs-cal__s ${o.lu.r > 0 ? 'est-pos' : o.lu.r < 0 ? 'est-neg' : ''}`; b.title = TYPES[o.type].nom;
+            b.innerHTML = `${TYPES[o.type].ic}<em>${esc(court(o.lu))}</em>`;
+            b.addEventListener('click', () => ouvrir(jour, [o.id]));
+            // Matin avant après-midi, comme les séances publiées.
+            if (o.type === 'matin' && cellule.querySelector('.cs-cal__s')) cellule.insertBefore(b, cellule.querySelector('.cs-cal__s')); else cellule.appendChild(b);
+          });
+          if (listeJours) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'cs-res__j'; b.dataset.csJour = jour;
+            b.innerHTML = `<span>${TYPES[o.type].ic}</span><span class="cs-res__jt"><b>${esc(capital(new Date(jour + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })))}</b><small>${TYPES[o.type].court}</small></span>${o.lu.r != null ? pastilleR(o.lu.r) : o.lu.sans ? `<span class="cs-pill">${esc(o.lu.sans)}</span>` : ''}`;
+            b.addEventListener('click', () => ouvrir(jour, [o.id]));
+            const apres = [...listeJours.children].find((x) => (x.dataset.csJour || '') < jour);
+            listeJours.insertBefore(b, apres || null);
+          }
+        });
+      });
+    }
+
+    // Reels éducatifs : clic droit sur une série (coachs) → Modifier / Supprimer.
+    centre.querySelectorAll('[data-cs-serie-menu]').forEach((bloc) => bloc.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      document.querySelectorAll('.cm-menu-salon, .cm-menu-salon__voile').forEach((x) => x.remove());
+      const id = bloc.dataset.csSerieMenu;
+      const voile = document.createElement('div'); voile.className = 'cm-menu-salon__voile';
+      const menu = document.createElement('div'); menu.className = 'cm-menu-salon'; menu.setAttribute('role', 'menu');
+      menu.innerHTML = `<button type="button" role="menuitem" data-cm-modifier="${esc(id)}"><span class="cm-menu-salon__coche">✎</span><span><b>Modifier</b></span></button>
+        <button type="button" role="menuitem" data-cm-supprimer="${esc(id)}"><span class="cm-menu-salon__coche">🗑</span><span><b>Supprimer</b></span></button>`;
+      const fermer = () => { voile.remove(); menu.remove(); document.removeEventListener('keydown', echap, true); };
+      const echap = (k) => { if (k.key === 'Escape') fermer(); };
+      voile.addEventListener('click', fermer); voile.addEventListener('contextmenu', (k) => { k.preventDefault(); fermer(); });
+      menu.addEventListener('click', () => setTimeout(fermer, 0));
+      (document.getElementById('communauteApp') || document.body).append(voile, menu);
+      const r = menu.getBoundingClientRect();
+      menu.style.left = Math.max(8, Math.min(e.clientX, innerWidth - r.width - 8)) + 'px';
+      menu.style.top = Math.max(8, Math.min(e.clientY, innerHeight - r.height - 8)) + 'px';
+      document.addEventListener('keydown', echap, true);
+    }));
+
+    // 16/12 (Manu) : la carte « Voir le replay » dans la fiche d une séance. Le replay du même jour
+    // et de la même session (« Matin » / « 15h » dans son titre) ; sinon tous les replays du jour.
+    const rep = centre.querySelector('[data-cs-replay-jour]');
+    if (rep) {
+      const jour = rep.dataset.csReplayJour, type = rep.dataset.csReplayType;
+      const { data } = await c.from('replays').select('id, title, thumbnail_url, duration_seconds').eq('replay_date', jour).order('created_at');
+      const tous = (data || []).filter(estReplayDeSeance);
+      const deLaSession = tous.filter((r) => (type === 'openus' ? /\b1[3-6]\s?h|apr[èe]s[\s-]?midi|\baprem\b|\bam\b|open\s*us/i : /matin|\b[7-9]\s?h\b/i).test(r.title || ''));
+      const liste = deLaSession.length ? deLaSession : tous;
+      if (liste.length && rep.isConnected) {
+        const r0 = liste[0];
+        rep.innerHTML = `<button type="button" class="cs-replay" data-cs-replay-ouvrir>
+          <span class="cs-replay__img">${r0.thumbnail_url ? `<img src="${esc(r0.thumbnail_url)}" alt="" loading="lazy">` : ''}<span class="cs-replay__play"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></span>
+          <span class="cs-replay__t"><b>Voir le replay</b><small>${liste.length > 1 ? `${liste.length} vidéos de la séance` : 'Les sujets de la séance et la vidéo'}${r0.duration_seconds ? ' · ' + Math.round(r0.duration_seconds / 60) + ' min' : ''}</small></span>
+          <span class="cs-replay__fl" aria-hidden="true">›</span></button>`;
+        rep.hidden = false;
+        rep.querySelector('[data-cs-replay-ouvrir]').addEventListener('click', () => { if (window.openReplayDayModal) window.openReplayDayModal(jour, liste.map((r) => r.id)); });
+      }
+    }
 
     // « Lu par N membres » sous les annonces
     const lus = [...centre.querySelectorAll('[data-cs-lu]')];
@@ -900,7 +1055,24 @@
     }));
 
     // Résultats : changer de mois
-    centre.querySelectorAll('[data-cs-res-mois]').forEach((b) => b.addEventListener('click', () => { if (!b.dataset.csResMois) return; S.resMois = b.dataset.csResMois; S.resSeance = null; o.rendreSalon(); }));
+    centre.querySelectorAll('[data-cs-res-mois]').forEach((b) => b.addEventListener('click', () => { if (!b.dataset.csResMois) return; S.resSens = b.classList.contains('cs-cal__nav') ? (b.getAttribute('aria-label') === 'Mois suivant' ? 'g' : 'd') : null; S.resMois = b.dataset.csResMois; S.resSeance = null; o.rendreSalon(); }));
+    // Glisser sur le mois ouvert (application) : vers la gauche = mois suivant, vers la droite = mois précédent.
+    const glisse = centre.querySelector('[data-cs-res-glisse]');
+    if (glisse) {
+      const bloc = glisse.closest('.cs-res__m') || glisse;
+      let x0 = null; let y0 = 0;
+      bloc.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+      bloc.addEventListener('touchend', (e) => {
+        if (x0 == null) return; const t = e.changedTouches[0]; const dx = t.clientX - x0; const dy = t.clientY - y0; x0 = null;
+        if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        const cible = glisse.querySelector(`.cs-cal__nav[aria-label="${dx < 0 ? 'Mois suivant' : 'Mois précédent'}"]`);
+        if (!cible || cible.disabled || !cible.dataset.csResMois) return;
+        S.resSens = dx < 0 ? 'g' : 'd'; S.resMois = cible.dataset.csResMois; S.resSeance = null; o.rendreSalon();
+        const neuf = document.querySelector('#communauteApp .cs-res__m.est-ouvert');
+        if (neuf) neuf.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }, { passive: true });
+    }
+    S.resSens = null;
     centre.querySelectorAll('[data-cs-res-seance]').forEach((b) => b.addEventListener('click', () => { S.resSeance = b.dataset.csResSeance; o.rendreSalon(); centre.scrollTop = 0; }));
     const rr = centre.querySelector('[data-cs-res-retour]'); if (rr) rr.addEventListener('click', () => { S.resSeance = null; o.rendreSalon(); });
 
