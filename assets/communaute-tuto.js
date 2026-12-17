@@ -21,6 +21,9 @@
     actif: true, // validée par Nadir le 04/12/2026
     // 17/12/2026 (Manu) : la visite complète de Manu remplace le tuto de Nadir.
     vimeo: '1256291307', hash: '4e8ecdde1e', // « Ton espace Trader 360 · la visite (v2) » (Vimeo, 9 min 01)
+    // 17/12/2026 (Manu) : nouvelle vidéo, donc imposée de nouveau à tout le monde à la prochaine connexion.
+    // Une vue enregistrée avant cette date (l ancienne vidéo de Nadir) ne compte plus.
+    depuis: '2026-12-17T20:45:00Z',
   };
   const sb = () => window.supabaseClient || null;
   const DUREE_S = 541; // durée de la vidéo : sert au filet si le lecteur ne répond pas
@@ -31,7 +34,7 @@
     try {
       const { data, error } = await sb().from('profils').select('tuto_vu_le').eq('user_id', moi).maybeSingle();
       if (error) return true; // en cas de doute, on ne force rien sur le membre
-      return !!(data && data.tuto_vu_le);
+      return !!(data && data.tuto_vu_le && new Date(data.tuto_vu_le) >= new Date(TUTO.depuis));
     } catch (e) { return true; }
   }
   async function marquerVu() {
