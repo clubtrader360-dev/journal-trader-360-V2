@@ -345,3 +345,63 @@ body:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) .a
 #activeAccountsChevron.fa-chevron-down, #blownAccountsChevron.fa-chevron-down { background: rgba(212,175,55,0.12); }
 /* Trading / Pause moins haut */
 #mainAppSidebar .sidebar-vacation-toggle { padding-top: 4px !important; padding-bottom: 4px !important; margin-top: 4px !important; }
+
+/* ── 11. 18/12 17h23 (Manu) : le journal de trading prend le fond des blocs de l onglet Projection de
+   Bourse 360 (verre sombre en relief, liseré or à 30 %). Seulement la coquille, rien dans les cartes. ── */
+body.dark-mode #mainApp .trader-card, body.dark-mode #mainApp .metric-item {
+  background: radial-gradient(130% 90px at 50% 0%, rgba(255,255,255,.06), rgba(255,255,255,0) 100%) top / 100% 90px no-repeat,
+              radial-gradient(130% 80% at 20% 0%, rgba(255,255,255,.09), rgba(255,255,255,0) 55%),
+              linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.012) 45%, rgba(0,0,0,.2)),
+              #111114 !important;
+  border: 1px solid rgba(232,184,75,.30) !important;
+  border-radius: 20px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 5px rgba(0,0,0,.3), 0 16px 30px -18px rgba(0,0,0,.95) !important;
+}
+body.dark-mode #mainApp .trader-card:hover, body.dark-mode #mainApp .metric-item:hover {
+  border-color: rgba(232,184,75,.55) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 5px rgba(0,0,0,.3), 0 0 28px -6px rgba(232,184,75,.35), 0 20px 34px -18px rgba(0,0,0,.95) !important;
+}
+
+/* ── 12. 18/12 17h34 (Manu) : SITE, même largeur que l Accueil et Formation (colonne centrée de 1200 px)
+   pour Mon journal, même sur grand écran. L appli n est pas concernée. ── */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #mainApp .main-content > * { max-width: 1200px; margin-left: auto !important; margin-right: auto !important; }
+}
+
+/* ── 13. 18/12 17h39 (Manu) : même largeur 1280 px et même fond des côtés que l Accueil (voir communaute.css). ── */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #mainApp .main-content > * { max-width: 1280px; }
+}
+/* 18/12 18h24 (Manu) : le carbone dès l écran d ordinateur ; les heures et les niveaux seulement quand il y a
+   vraiment de la place sur les côtés (classe t360-deco-ok posée par le zoom, voir index.html). */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) body.dark-mode #mainApp {
+    background:
+      radial-gradient(ellipse 80% 55% at 50% 0%, rgba(232, 184, 75, .14), transparent 62%),
+      radial-gradient(ellipse 70% 50% at 50% 100%, rgba(232, 184, 75, .10), transparent 60%),
+      /* 18/12 17h41 : effet carbone sur les côtés, fondu progressif vers le centre */ radial-gradient(ellipse 46% 120% at 50% 50%, #12141a 0%, #12141a 55%, rgba(18,20,26,0) 100%), repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, rgba(0,0,0,.18) 2px 4px), repeating-linear-gradient(-45deg, rgba(255,255,255,.025) 0 2px, rgba(0,0,0,.14) 2px 4px), linear-gradient(90deg, #191b21, #121419 30%, #121419 70%, #191b21) !important;
+    background-attachment: fixed !important;
+  }
+}
+/* (18/12 18h27 : les heures et niveaux passent dans un calque à part, en fondu, voir communaute.css) */
+
+/* ── 14. 18/12 18h24 (Manu) : SITE, dans le journal la colonne de gauche reste collée au contenu : la colonne et
+   le contenu (zoomé) forment un seul bloc centré, comme la Communauté. La barre du haut prend la même largeur. ── */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #mainApp { padding-left: max(0px, calc((100% - 264px - 1344px * var(--t360-z-journal, 1)) / 2)); padding-right: max(0px, calc((100% - 264px - 1344px * var(--t360-z-journal, 1)) / 2)); }
+  html.t360-nav:not(.t360-appli):has(#mainApp[style*="display: flex"]) #t360Nav { padding-left: max(24px, calc((100% - 264px - 1344px * var(--t360-z-journal, 1)) / 2)); padding-right: max(24px, calc((100% - 264px - 1344px * var(--t360-z-journal, 1)) / 2)); }
+}
+
+/* ── 15. 18/12 18h35 (Manu) : le journal s étire davantage (contenu jusqu à 1600 px), la colonne de gauche
+   toujours collée au contenu. ── */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #mainApp .main-content > * { max-width: 1600px; }
+  html:not(.t360-appli) #mainApp { padding-left: max(0px, calc((100% - 264px - 1664px * var(--t360-z-journal, 1)) / 2)); padding-right: max(0px, calc((100% - 264px - 1664px * var(--t360-z-journal, 1)) / 2)); }
+}
+
+/* ── 16. 18/12 18h35 (Manu, modèle Discord) : le journal prend toute la largeur ; la colonne de gauche reste
+   collée au contenu, et le contenu s étire jusqu au bord. (Remplace les § 12, 14 et 15.) ── */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #mainApp .main-content > * { max-width: none; }
+  html:not(.t360-appli) #mainApp { padding-left: 0; padding-right: 0; }
+}

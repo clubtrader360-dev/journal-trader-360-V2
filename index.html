@@ -2490,7 +2490,8 @@
 <script src="/assets/formation-live.js"></script>
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
-<script src="/assets/appli-trader360.js?v=301"></script>
+<script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
+<script src="/assets/appli-trader360.js?v=302"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -3582,13 +3583,13 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
     <!-- Espace formation. ⛔ Aucune valeur de couleur propre : il ne nomme que les
          jetons du journal, pour suivre les modes clair et sombre sans les redire. -->
-    <link rel="stylesheet" href="/assets/formation.css">
+    <link rel="stylesheet" href="/assets/formation.css?v=20261218e">
     <link rel="stylesheet" href="/assets/formation-live.css">
     <!-- Le journal au style de l espace membre (14/10) : une peau, chargee en DERNIER,
          qui ne touche ni a la structure ni a l interieur des cartes. -->
-    <link rel="stylesheet" href="/assets/journal-or.css?v=20261211j">
+    <link rel="stylesheet" href="/assets/journal-or.css?v=20261218h">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261217h">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261218zm">
     <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
@@ -10013,12 +10014,18 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // enregistré avant ce changement compte comme « jamais réglé » et passe à 90 %.
         const ZOOM_DEFAULT = 0.9;
         const ZOOM_VERSION_KEY = 'appZoomV';
+        // 18/12 17h46 (Manu, « oui 110 ») : sur le SITE, 110 % par défaut (2 clics de plus qu avant), pour être à la
+        // taille du site modèle (Take Profit Trader). L appli garde 90 %. ZOOM_DEFAULT reste la « taille normale »
+        // de référence de l Accueil et de la communauté (à 110 %, ils sont donc 2 clics plus grands, comme le journal).
+        // Un réglage enregistré avant ce changement (0.7 ou 0.9, écrits automatiquement à chaque ouverture) compte
+        // comme « jamais réglé » : il passe au nouveau défaut. Version 3.
+        function zoomDefaut() { return document.documentElement.classList.contains('t360-appli') ? ZOOM_DEFAULT : 1.1; }
         function _readZoom() {
             const stored = localStorage.getItem(ZOOM_KEY);
-            if (stored === null) return ZOOM_DEFAULT;
-            if (stored === '0.7' && localStorage.getItem(ZOOM_VERSION_KEY) !== '2') return ZOOM_DEFAULT;
+            if (stored === null) return zoomDefaut();
+            if ((stored === '0.7' || stored === '0.9') && localStorage.getItem(ZOOM_VERSION_KEY) !== '3') return zoomDefaut();
             const v = parseFloat(stored);
-            return isFinite(v) && v >= ZOOM_MIN && v <= ZOOM_MAX ? v : ZOOM_DEFAULT;
+            return isFinite(v) && v >= ZOOM_MIN && v <= ZOOM_MAX ? v : zoomDefaut();
         }
         // #61 — Helper réutilisable : force le resize de toutes les instances Chart.js + dispatch event.
         // Idempotent (resize sur un chart déjà bien dimensionné ne fait rien de visible).
@@ -10058,7 +10065,13 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 console.warn('[ZOOM] CSS zoom non supporté — valeur ignorée');
             }
             localStorage.setItem(ZOOM_KEY, String(clamped));
-            localStorage.setItem(ZOOM_VERSION_KEY, '2');
+            localStorage.setItem(ZOOM_VERSION_KEY, '3');
+            // 18/12 18h22 (Manu) : la barre du haut prend la largeur du contenu zoomé (journal et accueil/communauté).
+            try {
+                document.documentElement.style.setProperty('--t360-z-journal', String(clamped));
+                document.documentElement.style.setProperty('--t360-z-cm', String(Math.round(clamped / ZOOM_DEFAULT * 100) / 100));
+            } catch (e) {}
+            if (typeof majDecoCotes === 'function') majDecoCotes();
             const label = Math.round(clamped * 100) + '%';
             document.querySelectorAll('.zoom-level').forEach(el => { el.textContent = label; });
 
@@ -10067,14 +10080,29 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         }
         function zoomIn()    { applyZoom(_readZoom() + ZOOM_STEP); }
         function zoomOut()   { applyZoom(_readZoom() - ZOOM_STEP); }
-        function zoomReset() { applyZoom(ZOOM_DEFAULT); }
+        function zoomReset() { applyZoom(zoomDefaut()); }
         window.zoomIn = zoomIn;
         window.zoomOut = zoomOut;
         window.zoomReset = zoomReset;
         window.reappliquerZoom = () => applyZoom(_readZoom());
+        // 18/12 18h24 (Manu) : les heures et les niveaux sur les côtés n apparaissent que quand on est loin des blocs
+        // (au moins 440 px de libre de chaque côté du contenu zoomé), sinon ils disparaissent.
+        function majDecoCotes() {
+            try {
+                const z = _readZoom();
+                const journal = !!document.querySelector('#mainApp[style*="display: flex"]');
+                const communaute = !!document.querySelector('#communauteApp:not(.mode-accueil)') && !!document.querySelector('#communauteApp .cm-corps');
+                // 18/12 18h35 (modèle Discord) : journal et communauté prennent toute la largeur, donc jamais d heures ni de niveaux sur les côtés.
+                const present = (journal || (communaute && getComputedStyle(document.getElementById('communauteApp')).display !== 'none')) ? window.innerWidth : 1440 * (Math.round(z / ZOOM_DEFAULT * 100) / 100);
+                document.documentElement.classList.toggle('t360-deco-ok', (window.innerWidth - present) / 2 >= 440);
+            } catch (e) {}
+        }
+        window.addEventListener('resize', majDecoCotes);
+        setInterval(majDecoCotes, 1500);
         // Init au chargement
         document.addEventListener('DOMContentLoaded', () => {
             applyZoom(_readZoom());
+            majDecoCotes();
             // #61 — retries pour rattraper les charts Chart.js créés APRÈS le DOMContentLoaded
             // (fetch Supabase async → instances créées en différé). Idempotent.
             setTimeout(_forceChartsResize, 500);
@@ -18684,14 +18712,14 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/communaute-emoji.js?v=20261216b"></script>
     <script src="/assets/communaute-vocal.js?v=20261216b"></script>
     <script src="/assets/communaute-profil.js?v=20261217a"></script>
-    <script src="/assets/communaute-accueil.js?v=20261216q"></script>
+    <script src="/assets/communaute-accueil.js?v=20261218g"></script>
     <script src="/assets/carte-france.js?v=20261204i"></script>
     <script src="/assets/communaute-salons.js?v=20261217a"></script>
     <script src="/assets/communaute-admin.js?v=20261212q"></script>
     <script src="/assets/communaute-notifs.js?v=20261218a"></script>
     <script src="/assets/communaute-mp.js?v=20261207a"></script>
     <script src="/assets/communaute-tuto.js?v=20261217e"></script>
-    <script src="/assets/communaute.js?v=20261217c"></script>
+    <script src="/assets/communaute.js?v=20261218d"></script>
 
     <!-- Fenêtre Analyse IA -->
     <div id="deactivateModal" style="display: none; position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,0.55); align-items: center; justify-content: center;" onclick="if (event.target === this) this.style.display='none'">

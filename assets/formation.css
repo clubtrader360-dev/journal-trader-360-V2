@@ -176,7 +176,7 @@ body[data-espace="formation"] .aube-clock { display: none !important; }
 
 /* Top bar */
 #formationApp .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(5,5,6,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-#formationApp .top-in{max-width:1200px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:20px}
+#formationApp .top-in{max-width:1440px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:20px}
 #formationApp .logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0}
 /* ⚠️ La marque reelle (masque SVG de assets/marque), en or de l espace membre.
    `--marque-couleur` est pose ici parce que `.marque` (index.html) le lit, et
@@ -198,7 +198,7 @@ body[data-espace="formation"] .aube-clock { display: none !important; }
 #formationApp .xp-chip{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:rgba(255,255,255,.03);font-size:13px}
 #formationApp .xp-chip .lvl{background:linear-gradient(180deg,var(--gold-2),var(--gold));color:var(--on-gold);font-weight:700;border-radius:var(--r-pill);padding:4px 12px;box-shadow:0 8px 30px -8px var(--gold-glow)}
 
-#formationApp main{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 20px 80px}
+#formationApp main{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:0 20px 80px}
 
 /* Buttons */
 #formationApp .btn{display:inline-flex;align-items:center;gap:10px;border-radius:var(--r-pill);padding:13px 24px;font-weight:600;font-size:15px;border:1px solid transparent;text-decoration:none;transition:transform .15s ease,box-shadow .2s ease}
@@ -1264,3 +1264,16 @@ body:not(.dark-mode) #formationApp .ex__bougie--b line,body:not(.dark-mode) #for
 @media (max-width:900px){
   #formationApp .mview > .player{order:-1}
 }
+
+/* 18/12 17h39 (Manu) : SITE, largeur 1280 px (modifiée lignes 179 et 201) et fond des côtés comme l Accueil. */
+/* 18/12 18h24 (Manu) : le carbone dès l écran d ordinateur ; les heures et les niveaux seulement quand il y a
+   vraiment de la place sur les côtés (classe t360-deco-ok posée par le zoom, voir index.html). */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) body.dark-mode #formationApp {
+    background:
+      radial-gradient(ellipse 80% 55% at 50% 0%, rgba(232,184,75,.14), transparent 62%),
+      /* 18/12 17h41 : effet carbone sur les côtés, fondu progressif vers le centre */ radial-gradient(ellipse 46% 120% at 50% 50%, #12141a 0%, #12141a 55%, rgba(18,20,26,0) 100%), repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, rgba(0,0,0,.18) 2px 4px), repeating-linear-gradient(-45deg, rgba(255,255,255,.025) 0 2px, rgba(0,0,0,.14) 2px 4px), linear-gradient(90deg, #191b21, #121419 30%, #121419 70%, #191b21) !important;
+    background-attachment: fixed !important;
+  }
+}
+/* (18/12 18h27 : les heures et niveaux passent dans un calque à part, en fondu, voir communaute.css) */
