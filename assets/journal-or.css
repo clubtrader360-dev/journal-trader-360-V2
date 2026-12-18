@@ -361,3 +361,9 @@ body.dark-mode #mainApp .trader-card:hover, body.dark-mode #mainApp .metric-item
   border-color: rgba(232,184,75,.55) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 5px rgba(0,0,0,.3), 0 0 28px -6px rgba(232,184,75,.35), 0 20px 34px -18px rgba(0,0,0,.95) !important;
 }
+
+/* ── 12. 18/12 17h34 (Manu) : SITE, même largeur que l Accueil et Formation (colonne centrée de 1200 px)
+   pour Mon journal, même sur grand écran. L appli n est pas concernée. ── */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #mainApp .main-content > * { max-width: 1200px; margin-left: auto !important; margin-right: auto !important; }
+}

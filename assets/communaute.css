@@ -2947,3 +2947,8 @@ html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete { w
 #communauteApp .ac-live .ac-live__off { display: inline-block; margin: 2px 0 8px; padding: 4px 12px; border-radius: 999px; font-size: 13px; color: var(--cm-or, #E8B84B); border: 1px solid rgba(232,184,75,.4); background: rgba(232,184,75,.08); }
 
 body.dark-mode #communauteApp .ac--v2 .ac-card.ac-planning-sem:hover { transform: none; } /* le planning se glisse-dépose : pas de soulèvement */
+
+/* 18/12 17h34 (Manu) : SITE, Communauté centrée sur la même largeur que l Accueil et Formation (1200 px). */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #communauteApp:not(.mode-accueil) .cm-corps { width: 100%; max-width: 1200px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+}
