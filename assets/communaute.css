@@ -2805,26 +2805,26 @@ html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-l {
 
 /* ══ 18/12 12h02 (Manu) : seulement le bloc « Prochain live » : une lumière dorée tourne autour du
    contour, comme un néon, et le bloc ressort un peu plus. Site et appli. ═══════════════════════════ */
-@property --t360-tour { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-#communauteApp .ac-card.ac-tuile.ac-live { position: relative; isolation: isolate; }
+/* 18/12 17h31 : version qui tourne aussi sur iPhone (Safari n anime pas une couleur de dégradé) : un grand
+   dégradé conique tourne DERRIÈRE le contenu (rotation, que tous les navigateurs animent), et le contenu,
+   posé 2 px plus à l intérieur avec le fond du bloc, ne laisse voir la lumière que sur le contour. */
+#communauteApp .ac-card.ac-tuile.ac-live { position: relative; isolation: isolate; overflow: hidden; padding: 0; }
 #communauteApp .ac-card.ac-tuile.ac-live::before {
-  content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 2px; pointer-events: none;
-  background: conic-gradient(from var(--t360-tour), rgba(232,184,75,.22) 0deg, rgba(232,184,75,.22) 230deg, #E8B84B 290deg, #FFF6D8 325deg, #F6D47A 340deg, rgba(232,184,75,.22) 360deg);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: t360-tour-live 4.5s linear infinite;
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 250%; aspect-ratio: 1; pointer-events: none;
+  background: conic-gradient(from 0deg, rgba(232,184,75,.22) 0deg, rgba(232,184,75,.22) 230deg, #E8B84B 290deg, #FFF6D8 325deg, #F6D47A 340deg, rgba(232,184,75,.22) 360deg);
+  transform: translate(-50%, -50%) rotate(0deg); animation: t360-tour-live 4.5s linear infinite;
 }
-#communauteApp .ac-card.ac-tuile.ac-live::after {
-  content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 7px; pointer-events: none;
-  background: conic-gradient(from var(--t360-tour), transparent 0deg 260deg, rgba(232,184,75,.55) 315deg, rgba(255,240,200,.6) 330deg, transparent 360deg);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  filter: blur(5px); animation: t360-tour-live 4.5s linear infinite;
+#communauteApp .ac-card.ac-tuile.ac-live::after { content: none; }
+#communauteApp .ac-card.ac-tuile.ac-live > .ac-in {
+  position: relative; z-index: 1; margin: 2px; border-radius: 17px;
+  background: radial-gradient(130% 90px at 50% 0%, rgba(255,255,255,.06), rgba(255,255,255,0) 100%) top / 100% 90px no-repeat,
+              radial-gradient(130% 80% at 20% 0%, rgba(255,255,255,.09), rgba(255,255,255,0) 55%),
+              linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.012) 45%, rgba(0,0,0,.2)), #111114;
 }
-#communauteApp .ac-card.ac-tuile.ac-live > .ac-in { position: relative; z-index: 1; }
-body.dark-mode #communauteApp .ac--v2 .ac-card.ac-tuile.ac-live { border-color: rgba(232,184,75,.15); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 5px rgba(0,0,0,.3), 0 0 26px -6px rgba(232,184,75,.35), 0 16px 30px -18px rgba(0,0,0,.95); }
-@keyframes t360-tour-live { to { --t360-tour: 360deg; } }
-@media (prefers-reduced-motion: reduce) { #communauteApp .ac-card.ac-tuile.ac-live::before, #communauteApp .ac-card.ac-tuile.ac-live::after { animation: none; } }
+body:not(.dark-mode) #communauteApp .ac-card.ac-tuile.ac-live > .ac-in { background: var(--cm-surface, #fffdf8); }
+body.dark-mode #communauteApp .ac--v2 .ac-card.ac-tuile.ac-live { border-color: transparent; box-shadow: 0 0 26px -6px rgba(232,184,75,.35), 0 16px 30px -18px rgba(0,0,0,.95); }
+@keyframes t360-tour-live { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #communauteApp .ac-card.ac-tuile.ac-live::before { animation: none; } }
 
 /* ══ 18/12 12h07 (Manu, essai) : SITE, l icône ET le titre dans le même petit bloc doré, comme un bouton
    d application ; au survol du bloc, le bouton se soulève, brille et un reflet passe dessus. ═════════ */
