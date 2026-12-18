@@ -2152,3 +2152,35 @@ html.t360-appli #mantraContainer h3 { display: none !important; }
    que l'Accueil (2 px plein, or doux ; plus foncé en thème clair). */
 :root { --t360-lisere: rgba(232,184,75,.45); }
 body:not(.dark-mode) { --t360-lisere: rgba(138,101,18,.45); }
+
+/* 18/12 19h00 (Manu) : appli seulement, haut du journal.
+   1) Les blocs : les deux plus importants (Net P&L, Trade win %) restent deux par ligne en haut,
+      les six autres passent trois par ligne en dessous (2 + 3 + 3), plus compacts.
+   2) La citation motivante du bloc d en haut est plus petite.
+   3) Performance mensuelle : les cartes restent dans leur colonne (plus de débordement à droite). */
+@media (max-width: 1023.98px) {
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 10px !important; padding: 0 !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item { grid-column: span 2; min-width: 0 !important; width: auto !important; margin: 0 !important; box-sizing: border-box; padding: 12px 8px 12px !important; border-radius: 16px !important; min-height: 0 !important; overflow: hidden; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(-n+2) { grid-column: span 3; padding: 14px 12px 14px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .metric-header { font-size: 12.5px !important; min-height: 0 !important; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; gap: 4px; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .metric-header .info-icon { font-size: 11px !important; flex: 0 0 auto; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .metric-value-large,
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .metric-value-medium { font-size: 18px !important; white-space: nowrap; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .metric-bar-container { width: 80% !important; margin-left: auto !important; margin-right: auto !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .metric-main > div[style*="display: flex"] { gap: 8px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) #avgWinLabel,
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) #avgLossLabel { font-size: 12px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .kpi-squares { gap: 5px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .kpi-sq { min-width: 0 !important; width: 36px !important; height: auto !important; padding: 3px 0 !important; font-size: 11px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .kpi-sq b { font-size: 13px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .kpi-sq span { font-size: 9px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) #assetPieCard .pie-main { height: 78px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) #assetPieSvg { width: 78px !important; height: 78px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) #assetPieLegend { font-size: 9.5px !important; }
+
+  html.t360-appli #mantraText { font-size: 17px !important; line-height: 1.35 !important; }
+  html.t360-appli #mantraContainer { min-height: 0 !important; }
+  html.t360-appli #mantraDisplay { padding: 12px 0 !important; }
+
+  html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item { min-width: 0 !important; width: auto !important; max-width: none !important; margin: 0 !important; box-sizing: border-box !important; overflow: hidden; }
+}
