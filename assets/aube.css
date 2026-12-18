@@ -2184,3 +2184,11 @@ body:not(.dark-mode) { --t360-lisere: rgba(138,101,18,.45); }
 
   html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item { min-width: 0 !important; width: auto !important; max-width: none !important; margin: 0 !important; box-sizing: border-box !important; overflow: hidden; }
 }
+/* 18/12 19h02 (Manu) : appli, Performance mensuelle sous le calendrier : les deux premiers blocs deux par ligne,
+   les trois suivants trois par ligne (2 + 3), sans qu aucun bloc ne passe sur un autre. */
+@media (max-width: 1023.98px) {
+  html.t360-appli #mainApp #monthlyMetricsContainer { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 8px !important; }
+  html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item { grid-column: span 2 !important; }
+  html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item:nth-child(-n+2) { grid-column: span 3 !important; }
+  html.t360-appli #mainApp #monthlyMetricsContainer .metric-header { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

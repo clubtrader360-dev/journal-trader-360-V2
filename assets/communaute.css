@@ -3136,3 +3136,8 @@ html:has(#mainApp[style*="display: flex"]) { --t360-pres: calc(264px + 1344px * 
     border-right: 1px solid rgba(201, 162, 75, .15);
   }
 }
+
+/* 18/12 19h02 (Manu, iPhone) : appli, checklist. Le bouton « À remplir » revient comme avant : décalé à droite,
+   au milieu de la moitié droite du bloc (plus au centre du bloc). */
+html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-areas: "tete tete" "v btn" "bar bar" !important; column-gap: 0 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck .ac-kpi2__btn { justify-self: center !important; }
