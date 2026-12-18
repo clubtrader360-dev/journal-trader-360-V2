@@ -2980,3 +2980,22 @@ body.dark-mode #communauteApp .ac--v2 .ac-card.ac-planning-sem:hover { transform
   html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__liens { margin-left: auto; margin-right: auto; }
   html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__droite { margin-left: 0; }
 }
+
+/* 18/12 18h20 (Manu) : SITE, quand on réduit la fenêtre, le menu reste EN HAUT (il ne part plus en bas
+   avant la taille téléphone). Entre 768 et 1023 px : même barre haute, un peu plus serrée. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  html.t360-nav:not(.t360-appli) { --t360-nav-haut: 56px; --t360-nav-bas: 0px; }
+  html.t360-nav:not(.t360-appli) #t360Nav { top: 0; bottom: auto; height: 56px; padding: 0 16px; gap: 14px; border-top: 0; border-bottom: 1px solid var(--n-ligne); }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__marque { display: block; width: 88px; }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__liens { width: auto; height: 100%; gap: 2px; margin: 0 auto; justify-content: center; }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__liens button { flex: 0 0 auto; flex-direction: row; gap: 6px; height: 100%; padding: 0 9px; font-size: 13px; letter-spacing: 0; }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__liens button svg { width: 16px; height: 16px; }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__liens button::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--n-or); transform: scaleX(0); transition: transform .4s cubic-bezier(0.16, 1, 0.3, 1); }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__liens button.est-actif::after { transform: scaleX(1); }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__nb { position: static; }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__droite { display: flex; margin-left: 0; }
+  html.t360-nav:not(.t360-appli) body { padding-bottom: 0; }
+  html.t360-nav:not(.t360-appli) #mainApp, html.t360-nav:not(.t360-appli) #coachApp, html.t360-nav:not(.t360-appli) #formationApp { padding-top: 56px; box-sizing: border-box; }
+  html.t360-nav:not(.t360-appli) .sidebar { top: 56px !important; padding-bottom: 12px; }
+  html.t360-nav:not(.t360-appli) #formationApp .top { top: 56px; }
+}
