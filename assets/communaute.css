@@ -2745,7 +2745,20 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__te
    Bourse 360 : bandeau en verre (reflet clair en haut, teinte or), filet or lumineux en bas, et
    l icône devient une vraie icône d appli dorée (or brillant, reflet, relief, ombre). ═════════ */
 html.t360-appli body.dark-mode #communauteApp .ac--v2 .ac-card.ac-kpi2 > .ac-kpi2__tete {
-  border-image: linear-gradient(to bottom, rgba(255,246,210,.10) 0, rgba(232,184,75,.11) 38%, rgba(232,184,75,.035) calc(100% - 2px), rgba(243,213,133,.65) calc(100% - 1px)) fill 0 / 0 / 100vmax 100vmax 0 100vmax;
+  border-image: none !important; position: relative; z-index: 0; padding-bottom: 14px; margin-bottom: 16px; }
+/* 18/12 10h50 (Manu) : c est le FOND du bandeau de titre qui faisait fade. Nouveau fond, en couches :
+   verre (reflet clair en haut), lueur or partant de l icône, motif hexagonal discret de la charte,
+   un trait de lumière en diagonale, et un filet or lumineux en bas. Peint par un calque qui déborde
+   largement : le bloc le coupe à ses bords arrondis, donc bord à bord quel que soit le retrait. */
+html.t360-appli body.dark-mode #communauteApp .ac--v2 .ac-card.ac-kpi2 > .ac-kpi2__tete::before {
+  content: ""; position: absolute; z-index: -1; left: -60px; right: -60px; top: -60px; bottom: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255,250,230,.10) 0, rgba(255,250,230,.03) 62px, rgba(255,250,230,0) 100%),
+    linear-gradient(112deg, rgba(243,213,133,0) 38%, rgba(243,213,133,.13) 50%, rgba(243,213,133,0) 62%),
+    radial-gradient(90% 160% at 18% 100%, rgba(232,184,75,.26), rgba(232,184,75,0) 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48.5' viewBox='0 0 28 48.5'%3E%3Cpath d='M14 0 L28 8.08 L28 24.25 L14 32.33 L0 24.25 L0 8.08 Z M14 32.33 L14 48.5 M0 48.5 M28 48.5' fill='none' stroke='%23E8B84B' stroke-opacity='.10' stroke-width='1'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #2a2418, #17150f);
+  box-shadow: inset 0 -1px 0 rgba(243,213,133,.75), inset 0 -10px 16px -12px rgba(243,213,133,.55);
 }
 html.t360-appli #communauteApp .ac--v2 .ac-card.ac-kpi2 > .ac-kpi2__tete .ac-l { text-shadow: 0 1px 0 rgba(0,0,0,.45), 0 0 14px rgba(232,184,75,.25); }
 html.t360-appli #communauteApp .ac--v2 .ac-kpi2 .ac-kpi2__ic--app {
