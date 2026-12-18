@@ -2152,3 +2152,69 @@ html.t360-appli #mantraContainer h3 { display: none !important; }
    que l'Accueil (2 px plein, or doux ; plus foncé en thème clair). */
 :root { --t360-lisere: rgba(232,184,75,.45); }
 body:not(.dark-mode) { --t360-lisere: rgba(138,101,18,.45); }
+
+/* 18/12 19h00 (Manu) : appli seulement, haut du journal.
+   1) Les blocs : les deux plus importants (Net P&L, Trade win %) restent deux par ligne en haut,
+      les six autres passent trois par ligne en dessous (2 + 3 + 3), plus compacts.
+   2) La citation motivante du bloc d en haut est plus petite.
+   3) Performance mensuelle : les cartes restent dans leur colonne (plus de débordement à droite). */
+@media (max-width: 1023.98px) {
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 10px !important; padding: 0 !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item { grid-column: span 2; min-width: 0 !important; width: auto !important; margin: 0 !important; box-sizing: border-box; padding: 12px 8px 12px !important; border-radius: 16px !important; min-height: 0 !important; overflow: hidden; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(-n+2) { grid-column: span 3; padding: 14px 12px 14px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .metric-header { font-size: 12.5px !important; min-height: 0 !important; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; gap: 4px; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .metric-header .info-icon { font-size: 11px !important; flex: 0 0 auto; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .metric-value-large,
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .metric-value-medium { font-size: 18px !important; white-space: nowrap; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .metric-bar-container { width: 80% !important; margin-left: auto !important; margin-right: auto !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .metric-main > div[style*="display: flex"] { gap: 8px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) #avgWinLabel,
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) #avgLossLabel { font-size: 12px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .kpi-squares { gap: 5px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .kpi-sq { min-width: 0 !important; width: 36px !important; height: auto !important; padding: 3px 0 !important; font-size: 11px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .kpi-sq b { font-size: 13px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .kpi-sq span { font-size: 9px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) #assetPieCard .pie-main { height: 78px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) #assetPieSvg { width: 78px !important; height: 78px !important; }
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) #assetPieLegend { font-size: 9.5px !important; }
+
+  html.t360-appli #mantraText { font-size: 17px !important; line-height: 1.35 !important; }
+  html.t360-appli #mantraContainer { min-height: 0 !important; }
+  html.t360-appli #mantraDisplay { padding: 12px 0 !important; }
+
+  html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item { min-width: 0 !important; width: auto !important; max-width: none !important; margin: 0 !important; box-sizing: border-box !important; overflow: hidden; }
+}
+/* 18/12 19h02 (Manu) : appli, Performance mensuelle sous le calendrier : les deux premiers blocs deux par ligne,
+   les trois suivants trois par ligne (2 + 3), sans qu aucun bloc ne passe sur un autre. */
+@media (max-width: 1023.98px) {
+  html.t360-appli #mainApp #monthlyMetricsContainer { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 8px !important; }
+  html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item { grid-column: span 2 !important; }
+  html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item:nth-child(-n+2) { grid-column: span 3 !important; }
+  html.t360-appli #mainApp #monthlyMetricsContainer .metric-header { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* 18/12 19h05 (Manu) : appli, tous les petits blocs du journal (haut et Performance mensuelle) bien centrés :
+   titre, chiffre, montants, barres et pastilles au milieu du bloc, à égale distance des bords. */
+@media (max-width: 1023.98px) {
+  html.t360-appli #mainApp .traderzella-banner > .metric-item { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; text-align: center !important; }
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-header { width: 100% !important; justify-content: center !important; text-align: center !important; }
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-main { width: 100% !important; display: flex !important; flex-direction: column !important; align-items: center !important; text-align: center !important; }
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-value-large,
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-value-medium { width: 100%; text-align: center !important; justify-content: center !important; }
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-main > div[style*="display: flex"],
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-main > div[style*="display:flex"],
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .kpi-squares { justify-content: center !important; align-items: center !important; width: 100%; }
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-bar-container { margin-left: auto !important; margin-right: auto !important; }
+  html.t360-appli #mainApp .traderzella-banner > .metric-item #tradesMethodeBar { align-self: stretch; }
+  html.t360-appli #mainApp .traderzella-banner #assetPieCard .pie-main { justify-content: center !important; }
+}
+/* 18/12 19h12 (Manu) : appli seulement.
+   1) Citation du haut : bloc plus petit et plus discret, légèrement remonté.
+   2) « RR1/RR2 atteint » devient « RR1/RR2 ». */
+html.t360-appli .t360-hors-appli { display: none !important; }
+@media (max-width: 1023.98px) {
+  html.t360-appli #mantraContainer { min-height: 0 !important; padding: 8px 14px !important; margin-top: -6px !important; margin-bottom: 10px !important; border-radius: 14px !important; background: rgba(255,255,255,.025) !important; border: 1px solid rgba(232,184,75,.14) !important; box-shadow: none !important; }
+  html.t360-appli #mantraContainer > .flex:first-of-type { top: 6px !important; right: 10px !important; left: auto !important; opacity: .55; transform: scale(.85); transform-origin: top right; }
+  html.t360-appli #mantraDisplay { padding: 2px 44px 2px 0 !important; margin: 0 !important; }
+  html.t360-appli #mantraText { font-size: 14px !important; line-height: 1.35 !important; opacity: .85; }
+  html.t360-appli #mantraDisplay *:not(#mantraText) { font-size: 11px !important; }
+}
