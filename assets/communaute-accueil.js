@@ -229,8 +229,10 @@
     // Phrase du jour
     const phrases = [];
     if (reponseCoach) phrases.push(`${esc(reponseCoach.auteur_nom.split(' ')[0])} a répondu à ta question.`);
-    if (enDirect) phrases.push('Le live est en cours.');
-    else if (liveAuj) phrases.push(`Le live commence à ${heure(live.debut)}.`);
+    // 18/12 (Manu) : pour un élève accompagné, le bandeau du haut dit déjà « Live en cours » et
+    // porte « Rejoindre ». La phrase en double s affichait par-dessus « Bonjour » dans l appli.
+    if (!accompagne && enDirect) phrases.push('Le live est en cours.');
+    else if (!accompagne && liveAuj) phrases.push(`Le live commence à ${heure(live.debut)}.`);
     // 04/12 (Manu) : plus de « 42 nouveaux messages » (la cloche s en charge) ni de « Bonne séance ».
     if (!accompagne) phrases.push('Ta formation t’attend, à ton rythme.');
 

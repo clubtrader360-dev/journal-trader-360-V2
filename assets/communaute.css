@@ -2721,3 +2721,21 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__te
 #communauteApp .cm-qui-reac__x { appearance: none; border: 0; background: none; color: var(--cm-doux); font-size: 14px; cursor: pointer; width: 32px; height: 32px; margin: -6px -8px -6px 0; }
 #communauteApp .cm-qui-reac__l { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
 #communauteApp .cm-qui-reac__l li { padding: 6px 2px; border-top: 1px solid var(--cm-ligne); color: var(--cm-encre); }
+
+/* ══ 18/12 (Manu) : les boutons dorés de l Accueil en style icône d appli, comme les boutons
+   « Ouvrir » de Bourse 360 (v109) : or brillant, reflet clair en haut, relief, ombre dorée,
+   et le bouton s enfonce quand on appuie. « Rempli » (état fait) reste discret. ═══════════ */
+#communauteApp .ac-live-jour__btn,
+#communauteApp .ac--v2 .ac-kpi2__btn,
+#communauteApp .ac-btn-g {
+  position: relative;
+  background: radial-gradient(120% 90% at 30% 0%, rgba(255,246,210,.75), rgba(255,246,210,0) 55%), linear-gradient(180deg, #F6D47A, #E8B84B 48%, #B98A2C) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 3px rgba(120,80,10,.45), 0 6px 14px -4px rgba(232,184,75,.45), 0 2px 3px rgba(0,0,0,.35) !important;
+  text-shadow: 0 1px 0 rgba(255,240,190,.5);
+  color: #120E07 !important;
+  transition: transform .2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#communauteApp .ac-live-jour__btn:active,
+#communauteApp .ac--v2 .ac-kpi2__btn:active,
+#communauteApp .ac-btn-g:active { transform: scale(.95); }
+#communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-kpi2__btn { background: var(--v2-or-fond) !important; color: var(--v2-or) !important; box-shadow: none !important; text-shadow: none; }
