@@ -2192,3 +2192,18 @@ body:not(.dark-mode) { --t360-lisere: rgba(138,101,18,.45); }
   html.t360-appli #mainApp #monthlyMetricsContainer > .metric-item:nth-child(-n+2) { grid-column: span 3 !important; }
   html.t360-appli #mainApp #monthlyMetricsContainer .metric-header { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+/* 18/12 19h05 (Manu) : appli, tous les petits blocs du journal (haut et Performance mensuelle) bien centrés :
+   titre, chiffre, montants, barres et pastilles au milieu du bloc, à égale distance des bords. */
+@media (max-width: 1023.98px) {
+  html.t360-appli #mainApp .traderzella-banner > .metric-item { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; text-align: center !important; }
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-header { width: 100% !important; justify-content: center !important; text-align: center !important; }
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-main { width: 100% !important; display: flex !important; flex-direction: column !important; align-items: center !important; text-align: center !important; }
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-value-large,
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-value-medium { width: 100%; text-align: center !important; justify-content: center !important; }
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-main > div[style*="display: flex"],
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-main > div[style*="display:flex"],
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .kpi-squares { justify-content: center !important; align-items: center !important; width: 100%; }
+  html.t360-appli #mainApp .traderzella-banner > .metric-item .metric-bar-container { margin-left: auto !important; margin-right: auto !important; }
+  html.t360-appli #mainApp .traderzella-banner > .metric-item #tradesMethodeBar { align-self: stretch; }
+  html.t360-appli #mainApp .traderzella-banner #assetPieCard .pie-main { justify-content: center !important; }
+}
