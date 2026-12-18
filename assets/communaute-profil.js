@@ -144,6 +144,7 @@
           ${accompagne ? `<button type="button" data-profil-codes><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Codes promo prop firms</button>
           <div class="pf-parrain" data-profil-parrain><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span><b>Mon lien de parrainage</b><small data-profil-parrain-lien>Chargement…</small></span></div>` : ''}
           ${accompagne ? '<button type="button" data-profil-compte><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>Réglages du compte</button>' : ''}
+          <button type="button" data-tuto-ouvrir><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>Revoir la vidéo de présentation de ta plateforme</button>
           <button type="button" class="pf-sortir" data-profil-sortir><svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Se déconnecter</button>
         </div>
       </div>`;

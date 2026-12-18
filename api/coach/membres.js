@@ -247,6 +247,9 @@ async function droits(sb, corps, coach) {
   const champs = { updated_at: new Date().toISOString() };
   if (typeof corps.formation === 'boolean') champs.formation_actif = corps.formation;
   if (typeof corps.communaute === 'boolean') champs.communaute_actif = corps.communaute;
+  // 17/12/2026 (Manu) : la communauté suit la formation. Ouvrir la formation ouvre la communauté,
+  // sauf si le coach dit explicitement le contraire. Un compte sans formation (Brief seul) n a pas la communauté.
+  else if (corps.formation === true) champs.communaute_actif = true;
   if (typeof corps.journal === 'boolean') {
     champs.journal_actif = corps.journal;
     // ⚠️ Fermer le journal pose la date de retrait, et efface une demande en
@@ -561,7 +564,7 @@ async function ouvrirAccesAcheteur(sb, k, coach, origine) {
       if (!data?.users || data.users.length < 200) break;
     }
     if (!uid) throw httpError(500, 'compte annoncé existant mais introuvable');
-    const { error: accErr } = await sb.from('acces_membre').upsert({ user_id: uid, formation_actif: true, journal_actif: true, journal_retire_le: null, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    const { error: accErr } = await sb.from('acces_membre').upsert({ user_id: uid, formation_actif: true, journal_actif: true, communaute_actif: true, journal_retire_le: null, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
     if (accErr) throw httpError(500, `droits non écrits : ${accErr.message}`);
     const lien = await lienDeConnexion(sb, email, origine);
     const { sujet, html, attachments } = mailPremiereConnexion({ prenom: k.prenom, lien, origine });
@@ -1210,7 +1213,7 @@ async function creer(sb, corps, coach, origine) {
   // Les droits et le niveau. Le declencheur a deja pose (true, true) : on
   // ecrit ce que le coach a coche, par-dessus.
   const { error: accErr } = await sb.from('acces_membre')
-    .upsert({ user_id: uid, formation_actif: formation, journal_actif: journal, niveau: n, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    .upsert({ user_id: uid, formation_actif: formation, journal_actif: journal, communaute_actif: !!(formation || journal), niveau: n, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
   if (accErr) throw httpError(500, `droits non ecrits : ${accErr.message}`);
 
   /**
@@ -1289,7 +1292,7 @@ async function creerManquants(sb, corps, coach) {
      * comptes crees sans journal. Le coach ferme d un interrupteur.
      */
     const { error: accErr } = await sb.from('acces_membre')
-      .upsert({ user_id: uid, formation_actif: true, journal_actif: true, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+      .upsert({ user_id: uid, formation_actif: true, journal_actif: true, communaute_actif: true, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
     if (accErr) { echecs.push({ email, motif: `droits non ecrits : ${accErr.message}` }); continue; }
     crees.push({ email, user_id: uid });
   }

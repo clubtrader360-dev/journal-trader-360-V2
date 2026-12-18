@@ -18,7 +18,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sb = () => window.supabaseClient || null;
   const N = { moi: null, coach: false, liste: [], ouvert: false, canal: null, annuaire: null, pret: false };
-  const LIBELLE = { mention: 't’a mentionné', tous: 'a écrit à toute la communauté', reponse: 'a répondu à ton message', salon: 'a publié' };
+  const LIBELLE = { mention: 't’a mentionné', tous: 'a écrit à toute la communauté', reponse: 'a répondu à ton message', salon: 'a publié', niveau: 'a débloqué ton nouveau niveau' };
 
   const quand = (iso) => {
     const d = new Date(iso); const s = (Date.now() - d.getTime()) / 1000;
@@ -60,8 +60,8 @@
     el.innerHTML = `<div class="nt-voile" data-notif-fermer></div><div class="nt-carte">
       <div class="nt-tete"><b>Notifications</b><span>${nonLues ? '<button type="button" data-notif-tout-lu>Tout marquer comme lu</button>' : ''}<button type="button" class="nt-fermer" data-notif-fermer aria-label="Fermer">×</button></span></div>
       <div class="nt-liste">${N.liste.length ? N.liste.map((x) => `<button type="button" class="nt-item ${x.lu ? '' : 'est-nouveau'}" data-notif="${esc(x.id)}">
-        <span class="nt-ic" aria-hidden="true">${x.type === 'mention' ? '@' : x.type === 'tous' ? '📣' : x.type === 'reponse' ? '↩' : '#'}</span>
-        <span class="nt-txt"><span><b>${esc(x.auteur_nom)}</b> ${LIBELLE[x.type] || ''} <span class="nt-salon">dans ${esc(nomSalon(x.salon_id))}</span></span>
+        <span class="nt-ic" aria-hidden="true">${x.type === 'mention' ? '@' : x.type === 'tous' ? '📣' : x.type === 'reponse' ? '↩' : x.type === 'niveau' ? '★' : '#'}</span>
+        <span class="nt-txt"><span><b>${esc(x.auteur_nom)}</b> ${LIBELLE[x.type] || ''}${x.type === 'niveau' ? '' : ` <span class="nt-salon">dans ${esc(nomSalon(x.salon_id))}</span>`}</span>
           ${x.extrait ? `<small>${esc(x.extrait)}</small>` : ''}<em>${esc(quand(x.created_at))}</em></span></button>`).join('')
         : '<p class="nt-vide">Rien de nouveau. Quand quelqu’un te mentionne avec « @ » ou répond à ton message, ça arrive ici.</p>'}</div>
       <p class="nt-pied">Réglage par salon : la cloche 🔔 en haut de chaque salon.</p></div>`;
@@ -90,6 +90,12 @@
     const b = e.target.closest('[data-notif]'); if (!b) return;
     const x = N.liste.find((y) => y.id === b.dataset.notif); if (!x) return;
     fermer(); marquer([x.id]);
+    // 18/12 (Manu) : un déblocage de niveau mène à la Formation. On recharge pour relire le niveau
+    // posé par le coach (acces_membre.niveau n est lu qu au chargement) : les modules s ouvrent.
+    if (x.type === 'niveau') {
+      try { if (window.Acces && window.Acces.vouloir) window.Acces.vouloir('formation'); } catch (y) { /* rien */ }
+      window.location.reload(); return;
+    }
     const C = window.Communaute; if (!C) return;
     await C.ouvrir(x.salon_id);
     await C.aller(x.salon_id, x.message_id);
