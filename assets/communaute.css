@@ -3101,3 +3101,17 @@ html:has(#mainApp[style*="display: flex"]) { --t360-pres: calc(264px + 1344px * 
 @media (min-width: 1024px) {
   html:not(.t360-appli) #communauteApp:not(.mode-accueil) .cm-corps { max-width: none; }
 }
+
+/* 18/12 18h38 (Manu, modèle Discord) : la partie de droite du journal et de la communauté part du bord gauche
+   (colonne collée) et s arrête où chacun l a choisi avec la poignée dorée (assets/largeur-contenu.js). */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #mainApp .main-content > * { max-width: var(--t360-largeur-j, none) !important; margin-left: 0 !important; margin-right: auto !important; }
+  html:not(.t360-appli) #communauteApp:not(.mode-accueil) .cm-corps { max-width: var(--t360-largeur-c, none) !important; margin-left: 0 !important; margin-right: auto !important; }
+}
+#t360Poignee { position: fixed; top: var(--t360-nav-haut, 56px); bottom: 0; width: 10px; z-index: 84; cursor: col-resize; touch-action: none; }
+#t360Poignee[hidden] { display: none; }
+#t360Poignee::before { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; border-radius: 2px; background: rgba(232,184,75,.18); transition: background .3s cubic-bezier(.16,1,.3,1), box-shadow .3s cubic-bezier(.16,1,.3,1); }
+#t360Poignee::after { content: ""; position: absolute; top: 50%; left: 1px; width: 8px; height: 44px; margin-top: -22px; border-radius: 6px; background: rgba(232,184,75,.35); border: 1px solid rgba(232,184,75,.6); transition: background .3s cubic-bezier(.16,1,.3,1); }
+#t360Poignee:hover::before, #t360Poignee.est-actif::before { background: rgba(232,184,75,.7); box-shadow: 0 0 12px rgba(232,184,75,.5); }
+#t360Poignee:hover::after, #t360Poignee.est-actif::after { background: #E8B84B; }
+#t360Poignee.est-plein { width: 10px; }
