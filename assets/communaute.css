@@ -3200,3 +3200,20 @@ html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-bar { grid-are
   html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__btn { padding: 7px 8px 7px 12px !important; font-size: 12.5px !important; gap: 3px !important; }
   html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__btn svg { width: 13px !important; height: 13px !important; }
 }
+/* 18/12 19h31 (Manu, capture iPhone) : la ligne de la checklist s adapte à la largeur RÉELLE du bloc, quel que soit
+   le zoom choisi : la pastille et surtout le bouton « À remplir » prennent une taille proportionnelle au bloc
+   (unités cqw), et la pastille ne peut jamais passer sous le bouton (elle se resserre, le bouton garde sa place). */
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck { container-type: inline-size !important; grid-template-columns: minmax(0, auto) minmax(8px, 1fr) auto !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete { min-width: 0 !important; max-width: 100% !important; overflow: hidden !important; padding: 0.9cqw 3.2cqw 0.9cqw 0.9cqw !important; gap: 2cqw !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete .ac-l { font-size: clamp(9px, 3.1cqw, 12px) !important; letter-spacing: .04em !important; overflow: hidden; text-overflow: ellipsis; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete .ac-kpi2__ic { width: clamp(20px, 7.5cqw, 28px) !important; height: clamp(20px, 7.5cqw, 28px) !important; padding: clamp(4px, 1.6cqw, 6px) !important; flex: none !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__btn { font-size: clamp(10px, 3.4cqw, 13.5px) !important; padding: clamp(5px, 1.8cqw, 8px) clamp(6px, 2.2cqw, 10px) clamp(5px, 1.8cqw, 8px) clamp(9px, 3.2cqw, 14px) !important; gap: 0.8cqw !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__btn svg { width: clamp(10px, 3.4cqw, 14px) !important; height: clamp(10px, 3.4cqw, 14px) !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete { width: auto !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete .ac-l { min-width: 0 !important; flex: 0 1 auto !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__ic--app { display: grid !important; place-items: center !important; box-sizing: border-box !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__ic--app svg { width: 100% !important; height: 100% !important; display: block; }
+/* 19h31 (suite) : la pastille est bornée à la place qui reste à gauche du bouton : elle ne peut plus passer dessous. */
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "tete slot" "bar bar" !important; column-gap: 3cqw !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete { justify-self: start !important; max-width: 100% !important; min-width: 0 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__btn { font-size: clamp(10px, 3.1cqw, 13px) !important; padding: clamp(5px, 1.6cqw, 7px) clamp(6px, 2cqw, 9px) clamp(5px, 1.6cqw, 7px) clamp(8px, 2.8cqw, 12px) !important; }
