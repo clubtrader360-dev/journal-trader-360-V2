@@ -1218,6 +1218,11 @@ try {
 
   /** Va vers un espace de l application (journal, formation, live, espace coach). */
   function quitterVers(cible) {
+    // 18/12 19h36 (Manu) : checklist ouverte depuis l Accueil = retour à l Accueil une fois validée (voir validateChecklist).
+    try {
+      const a = document.getElementById('communauteApp');
+      window.T360RetourAccueilChecklist = (cible === 'checklist' && a && !a.hidden && S.vue === 'accueil') ? Date.now() : 0;
+    } catch (e) { /* rien */ }
     if (appli() && ['journal', 'formation', 'live'].includes(cible)) { fermer(); window.T360Appli.aller(cible); return; }
     fermer();
     const A = window.Acces || {};
