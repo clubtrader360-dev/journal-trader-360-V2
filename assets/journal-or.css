@@ -391,3 +391,10 @@ body.dark-mode #mainApp .trader-card:hover, body.dark-mode #mainApp .metric-item
   html:not(.t360-appli) #mainApp { padding-left: max(0px, calc((100% - 264px - 1344px * var(--t360-z-journal, 1)) / 2)); padding-right: max(0px, calc((100% - 264px - 1344px * var(--t360-z-journal, 1)) / 2)); }
   html.t360-nav:not(.t360-appli):has(#mainApp[style*="display: flex"]) #t360Nav { padding-left: max(24px, calc((100% - 264px - 1344px * var(--t360-z-journal, 1)) / 2)); padding-right: max(24px, calc((100% - 264px - 1344px * var(--t360-z-journal, 1)) / 2)); }
 }
+
+/* ── 15. 18/12 18h35 (Manu) : le journal s étire davantage (contenu jusqu à 1600 px), la colonne de gauche
+   toujours collée au contenu. ── */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #mainApp .main-content > * { max-width: 1600px; }
+  html:not(.t360-appli) #mainApp { padding-left: max(0px, calc((100% - 264px - 1664px * var(--t360-z-journal, 1)) / 2)); padding-right: max(0px, calc((100% - 264px - 1664px * var(--t360-z-journal, 1)) / 2)); }
+}

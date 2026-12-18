@@ -176,7 +176,7 @@ body[data-espace="formation"] .aube-clock { display: none !important; }
 
 /* Top bar */
 #formationApp .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(5,5,6,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-#formationApp .top-in{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:20px}
+#formationApp .top-in{max-width:1440px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:20px}
 #formationApp .logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0}
 /* ⚠️ La marque reelle (masque SVG de assets/marque), en or de l espace membre.
    `--marque-couleur` est pose ici parce que `.marque` (index.html) le lit, et
@@ -198,7 +198,7 @@ body[data-espace="formation"] .aube-clock { display: none !important; }
 #formationApp .xp-chip{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:rgba(255,255,255,.03);font-size:13px}
 #formationApp .xp-chip .lvl{background:linear-gradient(180deg,var(--gold-2),var(--gold));color:var(--on-gold);font-weight:700;border-radius:var(--r-pill);padding:4px 12px;box-shadow:0 8px 30px -8px var(--gold-glow)}
 
-#formationApp main{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:0 20px 80px}
+#formationApp main{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:0 20px 80px}
 
 /* Buttons */
 #formationApp .btn{display:inline-flex;align-items:center;gap:10px;border-radius:var(--r-pill);padding:13px 24px;font-weight:600;font-size:15px;border:1px solid transparent;text-decoration:none;transition:transform .15s ease,box-shadow .2s ease}

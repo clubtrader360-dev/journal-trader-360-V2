@@ -3087,3 +3087,11 @@ html:has(#mainApp[style*="display: flex"]) { --t360-pres: calc(264px + 1344px * 
    sa largeur par défaut (1280 px comme le site modèle ; dans le journal, colonne de gauche + contenu au zoom par défaut). */
 html { --t360-pres: 1232px; }
 html:has(#mainApp[style*="display: flex"]) { --t360-pres: calc(264px + 1344px * 1.1); }
+
+/* ══ 18/12 18h35 (Manu, « je te laisse trancher », modèle Instagram) : SITE, chaque rubrique s étire quand on
+   agrandit la fenêtre, jusqu à une largeur maximale confortable, la colonne de gauche restant collée au
+   contenu (journal, communauté). La barre du haut ne bouge pas. Accueil 1440 px, Communauté 1600 px. ══ */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-wrap { max-width: 1440px; }
+  html:not(.t360-appli) #communauteApp:not(.mode-accueil) .cm-corps { max-width: 1600px; }
+}

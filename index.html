@@ -3582,13 +3582,13 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
     <!-- Espace formation. ⛔ Aucune valeur de couleur propre : il ne nomme que les
          jetons du journal, pour suivre les modes clair et sombre sans les redire. -->
-    <link rel="stylesheet" href="/assets/formation.css?v=20261218d">
+    <link rel="stylesheet" href="/assets/formation.css?v=20261218e">
     <link rel="stylesheet" href="/assets/formation-live.css">
     <!-- Le journal au style de l espace membre (14/10) : une peau, chargee en DERNIER,
          qui ne touche ni a la structure ni a l interieur des cartes. -->
-    <link rel="stylesheet" href="/assets/journal-or.css?v=20261218f">
+    <link rel="stylesheet" href="/assets/journal-or.css?v=20261218g">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261218zh">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261218zi">
     <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
@@ -10090,7 +10090,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             try {
                 const z = _readZoom();
                 const journal = !!document.querySelector('#mainApp[style*="display: flex"]');
-                const present = journal ? 264 + 1344 * z : 1280 * (Math.round(z / ZOOM_DEFAULT * 100) / 100);
+                const present = journal ? 264 + 1664 * z : 1600 * (Math.round(z / ZOOM_DEFAULT * 100) / 100); // 18/12 18h35 : rubriques plus larges
                 document.documentElement.classList.toggle('t360-deco-ok', (window.innerWidth - present) / 2 >= 440);
             } catch (e) {}
         }
