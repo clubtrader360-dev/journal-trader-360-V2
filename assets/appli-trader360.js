@@ -422,6 +422,8 @@
   window.addEventListener('message', (e) => {
     if (!E.salle || !e.data || e.data.t360 !== 'salle') return; let o = ''; try { o = new URL(E.salle).origin; } catch {} if (e.origin !== o) return; // 04/12 : la salle peut être sur le même domaine (/live)
     if (['journal', 'formation', 'accueil'].includes(e.data.onglet)) aller(e.data.onglet); // 04/12 (Manu) : quitter la salle ramène sur l'Accueil
+    // 18/12 19h30 (Manu) : bouton Checklist de la salle = directement la checklist.
+    if (e.data.onglet === 'journal' && e.data.section === 'checklist') { let n = 0; const essai = () => { if (typeof window.showSection === 'function') { try { window.showSection('checklist'); } catch {} return; } if (++n < 15) setTimeout(essai, 200); }; setTimeout(essai, 250); }
     if (e.data.connexion) { E.liveCharge = false; chargerLive(true); }
   });
 
@@ -665,7 +667,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '303'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '304'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
