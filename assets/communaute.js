@@ -1315,7 +1315,7 @@ try {
       nav.dataset.cle = cle;
       nav.innerHTML = `${T3_DEFS}<span class="t360-nav__marque marque marque--verrou" role="img" aria-label="Trader 360"></span>
         <div class="t360-nav__liens">${entrees.map(([k, l]) => `
-          <button type="button" data-nav="${k}"><svg class="t3" viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
+          <button type="button" data-nav="${k}" title="${l}"><svg class="t3" viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
         <div class="t360-nav__droite">
           <span class="t360-nav__heure" data-nav-heure aria-hidden="true"></span>
           ${S.coach && window.T360AdminSite ? '<button type="button" class="t360-nav__ib t360-nav__admin" data-nav-admin title="Admin (CEO, Rapport, Brief, Replays)" aria-label="Admin"><svg class="t3" viewBox="0 0 24 24" aria-hidden="true">' + ICONES.admin + '</svg><b class="t360-nav__nb" data-admin-nb hidden>0</b></button>' : ''}

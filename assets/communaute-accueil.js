@@ -119,7 +119,12 @@
     { nom: 'Férié', type: 'evenement', titre: 'Férié', animateur: '', duree: 720, journee: true },
   ];
   const TITRES_JOURNEE = ['Vacances', 'Férié'];
-  const estJournee = (x) => x && x.type === 'evenement' && TITRES_JOURNEE.includes(String(x.titre || '').trim());
+  const texteOff = (p) => {
+    const f = (d) => new Date(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).replace(/ 1 /, ' 1er ');
+    const nom = p.titre === 'Férié' ? 'Jour férié' : 'Vacances 🎅'; // 18/12 17h24 (Manu) : exceptionnellement, un Père Noël
+    return jourParis(new Date(p.debut)) === jourParis(new Date(p.fin)) ? `${nom} le ${f(p.debut)}` : `${nom} du ${f(p.debut)} au ${f(p.fin)}`;
+  };
+  const estJournee = (x) => x && x.type === 'evenement' && (TITRES_JOURNEE.includes(String(x.titre || '').trim()) || /^(vacances|f[ée]ri[ée])/i.test(String(x.titre || '').trim()));
 
   /* ── Le chargement ───────────────────────────────────────────────────────── */
   async function charger(ctx) {
@@ -163,6 +168,8 @@
       if (ctx.S.coach) prendre('coaching', sur(c.from('coaching_recaps').select('id, date_seance, resume, consignes').eq('user_uuid', moi).order('date_seance', { ascending: false }).limit(5)));
       // 16/12 19h12 (Manu) : réservation des coachings. Le membre ne lit que les siennes, le coach toutes (RLS).
       // 16/12 19h41 (Manu) : les coachings à réserver ne dépendent pas de la semaine affichée (le prochain peut être dans 3 semaines).
+      // 18/12 17h22 (Manu) : pendant les vacances, le prochain live peut être après la fenêtre du planning (ex. le 4 janvier).
+      prendre('aVenir', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').gt('fin', new Date().toISOString()).order('debut').limit(40)));
       prendre('coachingsAVenir', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').eq('type', 'coaching').gt('debut', new Date().toISOString()).order('debut').limit(3)));
       prendre('resas', sur(c.from('coaching_reservations').select('creneau_id, user_id, nom, created_at, annule_le').gte('created_at', new Date(Date.now() - 21 * 86400000).toISOString()).order('created_at').limit(500)));
       prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(8)));
@@ -209,7 +216,23 @@
     // 16/12 19h06 (Manu) : un créneau commencé (salle ouverte) reste affiché jusqu à sa fin, jamais remplacé
     // par le suivant ; s il n a pas commencé (salle fermée), il reste affiché 15 min après son heure de début.
     const MARGE_DEBUT = 15 * 60 * 1000;
-    const creneauSuivant = (t.creneaux || []).filter((x) => new Date(x.fin).getTime() > Date.now() && (salleConnue && !salleG.enDirect ? new Date(x.debut).getTime() + MARGE_DEBUT > Date.now() : true)).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
+    // 18/12 17h17 (Manu) : les journées de vacances (ou fériées) ne prennent plus la place du prochain live
+    // jour après jour : on les résume en une période « du … au … » et le bloc montre le prochain live
+    // ou le prochain événement fixé, après la période.
+    const tousCreneaux = [...(t.creneaux || []), ...(t.aVenir || []).filter((x) => !(t.creneaux || []).some((y) => y.id === x.id))];
+    const journees = tousCreneaux.filter((x) => estJournee(x) && new Date(x.fin).getTime() > Date.now()).sort((a, b) => new Date(a.debut) - new Date(b.debut));
+    const periodeOff = (() => {
+      if (!journees.length) return null;
+      const jour = (d) => jourParis(new Date(d));
+      const titre = String(journees[0].titre).trim();
+      let fin = journees[0];
+      for (const x of journees.slice(1)) {
+        const ecart = (new Date(jour(x.debut)) - new Date(jour(fin.debut))) / 86400000;
+        if (ecart <= 3 && String(x.titre).trim() === titre) fin = x; else break; // un week-end n interrompt pas la période
+      }
+      return { titre: /^f/i.test(titre) ? 'Férié' : 'Vacances', debut: journees[0].debut, fin: fin.debut };
+    })();
+    const creneauSuivant = tousCreneaux.filter((x) => !estJournee(x) && new Date(x.fin).getTime() > Date.now() && (salleConnue && !salleG.enDirect ? new Date(x.debut).getTime() + MARGE_DEBUT > Date.now() : true)).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
     const depuisPlanning = creneauSuivant ? {
       titre: `${nomType0[creneauSuivant.type] || 'Live'}${creneauSuivant.animateur ? ' avec ' + creneauSuivant.animateur : ''}${creneauSuivant.titre ? ' · ' + creneauSuivant.titre : ''}`,
       debut: creneauSuivant.debut, fin: creneauSuivant.fin,
@@ -229,8 +252,10 @@
     // Phrase du jour
     const phrases = [];
     if (reponseCoach) phrases.push(`${esc(reponseCoach.auteur_nom.split(' ')[0])} a répondu à ta question.`);
-    if (enDirect) phrases.push('Le live est en cours.');
-    else if (liveAuj) phrases.push(`Le live commence à ${heure(live.debut)}.`);
+    // 18/12 (Manu) : pour un élève accompagné, le bandeau du haut dit déjà « Live en cours » et
+    // porte « Rejoindre ». La phrase en double s affichait par-dessus « Bonjour » dans l appli.
+    if (!accompagne && enDirect) phrases.push('Le live est en cours.');
+    else if (!accompagne && liveAuj) phrases.push(`Le live commence à ${heure(live.debut)}.`);
     // 04/12 (Manu) : plus de « 42 nouveaux messages » (la cloche s en charge) ni de « Bonne séance ».
     if (!accompagne) phrases.push('Ta formation t’attend, à ton rythme.');
 
@@ -310,7 +335,7 @@
        « À surveiller aujourd hui » : une ligne par prop firm (nom, remise, code, Copier). */
     const carteCodes = !codes.length ? '' : `
       <section class="ac-card ac-tuile ac-codes2" aria-label="Codes promo prop firms">
-        <div class="ac-tuile__tete"><div class="ac-k">Codes promo prop firms</div><span class="ac-quiet">${codes.length} partenaires</span></div>
+        <div class="ac-tuile__tete"><div class="ac-k">Codes promo prop firms</div></div>
         ${''/* 04/12, 16h56 (Manu) : en tableau, prop firm | remise | code | copier. */}
         <table class="ac-codes3">
           <thead><tr><th scope="col">Prop firm</th><th scope="col">Remise</th><th scope="col">Code</th><th scope="col"><span class="sr-only">Copier</span></th></tr></thead>
@@ -338,13 +363,13 @@
         ${''/* 04/12, 16h45 (Manu) : un vrai bouton pour la checklist, une seule écriture partout,
              tout aligné en haut (Formation n est plus « un peu bas »), méthode tout à droite. */}
         <div class="ac-card ac-kpi2 ac-kpi2--ck ${ckRempli ? 'est-ok' : ''}">
-          <div class="ac-kpi2__tete"><span class="ac-l">Checklist d’avant séance</span>${KI.ck}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Checklist d’avant séance</span><span class="ac-l__court">Checklist</span><span class="ac-l__site">Checklist du jour</span></span>${KI.ck}</div>
           <div class="ac-v ac-num">${pctCk}<small>%</small></div>
           <div class="ac-bar"><i style="width:${pctCk}%"></i></div>
           <button type="button" class="ac-kpi2__btn" data-cm-quitter-vers="checklist">${ckRempli ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Rempli' : 'À remplir<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button>
         </div>
         <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trades cette semaine</span><span class="ac-l__court">Trades</span></span>${KI.trades}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trades cette semaine</span><span class="ac-l__court">Trades</span><span class="ac-l__site">Trades (semaine)</span></span>${KI.trades}</div>
           <div class="ac-v ac-num">${semaine.length}</div>
           <div class="ac-h">${noTradesSemaine ? `dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : 'depuis lundi'}</div>
         </div>
@@ -405,11 +430,12 @@
       <div class="ac-card ac-tuile ac-live"><div class="ac-in">
         <div class="ac-k"><span class="ac-pulse"></span>${enCours ? 'En ce moment' : 'Prochain live'}</div>
         <h3>${esc(prochain.titre || 'Séance commentée')}</h3>
+        ${periodeOff && !enCours && new Date(periodeOff.debut) < new Date(prochain.debut) ? `<p class="ac-live__off">${esc(texteOff(periodeOff))}</p>` : ''}
         <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}${prochain.fin ? ` jusqu’à ${heure(prochain.fin)}` : ''}, heure de Paris.</p>
         ${enCours ? '' : `<div class="ac-count" data-ac-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>`}
         ${enCours ? `<button type="button" class="ac-btn-g" data-ac-rejoindre>${I.play}Rejoindre le live</button>` : ''}
       </div></div>` : (accompagne ? `
-      <div class="ac-card ac-live"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Les prochains lives s’afficheront ici, avec leur date et leur heure.</p></div></div>` : '');
+      <div class="ac-card ac-live"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>${periodeOff ? esc(texteOff(periodeOff)) : 'Pas de live programmé'}</h3><p>${periodeOff ? 'La date du prochain live s’affichera ici dès qu’il sera fixé.' : 'Les prochains lives s’afficheront ici, avec leur date et leur heure.'}</p></div></div>` : '');
 
     /* ANNONCE IMPORTANTE : la ou les annonces des coachs que le membre n a pas encore lues.
        Lue = le salon Annonces ouvert, ou « J ai lu » ici (communaute_lectures). */
