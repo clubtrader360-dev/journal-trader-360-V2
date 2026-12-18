@@ -2739,3 +2739,22 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 > .ac-kpi2__te
 #communauteApp .ac--v2 .ac-kpi2__btn:active,
 #communauteApp .ac-btn-g:active { transform: scale(.95); }
 #communauteApp .ac--v2 .ac-kpi2--ck.est-ok .ac-kpi2__btn { background: var(--v2-or-fond) !important; color: var(--v2-or) !important; box-shadow: none !important; text-shadow: none; }
+
+/* ══ 18/12 10h46 (Manu, proposition) : dans l appli, les bandeaux de titre des blocs de l Accueil
+   (Trades, Formation, Journal, Méthode, Checklist) avec un effet d icône d application, comme
+   Bourse 360 : bandeau en verre (reflet clair en haut, teinte or), filet or lumineux en bas, et
+   l icône devient une vraie icône d appli dorée (or brillant, reflet, relief, ombre). ═════════ */
+html.t360-appli body.dark-mode #communauteApp .ac--v2 .ac-card.ac-kpi2 > .ac-kpi2__tete {
+  border-image: linear-gradient(to bottom, rgba(255,246,210,.10) 0, rgba(232,184,75,.11) 38%, rgba(232,184,75,.035) calc(100% - 2px), rgba(243,213,133,.65) calc(100% - 1px)) fill 0 / 0 / 100vmax 100vmax 0 100vmax;
+}
+html.t360-appli #communauteApp .ac--v2 .ac-card.ac-kpi2 > .ac-kpi2__tete .ac-l { text-shadow: 0 1px 0 rgba(0,0,0,.45), 0 0 14px rgba(232,184,75,.25); }
+html.t360-appli #communauteApp .ac--v2 .ac-kpi2 .ac-kpi2__ic--app {
+  width: 38px !important; height: 38px !important; border-radius: 11px !important;
+  background: radial-gradient(120% 90% at 30% 0%, rgba(255,246,210,.85), rgba(255,246,210,0) 55%), linear-gradient(180deg, #F6D47A, #E8B84B 48%, #B98A2C) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -2px 3px rgba(120,80,10,.5), 0 6px 14px -4px rgba(232,184,75,.5), 0 2px 3px rgba(0,0,0,.45) !important;
+}
+html.t360-appli #communauteApp .ac--v2 .ac-kpi2 .ac-kpi2__ic--app svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 0 rgba(255,240,190,.55)); }
+html.t360-appli #communauteApp .ac--v2 .ac-kpi2 .ac-kpi2__ic--app .k-f { fill: rgba(42,29,5,.22); stroke: #2a1d05; stroke-width: 1.6; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpi2 .ac-kpi2__ic--app .k-o,
+html.t360-appli #communauteApp .ac--v2 .ac-kpi2 .ac-kpi2__ic--app .k-t { stroke: #2a1d05; stroke-width: 1.7; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpi2 .ac-kpi2__ic--app .k-p { fill: #2a1d05; }
