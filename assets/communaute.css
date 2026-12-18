@@ -2812,11 +2812,42 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-l { min-height: 0 !im
   animation: t360-tour-live 4.5s linear infinite;
 }
 #communauteApp .ac-card.ac-tuile.ac-live::after {
-  content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none;
-  background: conic-gradient(from var(--t360-tour), transparent 0deg 285deg, rgba(232,184,75,.30) 325deg, transparent 360deg);
-  filter: blur(18px); animation: t360-tour-live 4.5s linear infinite;
+  content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 7px; pointer-events: none;
+  background: conic-gradient(from var(--t360-tour), transparent 0deg 260deg, rgba(232,184,75,.55) 315deg, rgba(255,240,200,.6) 330deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter: blur(5px); animation: t360-tour-live 4.5s linear infinite;
 }
 #communauteApp .ac-card.ac-tuile.ac-live > .ac-in { position: relative; z-index: 1; }
 body.dark-mode #communauteApp .ac--v2 .ac-card.ac-tuile.ac-live { border-color: rgba(232,184,75,.15); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 5px rgba(0,0,0,.3), 0 0 26px -6px rgba(232,184,75,.35), 0 16px 30px -18px rgba(0,0,0,.95); }
 @keyframes t360-tour-live { to { --t360-tour: 360deg; } }
 @media (prefers-reduced-motion: reduce) { #communauteApp .ac-card.ac-tuile.ac-live::before, #communauteApp .ac-card.ac-tuile.ac-live::after { animation: none; } }
+
+/* ══ 18/12 12h07 (Manu, essai) : SITE, l icône ET le titre dans le même petit bloc doré, comme un bouton
+   d application ; au survol du bloc, le bouton se soulève, brille et un reflet passe dessus. ═════════ */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete {
+  position: relative; overflow: hidden; display: inline-flex !important; width: fit-content; max-width: 100%; box-sizing: border-box;
+  gap: 8px !important; padding: 5px 14px 5px 5px; border-radius: 13px;
+  background: radial-gradient(120% 90% at 30% 0%, rgba(255,246,210,.8), rgba(255,246,210,0) 55%), linear-gradient(180deg, #F6D47A, #E8B84B 48%, #B98A2C);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -2px 3px rgba(120,80,10,.5), 0 6px 14px -4px rgba(232,184,75,.45), 0 2px 3px rgba(0,0,0,.45);
+  transition: transform .35s cubic-bezier(.16,1,.3,1), box-shadow .35s cubic-bezier(.16,1,.3,1);
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-l { color: #2a1d05 !important; text-shadow: 0 1px 0 rgba(255,240,190,.5) !important; font-size: 12.5px !important; letter-spacing: .08em !important; line-height: 1.2 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-kpi2__ic--app {
+  width: 30px !important; height: 30px !important; border-radius: 9px !important; overflow: visible;
+  background: rgba(42,29,5,.12) !important; box-shadow: inset 0 1px 2px rgba(42,29,5,.25), 0 1px 0 rgba(255,240,190,.5) !important; transform: none !important;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-kpi2__ic--app svg { width: 19px; height: 19px; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-kpi2__ic--app::after { display: none; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete::after {
+  content: ""; position: absolute; top: -30%; bottom: -30%; left: -40%; width: 30%;
+  background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.7), rgba(255,255,255,0));
+  transform: skewX(-18deg); opacity: 0; pointer-events: none;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:hover .ac-kpi2__tete {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 -2px 3px rgba(120,80,10,.5), 0 10px 22px -6px rgba(232,184,75,.65), 0 0 18px -2px rgba(232,184,75,.4), 0 2px 3px rgba(0,0,0,.45);
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:hover .ac-kpi2__tete::after { animation: t360-reflet-titre 1s cubic-bezier(.16,1,.3,1) 1; }
+@keyframes t360-reflet-titre { 0% { opacity: 0; transform: skewX(-18deg) translateX(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: skewX(-18deg) translateX(600%); } }
+@media (prefers-reduced-motion: reduce) { html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:hover .ac-kpi2__tete::after { animation: none; } }
