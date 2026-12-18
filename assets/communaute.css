@@ -2868,3 +2868,22 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 .ac-v { margin
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 .ac-bar { width: 100%; }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 .ac-h { margin-left: auto; margin-right: auto; }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2--ck .ac-kpi2__btn { order: 5; margin: 12px auto 0 !important; align-self: center !important; }
+
+/* ══ 18/12 12h11 (Manu) : SITE, boutons dorés des titres trop opaques : passage en verre doré translucide
+   (même recette que les cases dorées de Bourse 360), texte et icône clairs. ═══════════════════════════ */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete {
+  background: radial-gradient(120% 80% at 30% 0%, rgba(255,236,170,.22), rgba(255,236,170,0) 60%), linear-gradient(180deg, rgba(232,184,75,.26), rgba(201,162,78,.10) 55%, rgba(120,90,30,.16)) !important;
+  border: 1px solid rgba(232,184,75,.7);
+  box-shadow: inset 0 1px 0 rgba(255,240,190,.4), inset 0 -2px 4px rgba(0,0,0,.3), 0 6px 14px -6px rgba(0,0,0,.8), 0 0 16px -6px rgba(232,184,75,.4) !important;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:hover .ac-kpi2__tete {
+  box-shadow: inset 0 1px 0 rgba(255,240,190,.5), inset 0 -2px 4px rgba(0,0,0,.3), 0 10px 22px -8px rgba(0,0,0,.85), 0 0 22px -4px rgba(232,184,75,.6) !important;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-l { color: #F6D47A !important; text-shadow: 0 1px 2px rgba(0,0,0,.5) !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-kpi2__ic--app { background: rgba(232,184,75,.16) !important; box-shadow: inset 0 1px 0 rgba(255,240,190,.3), inset 0 0 0 1px rgba(232,184,75,.35) !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-kpi2__ic--app svg { filter: none; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-kpi2__ic--app .k-f { fill: rgba(246,212,122,.25); stroke: #F6D47A; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-kpi2__ic--app .k-o,
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-kpi2__ic--app .k-t { stroke: #F6D47A; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-kpi2__ic--app .k-p { fill: #F6D47A; }
