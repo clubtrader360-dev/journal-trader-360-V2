@@ -121,7 +121,7 @@
   const TITRES_JOURNEE = ['Vacances', 'Férié'];
   const texteOff = (p) => {
     const f = (d) => new Date(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).replace(/ 1 /, ' 1er ');
-    const nom = p.titre === 'Férié' ? 'Jour férié' : 'Vacances';
+    const nom = p.titre === 'Férié' ? 'Jour férié' : 'Vacances 🎅'; // 18/12 17h24 (Manu) : exceptionnellement, un Père Noël
     return jourParis(new Date(p.debut)) === jourParis(new Date(p.fin)) ? `${nom} le ${f(p.debut)}` : `${nom} du ${f(p.debut)} au ${f(p.fin)}`;
   };
   const estJournee = (x) => x && x.type === 'evenement' && (TITRES_JOURNEE.includes(String(x.titre || '').trim()) || /^(vacances|f[ée]ri[ée])/i.test(String(x.titre || '').trim()));
