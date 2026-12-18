@@ -2915,3 +2915,7 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__te
   html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-h .ac-l__long { display: none !important; }
   html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-h .ac-l__court { display: inline !important; }
 }
+
+/* ══ 18/12 17h05 (Manu) : SITE, les boutons-titres remontent un peu, moins d écart avec le haut des blocs. ══ */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 { padding-top: 10px !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete { margin-top: -4px !important; }
