@@ -335,7 +335,7 @@
        « À surveiller aujourd hui » : une ligne par prop firm (nom, remise, code, Copier). */
     const carteCodes = !codes.length ? '' : `
       <section class="ac-card ac-tuile ac-codes2" aria-label="Codes promo prop firms">
-        <div class="ac-tuile__tete"><div class="ac-k">Codes promo prop firms</div><span class="ac-quiet">${codes.length} partenaires</span></div>
+        <div class="ac-tuile__tete"><div class="ac-k">Codes promo prop firms</div></div>
         ${''/* 04/12, 16h56 (Manu) : en tableau, prop firm | remise | code | copier. */}
         <table class="ac-codes3">
           <thead><tr><th scope="col">Prop firm</th><th scope="col">Remise</th><th scope="col">Code</th><th scope="col"><span class="sr-only">Copier</span></th></tr></thead>
