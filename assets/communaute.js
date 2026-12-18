@@ -1716,12 +1716,20 @@ try {
     // Quitter pour de bon : la salle se coupe (caméra, micro, son).
     quitter() { const g = document.getElementById('lvGarde'); if (g) g.remove(); const p = document.getElementById('lvRetour'); if (p) p.hidden = true; },
   };
+  // Ouvre la section Checklist une fois l espace Journal affiché (essais pendant 3 s, sans erreur si absente).
+  function ouvrirChecklistApres() {
+    let n = 0;
+    const essai = () => { if (typeof window.showSection === 'function') { try { window.showSection('checklist'); } catch (x) { /* rien */ } return; } if (++n < 15) setTimeout(essai, 200); };
+    setTimeout(essai, 250);
+  }
   // Messages de la salle intégrée (même protocole que l appli de Manu) : changer d espace, ou
   // redonner une session fraîche. Seule l adresse exacte de la salle est écoutée.
   window.addEventListener('message', (e) => {
     let o = ''; try { o = new URL(Salle.url).origin; } catch (x) { /* rien */ }
     if (appli() || !o || e.origin !== o || !e.data || e.data.t360 !== 'salle') return;
     if (e.data.onglet === 'journal' || e.data.onglet === 'formation') quitterVers(e.data.onglet);
+    // 18/12 19h30 (Manu) : le bouton Checklist de la salle ouvre directement la checklist, pas le tableau de bord du journal.
+    if (e.data.onglet === 'journal' && e.data.section === 'checklist') ouvrirChecklistApres();
     if (e.data.connexion && Salle.dedans()) Salle.integrer();
   });
   window.T360Salle = Salle;
