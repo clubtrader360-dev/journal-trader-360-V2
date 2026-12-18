@@ -3126,3 +3126,13 @@ html:has(#mainApp[style*="display: flex"]) { --t360-pres: calc(264px + 1344px * 
   html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__liens { margin-left: 0; margin-right: 0; }
   html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__droite { margin-left: auto; }
 }
+
+/* 18/12 18h44 (Manu) : la colonne des salons de la Communauté prend le même fond que la colonne de gauche du
+   journal (voile sombre flouté, liseré or), sans l effet carbone qui passait derrière. */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) body.dark-mode #communauteApp .cm-salons {
+    background: rgba(10, 15, 24, .55);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    border-right: 1px solid rgba(201, 162, 75, .15);
+  }
+}
