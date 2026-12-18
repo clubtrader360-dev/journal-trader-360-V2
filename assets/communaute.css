@@ -2755,3 +2755,15 @@ html.t360-appli #communauteApp .ac--v2 .ac-kpi2 .ac-kpi2__ic--app .k-f { fill: r
 html.t360-appli #communauteApp .ac--v2 .ac-kpi2 .ac-kpi2__ic--app .k-o,
 html.t360-appli #communauteApp .ac--v2 .ac-kpi2 .ac-kpi2__ic--app .k-t { stroke: #2a1d05; stroke-width: 1.7; }
 html.t360-appli #communauteApp .ac--v2 .ac-kpi2 .ac-kpi2__ic--app .k-p { fill: #2a1d05; }
+
+/* ══ 18/12 11h54 (Manu) : fond des blocs de l Accueil comme les cartes de Projection de Bourse 360,
+   sur le site ET dans l appli : dégradé avec reflet en haut, liseré or, ombre intérieure et ombre portée.
+   Mode sombre seulement (le clair garde ses cartes crème). ══════════════════════════════════════ */
+body.dark-mode #communauteApp .ac--v2 .ac-card:not(.ac-planning-sem) {
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 90px),
+              radial-gradient(130% 80% at 20% 0%, rgba(255,255,255,.09), rgba(255,255,255,0) 55%),
+              linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.012) 45%, rgba(0,0,0,.2)),
+              #111318;
+  border-color: rgba(232,184,75,.32);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 5px rgba(0,0,0,.3), 0 16px 30px -18px rgba(0,0,0,.95);
+}
