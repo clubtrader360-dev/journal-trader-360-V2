@@ -340,7 +340,7 @@
         ${''/* 04/12, 16h45 (Manu) : un vrai bouton pour la checklist, une seule écriture partout,
              tout aligné en haut (Formation n est plus « un peu bas »), méthode tout à droite. */}
         <div class="ac-card ac-kpi2 ac-kpi2--ck ${ckRempli ? 'est-ok' : ''}">
-          <div class="ac-kpi2__tete"><span class="ac-l">Checklist d’avant séance</span>${KI.ck}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Checklist d’avant séance</span><span class="ac-l__court">Checklist</span></span>${KI.ck}</div>
           <div class="ac-v ac-num">${pctCk}<small>%</small></div>
           <div class="ac-bar"><i style="width:${pctCk}%"></i></div>
           <button type="button" class="ac-kpi2__btn" data-cm-quitter-vers="checklist">${ckRempli ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Rempli' : 'À remplir<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button>
