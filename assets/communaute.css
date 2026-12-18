@@ -3095,3 +3095,9 @@ html:has(#mainApp[style*="display: flex"]) { --t360-pres: calc(264px + 1344px * 
   html:not(.t360-appli) #communauteApp .ac--v2 .ac-wrap { max-width: 1440px; }
   html:not(.t360-appli) #communauteApp:not(.mode-accueil) .cm-corps { max-width: 1600px; }
 }
+
+/* 18/12 18h35 (Manu, « je voulais dire sur Discord ») : comme Discord, la Communauté prend toute la largeur :
+   la colonne des salons à gauche, le fil s étire jusqu au bord. (Remplace le maximum de 1600 px ci-dessus.) */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #communauteApp:not(.mode-accueil) .cm-corps { max-width: none; }
+}
