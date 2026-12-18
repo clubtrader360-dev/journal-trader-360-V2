@@ -2207,3 +2207,14 @@ body:not(.dark-mode) { --t360-lisere: rgba(138,101,18,.45); }
   html.t360-appli #mainApp .traderzella-banner > .metric-item #tradesMethodeBar { align-self: stretch; }
   html.t360-appli #mainApp .traderzella-banner #assetPieCard .pie-main { justify-content: center !important; }
 }
+/* 18/12 19h12 (Manu) : appli seulement.
+   1) Citation du haut : bloc plus petit et plus discret, légèrement remonté.
+   2) « RR1/RR2 atteint » devient « RR1/RR2 ». */
+html.t360-appli .t360-hors-appli { display: none !important; }
+@media (max-width: 1023.98px) {
+  html.t360-appli #mantraContainer { min-height: 0 !important; padding: 8px 14px !important; margin-top: -6px !important; margin-bottom: 10px !important; border-radius: 14px !important; background: rgba(255,255,255,.025) !important; border: 1px solid rgba(232,184,75,.14) !important; box-shadow: none !important; }
+  html.t360-appli #mantraContainer > .flex:first-of-type { top: 6px !important; right: 10px !important; left: auto !important; opacity: .55; transform: scale(.85); transform-origin: top right; }
+  html.t360-appli #mantraDisplay { padding: 2px 44px 2px 0 !important; margin: 0 !important; }
+  html.t360-appli #mantraText { font-size: 14px !important; line-height: 1.35 !important; opacity: .85; }
+  html.t360-appli #mantraDisplay *:not(#mantraText) { font-size: 11px !important; }
+}
