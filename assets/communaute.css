@@ -2977,17 +2977,7 @@ body.dark-mode #communauteApp .ac--v2 .ac-card.ac-planning-sem:hover { transform
     background-attachment: fixed;
   }
 }
-@media (min-width: 1024px) {
-  html.t360-deco-ok:not(.t360-appli) body.dark-mode #communauteApp {
-    background:
-      var(--t360-deco-g) left top / 320px auto repeat-y,
-      var(--t360-deco-d) right top / 320px auto repeat-y,
-      radial-gradient(ellipse 80% 55% at 50% 0%, rgba(232,184,75,.14), transparent 62%),
-      radial-gradient(ellipse 70% 50% at 50% 100%, rgba(232,184,75,.10), transparent 60%),
-      /* 18/12 17h41 : effet carbone sur les côtés, fondu progressif vers le centre */ radial-gradient(ellipse 46% 120% at 50% 50%, #12141a 0%, #12141a 55%, rgba(18,20,26,0) 100%), repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, rgba(0,0,0,.18) 2px 4px), repeating-linear-gradient(-45deg, rgba(255,255,255,.025) 0 2px, rgba(0,0,0,.14) 2px 4px), linear-gradient(90deg, #191b21, #121419 30%, #121419 70%, #191b21);
-    background-attachment: fixed;
-  }
-}
+/* (18/12 18h27 : les heures et niveaux passent dans un calque à part, en fondu, voir communaute.css) */
 
 /* 18/12 18h16 (Manu, modèle apple.com/watch) : SITE, la barre du haut s aligne sur la colonne de contenu
    (1280 px) : le logo au bord gauche du contenu, les onglets centrés, le profil au bord droit du contenu. */
@@ -3050,4 +3040,45 @@ html:has(#mainApp[style*="display: flex"]) { --t360-z: var(--t360-z-journal, 1);
 html:has(#formationApp[style*="display: block"]), html:has(#formationApp[style*="display: flex"]) { --t360-z: 1; }
 @media (min-width: 1024px) {
   html.t360-nav:not(.t360-appli) #t360Nav { padding-left: max(24px, calc((100% - 1280px * var(--t360-z)) / 2 + 24px * var(--t360-z))); padding-right: max(24px, calc((100% - 1280px * var(--t360-z)) / 2 + 24px * var(--t360-z))); }
+}
+
+/* ══ 18/12 18h27 (Manu) : les heures (gauche) et les niveaux du S&P (droite) sont un calque à part qui
+   apparaît et disparaît EN FONDU : visible seulement quand on est loin des blocs (classe t360-deco-ok). ══ */
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #communauteApp, html:not(.t360-appli) #mainApp, html:not(.t360-appli) #formationApp { isolation: isolate; }
+  html:not(.t360-appli) #mainApp, html:not(.t360-appli) #formationApp { position: relative; }
+  html:not(.t360-appli) body.dark-mode :is(#communauteApp, #mainApp, #formationApp)::after {
+    content: ""; position: fixed; left: 0; right: 0; top: var(--t360-nav-haut, 0px); bottom: 0; z-index: -1; pointer-events: none;
+    background: var(--t360-deco-g) left top / 320px auto repeat-y, var(--t360-deco-d) right top / 320px auto repeat-y;
+    opacity: 0; transition: opacity .8s cubic-bezier(.16,1,.3,1);
+  }
+  html.t360-deco-ok:not(.t360-appli) body.dark-mode :is(#communauteApp, #mainApp, #formationApp)::after { opacity: 1; }
+}
+
+/* ══ 18/12 18h27 (Manu) : SITE, la barre du haut ne coupe jamais rien. Quand elle se resserre : d abord la date
+   disparaît, puis les onglets ne gardent que leur icône. Le rond du profil garde toujours sa forme. ══ */
+@media (min-width: 768px) {
+  html.t360-nav:not(.t360-appli) #t360Nav { container-type: inline-size; container-name: t360nav; }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__droite > *, html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__marque { flex-shrink: 0; }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__av { width: 36px; min-width: 36px; height: 36px; flex: 0 0 36px; }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__liens { min-width: 0; }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__liens button { white-space: nowrap; flex-shrink: 0; }
+}
+@container t360nav (max-width: 1420px) { #t360Nav .t360-nav__heure { display: none !important; } }
+@container t360nav (max-width: 1260px) {
+  #t360Nav .t360-nav__liens button > span { display: none !important; }
+  #t360Nav .t360-nav__liens button { padding: 0 12px !important; }
+  #t360Nav .t360-nav__liens button svg { width: 20px !important; height: 20px !important; }
+}
+
+/* 18/12 18h27 (suite) : la barre suit la largeur du contenu, MAIS ne descend jamais sous 1440 px de large tant
+   que l écran le permet (sinon les onglets et le profil se serrent). Remplace les règles de marge précédentes. */
+html { --t360-pres: calc(1232px * var(--t360-z, 1)); }
+html:has(#mainApp[style*="display: flex"]) { --t360-pres: calc(264px + 1344px * var(--t360-z-journal, 1)); }
+@media (min-width: 1024px) {
+  html.t360-nav:not(.t360-appli) #t360Nav,
+  html.t360-nav:not(.t360-appli):has(#mainApp[style*="display: flex"]) #t360Nav {
+    padding-left: max(24px, min(calc((100% - var(--t360-pres)) / 2), calc((100% - 1440px) / 2)));
+    padding-right: max(24px, min(calc((100% - var(--t360-pres)) / 2), calc((100% - 1440px) / 2)));
+  }
 }

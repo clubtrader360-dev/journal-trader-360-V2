@@ -3582,13 +3582,13 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
     <!-- Espace formation. ⛔ Aucune valeur de couleur propre : il ne nomme que les
          jetons du journal, pour suivre les modes clair et sombre sans les redire. -->
-    <link rel="stylesheet" href="/assets/formation.css?v=20261218c">
+    <link rel="stylesheet" href="/assets/formation.css?v=20261218d">
     <link rel="stylesheet" href="/assets/formation-live.css">
     <!-- Le journal au style de l espace membre (14/10) : une peau, chargee en DERNIER,
          qui ne touche ni a la structure ni a l interieur des cartes. -->
-    <link rel="stylesheet" href="/assets/journal-or.css?v=20261218e">
+    <link rel="stylesheet" href="/assets/journal-or.css?v=20261218f">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261218ze">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261218zg">
     <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
@@ -10085,13 +10085,13 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         window.zoomReset = zoomReset;
         window.reappliquerZoom = () => applyZoom(_readZoom());
         // 18/12 18h24 (Manu) : les heures et les niveaux sur les côtés n apparaissent que quand on est loin des blocs
-        // (au moins 360 px de libre de chaque côté du contenu zoomé), sinon ils disparaissent.
+        // (au moins 440 px de libre de chaque côté du contenu zoomé), sinon ils disparaissent.
         function majDecoCotes() {
             try {
                 const z = _readZoom();
                 const journal = !!document.querySelector('#mainApp[style*="display: flex"]');
                 const present = journal ? 264 + 1344 * z : 1280 * (Math.round(z / ZOOM_DEFAULT * 100) / 100);
-                document.documentElement.classList.toggle('t360-deco-ok', (window.innerWidth - present) / 2 >= 360);
+                document.documentElement.classList.toggle('t360-deco-ok', (window.innerWidth - present) / 2 >= 440);
             } catch (e) {}
         }
         window.addEventListener('resize', majDecoCotes);
@@ -18716,7 +18716,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/communaute-notifs.js?v=20261218a"></script>
     <script src="/assets/communaute-mp.js?v=20261207a"></script>
     <script src="/assets/communaute-tuto.js?v=20261217e"></script>
-    <script src="/assets/communaute.js?v=20261217c"></script>
+    <script src="/assets/communaute.js?v=20261218d"></script>
 
     <!-- Fenêtre Analyse IA -->
     <div id="deactivateModal" style="display: none; position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,0.55); align-items: center; justify-content: center;" onclick="if (event.target === this) this.style.display='none'">

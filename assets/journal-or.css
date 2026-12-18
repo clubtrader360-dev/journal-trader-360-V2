@@ -383,17 +383,7 @@ body.dark-mode #mainApp .trader-card:hover, body.dark-mode #mainApp .metric-item
     background-attachment: fixed !important;
   }
 }
-@media (min-width: 1024px) {
-  html.t360-deco-ok:not(.t360-appli) body.dark-mode #mainApp {
-    background:
-      var(--t360-deco-g) left top / 320px auto repeat-y,
-      var(--t360-deco-d) right top / 320px auto repeat-y,
-      radial-gradient(ellipse 80% 55% at 50% 0%, rgba(232, 184, 75, .14), transparent 62%),
-      radial-gradient(ellipse 70% 50% at 50% 100%, rgba(232, 184, 75, .10), transparent 60%),
-      /* 18/12 17h41 : effet carbone sur les côtés, fondu progressif vers le centre */ radial-gradient(ellipse 46% 120% at 50% 50%, #12141a 0%, #12141a 55%, rgba(18,20,26,0) 100%), repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, rgba(0,0,0,.18) 2px 4px), repeating-linear-gradient(-45deg, rgba(255,255,255,.025) 0 2px, rgba(0,0,0,.14) 2px 4px), linear-gradient(90deg, #191b21, #121419 30%, #121419 70%, #191b21) !important;
-    background-attachment: fixed !important;
-  }
-}
+/* (18/12 18h27 : les heures et niveaux passent dans un calque à part, en fondu, voir communaute.css) */
 
 /* ── 14. 18/12 18h24 (Manu) : SITE, dans le journal la colonne de gauche reste collée au contenu : la colonne et
    le contenu (zoomé) forment un seul bloc centré, comme la Communauté. La barre du haut prend la même largeur. ── */
