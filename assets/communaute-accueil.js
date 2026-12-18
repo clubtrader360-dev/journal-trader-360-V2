@@ -124,7 +124,7 @@
     const nom = p.titre === 'Férié' ? 'Jour férié' : 'Vacances';
     return jourParis(new Date(p.debut)) === jourParis(new Date(p.fin)) ? `${nom} le ${f(p.debut)}` : `${nom} du ${f(p.debut)} au ${f(p.fin)}`;
   };
-  const estJournee = (x) => x && x.type === 'evenement' && TITRES_JOURNEE.includes(String(x.titre || '').trim());
+  const estJournee = (x) => x && x.type === 'evenement' && (TITRES_JOURNEE.includes(String(x.titre || '').trim()) || /^(vacances|f[ée]ri[ée])/i.test(String(x.titre || '').trim()));
 
   /* ── Le chargement ───────────────────────────────────────────────────────── */
   async function charger(ctx) {
@@ -168,6 +168,8 @@
       if (ctx.S.coach) prendre('coaching', sur(c.from('coaching_recaps').select('id, date_seance, resume, consignes').eq('user_uuid', moi).order('date_seance', { ascending: false }).limit(5)));
       // 16/12 19h12 (Manu) : réservation des coachings. Le membre ne lit que les siennes, le coach toutes (RLS).
       // 16/12 19h41 (Manu) : les coachings à réserver ne dépendent pas de la semaine affichée (le prochain peut être dans 3 semaines).
+      // 18/12 17h22 (Manu) : pendant les vacances, le prochain live peut être après la fenêtre du planning (ex. le 4 janvier).
+      prendre('aVenir', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').gt('fin', new Date().toISOString()).order('debut').limit(40)));
       prendre('coachingsAVenir', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').eq('type', 'coaching').gt('debut', new Date().toISOString()).order('debut').limit(3)));
       prendre('resas', sur(c.from('coaching_reservations').select('creneau_id, user_id, nom, created_at, annule_le').gte('created_at', new Date(Date.now() - 21 * 86400000).toISOString()).order('created_at').limit(500)));
       prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(8)));
@@ -217,7 +219,8 @@
     // 18/12 17h17 (Manu) : les journées de vacances (ou fériées) ne prennent plus la place du prochain live
     // jour après jour : on les résume en une période « du … au … » et le bloc montre le prochain live
     // ou le prochain événement fixé, après la période.
-    const journees = (t.creneaux || []).filter((x) => estJournee(x) && new Date(x.fin).getTime() > Date.now()).sort((a, b) => new Date(a.debut) - new Date(b.debut));
+    const tousCreneaux = [...(t.creneaux || []), ...(t.aVenir || []).filter((x) => !(t.creneaux || []).some((y) => y.id === x.id))];
+    const journees = tousCreneaux.filter((x) => estJournee(x) && new Date(x.fin).getTime() > Date.now()).sort((a, b) => new Date(a.debut) - new Date(b.debut));
     const periodeOff = (() => {
       if (!journees.length) return null;
       const jour = (d) => jourParis(new Date(d));
@@ -227,9 +230,9 @@
         const ecart = (new Date(jour(x.debut)) - new Date(jour(fin.debut))) / 86400000;
         if (ecart <= 3 && String(x.titre).trim() === titre) fin = x; else break; // un week-end n interrompt pas la période
       }
-      return { titre, debut: journees[0].debut, fin: fin.debut };
+      return { titre: /^f/i.test(titre) ? 'Férié' : 'Vacances', debut: journees[0].debut, fin: fin.debut };
     })();
-    const creneauSuivant = (t.creneaux || []).filter((x) => !estJournee(x) && new Date(x.fin).getTime() > Date.now() && (salleConnue && !salleG.enDirect ? new Date(x.debut).getTime() + MARGE_DEBUT > Date.now() : true)).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
+    const creneauSuivant = tousCreneaux.filter((x) => !estJournee(x) && new Date(x.fin).getTime() > Date.now() && (salleConnue && !salleG.enDirect ? new Date(x.debut).getTime() + MARGE_DEBUT > Date.now() : true)).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
     const depuisPlanning = creneauSuivant ? {
       titre: `${nomType0[creneauSuivant.type] || 'Live'}${creneauSuivant.animateur ? ' avec ' + creneauSuivant.animateur : ''}${creneauSuivant.titre ? ' · ' + creneauSuivant.titre : ''}`,
       debut: creneauSuivant.debut, fin: creneauSuivant.fin,
