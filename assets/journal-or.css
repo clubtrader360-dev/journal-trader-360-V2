@@ -345,3 +345,19 @@ body:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) .a
 #activeAccountsChevron.fa-chevron-down, #blownAccountsChevron.fa-chevron-down { background: rgba(212,175,55,0.12); }
 /* Trading / Pause moins haut */
 #mainAppSidebar .sidebar-vacation-toggle { padding-top: 4px !important; padding-bottom: 4px !important; margin-top: 4px !important; }
+
+/* ── 11. 18/12 17h23 (Manu) : le journal de trading prend le fond des blocs de l onglet Projection de
+   Bourse 360 (verre sombre en relief, liseré or à 30 %). Seulement la coquille, rien dans les cartes. ── */
+body.dark-mode #mainApp .trader-card, body.dark-mode #mainApp .metric-item {
+  background: radial-gradient(130% 90px at 50% 0%, rgba(255,255,255,.06), rgba(255,255,255,0) 100%) top / 100% 90px no-repeat,
+              radial-gradient(130% 80% at 20% 0%, rgba(255,255,255,.09), rgba(255,255,255,0) 55%),
+              linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.012) 45%, rgba(0,0,0,.2)),
+              #111114 !important;
+  border: 1px solid rgba(232,184,75,.30) !important;
+  border-radius: 20px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 5px rgba(0,0,0,.3), 0 16px 30px -18px rgba(0,0,0,.95) !important;
+}
+body.dark-mode #mainApp .trader-card:hover, body.dark-mode #mainApp .metric-item:hover {
+  border-color: rgba(232,184,75,.55) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 5px rgba(0,0,0,.3), 0 0 28px -6px rgba(232,184,75,.35), 0 20px 34px -18px rgba(0,0,0,.95) !important;
+}
