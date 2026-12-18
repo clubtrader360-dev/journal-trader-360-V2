@@ -119,6 +119,11 @@
     { nom: 'Férié', type: 'evenement', titre: 'Férié', animateur: '', duree: 720, journee: true },
   ];
   const TITRES_JOURNEE = ['Vacances', 'Férié'];
+  const texteOff = (p) => {
+    const f = (d) => new Date(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).replace(/ 1 /, ' 1er ');
+    const nom = p.titre === 'Férié' ? 'Jour férié' : 'Vacances';
+    return jourParis(new Date(p.debut)) === jourParis(new Date(p.fin)) ? `${nom} le ${f(p.debut)}` : `${nom} du ${f(p.debut)} au ${f(p.fin)}`;
+  };
   const estJournee = (x) => x && x.type === 'evenement' && TITRES_JOURNEE.includes(String(x.titre || '').trim());
 
   /* ── Le chargement ───────────────────────────────────────────────────────── */
@@ -209,7 +214,22 @@
     // 16/12 19h06 (Manu) : un créneau commencé (salle ouverte) reste affiché jusqu à sa fin, jamais remplacé
     // par le suivant ; s il n a pas commencé (salle fermée), il reste affiché 15 min après son heure de début.
     const MARGE_DEBUT = 15 * 60 * 1000;
-    const creneauSuivant = (t.creneaux || []).filter((x) => new Date(x.fin).getTime() > Date.now() && (salleConnue && !salleG.enDirect ? new Date(x.debut).getTime() + MARGE_DEBUT > Date.now() : true)).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
+    // 18/12 17h17 (Manu) : les journées de vacances (ou fériées) ne prennent plus la place du prochain live
+    // jour après jour : on les résume en une période « du … au … » et le bloc montre le prochain live
+    // ou le prochain événement fixé, après la période.
+    const journees = (t.creneaux || []).filter((x) => estJournee(x) && new Date(x.fin).getTime() > Date.now()).sort((a, b) => new Date(a.debut) - new Date(b.debut));
+    const periodeOff = (() => {
+      if (!journees.length) return null;
+      const jour = (d) => jourParis(new Date(d));
+      const titre = String(journees[0].titre).trim();
+      let fin = journees[0];
+      for (const x of journees.slice(1)) {
+        const ecart = (new Date(jour(x.debut)) - new Date(jour(fin.debut))) / 86400000;
+        if (ecart <= 3 && String(x.titre).trim() === titre) fin = x; else break; // un week-end n interrompt pas la période
+      }
+      return { titre, debut: journees[0].debut, fin: fin.debut };
+    })();
+    const creneauSuivant = (t.creneaux || []).filter((x) => !estJournee(x) && new Date(x.fin).getTime() > Date.now() && (salleConnue && !salleG.enDirect ? new Date(x.debut).getTime() + MARGE_DEBUT > Date.now() : true)).sort((a, b) => new Date(a.debut) - new Date(b.debut))[0] || null;
     const depuisPlanning = creneauSuivant ? {
       titre: `${nomType0[creneauSuivant.type] || 'Live'}${creneauSuivant.animateur ? ' avec ' + creneauSuivant.animateur : ''}${creneauSuivant.titre ? ' · ' + creneauSuivant.titre : ''}`,
       debut: creneauSuivant.debut, fin: creneauSuivant.fin,
@@ -407,11 +427,12 @@
       <div class="ac-card ac-tuile ac-live"><div class="ac-in">
         <div class="ac-k"><span class="ac-pulse"></span>${enCours ? 'En ce moment' : 'Prochain live'}</div>
         <h3>${esc(prochain.titre || 'Séance commentée')}</h3>
+        ${periodeOff && !enCours && new Date(periodeOff.debut) < new Date(prochain.debut) ? `<p class="ac-live__off">${esc(texteOff(periodeOff))}</p>` : ''}
         <p>${esc(capital(new Date(prochain.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))} à ${heure(prochain.debut)}${prochain.fin ? ` jusqu’à ${heure(prochain.fin)}` : ''}, heure de Paris.</p>
         ${enCours ? '' : `<div class="ac-count" data-ac-compte="${esc(prochain.debut)}"><div><b class="ac-num">00</b><span>jours</span></div><div><b class="ac-num">00</b><span>heures</span></div><div><b class="ac-num">00</b><span>minutes</span></div><div><b class="ac-num">00</b><span>secondes</span></div></div>`}
         ${enCours ? `<button type="button" class="ac-btn-g" data-ac-rejoindre>${I.play}Rejoindre le live</button>` : ''}
       </div></div>` : (accompagne ? `
-      <div class="ac-card ac-live"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>Pas de live programmé</h3><p>Les prochains lives s’afficheront ici, avec leur date et leur heure.</p></div></div>` : '');
+      <div class="ac-card ac-live"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>${periodeOff ? esc(texteOff(periodeOff)) : 'Pas de live programmé'}</h3><p>${periodeOff ? 'La date du prochain live s’affichera ici dès qu’il sera fixé.' : 'Les prochains lives s’afficheront ici, avec leur date et leur heure.'}</p></div></div>` : '');
 
     /* ANNONCE IMPORTANTE : la ou les annonces des coachs que le membre n a pas encore lues.
        Lue = le salon Annonces ouvert, ou « J ai lu » ici (communaute_lectures). */

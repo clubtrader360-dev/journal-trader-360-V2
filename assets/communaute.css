@@ -2953,3 +2953,6 @@ body:not(.dark-mode) #communauteApp .ac-card.ac-eco2::before { opacity: .07; }
 /* ══ 18/12 17h15 (Manu) : APPLI, mêmes boutons-titres que le site (verre doré, icône + titre), centrés. ══ */
 html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:not(.ac-kpi2--ck) .ac-kpi2__tete { width: fit-content !important; max-width: 100% !important; margin-left: auto !important; margin-right: auto !important; align-self: center !important; justify-self: center !important; }
 html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete { width: fit-content !important; }
+
+/* 18/12 17h17 (Manu) : la période de vacances résumée en une ligne dans le bloc du prochain live. */
+#communauteApp .ac-live .ac-live__off { display: inline-block; margin: 2px 0 8px; padding: 4px 12px; border-radius: 999px; font-size: 13px; color: var(--cm-or, #E8B84B); border: 1px solid rgba(232,184,75,.4); background: rgba(232,184,75,.08); }
