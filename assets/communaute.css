@@ -2863,11 +2863,10 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete {
   display: flex !important; margin: 0 auto !important; height: 40px; flex-wrap: nowrap; white-space: nowrap; justify-self: center;
 }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-l { white-space: nowrap !important; min-height: 0 !important; display: inline-flex !important; }
-html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 { display: flex !important; flex-direction: column !important; align-items: center !important; text-align: center; }
-html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 .ac-v { margin-top: 14px !important; display: flex !important; justify-content: center; align-items: baseline; height: 40px; line-height: 40px; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) { display: flex !important; flex-direction: column !important; align-items: center !important; text-align: center; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2:not(.ac-kpi2--ck) .ac-v { margin-top: 14px !important; display: flex !important; justify-content: center; align-items: baseline; height: 40px; line-height: 40px; }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 .ac-bar { width: 100%; }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2 .ac-h { margin-left: auto; margin-right: auto; }
-html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2--ck .ac-kpi2__btn { order: 5; margin: 12px auto 0 !important; align-self: center !important; }
 
 /* ══ 18/12 12h11 (Manu) : SITE, boutons dorés des titres trop opaques : passage en verre doré translucide
    (même recette que les cases dorées de Bourse 360), texte et icône clairs. ═══════════════════════════ */
@@ -2906,3 +2905,13 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete {
   box-shadow: inset 0 1px 0 rgba(255,240,190,.22), 0 6px 14px -8px rgba(0,0,0,.7), 0 0 14px -8px rgba(232,184,75,.35) !important;
 }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-kpi2__ic--app { background: rgba(232,184,75,.08) !important; box-shadow: inset 0 0 0 1px rgba(232,184,75,.25) !important; }
+
+/* ══ 18/12 12h31 (Manu, iPhone) : la checklist reprend sa disposition d avant (titre à gauche, chiffre à
+   gauche, bouton à droite) ; sur téléphone, titres courts (« Trades ») et petite écriture courte. ═══ */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete { margin: 0 !important; justify-self: start !important; }
+@media (max-width: 700px) {
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:not(.ac-kpi2--ck) .ac-kpi2__tete .ac-l__site { display: none !important; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:not(.ac-kpi2--ck) .ac-kpi2__tete .ac-l:has(.ac-l__site) .ac-l__court { display: inline !important; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-h .ac-l__long { display: none !important; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-h .ac-l__court { display: inline !important; }
+}
