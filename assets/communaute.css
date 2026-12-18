@@ -3171,3 +3171,12 @@ html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck .ac-bar { margin-top: 0 !imp
   html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete .ac-l { font-size: 10.5px !important; letter-spacing: .04em !important; }
   html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete .ac-kpi2__ic { width: 24px !important; height: 24px !important; padding: 5px !important; }
 }
+/* 18/12 19h23 (Manu, capture iPhone) : sur les grands iPhone le bouton passait sur le 0 %. La ligne est maintenant
+   pastille | 0 % | espace | À remplir, chaque élément à sa taille, rien ne peut se chevaucher ; la pastille est
+   plus compacte sur tous les iPhone. */
+html.t360-appli #communauteApp .ac--v2 .ac-kpi2--ck { grid-template-columns: auto auto minmax(0, 1fr) auto !important; grid-template-areas: "tete v . btn" "bar bar bar bar" !important; column-gap: 10px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__btn { grid-column: 4 !important; justify-self: end !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete { padding: 4px 12px 4px 4px !important; gap: 7px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete .ac-l { font-size: 10.5px !important; letter-spacing: .05em !important; white-space: nowrap; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete .ac-kpi2__ic { width: 24px !important; height: 24px !important; padding: 5px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-v { grid-area: v !important; position: static !important; }
