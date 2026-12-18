@@ -3115,3 +3115,14 @@ html:has(#mainApp[style*="display: flex"]) { --t360-pres: calc(264px + 1344px * 
 #t360Poignee:hover::before, #t360Poignee.est-actif::before { background: rgba(232,184,75,.7); box-shadow: 0 0 12px rgba(232,184,75,.5); }
 #t360Poignee:hover::after, #t360Poignee.est-actif::after { background: #E8B84B; }
 #t360Poignee.est-plein { width: 10px; }
+
+/* 18/12 18h43 (Manu) : le bandeau du haut revient EXACTEMENT comme avant aujourd hui (logo au bord gauche,
+   onglets à la suite, outils et profil au bord droit). Les formats des rubriques restent comme ils sont.
+   Restent seulement : la barre qui ne se coupe jamais (date puis libellés masqués) et la barre en haut
+   jusqu à 768 px. Remplace les règles d alignement de 18h16, 18h22, 18h27 et 18h30. */
+@media (min-width: 1024px) {
+  html.t360-nav:not(.t360-appli) #t360Nav,
+  html.t360-nav:not(.t360-appli):has(#mainApp[style*="display: flex"]) #t360Nav { padding-left: 24px !important; padding-right: 24px !important; }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__liens { margin-left: 0; margin-right: 0; }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__droite { margin-left: auto; }
+}
