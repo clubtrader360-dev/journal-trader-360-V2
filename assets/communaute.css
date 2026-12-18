@@ -2972,3 +2972,11 @@ body.dark-mode #communauteApp .ac--v2 .ac-card.ac-planning-sem:hover { transform
     background-attachment: fixed;
   }
 }
+
+/* 18/12 18h16 (Manu, modèle apple.com/watch) : SITE, la barre du haut s aligne sur la colonne de contenu
+   (1280 px) : le logo au bord gauche du contenu, les onglets centrés, le profil au bord droit du contenu. */
+@media (min-width: 1024px) {
+  html.t360-nav:not(.t360-appli) #t360Nav { padding-left: max(24px, calc((100% - 1280px) / 2 + 24px)); padding-right: max(24px, calc((100% - 1280px) / 2 + 24px)); }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__liens { margin-left: auto; margin-right: auto; }
+  html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__droite { margin-left: 0; }
+}
