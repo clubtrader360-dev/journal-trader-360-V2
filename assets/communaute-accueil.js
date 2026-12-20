@@ -506,9 +506,11 @@
       const cr = ((decal ? t.creneauxSemaine : t.creneaux) || []).filter((x) => sem.jours.includes(jourParis(new Date(x.debut))));
       // 07/12, 14h51 (Manu) : dans le planning, seulement les annonces importantes (impact fort),
       // en nom court, une seule étiquette par horaire (« 14:30 · Inflation + Chômage », « 20:00 · FOMC »).
-      const eco = ((t.eco && t.eco.evenements) || []).filter((x) => sem.jours.includes(x.jour) && x.impact === 'fort');
+      // 20/12 22h02 (Manu) : les jours fériés américains apparaissent aussi dans le planning (en haut de la journée).
+      const eco = ((t.eco && t.eco.evenements) || []).filter((x) => sem.jours.includes(x.jour) && (x.impact === 'fort' || x.impact === 'ferie'));
       const nomCourt = (x) => {
         const o = String(x.titre_origine || '') + ' ' + String(x.titre || '');
+        if (x.impact === 'ferie') return /Christmas|No[eë]l/i.test(o) ? 'Férié US · Noël' : /New Year|Nouvel an/i.test(o) ? 'Férié US · Nouvel an' : 'Férié US';
         if (/FOMC|Federal Funds|Fed Chair|Powell/i.test(o)) return 'FOMC';
         if (/Non-Farm|NFP|Average Hourly|Unemployment Rate|emploi non agricole/i.test(o)) return 'Emploi (NFP)';
         if (/Unemployment Claims|Jobless|inscriptions? au chômage|chômage/i.test(o)) return 'Chômage';
@@ -523,11 +525,14 @@
         return String(x.titre || x.titre_origine || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
       };
       const resume = (items) => [...new Set(items.map(nomCourt))].join(' + ');
-      const minutes = (iso) => { const p = new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }).split(':'); return (+p[0]) * 60 + (+p[1]); };
+      const minutesBrut = (iso) => { const p = new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS }).split(':'); return (+p[0]) * 60 + (+p[1]); };
+      const minutes = minutesBrut;
+      // Un férié n a pas d heure : il se pose en haut de la journée.
+      const minutesEco = (x) => x.impact === 'ferie' ? hMin * 60 + 20 : minutesBrut(x.date);
       // Les coachs ont toujours la grille 8h → 21h : il faut de la place pour y déposer un bloc.
       let hMin = 8, hMax = S.coach ? 21 : 18;
       cr.filter((x) => !estJournee(x)).forEach((x) => { hMin = Math.min(hMin, Math.floor(minutes(x.debut) / 60)); hMax = Math.max(hMax, Math.ceil(minutes(x.fin) / 60) || 24); });
-      eco.forEach((x) => { const m = minutes(x.date); hMin = Math.min(hMin, Math.floor(m / 60)); hMax = Math.max(hMax, Math.floor(m / 60) + 1); });
+      eco.filter((x) => x.impact !== 'ferie').forEach((x) => { const m = minutes(x.date); hMin = Math.min(hMin, Math.floor(m / 60)); hMax = Math.max(hMax, Math.floor(m / 60) + 1); });
       const span = (hMax - hMin) * 60;
       const pct = (m) => Math.max(0, Math.min(100, ((m - hMin * 60) / span) * 100));
       const hhmm = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: PARIS });
@@ -536,8 +541,8 @@
       const grappes = (jour) => {
         const out = [];
         eco.filter((x) => x.jour === jour).forEach((x) => {
-          const m = minutes(x.date); const g = out[out.length - 1];
-          if (g && m - g.m <= 30) g.items.push(x); else out.push({ m, items: [x] });
+          const m = minutesEco(x); const g = out[out.length - 1];
+          if (g && m - g.m <= 30 && (g.items[0].impact === 'ferie') === (x.impact === 'ferie')) g.items.push(x); else out.push({ m, items: [x] });
         });
         return out;
       };
@@ -556,7 +561,7 @@
           <b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b>${x.titre ? `<span class="ac-pl__titre">${esc(x.titre)}</span>` : ''}<span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span>
           ${S.coach ? `<button type="button" class="ac-pl__suppr" data-ac-creneau-suppr="${esc(x.id)}" aria-label="Supprimer ce créneau">×</button><span class="ac-pl__poignee" data-ac-cr-taille aria-hidden="true"></span>` : ''}</div>`;
       const etiquette = (g) => `<div class="ac-pl__eco est-fort est-court" style="top:${pct(g.m)}%" title="${esc(g.items.map((i) => i.titre).join(' · '))}">
-          <span><b class="ac-num">${esc(g.items[0].heure.replace('h', ':'))}</b> · ${esc(resume(g.items))}</span></div>`;
+          <span>${g.items[0].impact === 'ferie' ? '' : `<b class="ac-num">${esc(g.items[0].heure.replace('h', ':'))}</b> · `}${esc(resume(g.items))}</span></div>`;
       const grille = `<div class="ac-pl ${S.coach ? 'est-editable' : ''}" data-hmin="${hMin}" data-hmax="${hMax}" style="--ac-pl-h:${(hMax - hMin) * (document.documentElement.classList.contains('t360-appli') ? 32 : 38)}px">
           <div class="ac-pl__heures">${Array.from({ length: hMax - hMin + 1 }, (_, i) => `<span style="top:${(i / (hMax - hMin)) * 100}%">${String(hMin + i).padStart(2, '0')}:00</span>`).join('')}</div>
           ${sem.jours.map((j) => `<div class="ac-pl__col ${j === sem.auj ? 'est-auj' : ''}">
@@ -570,7 +575,7 @@
         </div>`;
       const liste = `<div class="ac-pl-liste">${sem.jours.map((j) => {
           const items = cr.filter((x) => jourParis(new Date(x.debut)) === j).map((x) => estJournee(x) ? { m: -1, html: `<div class="ac-pl-liste__cr ac-pl__journee"><b>${esc(String(x.titre).toUpperCase())}</b><span>Pas de live</span></div>` } : ({ m: minutes(x.debut), html: `<div class="ac-pl-liste__cr ac-pl__cr--${teinte(x)}"><b>${esc(nomType[x.type] || 'LIVE')}${x.animateur ? ' · ' + esc(x.animateur) : ''}</b><span class="ac-num">${hhmm(x.debut)} — ${hhmm(x.fin)}</span></div>` }))
-            .concat(grappes(j).map((g) => ({ m: g.m, html: `<div class="ac-pl-liste__eco"><b class="ac-num">${esc(g.items[0].heure.replace('h', ':'))}</b> · ${esc(resume(g.items))}</div>` })))
+            .concat(grappes(j).map((g) => ({ m: g.m, html: `<div class="ac-pl-liste__eco">${g.items[0].impact === 'ferie' ? '' : `<b class="ac-num">${esc(g.items[0].heure.replace('h', ':'))}</b> · `}${esc(resume(g.items))}</div>` })))
             .sort((a, b) => a.m - b.m);
           // (une journée de vacances ou fériée se range en tête, m = -1)
           return `<div class="ac-pl-liste__jour ${j === sem.auj ? 'est-auj' : ''} ${items.length ? '' : 'est-vide'} ${j < sem.auj ? 'est-passe' : ''}"><h3>${esc(capital(new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })))}</h3>${items.length ? items.map((i) => i.html).join('') : '<p class="ac-quiet">Rien de prévu.</p>'}</div>`;

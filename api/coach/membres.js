@@ -917,7 +917,8 @@ async function calendrierEco(periode = 'jour') {
   const inv = await annoncesInvesting();
   if (!inv) return { jour: auj, periode, du: deb, au: fin, source: 'Forex Factory', evenements };
   const limite = Date.now() - 60 * 60 * 1000;
-  const deFF = evenements.filter((x) => x.impact === 'ferie' || /\bUoM\b|Michigan/i.test(x.titre_origine || '') || (new Date(x.date).getTime() <= limite && x.impact === 'fort'));
+  const deFF = evenements.filter((x) => x.impact === 'ferie' || /\bUoM\b|Michigan/i.test(x.titre_origine || '') || (new Date(x.date).getTime() <= limite && x.impact === 'fort')
+    || (x.impact === 'fort' && inv.finFenetre && x.jour > inv.finFenetre)); // au-delà de ce que le bot a couvert
   const deInv = inv.filter((a) => dansPeriode({ date: a.t }) && !ECO_EXCLUES.test(String(a.nom || ''))).map((a) => ({
     heure: new Date(a.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', 'h'),
     date: a.t, jour: jourParis(a.t), titre: String(a.nom || '').replace(/\s*\((Jan|Fév|Mar|Avr|Mai|Juin|Juil|Aoû|Sep|Oct|Nov|Déc)[^)]*\)\s*$/i, ''), titre_origine: a.nom,
@@ -938,9 +939,13 @@ async function annoncesInvesting() {
     const r = await fetch(INVESTING_URL, { signal: ctrl.signal, headers: { 'User-Agent': 'Trader360-Journal/1.0' } });
     if (!r.ok) throw new Error('annonces ' + r.status);
     const d = await r.json();
-    const frais = d && d.maj && Date.now() - Date.parse(d.maj) < 36 * 3600 * 1000;
-    if (!frais || !Array.isArray(d.annonces) || !/investing/i.test(String(d.source || ''))) throw new Error('annonces périmées ou pas d Investing');
-    _invCache = { le: Date.now(), annonces: d.annonces.filter((a) => a && a.t && a.nom) };
+    // 20/12 22h02 (Manu) : le bot du Mac ne tourne pas toujours (Mac en veille à 22h30). Sa dernière liste reste
+    // valable pour les jours qu elle couvre (fenêtre de 7 jours) : on la garde jusqu à 8 jours, et l appelant
+    // complète avec Forex Factory au-delà de sa fenêtre.
+    const age = d && d.maj ? Date.now() - Date.parse(d.maj) : Infinity;
+    if (!(age < 8 * 24 * 3600 * 1000) || !Array.isArray(d.annonces) || !/investing/i.test(String(d.source || ''))) throw new Error('annonces périmées ou pas d Investing');
+    const finFenetre = new Date(Date.parse(d.maj) + 7 * 24 * 3600 * 1000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+    _invCache = { le: Date.now(), annonces: Object.assign(d.annonces.filter((a) => a && a.t && a.nom), { finFenetre }) };
   } catch (e) {
     console.warn('[ECO] Investing indisponible, Forex Factory seul :', e.message);
     _invCache = { le: Date.now(), annonces: null };
