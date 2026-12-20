@@ -3870,3 +3870,4 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .a
   html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-v { grid-column: 1 / 4 !important; grid-row: 2 !important; margin: 0 !important; }
   html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn.ac-kpi2__btn { grid-column: 4 / 7 !important; grid-row: 2 !important; width: 40px !important; height: 40px !important; }
 }
+#communauteApp .ac--v2 .ac-pl__corps > .ac-pl__eco { z-index: 4; }
