@@ -3711,3 +3711,24 @@ html body:not(.dark-mode) #communauteApp .ac--v2 .ac-card.ac-tuile.ac-live > .ac
   background-color: #FAF4E8 !important;
   background-image: radial-gradient(120% 70px at 50% 0%, rgba(255,255,255,.95), rgba(255,255,255,0)), radial-gradient(70% 90% at 100% 0%, rgba(232,184,75,.13), rgba(232,184,75,0) 60%), radial-gradient(60% 80% at 0% 100%, rgba(163,126,76,.07), rgba(163,126,76,0) 60%), linear-gradient(180deg, #FFFCF6 0%, #F7EFDF 100%) !important;
 }
+
+/* ══ 20/12 12h04 (Manu) : SITE, Checklist : le % au premier tiers du bloc, « À remplir » au deuxième tiers, sur la
+   même ligne, à la hauteur des chiffres de Day win ; le filet or du bas revient comme sur les autres blocs. ═════ */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck {
+  display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important; grid-template-rows: auto 73px !important;
+  align-content: start !important; padding-bottom: 26px !important; position: relative;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__tete { grid-column: 1 / -1 !important; grid-row: 1 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-v { grid-column: 1 / 5 !important; grid-row: 2 !important; justify-self: center !important; align-self: center !important; margin: 0 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn { grid-column: 3 / 7 !important; grid-row: 2 !important; justify-self: center !important; align-self: center !important; margin: 0 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-bar { display: none !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck::after {
+  content: "" !important; display: block !important; position: absolute; left: 8%; right: 8%; bottom: 12px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(232,184,75,.55), #C9A24E, rgba(232,184,75,.55)) !important; opacity: 1;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__tete { justify-self: stretch !important; justify-content: center !important; width: auto !important; }
+@media (max-width: 640px) {
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck { grid-template-rows: auto auto auto !important; row-gap: 10px; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-v { grid-column: 1 / -1 !important; grid-row: 2 !important; margin-top: 8px !important; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn { grid-column: 1 / -1 !important; grid-row: 3 !important; }
+}
