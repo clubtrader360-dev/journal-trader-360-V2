@@ -700,9 +700,11 @@
           const qui = resas.filter((r) => r.creneau_id === x.id && !r.annule_le);
           const annules = resas.filter((r) => r.creneau_id === x.id && r.annule_le);
           const quandA = (iso) => `${new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: PARIS })} à ${heure(iso)}`;
-          return `<div class="ac-resa"><div class="ac-resa__t">${quandC(x)}</div>
+          // 20/12 10h55 (Manu) : présentation coach refaite (date et heure en ligne, compteur en pastille, noms en puces avec initiales).
+          const initiales = (n) => String(n || 'M').trim().split(/\s+/).slice(0, 2).map((m) => m[0] || '').join('').toUpperCase();
+          return `<div class="ac-resa ac-resa--coach"><div class="ac-resa__tete"><span class="ac-resa__jour2">${esc(capital(new Date(x.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))}</span><span class="ac-resa__h2">${heure(x.debut)}</span></div>
             <div class="ac-resa__nb"><b class="ac-num">${qui.length}</b> ${qui.length > 1 ? 'réservations' : 'réservation'}</div>
-            ${qui.length ? `<ul class="ac-resa__noms">${qui.map((r) => `<li>${esc(r.nom || 'Membre')}</li>`).join('')}</ul>` : ''}
+            ${qui.length ? `<ul class="ac-resa__noms">${qui.map((r) => `<li><span class="ac-resa__ini" aria-hidden="true">${esc(initiales(r.nom))}</span><span class="ac-resa__nom">${esc(r.nom || 'Membre')}</span></li>`).join('')}</ul>` : ''}
             ${annules.length ? `<div class="ac-resa__nb ac-resa__nb--annul"><b class="ac-num">${annules.length}</b> ${annules.length > 1 ? 'annulations' : 'annulation'}</div>
               <ul class="ac-resa__noms ac-resa__noms--annul">${annules.map((r) => `<li>${esc(r.nom || 'Membre')} <span class="ac-quiet">annulé le ${esc(quandA(r.annule_le))}</span></li>`).join('')}</ul>` : ''}</div>`;
         }).join('')
@@ -722,7 +724,7 @@
         <div class="ac-ch"><h2>Coaching</h2>${ctx.S.coach ? '<span class="ac-lien">réservations</span>' : '<span class="ac-lien">sur réservation</span>'}</div>
         <div class="ac-in">
           ${blocResa}
-          ${ctx.S.coach ? `<div class="ac-k ac-co__k">Récap automatique</div>${rc.length ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(dateC(rc[0].date_seance))}</span></div>${corps(rc[0])}
+          ${ctx.S.coach ? `<div class="ac-k ac-co__k ac-co__k--recap">Récap automatique</div>${rc.length ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(dateC(rc[0].date_seance))}</span></div>${corps(rc[0])}
             ${rc.slice(1).map((r) => `<details class="ac-co__avant"><summary>${esc(dateC(r.date_seance))}</summary>${corps(r)}</details>`).join('')}`
           : '<p class="ac-quiet ac-pts-vide">Après chaque coaching où tu prends la parole, tu retrouves ici ce qui s’est dit pour toi et tes consignes.</p>'}` : ''}
         </div></div>`;
