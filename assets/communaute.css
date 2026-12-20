@@ -3320,3 +3320,9 @@ html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi
 #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-v .ac-n { position: relative; display: inline-block; }
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-v small { font-size: 14px !important; }
 #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-v .ac-n { line-height: 1 !important; } html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-v small.ac-unite { bottom: .1em !important; line-height: 1 !important; }
+/* 20/12 09h59 (Manu) : le chiffre de la checklist a la même taille que les autres chiffres des blocs, sans changer
+   la hauteur du bloc (l écart avec le bouton est réduit d autant). */
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-v { font-size: 38px !important; line-height: 1 !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck:not(.est-ok) .ac-v { margin: auto 0 8px !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck:not(.est-ok) .ac-v, html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck.est-ok .ac-v { font-size: 38px !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck:not(.est-ok) .ac-v { margin: auto 0 2px !important; }
