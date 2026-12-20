@@ -3798,3 +3798,7 @@ html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck.est-ok > .
 /* Battement de cœur : deux pulsations rapprochées, puis une pause. */
 @keyframes t360-ck-coeur { 0%, 40%, 100% { transform: scale(1); } 10% { transform: scale(1.12); } 20% { transform: scale(.97); } 30% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn { animation: none !important; } }
+/* 20/12 12h49 (Manu) : bouton de la Checklist plus petit (50 → 40 px). */
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn.ac-kpi2__btn { width: 40px !important; height: 40px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn .ac-kpi2__btn-ic.ac-kpi2__btn-ic { width: 18px !important; height: 18px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn::before { inset: -3px; }
