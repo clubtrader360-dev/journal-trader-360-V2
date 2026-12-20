@@ -1353,6 +1353,16 @@
     var live = document.querySelector('#communauteApp .ac-card.ac-live');
     var brief = document.querySelector('#communauteApp .ac-card.ac-brief');
     if (!brief) return;
+    // 20/12 11h26 (Manu) : « À surveiller aujourd hui » (gauche) et « Codes promo » (droite) font aussi la même hauteur.
+    var eco = document.querySelector('#communauteApp .ac-card.ac-eco2'), codes = document.querySelector('#communauteApp .ac-card.ac-codes2');
+    if (eco && codes) {
+      eco.style.minHeight = ''; codes.style.minHeight = '';
+      var ce = eco.closest('.ac-col'), cc = codes.closest('.ac-col');
+      if (!document.documentElement.classList.contains('t360-appli') && ce && cc && ce !== cc && Math.abs(eco.getBoundingClientRect().left - codes.getBoundingClientRect().left) >= 40) {
+        var h = Math.ceil(Math.max(eco.getBoundingClientRect().height, codes.getBoundingClientRect().height)) + 'px';
+        eco.style.minHeight = h; codes.style.minHeight = h;
+      }
+    }
     brief.style.height = ''; brief.classList.remove('ac-brief--cale');
     if (!live || document.documentElement.classList.contains('t360-appli')) return;
     var cl = live.closest('.ac-col'), cb = brief.closest('.ac-col');
