@@ -3413,3 +3413,14 @@ html.t360-appli #communauteApp .ac--v2 .ac-hello-logo { max-height: 34px !import
    et le logo garde toujours sa place. */
 html.t360-appli #communauteApp .ac--v2 .ac-hello .ac-pastilles { display: none !important; }
 html.t360-appli #communauteApp .ac--v2 .ac-hello > div:first-child { min-width: 120px !important; }
+
+/* 20/12 10h28 (Manu) : les liens en haut à droite des blocs (Lire, Communauté…) deviennent de petits blocs cliquables
+   (verre sombre, liseré or, comme les boutons du bandeau), qui mènent à l endroit du bloc. */
+#communauteApp .ac--v2 .ac-ch .ac-lien { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 12px; font-size: 13px !important; font-weight: 700; color: #E8B84B !important; text-decoration: none !important; white-space: nowrap;
+  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.015) 55%, rgba(0,0,0,.25)), #141418;
+  border: 1px solid rgba(232,184,75,.38); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 6px 14px -8px rgba(0,0,0,.8);
+  transition: transform .25s cubic-bezier(.16,1,.3,1), border-color .25s cubic-bezier(.16,1,.3,1); }
+#communauteApp .ac--v2 .ac-ch .ac-lien::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-top: 2px solid currentColor; transform: rotate(45deg); margin-left: -1px; }
+#communauteApp .ac--v2 .ac-ch .ac-lien:hover, #communauteApp .ac--v2 .ac-ch .ac-lien:focus-visible { border-color: rgba(232,184,75,.7); transform: translateY(-1px); }
+#communauteApp .ac--v2 .ac-ch { align-items: center !important; gap: 10px; }
+#communauteApp .ac--v2 .ac-ch h2 { min-width: 0; }

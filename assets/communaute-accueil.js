@@ -429,7 +429,7 @@
       const nbCom = s ? repsDe(s.id).length : 0;
       const lignes = s ? String(s.contenu).split(/\n+/).map((x) => x.trim()).filter(Boolean) : [];
       return `<div class="ac-card ac-resume">
-        <div class="ac-ch"><h2>Résumé de la dernière séance</h2>${s ? `<button type="button" class="ac-lien" data-cm-aller="resultats" data-cm-cible="${esc(s.id)}">Lire en entier</button>` : ''}</div>
+        <div class="ac-ch"><h2>Résumé de la dernière séance</h2>${s ? `<button type="button" class="ac-lien" data-cm-aller="resultats" data-cm-cible="${esc(s.id)}" aria-label="Lire le résumé en entier">Lire</button>` : ''}</div>
         <div class="ac-in">
           ${s ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(capital(new Date(s.created_at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))}</span><span class="ac-quiet">publié par ${esc(s.auteur_nom)} à ${heure(s.created_at)}</span></div>
             <ul class="ac-pts">${lignes.slice(0, 3).map((l) => `<li>${esc(l.length > 180 ? l.slice(0, 180) + '…' : l)}</li>`).join('')}</ul>`
