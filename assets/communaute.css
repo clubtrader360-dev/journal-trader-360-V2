@@ -3488,3 +3488,18 @@ html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-moi:active,
 #communauteApp .ac--v2 .ac-pl-nav > button:active { transform: scale(.94) !important; }
 #communauteApp .ac--v2 .ac-ch .ac-lien { background-clip: padding-box; }
 #communauteApp .ac--v2 .ac-ch .ac-lien { color: #F0CB6A !important; text-shadow: 0 1px 0 rgba(0,0,0,.6); }
+
+/* 20/12 10h42 (Manu) : le logo du bandeau reprend l emblème travaillé de l icône de l appli (or métal, reflets),
+   suivi de « Trader 360 » en blanc gras, exactement comme « Bourse 360 » dans Bourse 360. Remplace le logo dégradé. */
+html.t360-appli #communauteApp .ac--v2 .ac-hello-logo { display: inline-flex !important; align-items: center; gap: 10px; width: auto !important; max-width: none !important; aspect-ratio: auto !important; background: none !important; -webkit-mask: none !important; mask: none !important; filter: none !important; white-space: nowrap; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-logo img { width: 34px; height: auto; display: block; filter: drop-shadow(0 2px 6px rgba(212,175,55,.25)); }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-logo b { color: #F7F7F7; font-weight: 800; font-size: 21px; letter-spacing: -.02em; }
+@media (max-width: 374px) { html.t360-appli #communauteApp .ac--v2 .ac-hello-logo b { font-size: 18px; } html.t360-appli #communauteApp .ac--v2 .ac-hello-logo img { width: 30px; } }
+@media (max-width: 374px) {
+  html.t360-appli #communauteApp .ac--v2 .ac-hello-r { gap: 7px !important; }
+  html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-moi { width: 36px !important; height: 36px !important; min-width: 36px !important; border-radius: 12px !important; }
+  html.t360-appli #communauteApp .ac--v2 .ac-hello-logo { gap: 7px; }
+  html.t360-appli #communauteApp .ac--v2 .ac-hello-logo b { font-size: 17px; }
+  html.t360-appli #communauteApp .ac--v2 .ac-hello-logo img { width: 28px; }
+}
+html.t360-appli #communauteApp .ac--v2 .ac-hello > div:first-child { min-width: 0 !important; flex: 1 1 auto !important; overflow: visible !important; }
