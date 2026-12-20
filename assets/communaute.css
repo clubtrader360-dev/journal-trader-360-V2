@@ -3310,3 +3310,7 @@ html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi
 #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--score .ac-hexa__note { top: 14px; right: 14px; font-size: 16px; line-height: 24px; }
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score:not(.ac-kpi2--ck) .ac-kpi2__tete { justify-content: flex-start !important; padding-right: 58px !important; margin-left: 0 !important; }
 #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--score .ac-hexa__note { top: 18px !important; }
+/* 20/12 09h51 (Manu) : checklist, le pourcentage est toujours affiché, au-dessus du bouton « À remplir ». */
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck:not(.est-ok) .ac-v { display: flex !important; margin: auto 0 10px !important; font-size: 30px !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck:not(.est-ok) .ac-kpi2__btn { margin: 0 0 auto !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-v small { font-size: .45em !important; margin-left: 3px; }
