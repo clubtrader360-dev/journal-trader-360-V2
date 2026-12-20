@@ -3508,3 +3508,8 @@ html.t360-appli #communauteApp .ac--v2 .ac-hello > div:first-child { min-width: 
 html.t360-appli #communauteApp .ac--v2 .ac-hello-logo { display: block !important; flex: 1 1 auto; min-width: 0; }
 html.t360-appli #communauteApp .ac--v2 .ac-hello-logo img { width: 100% !important; max-width: 210px; height: auto !important; filter: drop-shadow(0 2px 8px rgba(212,175,55,.2)); }
 html.t360-appli #communauteApp .ac--v2 .ac-hello > div:first-child { display: flex !important; align-items: center !important; }
+/* 20/12 10h47 (Manu) : boutons du bandeau serrés comme sur Bourse 360 (6 px entre eux, 38 px, carrés arrondis).
+   Corrige 10h38, où je les avais écartés au lieu de les rapprocher. */
+html.t360-appli #communauteApp .ac--v2 .ac-hello-r { gap: 6px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-moi { width: 38px !important; height: 38px !important; min-width: 38px !important; border-radius: 12px !important; margin: 0 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-moi img { border-radius: 11px !important; }
