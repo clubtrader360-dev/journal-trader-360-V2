@@ -3503,3 +3503,8 @@ html.t360-appli #communauteApp .ac--v2 .ac-hello-logo b { color: #F7F7F7; font-w
   html.t360-appli #communauteApp .ac--v2 .ac-hello-logo img { width: 28px; }
 }
 html.t360-appli #communauteApp .ac--v2 .ac-hello > div:first-child { min-width: 0 !important; flex: 1 1 auto !important; overflow: visible !important; }
+/* 20/12 10h46 (Manu) : le logo complet de Trader 360 (emblème or métal, trait, TRADER360), le tout dans le même or
+   travaillé que l icône de l appli. Il prend toute la place libre à gauche des boutons. */
+html.t360-appli #communauteApp .ac--v2 .ac-hello-logo { display: block !important; flex: 1 1 auto; min-width: 0; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-logo img { width: 100% !important; max-width: 210px; height: auto !important; filter: drop-shadow(0 2px 8px rgba(212,175,55,.2)); }
+html.t360-appli #communauteApp .ac--v2 .ac-hello > div:first-child { display: flex !important; align-items: center !important; }
