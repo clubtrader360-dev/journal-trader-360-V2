@@ -390,7 +390,8 @@
     const dayWin = () => {
       let v = window.T360DayWin;
       if (v == null) { try { const x = localStorage.getItem('t360.daywin.' + (window.currentUser && window.currentUser.uuid)); v = x == null ? null : Number(x); } catch (e) { v = null; } }
-      return v == null || !isFinite(v) ? null : Math.round(Math.max(0, Math.min(100, v)));
+      // 20/12 11h23 (Manu) : rien de noté = anneau à 0 %, comme le Win rate.
+      return v == null || !isFinite(v) ? 0 : Math.round(Math.max(0, Math.min(100, v)));
     };
     const kpis = accompagne ? `
       <section class="ac-kpis ac-kpis--5 ac-kpis2 ac-kpis--2-3">
