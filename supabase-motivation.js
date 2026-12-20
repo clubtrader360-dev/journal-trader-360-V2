@@ -136,19 +136,31 @@
         }
     }
 
+    // Date du jour en heure de Paris (pas en UTC : après minuit, on change bien de jour).
+    function jourLocal() {
+        try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()); }
+        catch (e) { return new Date().toISOString().split('T')[0]; }
+    }
+
     // ===== FONCTION VÉRIFIER AFFICHAGE MODAL BIENVENUE =====
     function checkShowWelcomeModal() {
         if (!currentMotivation) return;
         
         // Vérifier si on doit afficher
         const showOnLogin = currentMotivation.show_on_login !== false;
-        const today = new Date().toISOString().split('T')[0];
+        const today = jourLocal();
         const lastShown = currentMotivation.last_shown_date;
         
         console.log('[MOTIVATION] Check welcome modal:', { showOnLogin, today, lastShown });
         
-        // Afficher si show_on_login est true
-        // (on affiche à CHAQUE connexion, pas seulement une fois par jour)
+        // 20/12 (Manu) : « Ne plus afficher aujourd'hui » coché = plus rien de la journée, sur tous les
+        // appareils et même après une reconnexion. last_shown_date ne sert plus qu'à ça (date du masquage).
+        let masqueLocal = '';
+        try { masqueLocal = localStorage.getItem('t360.pourquoi.masque.' + (window.currentUser && window.currentUser.uuid)) || ''; } catch (e) { /* rien */ }
+        if (lastShown === today || masqueLocal === today) {
+            console.log('[MOTIVATION] Masqué pour aujourd\'hui');
+            return;
+        }
         if (showOnLogin) {
             showWelcomeModal();
         }
@@ -191,9 +203,6 @@
         
         // Afficher le modal
         modal.style.display = 'block';
-        
-        // Mettre à jour last_shown_date
-        updateLastShownDate();
     }
 
     // ===== FONCTION FERMER MODAL BIENVENUE =====
@@ -202,9 +211,11 @@
         const dontShowCheckbox = document.getElementById('dontShowTodayCheckbox');
         
         if (dontShowCheckbox && dontShowCheckbox.checked && currentMotivation) {
-            // Désactiver temporairement l'affichage
-            // (sera réactivé demain car last_shown_date sera différent)
+            // 20/12 (Manu) : la case marche enfin. Masqué jusqu'à demain, gardé en base (tous les appareils,
+            // reconnexion comprise) et sur l'appareil.
             console.log('[MOTIVATION] Ne plus afficher aujourd\'hui');
+            try { localStorage.setItem('t360.pourquoi.masque.' + (window.currentUser && window.currentUser.uuid), jourLocal()); } catch (e) { /* rien */ }
+            updateLastShownDate();
         }
         
         if (modal) {
@@ -216,7 +227,7 @@
     async function updateLastShownDate() {
         if (!currentMotivation) return;
         
-        const today = new Date().toISOString().split('T')[0];
+        const today = jourLocal();
         
         try {
             const { error } = await supabase
