@@ -3326,3 +3326,21 @@ html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck:not(.est-ok) .ac-v { margin: auto 0 8px !important; }
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck:not(.est-ok) .ac-v, html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck.est-ok .ac-v { font-size: 38px !important; }
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck:not(.est-ok) .ac-v { margin: auto 0 2px !important; }
+/* 20/12 10h03 (Manu) : appli, les 4 blocs de l Accueil moins hauts (même contenu, plus compact). */
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 { min-height: 0 !important; padding-top: 12px !important; padding-bottom: 18px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2::after { bottom: 9px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete { margin-bottom: 4px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-kpi2__tete .ac-l { font-size: 15px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-v,
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck:not(.est-ok) .ac-v,
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck.est-ok .ac-v { font-size: 32px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:not(.ac-kpi2--ck) .ac-v { margin: 14px 0 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck:not(.est-ok) .ac-v { margin: 6px 0 6px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__btn { padding: 6px 12px 6px 15px !important; font-size: 13px !important; margin: 0 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-anneau { width: 70px !important; height: 70px !important; margin: 2px auto !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-anneau__v { font-size: 21px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--score .ac-hexa { width: 74px !important; height: 74px !important; margin: 2px auto !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--score .ac-hexa__note { top: 14px !important; font-size: 15px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-v small.ac-unite, html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-v small { font-size: 13px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2:not(.ac-kpi2--x) { row-gap: 0 !important; gap: 0 !important; padding-bottom: 18px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2 .ac-kpi2__tete.ac-kpi2__tete { min-height: 0 !important; height: 24px !important; margin-bottom: 4px !important; }
