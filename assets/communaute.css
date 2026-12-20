@@ -3689,3 +3689,25 @@ html.t360-appli body:not(.dark-mode) #communauteApp .ac--v2 .ac-hello-r .ac-moi 
 }
 html.t360-appli body:not(.dark-mode) #communauteApp .ac--v2 .ac-hello-r .ac-moi svg { color: #7a5a14 !important; stroke: currentColor; }
 html.t360-nav:not(.t360-appli) body:not(.dark-mode) #t360Nav .t360-nav__marque { filter: drop-shadow(0 1px 1px rgba(60,40,5,.55)) brightness(.88) saturate(1.15); }
+
+/* ══ 20/12 11h59 (Manu) : MODE CLAIR, les fonds de blocs ne sont plus d un blanc terne : crème chaude en léger
+   dégradé, reflet clair en haut, voile doré très doux dans un coin, relief et ombre chaude. ═══════════════ */
+html body:not(.dark-mode) #communauteApp .ac--v2 .ac-card,
+html body:not(.dark-mode) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2,
+html body:not(.dark-mode) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--ck.est-ok {
+  background-color: #FAF4E8 !important;
+  background-image:
+    radial-gradient(120% 70px at 50% 0%, rgba(255,255,255,.95), rgba(255,255,255,0)),
+    radial-gradient(70% 90% at 100% 0%, rgba(232,184,75,.13), rgba(232,184,75,0) 60%),
+    radial-gradient(60% 80% at 0% 100%, rgba(163,126,76,.07), rgba(163,126,76,0) 60%),
+    linear-gradient(180deg, #FFFCF6 0%, #F7EFDF 100%) !important;
+  border: 1px solid rgba(163,126,76,.32) !important;
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 -2px 6px rgba(163,126,76,.10), 0 1px 0 rgba(255,255,255,.7), 0 16px 30px -20px rgba(74,57,30,.45) !important;
+}
+html body:not(.dark-mode) #communauteApp .ac--v2 .ac-card .ac-ch,
+html body:not(.dark-mode) #communauteApp .ac--v2 .ac-card .ac-eco2__tete,
+html body:not(.dark-mode) #communauteApp .ac--v2 .ac-card .ac-tuile__tete { background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(240,228,205,.45)) !important; }
+html body:not(.dark-mode) #communauteApp .ac--v2 .ac-card.ac-tuile.ac-live > .ac-in {
+  background-color: #FAF4E8 !important;
+  background-image: radial-gradient(120% 70px at 50% 0%, rgba(255,255,255,.95), rgba(255,255,255,0)), radial-gradient(70% 90% at 100% 0%, rgba(232,184,75,.13), rgba(232,184,75,0) 60%), radial-gradient(60% 80% at 0% 100%, rgba(163,126,76,.07), rgba(163,126,76,0) 60%), linear-gradient(180deg, #FFFCF6 0%, #F7EFDF 100%) !important;
+}
