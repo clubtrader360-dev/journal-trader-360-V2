@@ -3432,3 +3432,13 @@ html.t360-appli #communauteApp .ac--v2 .ac-live .ac-count div { padding: 8px 4px
 html.t360-appli #communauteApp .ac--v2 .ac-live .ac-count b { font-size: 20px !important; }
 html.t360-appli #communauteApp .ac--v2 .ac-live .ac-count span { font-size: 9.5px !important; }
 html.t360-appli #communauteApp .ac--v2 .ac-pl__heures { margin-top: 28px !important; }
+
+/* 20/12 10h31 (Manu) : dans la Formation, les boutons dorés (« Reprendre »…) prennent le même or brillant que les
+   boutons de l Accueil : reflet clair en haut, dégradé or, relief, ombre dorée. Thème sombre ; le reste ne change pas. */
+#formationApp:not([data-theme="clair"]) .btn-gold {
+  background: radial-gradient(120% 90% at 30% 0%, rgba(255,246,210,.75), rgba(255,246,210,0) 55%), linear-gradient(180deg, #F6D47A, #E8B84B 48%, #B98A2C) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 3px rgba(120,80,10,.45), 0 8px 18px -6px rgba(232,184,75,.45), 0 2px 3px rgba(0,0,0,.35) !important;
+  text-shadow: 0 1px 0 rgba(255,240,190,.5);
+  color: #120E07 !important;
+}
+#formationApp:not([data-theme="clair"]) .btn-gold:active { transform: scale(.96); }
