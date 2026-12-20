@@ -3387,3 +3387,12 @@ html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-hex
 html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score { container-type: inline-size; }
 html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-hexa { margin: -9px auto -13px !important; }
 html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-hexa__note { font-size: clamp(20px, 15cqw, 30px) !important; }
+
+/* 20/12 10h22 (Manu) : les blocs du dessous de l Accueil présentés comme ceux du journal : titre blanc, gras, en
+   minuscules (comme « Trader 360 Score »), sans pastille or, et un filet or en bas du bloc. */
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-card:not(.ac-kpi2) .ac-k,
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-ch h2 { color: #F2F2F2 !important; text-transform: none !important; letter-spacing: 0 !important; font-weight: 700 !important; font-size: 19px !important; line-height: 1.25 !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-card:not(.ac-kpi2) .ac-k > .ac-pulse,
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-card:not(.ac-kpi2) .ac-k::before { display: none !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-card:not(.ac-kpi2):not(.ac-live):not(.ac-annonce) { position: relative; padding-bottom: 26px !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-card:not(.ac-kpi2):not(.ac-live):not(.ac-annonce)::after { content: ""; position: absolute; left: 5%; right: 5%; bottom: 12px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(232,184,75,.55), #C9A24E, rgba(232,184,75,.55)); box-shadow: 0 6px 14px -4px rgba(201,162,75,.45); pointer-events: none; z-index: 2; }
