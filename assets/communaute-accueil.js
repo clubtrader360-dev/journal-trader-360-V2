@@ -386,6 +386,12 @@
       if (!sc) { try { sc = JSON.parse(localStorage.getItem('t360.score.' + (window.currentUser && window.currentUser.uuid)) || 'null'); } catch (e) { sc = null; } }
       return sc && Array.isArray(sc.axes) ? Math.round(Math.max(0, Math.min(100, Number(sc.axes[0]) || 0))) : null;
     };
+    // 20/12 11h10 (Manu) : Day win (part des journées gagnantes, calculée par le journal), sur le site seulement.
+    const dayWin = () => {
+      let v = window.T360DayWin;
+      if (v == null) { try { const x = localStorage.getItem('t360.daywin.' + (window.currentUser && window.currentUser.uuid)); v = x == null ? null : Number(x); } catch (e) { v = null; } }
+      return v == null || !isFinite(v) ? null : Math.round(Math.max(0, Math.min(100, v)));
+    };
     const kpis = accompagne ? `
       <section class="ac-kpis ac-kpis--5 ac-kpis2 ac-kpis--2-3">
         ${''/* 04/12, 16h45 (Manu) : un vrai bouton pour la checklist, une seule écriture partout,
@@ -405,6 +411,10 @@
         </div>
         ${''/* 20/12 10h13 (Manu) : bloc Win rate, présenté comme le bloc Formation (anneau or), avec le taux de
              réussite calculé par le journal (le même que dans le Trader 360 Score). */}
+        ${document.documentElement.classList.contains('t360-appli') ? '' : `<div class="ac-card ac-kpi2 ac-kpi2--daywin" data-ac-daywin>
+          <div class="ac-kpi2__tete"><span class="ac-l">Day win</span>${infoI('Part de tes journées de trading terminées en gain, calculée dans ton journal.')}</div>
+          ${anneauOr(dayWin(), 'de journées gagnantes', 'ac-anneau--win')}
+        </div>`}
         <div class="ac-card ac-kpi2 ac-kpi2--win" data-ac-win>
           <div class="ac-kpi2__tete"><span class="ac-l">Win rate</span>${infoI('Part de tes trades gagnants, calculée dans ton journal.')}</div>
           ${anneauOr(winRate(), 'de trades gagnants', 'ac-anneau--win')}
@@ -1297,6 +1307,19 @@
     e.preventDefault(); e.stopPropagation();
     i.classList.toggle('ouvert');
   }, true);
+})();
+
+/* 20/12 11h10 (Manu) : le bloc Day win de l Accueil suit le journal. */
+(function () {
+  window.addEventListener('t360-daywin', function () {
+    var w = document.querySelector('#communauteApp [data-ac-daywin]');
+    if (!w || window.T360DayWin == null) return;
+    var v = Math.round(Math.max(0, Math.min(100, Number(window.T360DayWin) || 0)));
+    var c = w.querySelector('.ac-anneau__val'), tv = w.querySelector('.ac-anneau__v');
+    if (c && tv) { c.setAttribute('stroke-dasharray', v + ' 100'); tv.innerHTML = v + '<small>%</small>'; return; }
+    var vide = w.querySelector('.ac-v'); if (!vide) return;
+    vide.outerHTML = '<div class="ac-anneau ac-anneau--win" role="img" aria-label="' + v + ' % de journées gagnantes"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ac-anneau__fond" cx="50" cy="50" r="42"/><circle class="ac-anneau__val" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="' + v + ' 100"/></svg><div class="ac-anneau__v ac-num">' + v + '<small>%</small></div></div>';
+  });
 })();
 
 /* 20/12 (Manu) : le bloc Trader 360 Score de l Accueil se met à jour dès que le journal recalcule le score. */

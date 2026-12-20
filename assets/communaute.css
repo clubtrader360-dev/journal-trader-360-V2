@@ -3264,7 +3264,7 @@ html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi
 #communauteApp .ac--v2 .ac-anneau { position: relative; width: 92px; height: 92px; margin: auto; }
 #communauteApp .ac--v2 .ac-anneau svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
 #communauteApp .ac--v2 .ac-anneau__fond { fill: none; stroke: #1e2128; stroke-width: 9; }
-#communauteApp .ac--v2 .ac-anneau__val { fill: none; stroke: url(#acAnneauOr); stroke-width: 9; stroke-linecap: round; }
+#communauteApp .ac--v2 .ac-anneau__val { fill: none; stroke: url(#acAnneauOr) #c9a24e; stroke-width: 9; stroke-linecap: round; }
 #communauteApp .ac--v2 .ac-anneau__v { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #F2F2F2; font-weight: 800; font-size: 27px; letter-spacing: -.02em; }
 #communauteApp .ac--v2 .ac-anneau__v small { font-size: .55em; font-weight: 700; margin-left: 1px; color: #F2F2F2; }
 /* La bulle prend la largeur du bloc (elle ne déborde plus de l écran pour les blocs de droite). */
@@ -3560,4 +3560,21 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis--2-3.ac-kpis2 > .ac-kpi2--
   width: 280px; max-width: 80vw; aspect-ratio: 2100 / 394; opacity: 1;
   -webkit-mask: none; mask: none;
   background: url('/assets/marque/t360-logo-metal.png?v=3') no-repeat center / contain;
+}
+
+/* 20/12 11h10 (Manu) : bloc Day win à droite du Score, sur le site seulement. Site : 3 blocs en haut, 3 en bas. */
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2--daywin { display: none !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--ck,
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--score,
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--daywin { grid-column: span 2 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--daywin { order: 2 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--score { order: 2 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--daywin.ac-kpi2--daywin { display: none !important; }
+/* Site sur petit écran : 3 rangées de 2 (Checklist | Score, Day win | Win rate, Journal | Formation). */
+@media (max-width: 640px) {
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2.ac-kpi2,
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--ck.ac-kpi2--ck,
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--score.ac-kpi2--score,
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--daywin.ac-kpi2--daywin { grid-column: span 3 !important; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--daywin.ac-kpi2--daywin { order: 3 !important; }
 }
