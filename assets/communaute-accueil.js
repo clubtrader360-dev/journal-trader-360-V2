@@ -360,6 +360,19 @@
 
     // 20/12 09h38 (Manu) : les 4 blocs n affichent que le chiffre ; le détail passe dans un « i » comme au journal.
     const infoI = (txt) => `<span class="ac-i" tabindex="0" role="button" aria-label="Infos : ${esc(txt)}"><span aria-hidden="true">i</span><span class="ac-i__bulle" role="tooltip">${esc(txt)}</span></span>`;
+    // Hexagone du Trader 360 Score : 5 niveaux (20 à 100), 6 axes, la zone or = les notes de l élève.
+    const scoreHexa = () => {
+      let sc = window.T360Score;
+      if (!sc) { try { sc = JSON.parse(localStorage.getItem('t360.score.' + (window.currentUser && window.currentUser.uuid)) || 'null'); } catch (e) { sc = null; } }
+      const axes = (sc && Array.isArray(sc.axes) ? sc.axes : [0, 0, 0, 0, 0, 0]).map((x) => Math.max(0, Math.min(100, Number(x) || 0)));
+      const note = sc ? Math.max(0, Math.min(100, Number(sc.note) || 0)) : null;
+      const pt = (i, r) => { const a = (-90 + i * 60) * Math.PI / 180; return (50 + Math.cos(a) * r).toFixed(2) + ',' + (50 + Math.sin(a) * r).toFixed(2); };
+      const R = 44;
+      const anneaux = [0.2, 0.4, 0.6, 0.8, 1].map((k) => `<polygon class="ac-hexa__niv" points="${[0, 1, 2, 3, 4, 5].map((i) => pt(i, R * k)).join(' ')}"/>`).join('');
+      const rayons = [0, 1, 2, 3, 4, 5].map((i) => `<line class="ac-hexa__axe" x1="50" y1="50" x2="${pt(i, R).split(',')[0]}" y2="${pt(i, R).split(',')[1]}"/>`).join('');
+      const zone = `<polygon class="ac-hexa__val" points="${axes.map((v, i) => pt(i, Math.max(1.5, R * v / 100))).join(' ')}"/>`;
+      return `<div class="ac-hexa"><svg viewBox="0 0 100 100" role="img" aria-label="Trader 360 Score">${anneaux}${rayons}${zone}</svg></div><div class="ac-hexa__note ac-num">${note == null ? '—' : note.toFixed(1)}</div>`;
+    };
     const kpis = accompagne ? `
       <section class="ac-kpis ac-kpis--5 ac-kpis2">
         ${''/* 04/12, 16h45 (Manu) : un vrai bouton pour la checklist, une seule écriture partout,
@@ -384,9 +397,11 @@
           <div class="ac-v ac-num">${st.n}<small class="ac-unite">jour${st.n > 1 ? 's' : ''} d’affilée</small></div>
           <div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div>
         </div>
-        <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Respect de la méthode</span><span class="ac-l__court">Méthode</span></span>${infoI(pctMethode == null ? 'Part de tes trades de la semaine qui respectent la méthode. Aucun trade classé cette semaine.' : `${pctMethode} % de tes trades de la semaine respectent la méthode.`)}${KI.methode}</div>
-          ${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h"><span class="ac-l__long">aucun trade classé cette semaine</span><span class="ac-l__court">aucun trade classé</span></div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}
+        ${''/* 20/12 09h45 (Manu) : le bloc Méthode laisse la place au Trader 360 Score du journal : l hexagone avec
+             ses niveaux et la note, sans les noms des axes (ils sont dans le « i »). */}
+        <div class="ac-card ac-kpi2 ac-kpi2--score" data-ac-score>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trader 360 Score</span><span class="ac-l__court">Score</span></span>${infoI('Ta note de trader sur 100, calculée dans ton journal : taux de réussite, régularité, profit factor, drawdown max, gain / perte moyen et récupération.')}</div>
+          ${scoreHexa()}
         </div>
       </section>` : '';
 
@@ -1265,4 +1280,19 @@
     e.preventDefault(); e.stopPropagation();
     i.classList.toggle('ouvert');
   }, true);
+})();
+
+/* 20/12 (Manu) : le bloc Trader 360 Score de l Accueil se met à jour dès que le journal recalcule le score. */
+(function () {
+  window.addEventListener('t360-score', function () {
+    var b = document.querySelector('#communauteApp [data-ac-score]');
+    if (!b || !window.T360Score) return;
+    var n = b.querySelector('.ac-hexa__note');
+    if (n) n.textContent = (Number(window.T360Score.note) || 0).toFixed(1);
+    var v = b.querySelector('.ac-hexa__val');
+    if (v) {
+      var R = 44, axes = (window.T360Score.axes || []).map(function (x) { return Math.max(0, Math.min(100, Number(x) || 0)); });
+      v.setAttribute('points', axes.map(function (val, i) { var a = (-90 + i * 60) * Math.PI / 180, r = Math.max(1.5, R * val / 100); return (50 + Math.cos(a) * r).toFixed(2) + ',' + (50 + Math.sin(a) * r).toFixed(2); }).join(' '));
+    }
+  });
 })();
