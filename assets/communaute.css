@@ -3465,3 +3465,11 @@ html.t360-appli #communauteApp .ac--v2 .ac-pl__heures { margin-top: 28px !import
 #communauteApp .ac--v2 .ac-pl-nav__sem { min-width: 0; }
 #communauteApp .ac--v2 .ac-pl-tete > div:first-child { min-width: 0; }
 #communauteApp .ac--v2 .ac-pl-nav { width: 100%; box-sizing: border-box; }
+
+/* 20/12 10h38 (Manu) : le logo du bandeau en or travaillé, avec un léger dégradé, comme celui de Bourse 360
+   (le dessin du logo complet sert de masque, l or dégradé passe dedans). Et les boutons un peu plus espacés. */
+html.t360-appli #communauteApp .ac--v2 .ac-hello-logo { display: block !important; width: 100% !important; max-width: 190px !important; height: auto !important; max-height: none !important; aspect-ratio: 1211 / 224;
+  background: linear-gradient(135deg, #FBE7A6 0%, #E8C25E 30%, #D4AF37 55%, #A8822E 85%, #C99A3A 100%);
+  -webkit-mask: url('/assets/marque/t360-logo.svg') no-repeat left center / contain; mask: url('/assets/marque/t360-logo.svg') no-repeat left center / contain;
+  filter: drop-shadow(0 1px 0 rgba(0,0,0,.4)); }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-r { gap: 11px !important; }
