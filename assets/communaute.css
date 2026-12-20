@@ -3377,3 +3377,13 @@ html.t360-appli #formationApp .t360-admin-btn { display: none !important; } /* 2
 #communauteApp .ac--v2 .ac-certif svg { width: 58px; height: 58px; display: block; filter: drop-shadow(0 6px 14px rgba(212,175,55,.28)); }
 #communauteApp .ac--v2 .ac-certif__t { color: #d4af37; font-weight: 700; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 html.t360-appli #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 .ac-certif svg { width: 50px; height: 50px; }
+/* 20/12 10h18 (Manu) : plus de filet or sous Checklist et Score ; hexagone plus grand dans la même hauteur de bloc ;
+   note du Score nettement plus grande. */
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck::after,
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score::after { display: none !important; content: none !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-hexa { width: 100px !important; height: 100px !important; margin: -6px auto -10px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-hexa__note { font-size: 26px !important; top: 10px !important; right: 12px !important; line-height: 30px !important; }
+#communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-hexa__note { font-size: 30px; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score { container-type: inline-size; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-hexa { margin: -9px auto -13px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-hexa__note { font-size: clamp(20px, 15cqw, 30px) !important; }
