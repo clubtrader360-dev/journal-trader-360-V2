@@ -3629,3 +3629,19 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck { di
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck .ac-kpi2__btn { margin-top: auto !important; margin-bottom: auto !important; }
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck { padding-bottom: 0 !important; }
 html:not(.t360-appli) #communauteApp .ac-card.ac-brief.ac-brief--cale { flex: 0 0 auto !important; max-height: none; align-self: auto !important; }
+
+/* 20/12 11h24 (Manu) : SITE, les flèches du Planning collées au début et à la fin de la date, la date reste centrée. */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-pl-nav { justify-content: center !important; gap: 14px !important; position: relative; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-pl-nav__sem { flex: 0 1 auto !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-pl-nav__auj { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+
+/* 20/12 11h25 (Manu) : SITE, le petit reflet miroir qui traverse le titre au survol revient (dans la bande vernie). */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2 .ac-kpi2__tete { position: relative !important; overflow: hidden !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2 .ac-kpi2__tete::after,
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2.ac-kpi2--score .ac-kpi2__tete::after {
+  display: block !important; content: "" !important; position: absolute !important; top: -30%; bottom: -30%; left: -40%; width: 30%;
+  background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.35), rgba(255,255,255,0)) !important;
+  transform: skewX(-18deg); opacity: 0; pointer-events: none;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2:hover .ac-kpi2__tete::after { animation: t360-reflet-titre 1s cubic-bezier(0.16,1,0.3,1) 1 !important; }
+@media (prefers-reduced-motion: reduce) { html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2:hover .ac-kpi2__tete::after { animation: none !important; } }
