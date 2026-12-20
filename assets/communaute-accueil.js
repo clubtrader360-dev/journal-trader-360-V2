@@ -546,7 +546,7 @@
           ${S.coach ? `<button type="button" class="ac-pl__suppr" data-ac-creneau-suppr="${esc(x.id)}" aria-label="Supprimer ce créneau">×</button><span class="ac-pl__poignee" data-ac-cr-taille aria-hidden="true"></span>` : ''}</div>`;
       const etiquette = (g) => `<div class="ac-pl__eco est-fort est-court" style="top:${pct(g.m)}%" title="${esc(g.items.map((i) => i.titre).join(' · '))}">
           <span><b class="ac-num">${esc(g.items[0].heure.replace('h', ':'))}</b> · ${esc(resume(g.items))}</span></div>`;
-      const grille = `<div class="ac-pl ${S.coach ? 'est-editable' : ''}" data-hmin="${hMin}" data-hmax="${hMax}" style="--ac-pl-h:${(hMax - hMin) * 38}px">
+      const grille = `<div class="ac-pl ${S.coach ? 'est-editable' : ''}" data-hmin="${hMin}" data-hmax="${hMax}" style="--ac-pl-h:${(hMax - hMin) * (document.documentElement.classList.contains('t360-appli') ? 32 : 38)}px">
           <div class="ac-pl__heures">${Array.from({ length: hMax - hMin + 1 }, (_, i) => `<span style="top:${(i / (hMax - hMin)) * 100}%">${String(hMin + i).padStart(2, '0')}:00</span>`).join('')}</div>
           ${sem.jours.map((j) => `<div class="ac-pl__col ${j === sem.auj ? 'est-auj' : ''}">
             <div class="ac-pl__jour">${esc(libelleJour(j)).toUpperCase()}</div>

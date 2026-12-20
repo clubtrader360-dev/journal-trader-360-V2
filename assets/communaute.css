@@ -3424,3 +3424,11 @@ html.t360-appli #communauteApp .ac--v2 .ac-hello > div:first-child { min-width: 
 #communauteApp .ac--v2 .ac-ch .ac-lien:hover, #communauteApp .ac--v2 .ac-ch .ac-lien:focus-visible { border-color: rgba(232,184,75,.7); transform: translateY(-1px); }
 #communauteApp .ac--v2 .ac-ch { align-items: center !important; gap: 10px; }
 #communauteApp .ac--v2 .ac-ch h2 { min-width: 0; }
+/* 20/12 10h30 (Manu) : appli, blocs Prochain live et Planning un peu moins hauts (planning : 32 px par heure au lieu
+   de 38 ; live : marges et compte à rebours resserrés). */
+html.t360-appli #communauteApp .ac--v2 .ac-card.ac-tuile.ac-live > .ac-in { padding-top: 16px !important; padding-bottom: 16px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-live .ac-count { margin-top: 10px !important; gap: 8px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-live .ac-count div { padding: 8px 4px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-live .ac-count b { font-size: 20px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-live .ac-count span { font-size: 9.5px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-pl__heures { margin-top: 28px !important; }
