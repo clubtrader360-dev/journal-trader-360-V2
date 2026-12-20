@@ -3473,3 +3473,18 @@ html.t360-appli #communauteApp .ac--v2 .ac-hello-logo { display: block !importan
   -webkit-mask: url('/assets/marque/t360-logo.svg') no-repeat left center / contain; mask: url('/assets/marque/t360-logo.svg') no-repeat left center / contain;
   filter: drop-shadow(0 1px 0 rgba(0,0,0,.4)); }
 html.t360-appli #communauteApp .ac--v2 .ac-hello-r { gap: 11px !important; }
+
+/* 20/12 10h41 (Manu) : effet icône d application sur les petits boutons sombres (liens des blocs, boutons du bandeau,
+   flèches du planning) : reflet clair en haut, dégradé, relief, liseré or lumineux, et ils s enfoncent au toucher. */
+#communauteApp .ac--v2 .ac-ch .ac-lien,
+html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-moi,
+#communauteApp .ac--v2 .ac-pl-nav > button[data-ac-sem="-1"], #communauteApp .ac--v2 .ac-pl-nav > button[data-ac-sem="1"] {
+  background: radial-gradient(120% 70% at 30% 0%, rgba(255,255,255,.16), rgba(255,255,255,0) 60%), linear-gradient(180deg, #2a2a30 0%, #18181c 55%, #0e0e11 100%) !important;
+  border: 1px solid rgba(232,184,75,.5) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 4px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.35), 0 8px 16px -8px rgba(0,0,0,.9), 0 0 12px -4px rgba(232,184,75,.25) !important;
+  transition: transform .2s cubic-bezier(.16,1,.3,1) !important; }
+#communauteApp .ac--v2 .ac-ch .ac-lien:active,
+html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-moi:active,
+#communauteApp .ac--v2 .ac-pl-nav > button:active { transform: scale(.94) !important; }
+#communauteApp .ac--v2 .ac-ch .ac-lien { background-clip: padding-box; }
+#communauteApp .ac--v2 .ac-ch .ac-lien { color: #F0CB6A !important; text-shadow: 0 1px 0 rgba(0,0,0,.6); }
