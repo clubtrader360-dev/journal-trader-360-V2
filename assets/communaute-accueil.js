@@ -358,6 +358,8 @@
         ${''/* 04/12, 16h47 (Manu) : plus de « Réductions relevées le… Une évaluation n est pas un compte financé. » */}
       </section>`;
 
+    // 20/12 09h38 (Manu) : les 4 blocs n affichent que le chiffre ; le détail passe dans un « i » comme au journal.
+    const infoI = (txt) => `<span class="ac-i" tabindex="0" role="button" aria-label="Infos : ${esc(txt)}"><span aria-hidden="true">i</span><span class="ac-i__bulle" role="tooltip">${esc(txt)}</span></span>`;
     const kpis = accompagne ? `
       <section class="ac-kpis ac-kpis--5 ac-kpis2">
         ${''/* 04/12, 16h45 (Manu) : un vrai bouton pour la checklist, une seule écriture partout,
@@ -369,21 +371,21 @@
           <button type="button" class="ac-kpi2__btn" data-cm-quitter-vers="checklist">${ckRempli ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Rempli' : 'À remplir<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button>
         </div>
         <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trades cette semaine</span><span class="ac-l__court">Trades</span><span class="ac-l__site">Trades (semaine)</span></span>${KI.trades}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trades cette semaine</span><span class="ac-l__court">Trades</span><span class="ac-l__site">Trades (semaine)</span></span>${infoI(`${semaine.length} trade${semaine.length > 1 ? 's' : ''} depuis lundi${noTradesSemaine ? `, dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : ''}.`)}${KI.trades}</div>
           <div class="ac-v ac-num">${semaine.length}</div>
           <div class="ac-h">${noTradesSemaine ? `dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : 'depuis lundi'}</div>
         </div>
         ${formation ? `<button type="button" class="ac-card ac-kpi2 ac-kpi2--lien" data-cm-quitter-vers="formation">
-          <div class="ac-kpi2__tete"><span class="ac-l">Formation</span>${KI.formation}</div>
-          ${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">ouvre ta formation</div>' : `<div class="ac-v ac-num">${pctFormation}<small>%</small></div><div class="ac-bar"><i style="width:${pctFormation}%"></i></div>`}
+          <div class="ac-kpi2__tete"><span class="ac-l">Formation</span>${infoI(pctFormation == null ? 'Ta progression dans la formation. Ouvre ta formation pour commencer.' : `Tu as fait ${pctFormation} % de ta formation.`)}${KI.formation}</div>
+          ${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">ouvre ta formation</div>' : `<div class="ac-anneau" role="img" aria-label="${pctFormation} % de la formation"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="acAnneauOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9b15a"/><stop offset="1" stop-color="#b8913f"/></linearGradient></defs><circle class="ac-anneau__fond" cx="50" cy="50" r="42"/><circle class="ac-anneau__val" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, pctFormation))} 100"/></svg><div class="ac-anneau__v ac-num">${pctFormation}<small>%</small></div></div>`}
         </button>` : ''}
         <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Journal rempli</span><span class="ac-l__court">Journal</span></span>${KI.journal}</div>
-          <div class="ac-v ac-num">${st.n}<small>jour${st.n > 1 ? 's' : ''} d’affilée</small></div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Journal rempli</span><span class="ac-l__court">Journal</span></span>${infoI(`Jours d’affilée où ton journal est rempli. Record : ${st.record} jour${st.record > 1 ? 's' : ''}.`)}${KI.journal}</div>
+          <div class="ac-v ac-num">${st.n}<small class="ac-unite">jour${st.n > 1 ? 's' : ''} d’affilée</small></div>
           <div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div>
         </div>
         <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Respect de la méthode</span><span class="ac-l__court">Méthode</span></span>${KI.methode}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Respect de la méthode</span><span class="ac-l__court">Méthode</span></span>${infoI(pctMethode == null ? 'Part de tes trades de la semaine qui respectent la méthode. Aucun trade classé cette semaine.' : `${pctMethode} % de tes trades de la semaine respectent la méthode.`)}${KI.methode}</div>
           ${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h"><span class="ac-l__long">aucun trade classé cette semaine</span><span class="ac-l__court">aucun trade classé</span></div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}
         </div>
       </section>` : '';
@@ -1251,4 +1253,16 @@
     return true;
   }
   window.CommunauteAccueil = { afficher, personnaliser, _serie: serie, _rendre: rendre, _rendreSur: rendreSur, _brancher: brancher };
+})();
+
+/* 20/12 09h38 (Manu) : le « i » des blocs de l Accueil s ouvre au toucher (iPhone) sans ouvrir le bloc
+   (le bloc Formation est un bouton vers la formation). Un toucher ailleurs le referme. */
+(function () {
+  document.addEventListener('click', function (e) {
+    var i = e.target && e.target.closest ? e.target.closest('#communauteApp .ac-i') : null;
+    document.querySelectorAll('#communauteApp .ac-i.ouvert').forEach(function (x) { if (x !== i) x.classList.remove('ouvert'); });
+    if (!i) return;
+    e.preventDefault(); e.stopPropagation();
+    i.classList.toggle('ouvert');
+  }, true);
 })();
