@@ -3711,3 +3711,162 @@ html body:not(.dark-mode) #communauteApp .ac--v2 .ac-card.ac-tuile.ac-live > .ac
   background-color: #FAF4E8 !important;
   background-image: radial-gradient(120% 70px at 50% 0%, rgba(255,255,255,.95), rgba(255,255,255,0)), radial-gradient(70% 90% at 100% 0%, rgba(232,184,75,.13), rgba(232,184,75,0) 60%), radial-gradient(60% 80% at 0% 100%, rgba(163,126,76,.07), rgba(163,126,76,0) 60%), linear-gradient(180deg, #FFFCF6 0%, #F7EFDF 100%) !important;
 }
+
+/* ══ 20/12 12h04 (Manu) : SITE, Checklist : le % au premier tiers du bloc, « À remplir » au deuxième tiers, sur la
+   même ligne, à la hauteur des chiffres de Day win ; le filet or du bas revient comme sur les autres blocs. ═════ */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck {
+  display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important; grid-template-rows: auto 73px !important;
+  align-content: start !important; padding-bottom: 26px !important; position: relative;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__tete { grid-column: 1 / -1 !important; grid-row: 1 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-v { grid-column: 1 / 5 !important; grid-row: 2 !important; justify-self: center !important; align-self: center !important; margin: 0 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn { grid-column: 3 / 7 !important; grid-row: 2 !important; justify-self: center !important; align-self: center !important; margin: 0 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-bar { display: none !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck::after {
+  content: "" !important; display: block !important; position: absolute; left: 8%; right: 8%; bottom: 12px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(232,184,75,.55), #C9A24E, rgba(232,184,75,.55)) !important; opacity: 1;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__tete { justify-self: stretch !important; justify-content: center !important; width: auto !important; }
+@media (max-width: 640px) {
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck { grid-template-rows: auto auto auto !important; row-gap: 10px; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-v { grid-column: 1 / -1 !important; grid-row: 2 !important; margin-top: 8px !important; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn { grid-column: 1 / -1 !important; grid-row: 3 !important; }
+}
+
+/* ══ 20/12 12h34 (Manu) : APPLI, Checklist : le % à gauche ; à droite, à la place de « À remplir », un bouton rond
+   or animé (crayon) : un halo qui pulse et un reflet qui passe, pour donner envie de toucher. Rempli : coche, sans pulsation. */
+#communauteApp .ac-kpi2__btn .ac-kpi2__btn-ic { display: none; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck {
+  display: grid !important; grid-template-columns: 1fr auto !important; grid-template-rows: auto 1fr !important; align-items: center !important; column-gap: 8px !important;
+}
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__tete { grid-column: 1 / -1 !important; grid-row: 1 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-v { grid-column: 1 !important; grid-row: 2 !important; justify-self: center !important; margin: 0 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-bar { display: none !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn {
+  grid-column: 2 !important; grid-row: 2 !important; justify-self: center !important; align-self: center !important;
+  width: 50px !important; height: 50px !important; min-width: 0 !important; padding: 0 !important; margin: 0 6px 0 0 !important; border-radius: 50% !important;
+  display: grid !important; place-items: center !important; position: relative; overflow: visible !important; font-size: 0 !important;
+  background: radial-gradient(120% 90% at 30% 0%, rgba(255,246,210,.85), rgba(255,246,210,0) 55%), linear-gradient(180deg, #F6D47A, #E8B84B 48%, #B98A2C) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -3px 4px rgba(120,80,10,.45), 0 8px 18px -6px rgba(232,184,75,.55), 0 2px 3px rgba(0,0,0,.4) !important;
+}
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn > :not(.ac-kpi2__btn-ic) { display: none !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn .ac-kpi2__btn-ic {
+  display: block !important; width: 22px !important; height: 22px !important; fill: none !important; stroke: #2a1d05 !important; stroke-width: 2.2 !important; stroke-linecap: round; stroke-linejoin: round;
+  animation: t360-ck-crayon 2.4s cubic-bezier(0.16,1,0.3,1) infinite;
+}
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn::before {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid rgba(232,184,75,.7); opacity: 0; pointer-events: none;
+  animation: t360-ck-halo 2.4s cubic-bezier(0.16,1,0.3,1) infinite;
+}
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.8) 50%, rgba(255,255,255,0) 65%) no-repeat;
+  background-size: 250% 100%; background-position: 150% 0; animation: t360-ck-reflet 2.4s cubic-bezier(0.16,1,0.3,1) infinite;
+}
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn:active { transform: scale(.92); }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck.est-ok > .ac-kpi2__btn::before,
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck.est-ok > .ac-kpi2__btn::after,
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck.est-ok > .ac-kpi2__btn .ac-kpi2__btn-ic { animation: none !important; }
+@keyframes t360-ck-halo { 0% { opacity: .9; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes t360-ck-reflet { 0%, 45% { background-position: 150% 0; } 75%, 100% { background-position: -60% 0; } }
+@keyframes t360-ck-crayon { 0%, 55%, 100% { transform: rotate(0); } 65% { transform: rotate(-12deg); } 75% { transform: rotate(8deg); } 85% { transform: rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) {
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn::before,
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn::after,
+  html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn .ac-kpi2__btn-ic { animation: none !important; }
+}
+
+/* 20/12 12h45 (Manu) : APPLI, Checklist : filet or en bas comme les autres blocs, % et bouton centrés chacun dans
+   leur moitié, bouton en or translucide (moins opaque) qui bat comme un cœur. */
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck { grid-template-columns: 1fr 1fr !important; column-gap: 0 !important; padding-bottom: 26px !important; position: relative; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn { margin: 0 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck::after {
+  content: "" !important; display: block !important; position: absolute; left: 8%; right: 8%; bottom: 12px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(232,184,75,.55), #C9A24E, rgba(232,184,75,.55)) !important; opacity: 1;
+}
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn {
+  background: radial-gradient(120% 80% at 30% 0%, rgba(255,236,170,.35), rgba(255,236,170,0) 60%), linear-gradient(180deg, rgba(232,184,75,.42), rgba(201,162,78,.22) 55%, rgba(120,90,30,.3)) !important;
+  border: 1px solid rgba(232,184,75,.75) !important;
+  box-shadow: inset 0 1px 0 rgba(255,240,190,.45), inset 0 -2px 4px rgba(0,0,0,.3), 0 0 16px -4px rgba(232,184,75,.55), 0 6px 14px -6px rgba(0,0,0,.8) !important;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: t360-ck-coeur 1.6s ease-in-out infinite;
+}
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn .ac-kpi2__btn-ic { stroke: #F6D47A !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn::before { animation: t360-ck-halo 1.6s cubic-bezier(0.16,1,0.3,1) infinite; }
+html.t360-appli body:not(.dark-mode) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn .ac-kpi2__btn-ic { stroke: #7a5a14 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck.est-ok > .ac-kpi2__btn.ac-kpi2__btn { animation: none !important; }
+/* Battement de cœur : deux pulsations rapprochées, puis une pause. */
+@keyframes t360-ck-coeur { 0%, 40%, 100% { transform: scale(1); } 10% { transform: scale(1.12); } 20% { transform: scale(.97); } 30% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn { animation: none !important; } }
+/* 20/12 12h49 (Manu) : bouton de la Checklist plus petit (50 → 40 px). */
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn.ac-kpi2__btn { width: 40px !important; height: 40px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn .ac-kpi2__btn-ic.ac-kpi2__btn-ic { width: 18px !important; height: 18px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn::before { inset: -3px; }
+
+/* ══ 20/12 12h58 (Manu) : SITE, le bouton rond or qui bat remplace « À remplir », comme dans l appli. ══ *//* ══ 20/12 12h34 (Manu) : APPLI, Checklist : le % à gauche ; à droite, à la place de « À remplir », un bouton rond
+   or animé (crayon) : un halo qui pulse et un reflet qui passe, pour donner envie de toucher. Rempli : coche, sans pulsation. */
+#communauteApp .ac-kpi2__btn .ac-kpi2__btn-ic { display: none; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-bar { display: none !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn {
+  grid-column: 2 !important; grid-row: 2 !important; justify-self: center !important; align-self: center !important;
+  width: 50px !important; height: 50px !important; min-width: 0 !important; padding: 0 !important; margin: 0 6px 0 0 !important; border-radius: 50% !important;
+  display: grid !important; place-items: center !important; position: relative; overflow: visible !important; font-size: 0 !important;
+  background: radial-gradient(120% 90% at 30% 0%, rgba(255,246,210,.85), rgba(255,246,210,0) 55%), linear-gradient(180deg, #F6D47A, #E8B84B 48%, #B98A2C) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -3px 4px rgba(120,80,10,.45), 0 8px 18px -6px rgba(232,184,75,.55), 0 2px 3px rgba(0,0,0,.4) !important;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn > :not(.ac-kpi2__btn-ic) { display: none !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn .ac-kpi2__btn-ic {
+  display: block !important; width: 22px !important; height: 22px !important; fill: none !important; stroke: #2a1d05 !important; stroke-width: 2.2 !important; stroke-linecap: round; stroke-linejoin: round;
+  animation: t360-ck-crayon 2.4s cubic-bezier(0.16,1,0.3,1) infinite;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn::before {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid rgba(232,184,75,.7); opacity: 0; pointer-events: none;
+  animation: t360-ck-halo 2.4s cubic-bezier(0.16,1,0.3,1) infinite;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.8) 50%, rgba(255,255,255,0) 65%) no-repeat;
+  background-size: 250% 100%; background-position: 150% 0; animation: t360-ck-reflet 2.4s cubic-bezier(0.16,1,0.3,1) infinite;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn:active { transform: scale(.92); }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck.est-ok > .ac-kpi2__btn::before,
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck.est-ok > .ac-kpi2__btn::after,
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck.est-ok > .ac-kpi2__btn .ac-kpi2__btn-ic { animation: none !important; }
+@keyframes t360-ck-halo { 0% { opacity: .9; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes t360-ck-reflet { 0%, 45% { background-position: 150% 0; } 75%, 100% { background-position: -60% 0; } }
+@keyframes t360-ck-crayon { 0%, 55%, 100% { transform: rotate(0); } 65% { transform: rotate(-12deg); } 75% { transform: rotate(8deg); } 85% { transform: rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn::before,
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn::after,
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn .ac-kpi2__btn-ic { animation: none !important; }
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn { margin: 0 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn {
+  background: radial-gradient(120% 80% at 30% 0%, rgba(255,236,170,.35), rgba(255,236,170,0) 60%), linear-gradient(180deg, rgba(232,184,75,.42), rgba(201,162,78,.22) 55%, rgba(120,90,30,.3)) !important;
+  border: 1px solid rgba(232,184,75,.75) !important;
+  box-shadow: inset 0 1px 0 rgba(255,240,190,.45), inset 0 -2px 4px rgba(0,0,0,.3), 0 0 16px -4px rgba(232,184,75,.55), 0 6px 14px -6px rgba(0,0,0,.8) !important;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: t360-ck-coeur 1.6s ease-in-out infinite;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn .ac-kpi2__btn-ic { stroke: #F6D47A !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn::before { animation: t360-ck-halo 1.6s cubic-bezier(0.16,1,0.3,1) infinite; }
+html.t360-appli body:not(.dark-mode) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn .ac-kpi2__btn-ic { stroke: #7a5a14 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck.est-ok > .ac-kpi2__btn.ac-kpi2__btn { animation: none !important; }
+/* Battement de cœur : deux pulsations rapprochées, puis une pause. */
+@keyframes t360-ck-coeur { 0%, 40%, 100% { transform: scale(1); } 10% { transform: scale(1.12); } 20% { transform: scale(.97); } 30% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn { animation: none !important; } }
+/* 20/12 12h49 (Manu) : bouton de la Checklist plus petit (50 → 40 px). */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn.ac-kpi2__btn { width: 40px !important; height: 40px !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn .ac-kpi2__btn-ic.ac-kpi2__btn-ic { width: 18px !important; height: 18px !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn::before { inset: -3px; }
+
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn.ac-kpi2__btn { width: 48px !important; height: 48px !important; grid-column: 3 / 7 !important; grid-row: 2 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn .ac-kpi2__btn-ic.ac-kpi2__btn-ic { width: 20px !important; height: 20px !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn.ac-kpi2__btn { align-self: center !important; justify-self: center !important; margin: 0 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck { grid-template-rows: auto 73px !important; align-items: center !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn.ac-kpi2__btn { top: 15px !important; }
+@media (max-width: 640px) {
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck { grid-template-rows: auto 73px !important; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-v { grid-column: 1 / 4 !important; grid-row: 2 !important; margin: 0 !important; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .ac-kpi2__btn.ac-kpi2__btn.ac-kpi2__btn { grid-column: 4 / 7 !important; grid-row: 2 !important; width: 40px !important; height: 40px !important; }
+}

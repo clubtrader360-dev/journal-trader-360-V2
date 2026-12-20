@@ -402,7 +402,7 @@
           <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Checklist d’avant séance</span><span class="ac-l__court">Checklist</span><span class="ac-l__site">Checklist du jour</span></span>${infoI(ckRempli ? `Checklist du jour remplie à ${pctCk} %.` : `Ta checklist d’avant séance n’est pas encore remplie aujourd’hui (${pctCk} %).`)}${KI.ck}</div>
           <div class="ac-v ac-num"><span class="ac-n">${pctCk}<small class="ac-unite">%</small></span></div>
           <div class="ac-bar"><i style="width:${pctCk}%"></i></div>
-          <button type="button" class="ac-kpi2__btn" data-cm-quitter-vers="checklist">${ckRempli ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Rempli' : 'À remplir<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button>
+          <button type="button" class="ac-kpi2__btn" data-cm-quitter-vers="checklist" aria-label="${ckRempli ? 'Checklist remplie, la revoir' : 'Remplir la checklist'}">${ckRempli ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="ac-kpi2__btn-t">Rempli</span>' : '<span class="ac-kpi2__btn-t">À remplir</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}<svg class="ac-kpi2__btn-ic" viewBox="0 0 24 24" aria-hidden="true">${ckRempli ? '<path d="m5 12.5 4.5 4.5L19 7.5"/>' : '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>'}</svg></button>
         </div>
         ${''/* 20/12 09h45 (Manu) : le bloc Méthode laisse la place au Trader 360 Score du journal : l hexagone avec
              ses niveaux et la note, sans les noms des axes (ils sont dans le « i »). */}
