@@ -3578,3 +3578,12 @@ html.t360-appli #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2
   html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--daywin.ac-kpi2--daywin { grid-column: span 3 !important; }
   html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--daywin.ac-kpi2--daywin { order: 3 !important; }
 }
+
+/* 20/12 11h11 (Manu) : bloc Brief calé sur la hauteur du Prochain live (site). Le contenu se répartit dans la hauteur. */
+html:not(.t360-appli) #communauteApp .ac-card.ac-brief.ac-brief--cale { overflow: hidden; box-sizing: border-box !important; min-height: 0 !important; }
+html:not(.t360-appli) #communauteApp .ac-card.ac-brief.ac-brief--cale > .ac-in { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; padding-top: 16px !important; padding-bottom: 16px !important; }
+html:not(.t360-appli) #communauteApp .ac-card.ac-brief.ac-brief--cale .ac-ligne3.ac-aff2 { margin-top: 12px !important; padding-top: 12px !important; }
+
+/* 20/12 11h12 (Manu) : le nombre de réservations plus gros. */
+#communauteApp .ac-coaching .ac-resa--coach .ac-resa__nb { display: flex; align-items: baseline; gap: 2px; }
+#communauteApp .ac-coaching .ac-resa--coach .ac-resa__nb b { font-size: 34px !important; line-height: 1; color: var(--cm-or, #E8B84B) !important; margin-right: 8px; }

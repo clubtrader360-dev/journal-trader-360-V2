@@ -1342,3 +1342,33 @@
     }
   });
 })();
+
+/* 20/12 11h11 (Manu) : sur le site, le bloc « Dernier brief » (avec le lien d affiliation) prend exactement la
+   hauteur du bloc « Prochain live », qui sert de référence. Seulement quand les deux sont côte à côte. */
+(function () {
+  if (typeof MutationObserver === 'undefined' || typeof window === 'undefined' || !window.addEventListener) return;
+  var ro = null, suivi = null;
+  function caler() {
+    var live = document.querySelector('#communauteApp .ac-card.ac-live');
+    var brief = document.querySelector('#communauteApp .ac-card.ac-brief');
+    if (!brief) return;
+    brief.style.height = ''; brief.classList.remove('ac-brief--cale');
+    if (!live || document.documentElement.classList.contains('t360-appli')) return;
+    var cl = live.closest('.ac-col'), cb = brief.closest('.ac-col');
+    if (!cl || !cb || cl === cb) return;
+    var rl = live.getBoundingClientRect(), rb = cb.getBoundingClientRect();
+    if (Math.abs(rl.left - rb.left) < 40) return; // colonnes empilées (petit écran)
+    brief.style.setProperty("height", Math.round(rl.height) + "px", "important");
+    brief.classList.add('ac-brief--cale');
+  }
+  function brancher() {
+    var live = document.querySelector('#communauteApp .ac-card.ac-live');
+    if (live && live !== suivi && window.ResizeObserver) { if (ro) ro.disconnect(); ro = new ResizeObserver(caler); ro.observe(live); suivi = live; }
+    caler();
+  }
+  window.addEventListener('resize', caler);
+  var app = null;
+  var mo = new MutationObserver(function () { brancher(); });
+  function demarrer() { app = document.getElementById('communauteApp'); if (!app) return setTimeout(demarrer, 500); mo.observe(app, { childList: true, subtree: true }); brancher(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();
+})();
