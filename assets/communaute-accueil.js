@@ -378,16 +378,12 @@
         ${''/* 04/12, 16h45 (Manu) : un vrai bouton pour la checklist, une seule écriture partout,
              tout aligné en haut (Formation n est plus « un peu bas »), méthode tout à droite. */}
         <div class="ac-card ac-kpi2 ac-kpi2--ck ${ckRempli ? 'est-ok' : ''}">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Checklist d’avant séance</span><span class="ac-l__court">Checklist</span><span class="ac-l__site">Checklist du jour</span></span>${KI.ck}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Checklist d’avant séance</span><span class="ac-l__court">Checklist</span><span class="ac-l__site">Checklist du jour</span></span>${infoI(ckRempli ? `Checklist du jour remplie à ${pctCk} %.` : `Ta checklist d’avant séance n’est pas encore remplie aujourd’hui (${pctCk} %).`)}${KI.ck}</div>
           <div class="ac-v ac-num">${pctCk}<small>%</small></div>
           <div class="ac-bar"><i style="width:${pctCk}%"></i></div>
           <button type="button" class="ac-kpi2__btn" data-cm-quitter-vers="checklist">${ckRempli ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Rempli' : 'À remplir<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button>
         </div>
-        <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trades cette semaine</span><span class="ac-l__court">Trades</span><span class="ac-l__site">Trades (semaine)</span></span>${infoI(`${semaine.length} trade${semaine.length > 1 ? 's' : ''} depuis lundi${noTradesSemaine ? `, dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : ''}.`)}${KI.trades}</div>
-          <div class="ac-v ac-num">${semaine.length}</div>
-          <div class="ac-h">${noTradesSemaine ? `dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : 'depuis lundi'}</div>
-        </div>
+        ${''/* 20/12 09h47 (Manu) : le bloc Trades est retiré, la checklist prend sa place (bloc carré, en haut à gauche). */}
         ${formation ? `<button type="button" class="ac-card ac-kpi2 ac-kpi2--lien" data-cm-quitter-vers="formation">
           <div class="ac-kpi2__tete"><span class="ac-l">Formation</span>${infoI(pctFormation == null ? 'Ta progression dans la formation. Ouvre ta formation pour commencer.' : `Tu as fait ${pctFormation} % de ta formation.`)}${KI.formation}</div>
           ${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">ouvre ta formation</div>' : `<div class="ac-anneau" role="img" aria-label="${pctFormation} % de la formation"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="acAnneauOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9b15a"/><stop offset="1" stop-color="#b8913f"/></linearGradient></defs><circle class="ac-anneau__fond" cx="50" cy="50" r="42"/><circle class="ac-anneau__val" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, pctFormation))} 100"/></svg><div class="ac-anneau__v ac-num">${pctFormation}<small>%</small></div></div>`}
