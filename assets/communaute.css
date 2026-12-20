@@ -3314,3 +3314,9 @@ html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck:not(.est-ok) .ac-v { display: flex !important; margin: auto 0 10px !important; font-size: 30px !important; }
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck:not(.est-ok) .ac-kpi2__btn { margin: 0 0 auto !important; }
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-v small { font-size: .45em !important; margin-left: 3px; }
+/* 20/12 09h55 (Manu) : Journal, « jour » (ou « jours ») à droite du chiffre sans le décaler : le chiffre reste
+   au centre, le mot est accroché à sa droite, à la même taille que le « % » de la checklist. */
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-v small.ac-unite { display: inline !important; position: absolute !important; left: 100% !important; bottom: .22em; margin-left: 5px !important; font-size: 14px !important; font-weight: 600; color: rgba(242,242,242,.6); white-space: nowrap; letter-spacing: 0; }
+#communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-v .ac-n { position: relative; display: inline-block; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-v small { font-size: 14px !important; }
+#communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-v .ac-n { line-height: 1 !important; } html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2 .ac-v small.ac-unite { bottom: .1em !important; line-height: 1 !important; }
