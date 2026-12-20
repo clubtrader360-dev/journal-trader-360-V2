@@ -231,3 +231,52 @@ body:has(#choixEspace[style*="display: flex"]) .aube-clock { color: var(--cx-ink
    « Espace membre » seul en dessous (plus de « Trader 360 » répété, plus de titre « Connexion »). */
 #authScreen .auth-card .logo .marque { width: 290px !important; max-width: 78vw; margin: 4px auto 0.6rem !important; }
 #authScreen .auth-card .cx-espace { font-size: 13.5px !important; margin: 6px 0 22px !important; }
+
+/* 20/12 10h57 (Manu) : même logo métal que l appli (écran d attente, connexion, choix de l espace),
+   et un effet « appli » : carte vernie, champs en verre, bouton or brillant. */
+.cx-voile__marque,
+#authScreen .auth-card .logo .marque,
+#choixEspace .auth-card .logo .marque {
+  -webkit-mask: none !important; mask: none !important;
+  background: url('/assets/marque/t360-logo-metal.png?v=3') no-repeat center / contain !important;
+  aspect-ratio: 2100 / 394 !important; opacity: 1 !important;
+  filter: drop-shadow(0 2px 10px rgba(212,175,55,.22));
+}
+.cx-voile__marque { width: 230px; max-width: 72vw; }
+#authScreen .auth-card, #choixEspace .auth-card {
+  background:
+    radial-gradient(130% 120px at 50% 0%, rgba(255,255,255,.07), rgba(255,255,255,0)),
+    radial-gradient(130% 80% at 20% 0%, rgba(255,255,255,.08), rgba(255,255,255,0) 55%),
+    linear-gradient(rgba(255,255,255,.05), rgba(255,255,255,.01) 45%, rgba(0,0,0,.22)),
+    rgba(17,17,20,.9) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -2px 6px rgba(0,0,0,.35), 0 30px 80px -30px var(--cx-gold-glow), 0 20px 60px rgba(0,0,0,.5) !important;
+}
+#authScreen .auth-card .form-group input,
+#forgotPwModal .forgot-pw-card input {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.9), rgba(236,231,220,.55) 55%, rgba(205,196,178,.45)) !important;
+  border: 1px solid rgba(232,184,75,.45) !important;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 4px rgba(120,96,40,.18), 0 6px 14px -8px rgba(0,0,0,.7) !important;
+  transition: border-color .25s cubic-bezier(0.16,1,0.3,1), box-shadow .25s cubic-bezier(0.16,1,0.3,1);
+}
+#authScreen .auth-card .form-group input:focus,
+#forgotPwModal .forgot-pw-card input:focus {
+  border-color: rgba(232,184,75,.7) !important; outline: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 0 0 3px rgba(232,184,75,.18) !important;
+}
+#authScreen .auth-card .trader-btn,
+#choixEspace .auth-card .formation-btn-or,
+#forgotPwModal .forgot-pw-card .trader-btn {
+  background: radial-gradient(120% 90% at 30% 0%, rgba(255,246,210,.75), rgba(255,246,210,0) 55%), linear-gradient(180deg, #F6D47A, #E8B84B 48%, #B98A2C) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 3px rgba(120,80,10,.45), 0 8px 18px -6px rgba(232,184,75,.45), 0 2px 3px rgba(0,0,0,.35) !important;
+  text-shadow: 0 1px 0 rgba(255,240,190,.5);
+  color: #120E07 !important; border: 0 !important; font-weight: 700 !important; width: 100%;
+  transition: transform .2s cubic-bezier(0.16,1,0.3,1);
+}
+#authScreen .auth-card .trader-btn:active,
+#choixEspace .auth-card .formation-btn-or:active,
+#forgotPwModal .forgot-pw-card .trader-btn:active { transform: scale(.97); }
+#forgotPwModal .forgot-pw-card {
+  background: radial-gradient(130% 120px at 50% 0%, rgba(255,255,255,.07), rgba(255,255,255,0)), linear-gradient(rgba(255,255,255,.05), rgba(0,0,0,.2)), #111114 !important;
+  border: 1px solid rgba(232,184,75,.3) !important; border-radius: 22px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 30px 70px -20px rgba(0,0,0,.9) !important;
+}

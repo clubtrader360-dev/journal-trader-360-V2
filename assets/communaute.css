@@ -3527,3 +3527,29 @@ html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-moi img { border-radius: 
 #communauteApp .ac-coaching .ac-resa__nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #communauteApp .ac-coaching .ac-co__k--recap { margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--cm-ligne); }
 @media (max-width: 860px) { #communauteApp .ac-coaching .ac-resa--coach .ac-resa__noms { font-size: 15px; } #communauteApp .ac-coaching .ac-resa--coach .ac-resa__nb { font-size: 13px; } }
+
+/* 20/12 10h57 (Manu) : le site reprend l Accueil de l appli. Logo métal à la place de « Bonjour », blocs KPI séparés
+   (même carte vernie que l appli : reflet en haut, bord or, ombre). */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-hello-logo { display: block !important; flex: 0 1 auto; min-width: 0; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-hello-logo img { display: block; width: 260px; max-width: 100%; height: auto; filter: drop-shadow(0 2px 8px rgba(212,175,55,.2)); }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-hello > div:first-child > h1,
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-hello-icone { display: none !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-hello { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; flex-wrap: nowrap !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-hello > div:first-child { min-width: 0; flex: 1 1 auto; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-hello-r { flex: none; }
+@media (max-width: 640px) {
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-hello { flex-wrap: wrap !important; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-hello > div:first-child { flex: 1 1 100%; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-hello-logo img { width: 200px; }
+  html:not(.t360-appli) #communauteApp .ac--v2 .ac-hello-r { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis--5.ac-kpis2.ac-kpis--2-3 { gap: 16px !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; overflow: visible !important; border-radius: 0 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis--2-3.ac-kpis2 > .ac-kpi2,
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis--2-3.ac-kpis2 > .ac-kpi2 + .ac-kpi2,
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis--2-3.ac-kpis2 > .ac-kpi2--ck,
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis--2-3.ac-kpis2 > .ac-kpi2--ck.est-ok {
+  border: 1px solid rgba(232,184,75,.3) !important; border-radius: 18px !important; background-color: #111114 !important;
+  background-image: radial-gradient(130% 90px at 50% 0%, rgba(255,255,255,.06), rgba(255,255,255,0)), radial-gradient(130% 80% at 20% 0%, rgba(255,255,255,.09), rgba(255,255,255,0) 55%), linear-gradient(rgba(255,255,255,.055), rgba(255,255,255,.01) 45%, rgba(0,0,0,.2)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 5px rgba(0,0,0,.3), 0 16px 30px -18px rgba(0,0,0,.95) !important;
+}
+@media (max-width: 640px) { html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis--2-3.ac-kpis2 > .ac-kpi2 { padding-left: 10px !important; padding-right: 10px !important; } }
