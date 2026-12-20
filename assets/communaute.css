@@ -3217,3 +3217,16 @@ html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__ic--app 
 html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "tete slot" "bar bar" !important; column-gap: 3cqw !important; }
 html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete { justify-self: start !important; max-width: 100% !important; min-width: 0 !important; }
 html.t360-appli #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__btn { font-size: clamp(10px, 3.1cqw, 13px) !important; padding: clamp(5px, 1.6cqw, 7px) clamp(6px, 2cqw, 9px) clamp(5px, 1.6cqw, 7px) clamp(8px, 2.8cqw, 12px) !important; }
+
+/* 20/12 09h28 (Manu, PROPOSITION en preview) : les petits blocs de l Accueil présentés comme ceux du journal :
+   titre simple centré (sans pastille ni icône), gros chiffre au milieu, filet or en bas du bloc. */
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:not(.ac-kpi2--ck) .ac-kpi2__tete { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 auto 6px !important; justify-content: center !important; width: 100% !important; max-width: 100% !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:not(.ac-kpi2--ck) .ac-kpi2__tete::before,
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:not(.ac-kpi2--ck) .ac-kpi2__tete::after { display: none !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:not(.ac-kpi2--ck) .ac-kpi2__ic { display: none !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:not(.ac-kpi2--ck) .ac-kpi2__tete .ac-l { color: #F2F2F2 !important; text-transform: none !important; letter-spacing: 0 !important; font-weight: 700 !important; font-size: 17px !important; text-shadow: none !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:not(.ac-kpi2--ck) { position: relative; padding-bottom: 22px !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2:not(.ac-kpi2--ck)::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: 12px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(232,184,75,.55), #C9A24E, rgba(232,184,75,.55)); box-shadow: 0 6px 14px -4px rgba(201,162,75,.45); pointer-events: none; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__ic { display: none !important; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete .ac-l { color: #F2F2F2 !important; text-transform: none !important; letter-spacing: 0 !important; font-weight: 700 !important; font-size: 17px !important; }
