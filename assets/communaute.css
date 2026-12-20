@@ -3301,3 +3301,12 @@ html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: 12px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(232,184,75,.55), #C9A24E, rgba(232,184,75,.55)); box-shadow: 0 6px 14px -4px rgba(201,162,75,.45); pointer-events: none; }
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete > .ac-l { order: 1 !important; } html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete > .ac-i { order: 2 !important; }
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-v { font-size: 34px !important; } html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--ck .ac-kpi2__tete .ac-l { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; min-width: 0; }
+/* 20/12 09h49 (Manu) : la note du Score passe en haut à droite du bloc ; l hexagone prend la place libérée. */
+#communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--score { position: relative; }
+#communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--score .ac-hexa__note { position: absolute; top: 12px; right: 14px; margin: 0; font-size: 17px; }
+#communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--score .ac-hexa { width: 104px; height: 104px; margin: auto; }
+/* La note sur la ligne du titre, calée à droite ; le titre à gauche pour qu ils ne se touchent jamais. */
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--score .ac-kpi2__tete { justify-content: flex-start !important; padding-right: 58px !important; box-sizing: border-box; }
+#communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--score .ac-hexa__note { top: 14px; right: 14px; font-size: 16px; line-height: 24px; }
+html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score:not(.ac-kpi2--ck) .ac-kpi2__tete { justify-content: flex-start !important; padding-right: 58px !important; margin-left: 0 !important; }
+#communauteApp .ac--v2 .ac-kpis2 .ac-kpi2--score .ac-hexa__note { top: 18px !important; }
