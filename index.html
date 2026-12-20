@@ -10005,7 +10005,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // ========================================
         // 🔍 ZOOM (UI uniquement, persisté localement — UI pref, pas de la donnée user)
         // ========================================
-        const ZOOM_KEY = 'appZoom';
+        // 20/12 (Manu) : l appli et le site gardent chacun leur zoom. Avant, ouvrir le site (110 %) dans le même
+        // navigateur faisait passer l appli à 110 % aussi.
+        const zoomKey = () => document.documentElement.classList.contains('t360-appli') ? 'appZoomAppli' : 'appZoom';
         const ZOOM_MIN = 0.5;   // 12/12 (Manu) : on peut aussi dézoomer sous la taille par défaut
         const ZOOM_MAX = 1.5;
         const ZOOM_STEP = 0.1;
@@ -10021,7 +10023,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // comme « jamais réglé » : il passe au nouveau défaut. Version 3.
         function zoomDefaut() { return document.documentElement.classList.contains('t360-appli') ? ZOOM_DEFAULT : 1.1; }
         function _readZoom() {
-            const stored = localStorage.getItem(ZOOM_KEY);
+            const stored = localStorage.getItem(zoomKey());
             if (stored === null) return zoomDefaut();
             if ((stored === '0.7' || stored === '0.9') && localStorage.getItem(ZOOM_VERSION_KEY) !== '3') return zoomDefaut();
             const v = parseFloat(stored);
@@ -10064,7 +10066,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (!zoomSupported && clamped !== 1) {
                 console.warn('[ZOOM] CSS zoom non supporté — valeur ignorée');
             }
-            localStorage.setItem(ZOOM_KEY, String(clamped));
+            localStorage.setItem(zoomKey(), String(clamped));
             localStorage.setItem(ZOOM_VERSION_KEY, '3');
             // 18/12 18h22 (Manu) : la barre du haut prend la largeur du contenu zoomé (journal et accueil/communauté).
             try {
