@@ -3598,3 +3598,34 @@ html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__marque {
 @media (max-width: 1100px) { html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__marque { width: 120px !important; } }
 /* 20/12 11h14 (Manu) : hexagone du Score plus grand sur le site, sans changer la hauteur du bloc. */
 html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-hexa { width: 150px !important; height: 150px !important; margin: -30px auto -16px !important; }
+/* 20/12 11h20 (Manu) : l hexagone agrandi passe par-dessus la ligne du titre, sans être coupé. */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score { overflow: visible !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-hexa { position: relative !important; z-index: 3 !important; overflow: visible !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-hexa svg { overflow: visible !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-kpi2__tete { position: relative; z-index: 4; background: none !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-hexa__note { z-index: 5 !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-kpi2__tete::after, html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-kpi2__tete::before { display: none !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-kpi2__tete { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* 20/12 11h21 (Manu) : SITE. Au survol d un bloc de chiffres, son titre se présente dans une bande vernie
+   (comme la Checklist) ; la souris partie, le titre redevient simple. Pas de flou derrière le titre. */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2 .ac-kpi2__tete {
+  align-self: stretch !important; width: auto !important; margin: 0 0 6px !important; padding: 0 14px !important; height: 40px !important;
+  box-sizing: border-box; border-radius: 14px !important; border: 1px solid transparent !important;
+  background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  transform: none !important;
+  transition: background-color .35s cubic-bezier(0.16,1,0.3,1), border-color .35s cubic-bezier(0.16,1,0.3,1), box-shadow .35s cubic-bezier(0.16,1,0.3,1) !important;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2:not(.ac-kpi2--score) .ac-kpi2__tete { justify-content: center !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2:hover .ac-kpi2__tete {
+  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.015) 55%, rgba(0,0,0,.18)), rgba(8,9,14,.55) !important;
+  border-color: rgba(255,255,255,.1) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 4px rgba(0,0,0,.35), 0 8px 18px -10px rgba(0,0,0,.9) !important;
+}
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2 .ac-kpi2__tete::after { display: none !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--score .ac-hexa { margin: -26px auto -20px !important; }
+/* Checklist : le bouton « À remplir » centré entre le pourcentage et le bas du bloc. */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck { display: flex !important; flex-direction: column !important; align-items: center !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck .ac-kpi2__btn { margin-top: auto !important; margin-bottom: auto !important; }
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck { padding-bottom: 0 !important; }
+html:not(.t360-appli) #communauteApp .ac-card.ac-brief.ac-brief--cale { flex: 0 0 auto !important; max-height: none; align-self: auto !important; }
