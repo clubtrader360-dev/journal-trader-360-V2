@@ -134,7 +134,7 @@
   #t360Demande p{color:#c9c9cc;font-size:15px;line-height:1.5;margin:0 0 22px}
   #t360Splash{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(232,184,75,.14),transparent 62%),radial-gradient(ellipse 120% 90% at 50% 50%,#101014,#0a0a0d 70%);transition:opacity .35s ease}
   #t360Splash.fin{opacity:0;pointer-events:none}
-  #t360Splash i{display:block;width:270px;max-width:80vw;aspect-ratio:1211/224;background:#e8b84b;opacity:.9;-webkit-mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain;mask:url('/assets/marque/t360-logo.svg') no-repeat center/contain}
+  #t360Splash i{display:block;width:280px;max-width:80vw;aspect-ratio:2100/394;background:url('/assets/marque/t360-logo-metal.png?v=3') no-repeat center/contain}
   /* 13/12 (Manu) : barre du bas flottante façon Instagram, verre fumé arrondi ; elle se réduit quand on fait défiler vers le bas et revient en entier vers le haut. */
   html.t360-appli #t360Barre{left:12px;right:12px;bottom:calc(var(--t360-bas) - 8px);height:62px;padding:0 6px;border-radius:31px;border:1px solid rgba(255,255,255,.09);border-top-color:rgba(255,255,255,.14);background:rgba(18,18,22,.62);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 30px -10px rgba(0,0,0,.85);transition:left .45s cubic-bezier(0.16,1,0.3,1),right .45s cubic-bezier(0.16,1,0.3,1),height .45s cubic-bezier(0.16,1,0.3,1),bottom .45s cubic-bezier(0.16,1,0.3,1)}
   html.t360-appli #t360Barre button svg{transition:width .45s cubic-bezier(0.16,1,0.3,1),height .45s cubic-bezier(0.16,1,0.3,1),padding .45s cubic-bezier(0.16,1,0.3,1),background-color .25s cubic-bezier(0.16,1,0.3,1)}
@@ -667,7 +667,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '305'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '307'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }

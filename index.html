@@ -2466,7 +2466,7 @@
 <script src="/supabase-trades.js?v=20261211t"></script>
 <script src="/supabase-journal.js"></script>
 <script src="/supabase-payouts.js"></script>
-<script src="/supabase-motivation.js"></script>
+<script src="/supabase-motivation.js?v=20261220a"></script>
 <script src="/supabase-account-costs.js"></script>
 <script src="/supabase-daily-fees.js"></script>
 <script src="/supabase-coach.js"></script>
@@ -2491,7 +2491,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=305"></script>
+<script src="/assets/appli-trader360.js?v=307"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -3580,7 +3580,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <link rel="stylesheet" href="/assets/aube.css?v=20261218d">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
-    <link rel="stylesheet" href="/assets/connexion.css?v=20261204r">
+    <link rel="preload" as="image" href="/assets/marque/t360-logo-metal.png?v=3">
+    <link rel="stylesheet" href="/assets/connexion.css?v=20261220b">
     <!-- Espace formation. ⛔ Aucune valeur de couleur propre : il ne nomme que les
          jetons du journal, pour suivre les modes clair et sombre sans les redire. -->
     <link rel="stylesheet" href="/assets/formation.css?v=20261218e">
@@ -3589,7 +3590,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261218h">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261218zu">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261220zy">
     <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
@@ -10005,7 +10006,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // ========================================
         // 🔍 ZOOM (UI uniquement, persisté localement — UI pref, pas de la donnée user)
         // ========================================
-        const ZOOM_KEY = 'appZoom';
+        // 20/12 (Manu) : l appli et le site gardent chacun leur zoom. Avant, ouvrir le site (110 %) dans le même
+        // navigateur faisait passer l appli à 110 % aussi.
+        const zoomKey = () => document.documentElement.classList.contains('t360-appli') ? 'appZoomAppli' : 'appZoom';
         const ZOOM_MIN = 0.5;   // 12/12 (Manu) : on peut aussi dézoomer sous la taille par défaut
         const ZOOM_MAX = 1.5;
         const ZOOM_STEP = 0.1;
@@ -10021,7 +10024,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // comme « jamais réglé » : il passe au nouveau défaut. Version 3.
         function zoomDefaut() { return document.documentElement.classList.contains('t360-appli') ? ZOOM_DEFAULT : 1.1; }
         function _readZoom() {
-            const stored = localStorage.getItem(ZOOM_KEY);
+            const stored = localStorage.getItem(zoomKey());
             if (stored === null) return zoomDefaut();
             if ((stored === '0.7' || stored === '0.9') && localStorage.getItem(ZOOM_VERSION_KEY) !== '3') return zoomDefaut();
             const v = parseFloat(stored);
@@ -10064,7 +10067,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (!zoomSupported && clamped !== 1) {
                 console.warn('[ZOOM] CSS zoom non supporté — valeur ignorée');
             }
-            localStorage.setItem(ZOOM_KEY, String(clamped));
+            localStorage.setItem(zoomKey(), String(clamped));
             localStorage.setItem(ZOOM_VERSION_KEY, '3');
             // 18/12 18h22 (Manu) : la barre du haut prend la largeur du contenu zoomé (journal et accueil/communauté).
             try {
@@ -14298,6 +14301,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const dayWinPercent = days.length > 0 ? (winningDays / days.length * 100) : 0;
             document.getElementById('dayWinValue').textContent = dayWinPercent.toFixed(1) + '%';
             document.getElementById('dayWinBar').style.width = dayWinPercent + '%';
+            // 20/12 11h10 (Manu) : le Day win % alimente aussi le bloc Day win de l Accueil du site.
+            try { window.T360DayWin = dayWinPercent; localStorage.setItem('t360.daywin.' + (window.currentUser && window.currentUser.uuid), String(dayWinPercent)); window.dispatchEvent(new Event('t360-daywin')); } catch (e) {}
             
             console.log("[DAY WIN %] Jours tradés:", days.length, "| Jours gagnants:", winningDays, "| Day win %:", dayWinPercent.toFixed(1));
 
@@ -16097,6 +16102,15 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (el) el.textContent = n.toFixed(1);
             const bar = document.getElementById('traderScoreBar');
             if (bar) bar.style.width = n + '%';
+            // 20/12 (Manu) : l Accueil montre ce même score (bloc à la place de Méthode). On le publie ici,
+            // et on le garde sur l appareil pour l afficher dès l ouverture suivante.
+            try {
+                const d = (typeof traderScoreChart !== 'undefined' && traderScoreChart && traderScoreChart.data) ? traderScoreChart.data.datasets[0].data.map(Number) : [0, 0, 0, 0, 0, 0];
+                window.T360Score = { note: n, axes: d };
+                const uid = window.currentUser && window.currentUser.uuid;
+                if (uid) localStorage.setItem('t360.score.' + uid, JSON.stringify(window.T360Score));
+                window.dispatchEvent(new CustomEvent('t360-score', { detail: window.T360Score }));
+            } catch (e) { /* rien */ }
         }
 
         function updateTraderScoreChart(filteredTrades) {
@@ -18722,7 +18736,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/communaute-emoji.js?v=20261216b"></script>
     <script src="/assets/communaute-vocal.js?v=20261216b"></script>
     <script src="/assets/communaute-profil.js?v=20261217a"></script>
-    <script src="/assets/communaute-accueil.js?v=20261218g"></script>
+    <script src="/assets/communaute-accueil.js?v=20261220w"></script>
     <script src="/assets/carte-france.js?v=20261204i"></script>
     <script src="/assets/communaute-salons.js?v=20261217a"></script>
     <script src="/assets/communaute-admin.js?v=20261212q"></script>

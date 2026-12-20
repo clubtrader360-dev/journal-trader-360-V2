@@ -151,6 +151,8 @@
     prendre('eco', api('calendrier_eco', { periode: 'semaine' }));
     if (formation) {
       prendre('progression', sur(c.from('formation_progression').select('lecon_id, vue, last_watched_at').eq('user_id', moi).order('last_watched_at', { ascending: false, nullsFirst: false }).limit(2000)));
+      // 20/12 10h16 (Manu) : certifié = examen final (module 10) réussi ; l Accueil montre alors le badge.
+      prendre('certif', sur(c.from('formation_quiz_resultats').select('created_at').eq('user_id', moi).eq('module_cle', '10').eq('reussi', true).limit(1)));
     }
     if (accompagne) {
       prendre('live', sur(c.rpc('live_courant')));
@@ -358,34 +360,75 @@
         ${''/* 04/12, 16h47 (Manu) : plus de « Réductions relevées le… Une évaluation n est pas un compte financé. » */}
       </section>`;
 
+    // 20/12 09h38 (Manu) : les 4 blocs n affichent que le chiffre ; le détail passe dans un « i » comme au journal.
+    const infoI = (txt) => `<span class="ac-i" tabindex="0" role="button" aria-label="Infos : ${esc(txt)}"><span aria-hidden="true">i</span><span class="ac-i__bulle" role="tooltip">${esc(txt)}</span></span>`;
+    // Hexagone du Trader 360 Score : 5 niveaux (20 à 100), 6 axes, la zone or = les notes de l élève.
+    const scoreHexa = () => {
+      let sc = window.T360Score;
+      if (!sc) { try { sc = JSON.parse(localStorage.getItem('t360.score.' + (window.currentUser && window.currentUser.uuid)) || 'null'); } catch (e) { sc = null; } }
+      const axes = (sc && Array.isArray(sc.axes) ? sc.axes : [0, 0, 0, 0, 0, 0]).map((x) => Math.max(0, Math.min(100, Number(x) || 0)));
+      const note = sc ? Math.max(0, Math.min(100, Number(sc.note) || 0)) : null;
+      const pt = (i, r) => { const a = (-90 + i * 60) * Math.PI / 180; return (50 + Math.cos(a) * r).toFixed(2) + ',' + (50 + Math.sin(a) * r).toFixed(2); };
+      const R = 44;
+      const anneaux = [0.2, 0.4, 0.6, 0.8, 1].map((k) => `<polygon class="ac-hexa__niv" points="${[0, 1, 2, 3, 4, 5].map((i) => pt(i, R * k)).join(' ')}"/>`).join('');
+      const rayons = [0, 1, 2, 3, 4, 5].map((i) => `<line class="ac-hexa__axe" x1="50" y1="50" x2="${pt(i, R).split(',')[0]}" y2="${pt(i, R).split(',')[1]}"/>`).join('');
+      const zone = `<polygon class="ac-hexa__val" points="${axes.map((v, i) => pt(i, Math.max(1.5, R * v / 100))).join(' ')}"/>`;
+      return `<div class="ac-hexa"><svg viewBox="0 0 100 100" role="img" aria-label="Trader 360 Score">${anneaux}${rayons}${zone}</svg></div><div class="ac-hexa__note ac-num">${note == null ? '—' : note.toFixed(1)}</div>`;
+    };
+    const certifie = Array.isArray(t.certif) && t.certif.length > 0;
+    // Le badge de certification, dessiné comme celui de l espace formation (hexagone à double contour, or).
+    const badgeCertifie = () => `<div class="ac-certif" role="img" aria-label="Trader 360 certifié"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="acCertOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1d58a"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#9c7a2c"/></linearGradient></defs><path d="M32 2 58 17v30L32 62 6 47V17Z" fill="#0d0f13" stroke="url(#acCertOr)" stroke-width="2.6"/><path d="M32 8 52.8 20v24L32 56 11.2 44V20Z" fill="none" stroke="url(#acCertOr)" stroke-width="1.1" opacity=".55"/><path d="M32 13 48 22.2v19.6L32 51 16 41.8V22.2Z" fill="url(#acCertOr)" opacity=".13"/><path d="m22.5 32.5 6.5 6.5 12.5-14" fill="none" stroke="url(#acCertOr)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ac-certif__t">Certifié</span></div>`;
+    const anneauOr = (pct, quoi, cls) => pct == null
+      ? '<div class="ac-v ac-num ac-sourd">—</div>'
+      : `<div class="ac-anneau ${cls || ''}" role="img" aria-label="${pct} % ${quoi}"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="acAnneauOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9b15a"/><stop offset="1" stop-color="#b8913f"/></linearGradient></defs><circle class="ac-anneau__fond" cx="50" cy="50" r="42"/><circle class="ac-anneau__val" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, pct))} 100"/></svg><div class="ac-anneau__v ac-num">${pct}<small>%</small></div></div>`;
+    const winRate = () => {
+      let sc = window.T360Score;
+      if (!sc) { try { sc = JSON.parse(localStorage.getItem('t360.score.' + (window.currentUser && window.currentUser.uuid)) || 'null'); } catch (e) { sc = null; } }
+      return sc && Array.isArray(sc.axes) ? Math.round(Math.max(0, Math.min(100, Number(sc.axes[0]) || 0))) : null;
+    };
+    // 20/12 11h10 (Manu) : Day win (part des journées gagnantes, calculée par le journal), sur le site seulement.
+    const dayWin = () => {
+      let v = window.T360DayWin;
+      if (v == null) { try { const x = localStorage.getItem('t360.daywin.' + (window.currentUser && window.currentUser.uuid)); v = x == null ? null : Number(x); } catch (e) { v = null; } }
+      // 20/12 11h23 (Manu) : rien de noté = anneau à 0 %, comme le Win rate.
+      return v == null || !isFinite(v) ? 0 : Math.round(Math.max(0, Math.min(100, v)));
+    };
     const kpis = accompagne ? `
-      <section class="ac-kpis ac-kpis--5 ac-kpis2">
+      <section class="ac-kpis ac-kpis--5 ac-kpis2 ac-kpis--2-3">
         ${''/* 04/12, 16h45 (Manu) : un vrai bouton pour la checklist, une seule écriture partout,
              tout aligné en haut (Formation n est plus « un peu bas »), méthode tout à droite. */}
+        ${''/* 20/12 10h13 (Manu) : en haut Checklist (gauche) et Score (droite), en bas trois blocs : Win rate, Journal, Formation. */}
         <div class="ac-card ac-kpi2 ac-kpi2--ck ${ckRempli ? 'est-ok' : ''}">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Checklist d’avant séance</span><span class="ac-l__court">Checklist</span><span class="ac-l__site">Checklist du jour</span></span>${KI.ck}</div>
-          <div class="ac-v ac-num">${pctCk}<small>%</small></div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Checklist d’avant séance</span><span class="ac-l__court">Checklist</span><span class="ac-l__site">Checklist du jour</span></span>${infoI(ckRempli ? `Checklist du jour remplie à ${pctCk} %.` : `Ta checklist d’avant séance n’est pas encore remplie aujourd’hui (${pctCk} %).`)}${KI.ck}</div>
+          <div class="ac-v ac-num"><span class="ac-n">${pctCk}<small class="ac-unite">%</small></span></div>
           <div class="ac-bar"><i style="width:${pctCk}%"></i></div>
           <button type="button" class="ac-kpi2__btn" data-cm-quitter-vers="checklist">${ckRempli ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Rempli' : 'À remplir<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button>
         </div>
-        <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trades cette semaine</span><span class="ac-l__court">Trades</span><span class="ac-l__site">Trades (semaine)</span></span>${KI.trades}</div>
-          <div class="ac-v ac-num">${semaine.length}</div>
-          <div class="ac-h">${noTradesSemaine ? `dont ${noTradesSemaine} no trade${noTradesSemaine > 1 ? 's' : ''} assumé${noTradesSemaine > 1 ? 's' : ''}` : 'depuis lundi'}</div>
+        ${''/* 20/12 09h45 (Manu) : le bloc Méthode laisse la place au Trader 360 Score du journal : l hexagone avec
+             ses niveaux et la note, sans les noms des axes (ils sont dans le « i »). */}
+        <div class="ac-card ac-kpi2 ac-kpi2--score" data-ac-score>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trader 360 Score</span><span class="ac-l__court">Score</span></span>${infoI('Ta note de trader sur 100, calculée dans ton journal : taux de réussite, régularité, profit factor, drawdown max, gain / perte moyen et récupération.')}</div>
+          ${scoreHexa()}
         </div>
-        ${formation ? `<button type="button" class="ac-card ac-kpi2 ac-kpi2--lien" data-cm-quitter-vers="formation">
-          <div class="ac-kpi2__tete"><span class="ac-l">Formation</span>${KI.formation}</div>
-          ${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">ouvre ta formation</div>' : `<div class="ac-v ac-num">${pctFormation}<small>%</small></div><div class="ac-bar"><i style="width:${pctFormation}%"></i></div>`}
-        </button>` : ''}
+        ${''/* 20/12 10h13 (Manu) : bloc Win rate, présenté comme le bloc Formation (anneau or), avec le taux de
+             réussite calculé par le journal (le même que dans le Trader 360 Score). */}
+        ${document.documentElement.classList.contains('t360-appli') ? '' : `<div class="ac-card ac-kpi2 ac-kpi2--daywin" data-ac-daywin>
+          <div class="ac-kpi2__tete"><span class="ac-l">Day win</span>${infoI('Part de tes journées de trading terminées en gain, calculée dans ton journal.')}</div>
+          ${anneauOr(dayWin(), 'de journées gagnantes', 'ac-anneau--win')}
+        </div>`}
+        <div class="ac-card ac-kpi2 ac-kpi2--win" data-ac-win>
+          <div class="ac-kpi2__tete"><span class="ac-l">Win rate</span>${infoI('Part de tes trades gagnants, calculée dans ton journal.')}</div>
+          ${anneauOr(winRate(), 'de trades gagnants', 'ac-anneau--win')}
+        </div>
         <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Journal rempli</span><span class="ac-l__court">Journal</span></span>${KI.journal}</div>
-          <div class="ac-v ac-num">${st.n}<small>jour${st.n > 1 ? 's' : ''} d’affilée</small></div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Journal rempli</span><span class="ac-l__court">Journal</span></span>${infoI(`Jours d’affilée où ton journal est rempli. Record : ${st.record} jour${st.record > 1 ? 's' : ''}.`)}${KI.journal}</div>
+          <div class="ac-v ac-num"><span class="ac-n">${st.n}<small class="ac-unite">jour${st.n > 1 ? 's' : ''}</small></span></div>
           <div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div>
         </div>
-        <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Respect de la méthode</span><span class="ac-l__court">Méthode</span></span>${KI.methode}</div>
-          ${pctMethode == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h"><span class="ac-l__long">aucun trade classé cette semaine</span><span class="ac-l__court">aucun trade classé</span></div>' : `<div class="ac-v ac-num">${pctMethode}<small>%</small></div><div class="ac-bar"><i style="width:${pctMethode}%"></i></div>`}
-        </div>
+        ${formation ? `<button type="button" class="ac-card ac-kpi2 ac-kpi2--lien" data-cm-quitter-vers="formation">
+          <div class="ac-kpi2__tete"><span class="ac-l">Formation</span>${infoI(certifie ? 'Examen final réussi : tu es Trader 360 certifié.' : pctFormation == null ? 'Ta progression dans la formation. Ouvre ta formation pour commencer.' : `Tu as fait ${pctFormation} % de ta formation.`)}${KI.formation}</div>
+          ${certifie ? badgeCertifie() : pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">ouvre ta formation</div>' : `<div class="ac-anneau" role="img" aria-label="${pctFormation} % de la formation"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="acAnneauOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9b15a"/><stop offset="1" stop-color="#b8913f"/></linearGradient></defs><circle class="ac-anneau__fond" cx="50" cy="50" r="42"/><circle class="ac-anneau__val" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, pctFormation))} 100"/></svg><div class="ac-anneau__v ac-num">${pctFormation}<small>%</small></div></div>`}
+        </button>` : ''}
       </section>` : '';
 
     const carteSeance = (() => {
@@ -397,7 +440,7 @@
       const nbCom = s ? repsDe(s.id).length : 0;
       const lignes = s ? String(s.contenu).split(/\n+/).map((x) => x.trim()).filter(Boolean) : [];
       return `<div class="ac-card ac-resume">
-        <div class="ac-ch"><h2>Résumé de la dernière séance</h2>${s ? `<button type="button" class="ac-lien" data-cm-aller="resultats" data-cm-cible="${esc(s.id)}">Lire en entier</button>` : ''}</div>
+        <div class="ac-ch"><h2>Résumé de la dernière séance</h2>${s ? `<button type="button" class="ac-lien" data-cm-aller="resultats" data-cm-cible="${esc(s.id)}" aria-label="Lire le résumé en entier">Lire</button>` : ''}</div>
         <div class="ac-in">
           ${s ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(capital(new Date(s.created_at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))}</span><span class="ac-quiet">publié par ${esc(s.auteur_nom)} à ${heure(s.created_at)}</span></div>
             <ul class="ac-pts">${lignes.slice(0, 3).map((l) => `<li>${esc(l.length > 180 ? l.slice(0, 180) + '…' : l)}</li>`).join('')}</ul>`
@@ -514,7 +557,7 @@
           ${S.coach ? `<button type="button" class="ac-pl__suppr" data-ac-creneau-suppr="${esc(x.id)}" aria-label="Supprimer ce créneau">×</button><span class="ac-pl__poignee" data-ac-cr-taille aria-hidden="true"></span>` : ''}</div>`;
       const etiquette = (g) => `<div class="ac-pl__eco est-fort est-court" style="top:${pct(g.m)}%" title="${esc(g.items.map((i) => i.titre).join(' · '))}">
           <span><b class="ac-num">${esc(g.items[0].heure.replace('h', ':'))}</b> · ${esc(resume(g.items))}</span></div>`;
-      const grille = `<div class="ac-pl ${S.coach ? 'est-editable' : ''}" data-hmin="${hMin}" data-hmax="${hMax}" style="--ac-pl-h:${(hMax - hMin) * 38}px">
+      const grille = `<div class="ac-pl ${S.coach ? 'est-editable' : ''}" data-hmin="${hMin}" data-hmax="${hMax}" style="--ac-pl-h:${(hMax - hMin) * (document.documentElement.classList.contains('t360-appli') ? 32 : 38)}px">
           <div class="ac-pl__heures">${Array.from({ length: hMax - hMin + 1 }, (_, i) => `<span style="top:${(i / (hMax - hMin)) * 100}%">${String(hMin + i).padStart(2, '0')}:00</span>`).join('')}</div>
           ${sem.jours.map((j) => `<div class="ac-pl__col ${j === sem.auj ? 'est-auj' : ''}">
             <div class="ac-pl__jour">${esc(libelleJour(j)).toUpperCase()}</div>
@@ -539,9 +582,9 @@
       const caseValide = `<span class="ac-pl-valide ${sv.valide_le ? 'est-ok' : ''}"><label><input type="checkbox" data-ac-sem-valide data-lundi="${sem.jours[0]}" ${sv.valide_le ? 'checked' : ''} ${sv.envoye_le ? 'disabled' : ''}> Planning validé</label>
           <small>${sv.envoye_le ? 'Envoyé aux membres · ' + esc(quand(sv.envoye_le)) : sv.valide_le ? 'Part aux membres dimanche à 20h' : 'À valider avant dimanche 18h'}</small></span>`;
       return `<section class="ac-card ac-planning-sem" aria-label="Planning de la semaine">
-        <div class="ac-ch ac-pl-tete"><div><h2>Planning ${decal === 0 ? 'de la semaine' : decal === 1 ? 'de la semaine prochaine' : decal === -1 ? 'de la semaine dernière' : ''}</h2>
-            <div class="ac-pl-nav"><button type="button" data-ac-sem="-1" aria-label="Semaine précédente">‹</button><span class="ac-quiet">${esc(titreSemaine)} · heure de Paris</span><button type="button" data-ac-sem="1" aria-label="Semaine suivante">›</button>${decal ? '<button type="button" class="ac-pl-nav__auj" data-ac-sem="0">Cette semaine</button>' : ''}</div></div>
-          <div class="ac-pl-legende"><span><i class="ac-pl-pastille ac-pl__cr--or"></i>Nadir</span><span><i class="ac-pl-pastille ac-pl__cr--gris"></i>Manu</span><span><i class="ac-pl-pastille ac-pl-pastille--eco"></i>Annonce éco US</span>
+        <div class="ac-ch ac-pl-tete"><div><h2 class="ac-pl-titre">Planning ${decal === 0 ? 'de la semaine' : decal === 1 ? 'de la semaine prochaine' : decal === -1 ? 'de la semaine dernière' : ''}<span class="ac-i" tabindex="0" role="button" aria-label="Infos du planning"><span aria-hidden="true">i</span><span class="ac-i__bulle" role="tooltip">Toutes les heures sont à l’heure de Paris.<span class="ac-pl-leg-i"><span><i class="ac-pl-pastille ac-pl__cr--or"></i>Nadir</span><span><i class="ac-pl-pastille ac-pl__cr--gris"></i>Manu</span><span><i class="ac-pl-pastille ac-pl-pastille--eco"></i>Annonce éco US</span></span></span></span></h2>
+            <div class="ac-pl-nav"><button type="button" data-ac-sem="-1" aria-label="Semaine précédente">‹</button><span class="ac-pl-nav__sem">${esc(titreSemaine)}</span><button type="button" data-ac-sem="1" aria-label="Semaine suivante">›</button>${decal ? '<button type="button" class="ac-pl-nav__auj" data-ac-sem="0">Cette semaine</button>' : ''}</div></div>
+          <div class="ac-pl-legende">
           ${S.coach ? '<button type="button" class="ac-btn-l" data-ac-creneau-ouvrir>+ Créneau</button>' : ''}${S.coach ? caseValide : ''}</div></div>
         ${S.coach ? `<div class="ac-pl-palette" data-ac-palette hidden><span class="ac-quiet">Glisse un bloc sur la grille :</span>
           ${PRESETS.map((p, i) => `<span class="ac-pl-preset ${p.journee ? 'ac-pl__journee' : `ac-pl__cr--${/manu/i.test(p.animateur) ? 'gris' : 'or'}`}" draggable="true" data-ac-preset="${i}"><b>${esc(p.nom)}</b><small>${p.journee ? 'journée' : p.duree / 60 + ' h'}</small></span>`).join('')}
@@ -668,9 +711,11 @@
           const qui = resas.filter((r) => r.creneau_id === x.id && !r.annule_le);
           const annules = resas.filter((r) => r.creneau_id === x.id && r.annule_le);
           const quandA = (iso) => `${new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: PARIS })} à ${heure(iso)}`;
-          return `<div class="ac-resa"><div class="ac-resa__t">${quandC(x)}</div>
+          // 20/12 10h55 (Manu) : présentation coach refaite (date et heure en ligne, compteur en pastille, noms en puces avec initiales).
+          const initiales = (n) => String(n || 'M').trim().split(/\s+/).slice(0, 2).map((m) => m[0] || '').join('').toUpperCase();
+          return `<div class="ac-resa ac-resa--coach"><div class="ac-resa__tete"><span class="ac-resa__jour2">${esc(capital(new Date(x.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: PARIS })))}</span><span class="ac-resa__h2">${heure(x.debut)}</span></div>
             <div class="ac-resa__nb"><b class="ac-num">${qui.length}</b> ${qui.length > 1 ? 'réservations' : 'réservation'}</div>
-            ${qui.length ? `<ul class="ac-resa__noms">${qui.map((r) => `<li>${esc(r.nom || 'Membre')}</li>`).join('')}</ul>` : ''}
+            ${qui.length ? `<ul class="ac-resa__noms">${qui.map((r) => `<li><span class="ac-resa__ini" aria-hidden="true">${esc(initiales(r.nom))}</span><span class="ac-resa__nom">${esc(r.nom || 'Membre')}</span></li>`).join('')}</ul>` : ''}
             ${annules.length ? `<div class="ac-resa__nb ac-resa__nb--annul"><b class="ac-num">${annules.length}</b> ${annules.length > 1 ? 'annulations' : 'annulation'}</div>
               <ul class="ac-resa__noms ac-resa__noms--annul">${annules.map((r) => `<li>${esc(r.nom || 'Membre')} <span class="ac-quiet">annulé le ${esc(quandA(r.annule_le))}</span></li>`).join('')}</ul>` : ''}</div>`;
         }).join('')
@@ -690,7 +735,7 @@
         <div class="ac-ch"><h2>Coaching</h2>${ctx.S.coach ? '<span class="ac-lien">réservations</span>' : '<span class="ac-lien">sur réservation</span>'}</div>
         <div class="ac-in">
           ${blocResa}
-          ${ctx.S.coach ? `<div class="ac-k ac-co__k">Récap automatique</div>${rc.length ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(dateC(rc[0].date_seance))}</span></div>${corps(rc[0])}
+          ${ctx.S.coach ? `<div class="ac-k ac-co__k ac-co__k--recap">Récap automatique</div>${rc.length ? `<div class="ac-rm-top"><span class="ac-pill ac-pill--or">${esc(dateC(rc[0].date_seance))}</span></div>${corps(rc[0])}
             ${rc.slice(1).map((r) => `<details class="ac-co__avant"><summary>${esc(dateC(r.date_seance))}</summary>${corps(r)}</details>`).join('')}`
           : '<p class="ac-quiet ac-pts-vide">Après chaque coaching où tu prends la parole, tu retrouves ici ce qui s’est dit pour toi et tes consignes.</p>'}` : ''}
         </div></div>`;
@@ -758,7 +803,7 @@
         ${bandeau}
         <div class="ac-wrap">
           <section class="ac-hello">
-            <div><img class="ac-hello-icone" src="/assets/marque/t360-icone-barre-or.png" alt="" width="164" height="130"><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
+            <div><span class="ac-hello-logo" role="img" aria-label="Trader 360"><img src="/assets/marque/t360-logo-metal.png?v=3" alt="" width="2100" height="394"></span><img class="ac-hello-icone" src="/assets/marque/t360-icone-barre-or.png" alt="" width="164" height="130"><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
             <div class="ac-hello-r">
               ${''/* 04/12, 14h52 (Manu) : la date n est plus ici, elle est dans la barre du haut avec l heure de Paris. */}
               <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="ac-ico-f" d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8z"/><path class="ac-ico-t" d="M10.3 20a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
@@ -1251,4 +1296,90 @@
     return true;
   }
   window.CommunauteAccueil = { afficher, personnaliser, _serie: serie, _rendre: rendre, _rendreSur: rendreSur, _brancher: brancher };
+})();
+
+/* 20/12 09h38 (Manu) : le « i » des blocs de l Accueil s ouvre au toucher (iPhone) sans ouvrir le bloc
+   (le bloc Formation est un bouton vers la formation). Un toucher ailleurs le referme. */
+(function () {
+  document.addEventListener('click', function (e) {
+    var i = e.target && e.target.closest ? e.target.closest('#communauteApp .ac-i') : null;
+    document.querySelectorAll('#communauteApp .ac-i.ouvert').forEach(function (x) { if (x !== i) x.classList.remove('ouvert'); });
+    if (!i) return;
+    e.preventDefault(); e.stopPropagation();
+    i.classList.toggle('ouvert');
+  }, true);
+})();
+
+/* 20/12 11h10 (Manu) : le bloc Day win de l Accueil suit le journal. */
+(function () {
+  window.addEventListener('t360-daywin', function () {
+    var w = document.querySelector('#communauteApp [data-ac-daywin]');
+    if (!w || window.T360DayWin == null) return;
+    var v = Math.round(Math.max(0, Math.min(100, Number(window.T360DayWin) || 0)));
+    var c = w.querySelector('.ac-anneau__val'), tv = w.querySelector('.ac-anneau__v');
+    if (c && tv) { c.setAttribute('stroke-dasharray', v + ' 100'); tv.innerHTML = v + '<small>%</small>'; return; }
+    var vide = w.querySelector('.ac-v'); if (!vide) return;
+    vide.outerHTML = '<div class="ac-anneau ac-anneau--win" role="img" aria-label="' + v + ' % de journées gagnantes"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ac-anneau__fond" cx="50" cy="50" r="42"/><circle class="ac-anneau__val" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="' + v + ' 100"/></svg><div class="ac-anneau__v ac-num">' + v + '<small>%</small></div></div>';
+  });
+})();
+
+/* 20/12 (Manu) : le bloc Trader 360 Score de l Accueil se met à jour dès que le journal recalcule le score. */
+(function () {
+  window.addEventListener('t360-score', function () {
+    var b = document.querySelector('#communauteApp [data-ac-score]');
+    if (!b || !window.T360Score) return;
+    var w = document.querySelector('#communauteApp [data-ac-win]');
+    if (w) {
+      var wr = Math.round(Math.max(0, Math.min(100, Number((window.T360Score.axes || [])[0]) || 0)));
+      var c = w.querySelector('.ac-anneau__val'); if (c) c.setAttribute('stroke-dasharray', wr + ' 100');
+      var tv = w.querySelector('.ac-anneau__v'); if (tv) tv.innerHTML = wr + '<small>%</small>';
+    }
+    var n = b.querySelector('.ac-hexa__note');
+    if (n) n.textContent = (Number(window.T360Score.note) || 0).toFixed(1);
+    var v = b.querySelector('.ac-hexa__val');
+    if (v) {
+      var R = 44, axes = (window.T360Score.axes || []).map(function (x) { return Math.max(0, Math.min(100, Number(x) || 0)); });
+      v.setAttribute('points', axes.map(function (val, i) { var a = (-90 + i * 60) * Math.PI / 180, r = Math.max(1.5, R * val / 100); return (50 + Math.cos(a) * r).toFixed(2) + ',' + (50 + Math.sin(a) * r).toFixed(2); }).join(' '));
+    }
+  });
+})();
+
+/* 20/12 11h11 (Manu) : sur le site, le bloc « Dernier brief » (avec le lien d affiliation) prend exactement la
+   hauteur du bloc « Prochain live », qui sert de référence. Seulement quand les deux sont côte à côte. */
+(function () {
+  if (typeof MutationObserver === 'undefined' || typeof window === 'undefined' || !window.addEventListener) return;
+  var ro = null, suivi = null;
+  function caler() {
+    var live = document.querySelector('#communauteApp .ac-card.ac-live');
+    var brief = document.querySelector('#communauteApp .ac-card.ac-brief');
+    if (!brief) return;
+    // 20/12 11h26 (Manu) : « À surveiller aujourd hui » (gauche) et « Codes promo » (droite) font aussi la même hauteur.
+    var eco = document.querySelector('#communauteApp .ac-card.ac-eco2'), codes = document.querySelector('#communauteApp .ac-card.ac-codes2');
+    if (eco && codes) {
+      eco.style.minHeight = ''; codes.style.minHeight = '';
+      var ce = eco.closest('.ac-col'), cc = codes.closest('.ac-col');
+      if (!document.documentElement.classList.contains('t360-appli') && ce && cc && ce !== cc && Math.abs(eco.getBoundingClientRect().left - codes.getBoundingClientRect().left) >= 40) {
+        var h = Math.ceil(Math.max(eco.getBoundingClientRect().height, codes.getBoundingClientRect().height)) + 'px';
+        eco.style.minHeight = h; codes.style.minHeight = h;
+      }
+    }
+    brief.style.height = ''; brief.classList.remove('ac-brief--cale');
+    if (!live || document.documentElement.classList.contains('t360-appli')) return;
+    var cl = live.closest('.ac-col'), cb = brief.closest('.ac-col');
+    if (!cl || !cb || cl === cb) return;
+    var rl = live.getBoundingClientRect(), rb = cb.getBoundingClientRect();
+    if (Math.abs(rl.left - rb.left) < 40) return; // colonnes empilées (petit écran)
+    brief.style.setProperty("height", Math.round(rl.height) + "px", "important");
+    brief.classList.add('ac-brief--cale');
+  }
+  function brancher() {
+    var live = document.querySelector('#communauteApp .ac-card.ac-live');
+    if (live && live !== suivi && window.ResizeObserver) { if (ro) ro.disconnect(); ro = new ResizeObserver(caler); ro.observe(live); suivi = live; }
+    caler();
+  }
+  window.addEventListener('resize', caler);
+  var app = null;
+  var mo = new MutationObserver(function () { brancher(); });
+  function demarrer() { app = document.getElementById('communauteApp'); if (!app) return setTimeout(demarrer, 500); mo.observe(app, { childList: true, subtree: true }); brancher(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();
 })();
