@@ -3371,3 +3371,9 @@ html.t360-appli #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2:not(.ac
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2 { grid-column: span 2 !important; }
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--ck, html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--score { grid-column: span 3 !important; }
 html:is(.t360-appli, :not(.t360-appli)) #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3.ac-kpis--5 { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+html.t360-appli #formationApp .t360-admin-btn { display: none !important; } /* 20/12 10h15 (Manu) : plus de bouton admin dans la Formation (les coachs l ont sur l Accueil). */
+/* 20/12 10h16 (Manu) : élève certifié = le badge de certification à la place du pourcentage de la Formation. */
+#communauteApp .ac--v2 .ac-certif { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: auto; }
+#communauteApp .ac--v2 .ac-certif svg { width: 58px; height: 58px; display: block; filter: drop-shadow(0 6px 14px rgba(212,175,55,.28)); }
+#communauteApp .ac--v2 .ac-certif__t { color: #d4af37; font-weight: 700; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+html.t360-appli #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 .ac-certif svg { width: 50px; height: 50px; }

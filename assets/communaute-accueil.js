@@ -151,6 +151,8 @@
     prendre('eco', api('calendrier_eco', { periode: 'semaine' }));
     if (formation) {
       prendre('progression', sur(c.from('formation_progression').select('lecon_id, vue, last_watched_at').eq('user_id', moi).order('last_watched_at', { ascending: false, nullsFirst: false }).limit(2000)));
+      // 20/12 10h16 (Manu) : certifié = examen final (module 10) réussi ; l Accueil montre alors le badge.
+      prendre('certif', sur(c.from('formation_quiz_resultats').select('created_at').eq('user_id', moi).eq('module_cle', '10').eq('reussi', true).limit(1)));
     }
     if (accompagne) {
       prendre('live', sur(c.rpc('live_courant')));
@@ -373,6 +375,9 @@
       const zone = `<polygon class="ac-hexa__val" points="${axes.map((v, i) => pt(i, Math.max(1.5, R * v / 100))).join(' ')}"/>`;
       return `<div class="ac-hexa"><svg viewBox="0 0 100 100" role="img" aria-label="Trader 360 Score">${anneaux}${rayons}${zone}</svg></div><div class="ac-hexa__note ac-num">${note == null ? '—' : note.toFixed(1)}</div>`;
     };
+    const certifie = Array.isArray(t.certif) && t.certif.length > 0;
+    // Le badge de certification, dessiné comme celui de l espace formation (hexagone à double contour, or).
+    const badgeCertifie = () => `<div class="ac-certif" role="img" aria-label="Trader 360 certifié"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="acCertOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1d58a"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#9c7a2c"/></linearGradient></defs><path d="M32 2 58 17v30L32 62 6 47V17Z" fill="#0d0f13" stroke="url(#acCertOr)" stroke-width="2.6"/><path d="M32 8 52.8 20v24L32 56 11.2 44V20Z" fill="none" stroke="url(#acCertOr)" stroke-width="1.1" opacity=".55"/><path d="M32 13 48 22.2v19.6L32 51 16 41.8V22.2Z" fill="url(#acCertOr)" opacity=".13"/><path d="m22.5 32.5 6.5 6.5 12.5-14" fill="none" stroke="url(#acCertOr)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ac-certif__t">Certifié</span></div>`;
     const anneauOr = (pct, quoi, cls) => pct == null
       ? '<div class="ac-v ac-num ac-sourd">—</div>'
       : `<div class="ac-anneau ${cls || ''}" role="img" aria-label="${pct} % ${quoi}"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="acAnneauOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9b15a"/><stop offset="1" stop-color="#b8913f"/></linearGradient></defs><circle class="ac-anneau__fond" cx="50" cy="50" r="42"/><circle class="ac-anneau__val" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, pct))} 100"/></svg><div class="ac-anneau__v ac-num">${pct}<small>%</small></div></div>`;
@@ -410,8 +415,8 @@
           <div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div>
         </div>
         ${formation ? `<button type="button" class="ac-card ac-kpi2 ac-kpi2--lien" data-cm-quitter-vers="formation">
-          <div class="ac-kpi2__tete"><span class="ac-l">Formation</span>${infoI(pctFormation == null ? 'Ta progression dans la formation. Ouvre ta formation pour commencer.' : `Tu as fait ${pctFormation} % de ta formation.`)}${KI.formation}</div>
-          ${pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">ouvre ta formation</div>' : `<div class="ac-anneau" role="img" aria-label="${pctFormation} % de la formation"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="acAnneauOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9b15a"/><stop offset="1" stop-color="#b8913f"/></linearGradient></defs><circle class="ac-anneau__fond" cx="50" cy="50" r="42"/><circle class="ac-anneau__val" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, pctFormation))} 100"/></svg><div class="ac-anneau__v ac-num">${pctFormation}<small>%</small></div></div>`}
+          <div class="ac-kpi2__tete"><span class="ac-l">Formation</span>${infoI(certifie ? 'Examen final réussi : tu es Trader 360 certifié.' : pctFormation == null ? 'Ta progression dans la formation. Ouvre ta formation pour commencer.' : `Tu as fait ${pctFormation} % de ta formation.`)}${KI.formation}</div>
+          ${certifie ? badgeCertifie() : pctFormation == null ? '<div class="ac-v ac-num ac-sourd">—</div><div class="ac-h">ouvre ta formation</div>' : `<div class="ac-anneau" role="img" aria-label="${pctFormation} % de la formation"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="acAnneauOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9b15a"/><stop offset="1" stop-color="#b8913f"/></linearGradient></defs><circle class="ac-anneau__fond" cx="50" cy="50" r="42"/><circle class="ac-anneau__val" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${Math.max(0, Math.min(100, pctFormation))} 100"/></svg><div class="ac-anneau__v ac-num">${pctFormation}<small>%</small></div></div>`}
         </button>` : ''}
       </section>` : '';
 
