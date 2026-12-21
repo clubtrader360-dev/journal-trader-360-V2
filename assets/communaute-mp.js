@@ -77,8 +77,8 @@
     const q = M.cherche.trim().toLowerCase();
     const resultats = M.nouveau && M.annuaire ? M.annuaire.filter((x) => !q || x.nom.toLowerCase().includes(q)).sort((a, b) => (b.coach - a.coach) || a.nom.localeCompare(b.nom, 'fr')) : [];
     M.centre.innerHTML = `<div class="cm-salon-vue mp-vue ${M.conv ? 'a-conv' : ''}"><div class="cm-salon-principal">
-      <div class="cm-entete"><header class="cm-salon-tete"><div class="cm-salon-titre"><h1>💬 Messages</h1><button type="button" class="cm-info" aria-label="À propos des messages" aria-expanded="false" onclick="const e=this.closest('.cm-entete');this.setAttribute('aria-expanded',e.classList.toggle('info-ouverte'))">i</button><p>Écris à un membre ou à un coach. Seules les deux personnes de la conversation la lisent.</p></div>
-        <div class="cm-salon-tete__actions"><button type="button" class="cs-btn-g mp-nouveau" data-mp-nouveau><span class="mp-nouveau__ic" aria-hidden="true">✎</span><span class="mp-nouveau__t"><span>Nouveau</span> <span>message</span></span></button></div></header></div>
+      <div class="cm-entete"><header class="cm-salon-tete mp-tete"><div class="cm-salon-titre"><h1>💬 Messages</h1><button type="button" class="cm-info" aria-label="À propos des messages" aria-expanded="false" onclick="const e=this.closest('.cm-entete');this.setAttribute('aria-expanded',e.classList.toggle('info-ouverte'))">i</button><p>Écris à un membre ou à un coach. Seules les deux personnes de la conversation la lisent.</p></div>
+        <div class="cm-salon-tete__actions"><button type="button" class="cs-btn-g mp-btn-nv" data-mp-nouveau><span class="mp-btn-nv__ic" aria-hidden="true">✎</span><span class="mp-btn-nv__t"><span>Nouveau</span> <span>message</span></span></button></div></header></div>
       ${M.erreur ? `<p class="ad-message">${esc(M.erreur)}</p>` : ''}
       <div class="mp-ecran">
         <aside class="mp-liste">
