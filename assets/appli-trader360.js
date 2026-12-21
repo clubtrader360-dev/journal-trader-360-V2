@@ -85,6 +85,7 @@
   html.t360-appli.t360-avec-bandeau #t360Bandeau.cache{transform:translateY(-100%)}
   #t360Bandeau .t360-bd-b{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:12px;cursor:pointer;color:#e8b84b;border:1px solid rgba(232,184,75,.5);background:radial-gradient(120% 70% at 30% 0%,rgba(255,255,255,.16),rgba(255,255,255,0) 60%),linear-gradient(180deg,#2a2a30 0%,#18181c 55%,#0e0e11 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -2px 4px rgba(0,0,0,.5),0 8px 16px -8px rgba(0,0,0,.9),0 0 12px -4px rgba(232,184,75,.25);position:relative;overflow:visible;font:700 13px/1 Inter,sans-serif}
   #t360Bandeau .t360-bd-b svg{width:20px;height:20px}
+  #t360Bandeau .t360-bd-bo svg{width:25px;height:25px}
   #t360Bandeau .t360-bd-moi{grid-column:1;overflow:hidden}
   #t360Bandeau .t360-bd-moi img{width:100%;height:100%;object-fit:cover;border-radius:11px}
   #t360Bandeau .t360-bd-logo{grid-column:4;display:block;height:36px;width:192px;max-width:52vw;background:url('/assets/marque/t360-logo-metal.png?v=3') center/contain no-repeat;filter:drop-shadow(0 2px 8px rgba(212,175,55,.2))}

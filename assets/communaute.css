@@ -4134,3 +4134,8 @@ html.t360-appli #t360Barre .t360-onglet-live svg { transform: none !important; c
 html.t360-appli #t360Barre .t360-onglet-live:active svg { transform: scale(.95) !important; }
 html.t360-appli #t360Barre .t360-onglet-live::after { margin: -23px 0 0 -23px; }
 html.t360-appli #t360Barre .t360-onglet-live.actif svg { color: #1a1306 !important; border-color: rgba(255,240,190,.7) !important; }
+/* 21/12 10h49 (Manu) : icône Back-office à la même dimension visible que le réglage des blocs et la cloche. */
+html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-coachbtn[data-cm-quitter-vers="coach"] svg { width: 25px !important; height: 25px !important; }
+/* 21/12 10h49 (Manu) : les quatre boutons du bandeau à la hauteur exacte du logo (36 px). */
+html.t360-appli #communauteApp .ac--v2 .ac-hello .ac-moi, html.t360-appli #communauteApp .ac--v2 .ac-hello .ac-hello-cloche, html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-coachbtn[data-cm-quitter-vers="coach"] { width: 36px !important; height: 36px !important; min-width: 36px !important; box-sizing: border-box !important; }
+html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-r .ac-coachbtn.ac-moi[data-cm-quitter-vers="coach"] { width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; }

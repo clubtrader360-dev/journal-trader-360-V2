@@ -1136,6 +1136,17 @@
       setTimeout(() => { fermerPop(); if (document.contains(centre)) afficher(centre, ctx); }, 1800);
     });
   }
+  /* 21/12 10h47 (Manu) : les chiffres des petits blocs ne dépassent jamais du bloc. La taille de police
+     part de 19 px et descend jusqu à ce que le chiffre tienne dans le carré (10 px au plus petit). */
+  function ajusterStories(racine) {
+    racine.querySelectorAll('.ac-stories .ac-st__in').forEach((el) => {
+      const rond = el.closest('.ac-st__rond'); if (!rond || !rond.clientWidth) return;
+      const max = rond.clientWidth - 12; let fs = 19;
+      el.style.fontSize = fs + 'px'; el.style.width = 'max-content';
+      while (el.offsetWidth > max && fs > 10) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+      el.style.width = '';
+    });
+  }
   function brancher(centre, ctx) {
     brancherEdition(centre, ctx);
     // 21/12 10h38 (Manu) : après les blocs de l Accueil, les petits blocs du journal, à la suite. Leurs chiffres
@@ -1145,13 +1156,16 @@
       const remplir = () => jv.forEach((el) => {
         const src = document.getElementById(el.dataset.acJv); let t = src ? src.textContent.replace(/\s+/g, ' ').trim() : '';
         if (el.dataset.acJv === 'rrAtteintsValue') t = t.replace(/\s*trades?$/i, '');
+        // 21/12 10h47 (Manu) : pas de centimes sur le P&L de l Accueil.
+        if (el.dataset.acJv === 'netPnlValue') t = t.replace(/[.,]\d{1,2}(?!\d)/, '');
         el.textContent = t || '—';
-        const b = el.closest('.ac-st'); if (b) { b.classList.toggle('ac-st--long', t.length > 5); b.classList.toggle('ac-st--tlong', t.length > 7); }
       });
       remplir();
-      const obs = new MutationObserver(remplir);
+      const obs = new MutationObserver(() => { remplir(); ajusterStories(centre); });
       jv.forEach((el) => { const src = document.getElementById(el.dataset.acJv); if (src) obs.observe(src, { childList: true, characterData: true, subtree: true }); });
     }
+    ajusterStories(centre); requestAnimationFrame(() => ajusterStories(centre)); setTimeout(() => ajusterStories(centre), 600);
+    if (!window.__acStoriesResize) { window.__acStoriesResize = true; window.addEventListener('resize', () => { const c = document.querySelector('#communauteApp'); if (c) ajusterStories(c); }); }
     const perso = centre.querySelector('[data-ac-perso]'); if (perso) perso.addEventListener('click', () => { ctx.edition = !ctx.edition; afficher(centre, ctx); });
     const clocheA = centre.querySelector('[data-ac-cloche-appli]'); if (clocheA) { clocheA.addEventListener('click', () => { if (window.T360Appli && window.T360Appli.aller) window.T360Appli.aller('notifs'); }); try { if (window.T360Appli && window.T360Appli.majCompteurs) window.T360Appli.majCompteurs(); } catch (e) { /* rien */ } }
     const adm = centre.querySelector('[data-ac-admin]');
