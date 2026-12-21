@@ -84,9 +84,9 @@
   #t360Bandeau{display:none}
   html.t360-appli.t360-connecte.t360-avec-bandeau #t360Bandeau{display:grid;grid-template-columns:41px 41px minmax(0,1fr) auto minmax(0,1fr) 46px 36px;align-items:center;position:fixed;left:0;right:0;top:0;z-index:2147483001;padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 10px;background:linear-gradient(180deg,#000 0,#000 82%,rgba(0,0,0,.85) 100%);border-bottom:1px solid rgba(255,255,255,.06);transition:transform .35s cubic-bezier(0.16,1,0.3,1)}
   html.t360-appli.t360-avec-bandeau #t360Bandeau.cache{transform:translateY(-100%)}
-  #t360Bandeau .t360-bd-b{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:12px;cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.10);background:linear-gradient(180deg,#232327 0%,#151518 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 12px -6px rgba(0,0,0,.9);position:relative;overflow:visible;font:700 13px/1 Inter,sans-serif}
-  #t360Bandeau .t360-bd-b svg{width:27px;height:27px}
-  #t360Bandeau .t360-bd-bo svg{width:31px;height:31px}
+  #t360Bandeau .t360-bd-b{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:12px;cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.07);background:#16161a;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);position:relative;overflow:visible;font:700 13px/1 Inter,sans-serif}
+  #t360Bandeau .t360-bd-b svg{width:23px;height:23px}
+  #t360Bandeau .t360-bd-bo svg{width:26px;height:26px}
   #t360Bandeau .t360-bd-moi{grid-column:1;overflow:hidden;width:38px;height:38px;border-color:rgba(255,255,255,.14)}
   #t360Bandeau .t360-bd-moi img{width:100%;height:100%;object-fit:cover;border-radius:11px}
   #t360Bandeau .t360-bd-logo{grid-column:4;display:block;height:33px;width:176px;max-width:52vw;background:url('/assets/marque/t360-logo-metal.png?v=3') center/contain no-repeat;filter:drop-shadow(0 2px 8px rgba(212,175,55,.2))}
