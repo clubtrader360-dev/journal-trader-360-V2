@@ -4196,3 +4196,14 @@ html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-r .ac-coachbtn.a
 html.t360-appli body #communauteApp .ac--v2 .ac-hello button.ac-hello-cloche[data-ac-cloche-appli] { margin-right: 0 !important; }
 html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-moi:not(.ac-coachbtn):not(.ac-hello-perso) { margin-left: 0 !important; }
 html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-logo img { height: 33px !important; max-width: 176px !important; }
+/* 21/12 11h16 (Manu) : le tremblement doit se voir, comme les applis de l iPhone. Animation sur la propriété rotate
+   (indépendante des transform déjà posés sur les blocs) et liseré en pointillé doré pendant le mode. */
+@keyframes t360-tremble { 0% { rotate: -1.6deg; translate: 0 0; } 25% { rotate: 0deg; translate: 0 -.6px; } 50% { rotate: 1.6deg; translate: 0 0; } 75% { rotate: 0deg; translate: 0 .6px; } 100% { rotate: -1.6deg; translate: 0 0; } }
+@keyframes t360-tremble-gros { 0% { rotate: -.55deg; } 50% { rotate: .55deg; } 100% { rotate: -.55deg; } }
+html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-st] { animation: t360-tremble .32s linear infinite !important; }
+html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-st]:nth-child(2n) { animation-duration: .36s !important; animation-delay: -.17s !important; }
+html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-st] .ac-st__rond { outline: 1.5px dashed rgba(232,184,75,.8); outline-offset: 3px; }
+html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-bloc] { animation: t360-tremble-gros .3s linear infinite !important; outline: 1.5px dashed rgba(232,184,75,.7); outline-offset: 4px; border-radius: 20px; }
+html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-bloc]:nth-child(2n) { animation-duration: .34s !important; animation-delay: -.15s !important; }
+html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-st].est-glisse-st, html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-bloc].est-glisse { animation: none !important; }
+html.t360-appli body #communauteApp .ac--v2.ac--remue .ac-fantome[data-ac-bloc] { animation: none !important; outline: 0; }

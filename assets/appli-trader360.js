@@ -97,11 +97,11 @@
   html.t360-appli.t360-avec-bandeau .sidebar-toggle{top:calc(env(safe-area-inset-top,0px) + 62px)!important;z-index:2147483000!important;transition:top .35s cubic-bezier(0.16,1,0.3,1)}
   html.t360-appli.t360-avec-bandeau body.sidebar-open #t360Bandeau{transform:translateY(-100%)}
   html.t360-appli.t360-avec-bandeau.t360-bd-cache .sidebar-toggle{top:calc(env(safe-area-inset-top,0px) + 10px)!important}
-  html.t360-appli #dashboard.dash-edit [data-block-id]{animation:t360-remue .26s ease-in-out infinite alternate}
+  html.t360-appli #dashboard.dash-edit [data-block-id]{animation:t360-remue .3s linear infinite alternate}
   html.t360-appli #dashboard.dash-edit [data-block-id]:nth-child(2n){animation-delay:-.13s;animation-duration:.3s}
   html.t360-appli #dashboard.dash-edit [data-row-block]{animation:none}
   html.t360-appli #dashboard [data-block-id]{-webkit-touch-callout:none}
-  @keyframes t360-remue{from{rotate:-.6deg}to{rotate:.6deg}}
+  @keyframes t360-remue{from{rotate:-.7deg}to{rotate:.7deg}}
   html.t360-appli #mobileDashEditBtn{display:none!important}
   html.t360-appli:not(.t360-o-journal) .sidebar-toggle{display:none!important}
   html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello > *,html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello > * > *,html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello > * > * > *{display:none!important;visibility:hidden!important}
@@ -111,7 +111,7 @@
   html.t360-appli #dashFloatPanel{bottom:calc(var(--t360-barre,64px) + env(safe-area-inset-bottom,0px) + 18px)!important;z-index:2147483003!important;left:50%!important;right:auto!important;top:auto!important;transform:translateX(-50%)!important;width:min(92vw,360px)}
   html.t360-appli #dashFloatPanel [data-grip]{cursor:default!important;pointer-events:none}
   html.t360-appli #dashboard{-webkit-user-select:none;user-select:none}
-  @media (prefers-reduced-motion:reduce){html.t360-appli #dashboard.dash-edit [data-block-id]{animation:none}}
+  
   html.t360-appli.t360-avec-bandeau body{padding-top:calc(env(safe-area-inset-top,0px) + 54px)!important}
   html.t360-appli.t360-avec-bandeau #t360Notifs,html.t360-appli.t360-avec-bandeau #t360Commu{padding-top:calc(env(safe-area-inset-top,0px) + 72px)}
   #t360Barre button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;background:none;border:0;color:#c4c4c8;font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
