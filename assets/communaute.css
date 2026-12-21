@@ -4167,3 +4167,9 @@ html.t360-appli #communauteApp .ac--v2.ac--remue [data-ac-st].est-glisse-st { an
 html.t360-appli #communauteApp .ac--v2.ac--remue .ac-stories { touch-action: none; }
 @keyframes ac-remue-st { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { html.t360-appli #communauteApp .ac--v2.ac--remue [data-ac-st] { animation: none; } }
+/* 21/12 10h57 (Manu) : boutons du bandeau comme les icônes d Instagram. Petit fond noir, icône blanche, carré aux bords arrondis. */
+html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-cloche, html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-r .ac-coachbtn.ac-moi[data-cm-quitter-vers="coach"] { color: #ffffff !important; background: linear-gradient(180deg, #232327 0%, #151518 100%) !important; border: 1px solid rgba(255,255,255,.10) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 4px 12px -6px rgba(0,0,0,.9) !important; border-radius: 12px !important; }
+html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-cloche svg, html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-r .ac-coachbtn[data-cm-quitter-vers="coach"] svg { color: #ffffff !important; stroke: #ffffff !important; }
+html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-cloche svg path:first-child { fill: none !important; }
+html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-r .ac-coachbtn[data-cm-quitter-vers="coach"] svg rect.ac-ico-p { fill: #ffffff !important; }
+html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-moi:not(.ac-coachbtn) { border: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 4px 12px -6px rgba(0,0,0,.9) !important; border-radius: 12px !important; }

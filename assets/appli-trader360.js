@@ -84,7 +84,7 @@
   #t360Bandeau{display:none}
   html.t360-appli.t360-avec-bandeau #t360Bandeau{display:grid;grid-template-columns:40px 40px 1fr auto 1fr 40px 40px;align-items:center;position:fixed;left:0;right:0;top:0;z-index:2147483001;padding:calc(env(safe-area-inset-top,0px) + 6px) 14px 10px;background:linear-gradient(180deg,#000 0,#000 82%,rgba(0,0,0,.85) 100%);border-bottom:1px solid rgba(255,255,255,.06);transition:transform .35s cubic-bezier(0.16,1,0.3,1)}
   html.t360-appli.t360-avec-bandeau #t360Bandeau.cache{transform:translateY(-100%)}
-  #t360Bandeau .t360-bd-b{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:12px;cursor:pointer;color:#e8b84b;border:1px solid rgba(232,184,75,.5);background:radial-gradient(120% 70% at 30% 0%,rgba(255,255,255,.16),rgba(255,255,255,0) 60%),linear-gradient(180deg,#2a2a30 0%,#18181c 55%,#0e0e11 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -2px 4px rgba(0,0,0,.5),0 8px 16px -8px rgba(0,0,0,.9),0 0 12px -4px rgba(232,184,75,.25);position:relative;overflow:visible;font:700 13px/1 Inter,sans-serif}
+  #t360Bandeau .t360-bd-b{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:12px;cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.10);background:linear-gradient(180deg,#232327 0%,#151518 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 12px -6px rgba(0,0,0,.9);position:relative;overflow:visible;font:700 13px/1 Inter,sans-serif}
   #t360Bandeau .t360-bd-b svg{width:20px;height:20px}
   #t360Bandeau .t360-bd-bo svg{width:25px;height:25px}
   #t360Bandeau .t360-bd-moi{grid-column:1;overflow:hidden}
@@ -316,7 +316,7 @@
     bd.innerHTML = '<button type="button" class="t360-bd-b t360-bd-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil"></button>' +
       '<i class="t360-bd-logo" role="img" aria-label="Trader 360"></i>' +
       (estCoach() ? '<button type="button" class="t360-bd-b t360-bd-bo" aria-label="Back-office"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.4" width="18" height="17.2" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6.6" y="12.4" width="2.6" height="5" rx="1.1" fill="currentColor"/><rect x="10.7" y="9.6" width="2.6" height="7.8" rx="1.1" fill="currentColor"/><rect x="14.8" y="6.8" width="2.6" height="10.6" rx="1.1" fill="currentColor"/></svg></button>' : '<span></span>') +
-      '<button type="button" class="t360-bd-b t360-bd-cloche" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" fill="currentColor" fill-opacity=".18"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i data-ac-cloche-n hidden></i></button>';
+      '<button type="button" class="t360-bd-b t360-bd-cloche" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i data-ac-cloche-n hidden></i></button>';
     document.body.appendChild(bd);
     bd.querySelector('.t360-bd-cloche').addEventListener('click', () => aller('notifs'));
     const bo = bd.querySelector('.t360-bd-bo'); if (bo) bo.addEventListener('click', () => { try { window.Communaute.quitterVers('coach'); } catch {} });
