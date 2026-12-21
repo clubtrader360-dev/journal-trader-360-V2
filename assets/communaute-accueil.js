@@ -191,7 +191,7 @@
     const qs = t.questions || [];
     const seance = (t.seance || [])[0] || null;
     const parents = qs.map((q) => q.id).concat(seance ? [seance.id] : []);
-    if (parents.length) suite.push(sur(c.from('communaute_messages').select('parent_id, auteur_nom, auteur_role, created_at').in('parent_id', parents).eq('supprime', false).order('created_at', { ascending: true })).then((v) => { t.reponses = v || []; }));
+    if (parents.length) suite.push(sur(c.from('communaute_messages').select('parent_id, auteur_nom, auteur_role, created_at, contenu').in('parent_id', parents).eq('supprime', false).order('created_at', { ascending: true })).then((v) => { t.reponses = v || []; }));
     const comptes = t.comptes || [];
     if (comptes.length) suite.push(sur(c.from('trades').select('account_id, pnl').eq('user_id', moi).in('account_id', comptes.map((x) => x.id)).limit(10000)).then((v) => { t.tradesComptes = v || []; }));
     await Promise.all(suite.map((x) => limite(x).catch(() => null)));
@@ -455,9 +455,13 @@
         <div class="ac-ch"><h2>Tes questions</h2><button type="button" class="ac-lien" data-cm-aller="questions">Tout voir</button></div>
         ${(t.questions || []).length ? (t.questions || []).map((q) => {
           const r = repsDe(q.id); const c = r.filter((x) => x.auteur_role === 'coach').pop();
-          return `<button type="button" class="ac-row" data-cm-aller="questions" data-cm-cible="${esc(q.id)}"><div class="ac-mav">${esc(initiales(c ? c.auteur_nom : S.prenom))}</div>
+          // 21/12 01h41 (Manu, « Oui ») : une question qui a sa réponse s ouvre en fenêtre sur l Accueil,
+          // avec un badge « Nouvelle réponse » pendant 48 h après la réponse du coach.
+          if (c) _qFen[q.id] = { q: q.contenu, quand: q.created_at, reps: r.filter((x) => x.auteur_role === 'coach') };
+          const neuf = c && (Date.now() - new Date(c.created_at).getTime()) < 48 * 3600 * 1000;
+          return `<button type="button" class="ac-row${neuf ? ' ac-row--neuf' : ''}" ${c ? `data-ac-q-ouvrir="${esc(q.id)}"` : `data-cm-aller="questions" data-cm-cible="${esc(q.id)}"`}><div class="ac-mav">${esc(initiales(c ? c.auteur_nom : S.prenom))}</div>
             <div class="ac-x"><div class="ac-t">${esc(String(q.contenu).slice(0, 90))}</div><div class="ac-s"><span class="ac-hash">#</span>questions · ${c ? `${esc(c.auteur_nom.split(' ')[0])} a répondu ${esc(ctx.quand(c.created_at))}` : `posée ${esc(ctx.quand(q.created_at))}`}</div></div>
-            ${c ? '<span class="ac-pill ac-pill--ok">Répondu</span>' : r.length ? `<span class="ac-pill ac-pill--or">${r.length} réponse${r.length > 1 ? 's' : ''}</span>` : '<span class="ac-pill">En attente</span>'}</button>`;
+            ${c ? (neuf ? '<span class="ac-pill ac-pill--ok ac-pill--neuf">Nouvelle réponse</span>' : '<span class="ac-pill ac-pill--ok">Répondu</span>') : r.length ? `<span class="ac-pill ac-pill--or">${r.length} réponse${r.length > 1 ? 's' : ''}</span>` : '<span class="ac-pill">En attente</span>'}</button>`;
         }).join('') : `<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Tu n’as pas encore posé de question.</div><div class="ac-s">Écris-la juste en dessous, la FAQ te répond peut-être déjà.</div></div></div>`}
         <div class="ac-q" data-ac-q-zone>
           <textarea class="ac-q__txt" data-ac-q rows="2" maxlength="2000" placeholder="Pose ta question ici"></textarea>
@@ -1043,8 +1047,25 @@
   // 21/12/2026 (Manu) : poser sa question directement depuis le bloc « Tes questions » de l Accueil,
   // avec les réponses de la FAQ qui y ressemblent pendant la frappe, sans passer par la communauté.
   let _faqCache = null;
+  const _qFen = {};
   const _norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function fenetreQuestion(centre, id) {
+    const d = _qFen[id]; if (!d) return;
+    const hote = centre.closest('#communauteApp') || document.body;
+    const f = document.createElement('div'); f.className = 'ac-qf';
+    f.innerHTML = `<div class="ac-qf__voile" data-ac-qf-fermer></div><div class="ac-qf__carte" role="dialog" aria-label="Ta question et sa réponse">
+      <button type="button" class="ac-qf__x" data-ac-qf-fermer aria-label="Fermer">×</button>
+      <div class="ac-qf__k">Ta question</div><p class="ac-qf__q">${esc(d.q)}</p>
+      ${d.reps.map((r) => `<div class="ac-qf__k">Réponse de ${esc(r.auteur_nom)}</div><p class="ac-qf__r">${esc(r.contenu || '')}</p>`).join('')}
+      <button type="button" class="ac-btn-l ac-qf__fil" data-ac-qf-fil>Voir le fil dans la communauté</button></div>`;
+    hote.appendChild(f);
+    f.addEventListener('click', (e) => {
+      if (e.target.closest('[data-ac-qf-fermer]')) { f.remove(); return; }
+      if (e.target.closest('[data-ac-qf-fil]')) { f.remove(); const C = window.Communaute; if (C && C.aller) C.aller('questions', id); }
+    });
+  }
   function brancherQuestion(centre, ctx) {
+    centre.querySelectorAll('[data-ac-q-ouvrir]').forEach((b) => b.addEventListener('click', () => fenetreQuestion(centre, b.dataset.acQOuvrir)));
     const zone = centre.querySelector('[data-ac-q-zone]'); if (!zone) return;
     const q = zone.querySelector('[data-ac-q]'), box = zone.querySelector('[data-ac-q-sugg]'), go = zone.querySelector('[data-ac-q-envoyer]'), etat = zone.querySelector('[data-ac-q-etat]');
     const c = window.supabaseClient; let att = null, montrePour = null;

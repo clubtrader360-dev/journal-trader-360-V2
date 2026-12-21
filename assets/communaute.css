@@ -3885,3 +3885,13 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .a
 #communauteApp .ac-q__p { margin: 4px 0 0; font-size: 12.5px; }
 #communauteApp .ac-q__bas { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
 #communauteApp .ac-q__bas .ac-quiet { font-size: 12px; }
+#communauteApp .ac-row--neuf { background: var(--ac-or-fond); }
+#communauteApp .ac-pill--neuf { font-weight: 700; }
+#communauteApp .ac-qf { position: fixed; inset: 0; z-index: 2147483060; display: flex; align-items: center; justify-content: center; padding: 18px; }
+#communauteApp .ac-qf__voile { position: absolute; inset: 0; background: rgba(0,0,0,.6); }
+#communauteApp .ac-qf__carte { position: relative; width: 100%; max-width: 520px; max-height: 80vh; max-height: 80dvh; overflow-y: auto; background: var(--ac-carte); color: var(--cm-encre); border: 1px solid var(--ac-or-bord); border-radius: 18px; padding: 20px 18px 18px; box-shadow: 0 24px 60px -20px rgba(0,0,0,.8); }
+#communauteApp .ac-qf__x { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--cm-ligne); background: transparent; color: var(--cm-encre); font-size: 20px; line-height: 1; cursor: pointer; }
+#communauteApp .ac-qf__k { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ac-or-texte); margin: 4px 0 6px; }
+#communauteApp .ac-qf__q { margin: 0 40px 14px 0; font-size: 15.5px; font-weight: 600; line-height: 1.45; }
+#communauteApp .ac-qf__r { margin: 0 0 14px; font-size: 15px; line-height: 1.55; white-space: pre-line; }
+#communauteApp .ac-qf__fil { margin-top: 4px; }
