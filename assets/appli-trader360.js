@@ -94,6 +94,15 @@
   #t360Bandeau > span{grid-column:6}
   #t360Bandeau .t360-bd-cloche{grid-column:7;justify-self:end}
   #t360Bandeau .t360-bd-cloche i{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ef4444;color:#fff;font:700 10.5px/17px Inter,sans-serif;font-style:normal;text-align:center}
+  html.t360-appli.t360-avec-bandeau .sidebar-toggle{top:calc(env(safe-area-inset-top,0px) + 62px)!important;z-index:2147483000!important;transition:top .35s cubic-bezier(0.16,1,0.3,1)}
+  html.t360-appli.t360-avec-bandeau body.sidebar-open #t360Bandeau{transform:translateY(-100%)}
+  html.t360-appli.t360-avec-bandeau.t360-bd-cache .sidebar-toggle{top:calc(env(safe-area-inset-top,0px) + 10px)!important}
+  html.t360-appli #dashboard.dash-edit [data-block-id]{animation:t360-remue .26s ease-in-out infinite alternate}
+  html.t360-appli #dashboard.dash-edit [data-block-id]:nth-child(2n){animation-delay:-.13s;animation-duration:.3s}
+  html.t360-appli #dashboard.dash-edit [data-row-block]{animation:none}
+  html.t360-appli #dashboard [data-block-id]{-webkit-touch-callout:none}
+  @keyframes t360-remue{from{rotate:-.6deg}to{rotate:.6deg}}
+  @media (prefers-reduced-motion:reduce){html.t360-appli #dashboard.dash-edit [data-block-id]{animation:none}}
   html.t360-appli.t360-avec-bandeau body{padding-top:calc(env(safe-area-inset-top,0px) + 54px)!important}
   html.t360-appli.t360-avec-bandeau #t360Notifs,html.t360-appli.t360-avec-bandeau #t360Commu{padding-top:calc(env(safe-area-inset-top,0px) + 72px)}
   #t360Barre button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;background:none;border:0;color:#c4c4c8;font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -326,7 +335,21 @@
       const el = e.target === document ? document.scrollingElement : e.target; if (!el || el.nodeType !== 1) return;
       const y = el.scrollTop || 0, avant = dernierY.get(el) || 0; dernierY.set(el, y);
       if (y < 20) bd.classList.remove('cache'); else if (y > avant + 6) bd.classList.add('cache'); else if (y < avant - 6) bd.classList.remove('cache');
+      document.documentElement.classList.toggle('t360-bd-cache', bd.classList.contains('cache'));
     }, { capture: true, passive: true });
+    // 21/12 10h59 (Manu) : sur le journal aussi, un appui de 2 s sur un bloc ouvre la personnalisation
+    // (les blocs tremblent et se déplacent, comme sur l Accueil).
+    let appuiJ = null, jx = 0, jy = 0;
+    const annulerJ = () => { clearTimeout(appuiJ); appuiJ = null; };
+    document.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest && e.target.closest('#dashboard [data-block-id]');
+      const d = document.getElementById('dashboard');
+      if (!b || !d || d.classList.contains('dash-edit') || typeof window.personnaliserDashboard !== 'function') return;
+      jx = e.clientX; jy = e.clientY; annulerJ();
+      appuiJ = setTimeout(() => { appuiJ = null; try { window.personnaliserDashboard(); } catch {} }, 2000);
+    }, true);
+    document.addEventListener('pointermove', (e) => { if (appuiJ && Math.hypot(e.clientX - jx, e.clientY - jy) > 10) annulerJ(); }, true);
+    ['pointerup', 'pointercancel', 'scroll'].forEach((t) => document.addEventListener(t, annulerJ, true));
     // Le rond Profil de la barre suit la photo (comme ceux de l Accueil).
     [400, 2500, 6000].forEach((t) => setTimeout(() => { try { if (window.T360Profil) { if (window.T360Profil.majRonds) window.T360Profil.majRonds(); if (window.T360Profil.preparerRonds) window.T360Profil.preparerRonds(); } } catch {} }, t));
     const live = document.createElement('div'); live.id = 't360Live'; live.innerHTML = '<div class="vide">Chargement de la salle live…</div>'; document.body.appendChild(live);
@@ -376,7 +399,7 @@
     if (o !== 'notifs') E.notifsVue = 'liste'; // on revient toujours sur la liste en rouvrant l'onglet
     E.onglet = o; marquer(o);
     document.documentElement.classList.toggle('t360-avec-bandeau', o !== 'live' && o !== 'accueil');
-    if ($('t360Bandeau')) $('t360Bandeau').classList.remove('cache');
+    if ($('t360Bandeau')) $('t360Bandeau').classList.remove('cache'); document.documentElement.classList.remove('t360-bd-cache');
     if (o !== 'journal') E.section = ''; memoriserPlace();
     $('t360Live').classList.toggle('ouvert', o === 'live');
     $('t360Notifs').classList.toggle('ouvert', o === 'notifs');
