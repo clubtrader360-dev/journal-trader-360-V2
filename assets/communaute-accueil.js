@@ -1090,30 +1090,43 @@
         const pos = (el) => { const i = ordre.indexOf(el.dataset.acSt); return i < 0 ? 999 : i; };
         [...rang.querySelectorAll('[data-ac-st]')].map((el, i) => [el, pos(el), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(([el]) => rang.appendChild(el));
       }
+      // On déplace seulement sur la ligne des petits blocs. Le bloc suit le doigt, les autres s écartent.
+      const commencer = (st, pid, x) => {
+        try { st.setPointerCapture(pid); } catch (er) { /* rien */ }
+        st.classList.add('est-glisse-st');
+        let base = x; const l0 = st.getBoundingClientRect().left; let decal = 0;
+        const bouge = (ev) => {
+          st.style.transform = '';
+          const r = st.getBoundingClientRect();
+          const autre = [...rang.querySelectorAll('[data-ac-st]')].find((z) => { if (z === st) return false; const q = z.getBoundingClientRect(); return ev.clientX > q.left + q.width * .25 && ev.clientX < q.right - q.width * .25; });
+          if (autre) { const q = autre.getBoundingClientRect(); rang.insertBefore(st, q.left > r.left ? autre.nextSibling : autre); }
+          decal = st.getBoundingClientRect().left - l0;
+          st.style.transform = `translateX(${ev.clientX - base - decal}px) scale(1.08)`;
+          const bord = rang.getBoundingClientRect();
+          if (ev.clientX > bord.right - 30) rang.scrollLeft += 8; else if (ev.clientX < bord.left + 30) rang.scrollLeft -= 8;
+        };
+        const fin = () => {
+          st.removeEventListener('pointermove', bouge); st.removeEventListener('pointerup', fin); st.removeEventListener('pointercancel', fin);
+          st.classList.remove('est-glisse-st'); st.style.transform = '';
+          try { localStorage.setItem(cleOrdre, JSON.stringify([...rang.querySelectorAll('[data-ac-st]')].map((z) => z.dataset.acSt))); } catch (er) { /* rien */ }
+        };
+        st.addEventListener('pointermove', bouge); st.addEventListener('pointerup', fin); st.addEventListener('pointercancel', fin);
+      };
+      // Pendant le tremblement, le doigt ne fait plus défiler la ligne : il déplace.
+      rang.addEventListener('touchmove', (e) => { if (ctx.remue) e.preventDefault(); }, { passive: false });
       rang.querySelectorAll('[data-ac-st]').forEach((st) => {
         let minuteur = null; let x0 = 0; let y0 = 0;
         const annuler = () => { clearTimeout(minuteur); minuteur = null; };
         st.addEventListener('pointerdown', (e) => {
           if (e.button > 0) return;
-          if (!ctx.remue) { x0 = e.clientX; y0 = e.clientY; annuler(); minuteur = setTimeout(() => { minuteur = null; entrer(); }, 2000); return; }
-          e.preventDefault(); try { st.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
-          st.classList.add('est-glisse-st');
-          const bouge = (ev) => {
-            const r = st.getBoundingClientRect(); st.style.transform = '';
-            const autre = [...rang.querySelectorAll('[data-ac-st]')].find((z) => { if (z === st) return false; const q = z.getBoundingClientRect(); return ev.clientX > q.left && ev.clientX < q.right; });
-            if (autre) { const q = autre.getBoundingClientRect(); rang.insertBefore(st, q.left > r.left ? autre.nextSibling : autre); }
-            const bord = rang.getBoundingClientRect();
-            if (ev.clientX > bord.right - 30) rang.scrollLeft += 8; else if (ev.clientX < bord.left + 30) rang.scrollLeft -= 8;
-          };
-          const fin = () => {
-            st.removeEventListener('pointermove', bouge); st.removeEventListener('pointerup', fin); st.removeEventListener('pointercancel', fin);
-            st.classList.remove('est-glisse-st');
-            try { localStorage.setItem(cleOrdre, JSON.stringify([...rang.querySelectorAll('[data-ac-st]')].map((z) => z.dataset.acSt))); } catch (er) { /* rien */ }
-          };
-          st.addEventListener('pointermove', bouge); st.addEventListener('pointerup', fin); st.addEventListener('pointercancel', fin);
+          if (ctx.remue) { e.preventDefault(); commencer(st, e.pointerId, e.clientX); return; }
+          x0 = e.clientX; y0 = e.clientY; annuler();
+          const pid = e.pointerId;
+          // Appui de 2 s : le tremblement démarre et, sans lever le doigt, on peut déjà déplacer.
+          minuteur = setTimeout(() => { minuteur = null; entrer(); commencer(st, pid, x0); }, 2000);
         });
         st.addEventListener('pointermove', (e) => { if (minuteur && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) annuler(); });
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => st.addEventListener(t, annuler));
+        ['pointerup', 'pointercancel'].forEach((t) => st.addEventListener(t, annuler));
         st.addEventListener('contextmenu', (e) => e.preventDefault());
         st.addEventListener('click', (e) => { if (ctx.remue) { e.preventDefault(); e.stopPropagation(); } }, true);
       });
@@ -1126,10 +1139,12 @@
         if (e.button > 0) return;
         if (ctx.remue) { e.preventDefault(); demarrer(bloc, e); return; }
         x0 = e.clientX; y0 = e.clientY; annuler();
-        minuteur = setTimeout(() => { minuteur = null; entrer(); }, 2000);
+        const ev0 = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId };
+        minuteur = setTimeout(() => { minuteur = null; entrer(); demarrer(bloc, ev0); }, 2000);
       });
       bloc.addEventListener('pointermove', (e) => { if (minuteur && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) annuler(); });
-      ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => bloc.addEventListener(t, annuler));
+      ['pointerup', 'pointercancel'].forEach((t) => bloc.addEventListener(t, annuler));
+      bloc.addEventListener('touchmove', (e) => { if (ctx.remue) e.preventDefault(); }, { passive: false });
       bloc.addEventListener('contextmenu', (e) => e.preventDefault());
       // En mode tremblement, une touche sur un bloc ne l ouvre pas.
       bloc.addEventListener('click', (e) => { if (ctx.remue) { e.preventDefault(); e.stopPropagation(); } }, true);
