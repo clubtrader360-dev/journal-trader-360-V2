@@ -103,6 +103,8 @@
   html.t360-appli #dashboard [data-block-id]{-webkit-touch-callout:none}
   @keyframes t360-remue{from{rotate:-.6deg}to{rotate:.6deg}}
   html.t360-appli #mobileDashEditBtn{display:none!important}
+  html.t360-appli:not(.t360-o-journal) .sidebar-toggle{display:none!important}
+  html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello > *,html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello > * > *,html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello > * > * > *{display:none!important;visibility:hidden!important}
   html.t360-appli.t360-avec-bandeau #communauteApp{padding-top:calc(env(safe-area-inset-top,0px) + 54px)!important}
   html.t360-appli.t360-avec-bandeau #communauteApp .ac--v2 .ac-hello{height:0!important;min-height:0!important;padding:0!important;margin:0 0 18px!important;border:0!important;overflow:visible!important}
   html.t360-appli.t360-avec-bandeau #communauteApp .ac--v2 .ac-hello > *{display:none!important}
@@ -397,7 +399,8 @@
 
   function marquer(o) { document.querySelectorAll('#t360Barre [data-onglet]').forEach((x) => x.classList.toggle('actif', x.dataset.onglet === o));
     // 21/12 11h10 (Manu) : le même bandeau, à la même taille, sur tous les onglets sauf le Live (Accueil compris).
-    document.documentElement.classList.toggle('t360-avec-bandeau', !!o && o !== 'live'); }
+    document.documentElement.classList.toggle('t360-avec-bandeau', !!o && o !== 'live');
+    document.documentElement.classList.toggle('t360-o-journal', o === 'journal'); }
 
   // Onglet Communauté : il apparaît tout seul le jour où la communauté de Nadir est en ligne (window.Communaute).
   const commu = () => window.Communaute && typeof window.Communaute.ouvrir === 'function' ? window.Communaute : null;
