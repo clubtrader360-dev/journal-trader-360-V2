@@ -4207,3 +4207,5 @@ html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-bloc] { animation
 html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-bloc]:nth-child(2n) { animation-duration: .34s !important; animation-delay: -.15s !important; }
 html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-st].est-glisse-st, html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-bloc].est-glisse { animation: none !important; }
 html.t360-appli body #communauteApp .ac--v2.ac--remue .ac-fantome[data-ac-bloc] { animation: none !important; outline: 0; }
+/* 21/12 11h43 (Manu) : les blocs bougent, plus besoin du liseré en pointillé. */
+html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-st] .ac-st__rond, html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-bloc] { outline: 0 !important; }
