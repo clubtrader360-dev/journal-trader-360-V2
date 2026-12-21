@@ -1047,27 +1047,35 @@
   function brancherQuestion(centre, ctx) {
     const zone = centre.querySelector('[data-ac-q-zone]'); if (!zone) return;
     const q = zone.querySelector('[data-ac-q]'), box = zone.querySelector('[data-ac-q-sugg]'), go = zone.querySelector('[data-ac-q-envoyer]'), etat = zone.querySelector('[data-ac-q-etat]');
-    const c = window.supabaseClient; let att = null;
+    const c = window.supabaseClient; let att = null, montrePour = null;
+    // 21/12 01h16 (Manu) : sa question est partie sans voir la réponse de la FAQ. Les suggestions sont donc
+    // aussi cherchées au clic sur « Envoyer » : s il y en a, elles s affichent AVANT l envoi.
+    async function chercher() {
+      const mots = _norm(q.value).split(/[\s,.?!'’]+/).filter((w) => w.length > 3);
+      if (mots.length < 2) return [];
+      if (!_faqCache && c) { const { data } = await c.from('communaute_messages').select('id, contenu').eq('salon_id', 'faq').is('parent_id', null).eq('supprime', false).limit(300); _faqCache = (data || []).map((m) => ({ m, n: _norm(m.contenu) })); }
+      return (_faqCache || []).map((x) => ({ m: x.m, k: mots.filter((w) => x.n.includes(w)).length })).filter((x) => x.k >= 2).sort((a, b) => b.k - a.k).slice(0, 3);
+    }
+    function montrer(notes) {
+      box.hidden = !notes.length; montrePour = notes.length ? q.value.trim() : null;
+      box.innerHTML = notes.length ? `<div class="ac-q__st">La FAQ a peut-être déjà ta réponse</div>${notes.map((x, i) => { const l = String(x.m.contenu).split('\n'); return `<details class="ac-q__r" ${i === 0 ? 'open' : ''}><summary>${esc(l[0])}</summary><p>${esc(l.slice(1).join(' ').trim())}</p></details>`; }).join('')}<p class="ac-quiet ac-q__p">Ça ne répond pas à ta question ? Envoie-la quand même.</p>` : '';
+      go.textContent = notes.length ? 'Envoyer quand même' : 'Envoyer';
+    }
     q.addEventListener('input', () => {
       q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 200) + 'px';
       clearTimeout(att);
-      att = setTimeout(async () => {
-        const mots = _norm(q.value).split(/[\s,.?!'’]+/).filter((w) => w.length > 3);
-        if (mots.length < 2) { box.hidden = true; return; }
-        if (!_faqCache && c) { const { data } = await c.from('communaute_messages').select('id, contenu').eq('salon_id', 'faq').is('parent_id', null).eq('supprime', false).limit(300); _faqCache = (data || []).map((m) => ({ m, n: _norm(m.contenu) })); }
-        const notes = (_faqCache || []).map((x) => ({ m: x.m, k: mots.filter((w) => x.n.includes(w)).length })).filter((x) => x.k >= 2).sort((a, b) => b.k - a.k).slice(0, 3);
-        box.hidden = !notes.length;
-        box.innerHTML = notes.length ? `<div class="ac-q__st">La FAQ a peut-être déjà ta réponse</div>${notes.map((x, i) => { const l = String(x.m.contenu).split('\n'); return `<details class="ac-q__r" ${i === 0 ? 'open' : ''}><summary>${esc(l[0])}</summary><p>${esc(l.slice(1).join(' ').trim())}</p></details>`; }).join('')}<p class="ac-quiet ac-q__p">Ça ne répond pas à ta question ? Envoie-la quand même.</p>` : '';
-      }, 300);
+      att = setTimeout(async () => { montrer(await chercher()); }, 300);
     });
     go.addEventListener('click', async () => {
       const contenu = q.value.trim(); if (contenu.length < 5) { q.focus(); return; }
       if (!c) return;
+      clearTimeout(att);
+      if (montrePour !== contenu) { const notes = await chercher(); if (notes.length) { montrer(notes); return; } }
       go.disabled = true; go.textContent = 'Envoi…';
       const { error } = await c.from('communaute_messages').insert({ salon_id: 'questions', contenu });
       go.disabled = false; go.textContent = 'Envoyer';
       if (error) { etat.textContent = 'Question non envoyée, réessaie.'; return; }
-      q.value = ''; box.hidden = true; etat.textContent = 'Question envoyée. Tu reçois la réponse dans la journée, avec une notification.';
+      q.value = ''; box.hidden = true; montrePour = null; etat.textContent = 'Question envoyée. Tu reçois la réponse dans la journée, avec une notification.';
       setTimeout(() => { if (document.contains(centre)) afficher(centre, ctx); }, 1800);
     });
   }
