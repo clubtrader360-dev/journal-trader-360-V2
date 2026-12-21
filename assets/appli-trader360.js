@@ -102,6 +102,9 @@
   html.t360-appli #dashboard.dash-edit [data-row-block]{animation:none}
   html.t360-appli #dashboard [data-block-id]{-webkit-touch-callout:none}
   @keyframes t360-remue{from{rotate:-.6deg}to{rotate:.6deg}}
+  html.t360-appli #dashFloatPanel{bottom:calc(var(--t360-barre,64px) + env(safe-area-inset-bottom,0px) + 18px)!important;z-index:2147483003!important;left:50%!important;right:auto!important;top:auto!important;transform:translateX(-50%)!important;width:min(92vw,360px)}
+  html.t360-appli #dashFloatPanel [data-grip]{cursor:default!important;pointer-events:none}
+  html.t360-appli #dashboard{-webkit-user-select:none;user-select:none}
   @media (prefers-reduced-motion:reduce){html.t360-appli #dashboard.dash-edit [data-block-id]{animation:none}}
   html.t360-appli.t360-avec-bandeau body{padding-top:calc(env(safe-area-inset-top,0px) + 54px)!important}
   html.t360-appli.t360-avec-bandeau #t360Notifs,html.t360-appli.t360-avec-bandeau #t360Commu{padding-top:calc(env(safe-area-inset-top,0px) + 72px)}
