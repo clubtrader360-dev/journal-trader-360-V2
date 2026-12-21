@@ -418,7 +418,7 @@
       if (!document.documentElement.classList.contains('t360-avec-bandeau')) return;
       const el = e.target === document ? document.scrollingElement : e.target; if (!el || el.nodeType !== 1) return;
       const y = el.scrollTop || 0, avant = dernierY.get(el) || 0; dernierY.set(el, y);
-      if (y < 20) bd.classList.remove('cache'); else if (y > avant + 6) bd.classList.add('cache'); else if (y < avant - 6) bd.classList.remove('cache');
+      bd.classList.remove('cache'); // 21/12 13h42 (Manu) : le bandeau reste toujours visible, il ne se cache plus au défilement.
       document.documentElement.classList.toggle('t360-bd-cache', bd.classList.contains('cache'));
     }, { capture: true, passive: true });
     // 21/12 10h59 (Manu) : sur le journal aussi, un appui de 2 s sur un bloc ouvre la personnalisation
