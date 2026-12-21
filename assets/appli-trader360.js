@@ -284,12 +284,13 @@
     b.innerHTML =
       '<button type="button" data-onglet="accueil" id="t360OAccueil">' + ICONES.accueil + '<span>Accueil</span></button>' +
       '<button type="button" data-onglet="formation">' + ICONES.formation + '<span>Formation</span></button>' +
-      '<button type="button" data-onglet="journal" id="t360OJournal">' + ICONES.journal + '<span>Journal</span></button>' +
+
       // 21/12 09h35 (Manu) : le Live en gros rond doré au centre exact de la barre, la cloche monte en haut à
       // droite de l Accueil, le profil prend sa place en bas à droite. L onglet Notifications reste joignable par la cloche.
       '<button type="button" data-onglet="live" class="t360-onglet-live">' + ICONES.live + '<span>Live</span><i class="t360-pastille" id="t360PLive" hidden></i><i class="t360-direct" id="t360DLive" hidden></i></button>' +
+      // 21/12 09h52 (Manu) : le profil remonte en haut à gauche de l Accueil. Il reste 5 boutons, le Live au milieu.
+      '<button type="button" data-onglet="journal" id="t360OJournal">' + ICONES.journal + '<span>Journal</span></button>' +
       '<button type="button" data-onglet="communaute" id="t360OCommu">' + ICONES.communaute + '<span>Communauté</span></button>' +
-      '<button type="button" class="t360-onglet-profil" data-profil-ouvrir aria-haspopup="dialog" aria-label="Mon profil"><i class="t360-onglet-profil__rond" data-profil-rond></i><span>Profil</span></button>' +
       '<button type="button" data-onglet="notifs" class="t360-onglet-cache" tabindex="-1" aria-hidden="true">' + ICONES.notifs + '<span>Notifications</span><i class="t360-pastille" id="t360PNotifs" hidden></i></button>';
     document.body.appendChild(b);
     // Le rond Profil de la barre suit la photo (comme ceux de l Accueil).

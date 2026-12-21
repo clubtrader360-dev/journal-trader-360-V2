@@ -4044,3 +4044,23 @@ html.t360-appli #communauteApp .ac-stories { margin-top: -2px; }
 html.t360-appli #communauteApp .ac-st__in { display: flex !important; align-items: baseline; justify-content: center; padding-top: 0; line-height: 1; }
 html.t360-appli #communauteApp .ac-st__in { align-items: center; }
 html.t360-appli #communauteApp .ac-stories { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+
+/* 21/12 09h52 (Manu, capture annotée) : à gauche le profil puis le réglage des blocs ; à droite (coachs) Admin et
+   Back-office, puis la cloche tout à droite. Barre du bas à 5 boutons, Live au milieu. Fond noir qui descend derrière
+   les ronds et se fond doucement dans la page. */
+html.t360-appli #communauteApp .ac--v2 .ac-hello { grid-template-columns: 42px 42px 42px 1fr auto 1fr 42px 42px 42px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-r > .ac-moi[data-profil-ouvrir] { display: grid !important; grid-column: 1 !important; grid-row: 1; justify-self: start; width: 36px !important; height: 36px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-perso { grid-column: 2 !important; justify-self: center; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-logo { grid-column: 5 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-r [data-ac-admin] { grid-column: 7 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-r [data-cm-quitter-vers="coach"] { grid-column: 8 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-cloche { grid-column: 9 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello::before { bottom: -150px !important; border-bottom: 0 !important; background: linear-gradient(180deg, #000 0, #000 calc(100% - 95px), rgba(0,0,0,.55) calc(100% - 45px), rgba(0,0,0,0) 100%) !important; }
+html.t360-appli body:not(.dark-mode) #communauteApp .ac--v2 .ac-hello::before { background: linear-gradient(180deg, #000 0, #000 calc(100% - 95px), rgba(0,0,0,.4) calc(100% - 45px), rgba(0,0,0,0) 100%) !important; }
+html.t360-appli #t360Barre { grid-template-columns: repeat(5, minmax(0,1fr)) !important; }
+/* Coachs (5 boutons autour du logo) : boutons un peu plus serrés et logo un peu plus bas pour que tout tienne sur un iPhone. */
+html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) { grid-template-columns: 36px 36px 36px 1fr auto 1fr 36px 36px 36px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-logo img { height: 25px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-perso, html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-cloche { width: 36px; height: 36px; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-r .ac-coachbtn { width: 34px !important; height: 34px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-r > .ac-moi[data-profil-ouvrir] { width: 34px !important; height: 34px !important; }
