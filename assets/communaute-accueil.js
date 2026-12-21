@@ -393,7 +393,23 @@
       // 20/12 11h23 (Manu) : rien de noté = anneau à 0 %, comme le Win rate.
       return v == null || !isFinite(v) ? 0 : Math.round(Math.max(0, Math.min(100, v)));
     };
-    const kpis = accompagne ? `
+    // 21/12 09h35 (Manu) : dans l appli seulement, les blocs chiffrés deviennent des ronds comme les stories
+    // d Instagram (modèle : sa capture du 21/12). Checklist avec le « + », puis Score, Win rate, Day win, Journal,
+    // Formation, chiffre au milieu, nom en dessous, défilement à l horizontale. Toucher un rond ouvre son écran.
+    const enAppli = document.documentElement.classList.contains('t360-appli');
+    const rond = (vers, val, nom, extra, cls) => `<button type="button" class="ac-st ${cls || ''}" data-cm-quitter-vers="${vers}" aria-label="${esc(nom)} : ${esc(String(val).replace(/<[^>]+>/g, ''))}"><span class="ac-st__rond"><span class="ac-st__in ac-num">${val}</span>${extra || ''}</span><span class="ac-st__l">${nom}</span></button>`;
+    const sc0 = (() => { let x = window.T360Score; if (!x) { try { x = JSON.parse(localStorage.getItem('t360.score.' + (window.currentUser && window.currentUser.uuid)) || 'null'); } catch (e) { x = null; } } return x && x.note != null ? Math.max(0, Math.min(100, Number(x.note) || 0)) : null; })();
+    const wr0 = winRate();
+    const stories = accompagne && enAppli ? `
+      <section class="ac-stories" aria-label="Tes chiffres">
+        ${rond('checklist', `${pctCk}<small>%</small>`, 'Checklist', ckRempli ? '<i class="ac-st__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>' : '<i class="ac-st__plus" aria-hidden="true">+</i>', ckRempli ? 'est-ok' : 'ac-st--a-faire')}
+        ${rond('journal', sc0 == null ? '—' : sc0.toFixed(1), 'Score')}
+        ${rond('journal', wr0 == null ? '—' : `${wr0}<small>%</small>`, 'Win rate')}
+        ${rond('journal', `${dayWin()}<small>%</small>`, 'Day win')}
+        ${rond('journal', `${st.n}<small>j</small>`, 'Journal')}
+        ${formation ? rond('formation', certifie ? '<svg class="ac-st__cert" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 18v28L32 60 8 46V18Z"/><path d="m22 33 7 7 14-15"/></svg>' : pctFormation == null ? '—' : `${pctFormation}<small>%</small>`, 'Formation') : ''}
+      </section>` : '';
+    const kpis = stories ? '' : accompagne ? `
       <section class="ac-kpis ac-kpis--5 ac-kpis2 ac-kpis--2-3">
         ${''/* 04/12, 16h45 (Manu) : un vrai bouton pour la checklist, une seule écriture partout,
              tout aligné en haut (Formation n est plus « un peu bas »), méthode tout à droite. */}
@@ -818,19 +834,21 @@
         ${bandeau}
         <div class="ac-wrap">
           <section class="ac-hello">
-            <div><span class="ac-hello-logo" role="img" aria-label="Trader 360"><img src="/assets/marque/t360-logo-metal.png?v=3" alt="" width="2100" height="394"></span><img class="ac-hello-icone" src="/assets/marque/t360-icone-barre-or.png" alt="" width="164" height="130"><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
+            <div>${document.documentElement.classList.contains('t360-appli') ? `<button type="button" class="ac-hello-perso" data-ac-perso aria-label="Réglage des blocs" title="Réglage des blocs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button>` : ''}<span class="ac-hello-logo" role="img" aria-label="Trader 360"><img src="/assets/marque/t360-logo-metal.png?v=3" alt="" width="2100" height="394"></span><img class="ac-hello-icone" src="/assets/marque/t360-icone-barre-or.png" alt="" width="164" height="130"><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
             <div class="ac-hello-r">
               ${''/* 04/12, 14h52 (Manu) : la date n est plus ici, elle est dans la barre du haut avec l heure de Paris. */}
               <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="ac-ico-f" d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8z"/><path class="ac-ico-t" d="M10.3 20a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
               ${S.coach ? `${''/* 04/12, 17h33 (Manu) : les coachs ont leurs deux boutons sur l Accueil. Jamais pour un élève. */}
               ${(window.T360Appli && window.T360Appli.ouvrirAdmin) || window.T360AdminSite ? `<button type="button" class="ac-moi ac-coachbtn" data-ac-admin aria-label="Admin" title="Admin"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect class="ac-ico-f" x="5" y="4" width="14" height="17" rx="2.5"/><rect class="ac-ico-p" x="9" y="2.5" width="6" height="3.5" rx="1"/><path class="ac-ico-t" d="M8.5 11.5h7M8.5 15h4.5"/></svg><b class="t360-nav__nb" data-ac-admin-nb hidden>0</b></button>` : ''}
               <button type="button" class="ac-moi ac-coachbtn" data-cm-quitter-vers="coach" aria-label="Back-office" title="Back-office"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect class="ac-ico-p" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="13.5" y="3.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="3.5" y="13.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></button>` : ''}
+              ${document.documentElement.classList.contains('t360-appli') ? `<button type="button" class="ac-hello-cloche" data-ac-cloche-appli aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="ac-hello-cloche__n" data-ac-cloche-n hidden></i></button>` : ''}
               <button type="button" class="ac-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
               <div class="ac-pastilles">
               ${annonceNonLue ? `<button type="button" class="ac-ck ac-ck--annonce" data-cm-aller="annonces"><svg class="ac-i" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg><span>Annonce du jour</span><span class="ac-ck-go">Lire</span></button>` : ''}
               ${''/* 04/12, 16h32 (Manu) : la checklist est devenue le premier bloc de la rangée des chiffres. */}
               </div></div>
           </section>
+          ${stories}
           ${edition ? `<div class="ac-edition-barre"><span><b>Personnaliser le dashboard</b> : glisse les blocs, change-les de colonne, masque ceux qui ne te servent pas.</span>
             <span><button type="button" class="ac-btn-l" data-ac-dispo-reset>Disposition d’origine</button> <button type="button" class="ac-ck-go ac-edition-fin" data-ac-dispo-fin>Terminé</button></span></div>` : ''}
           ${corps}
@@ -1119,6 +1137,8 @@
   }
   function brancher(centre, ctx) {
     brancherEdition(centre, ctx);
+    const perso = centre.querySelector('[data-ac-perso]'); if (perso) perso.addEventListener('click', () => { ctx.edition = !ctx.edition; afficher(centre, ctx); });
+    const clocheA = centre.querySelector('[data-ac-cloche-appli]'); if (clocheA) { clocheA.addEventListener('click', () => { if (window.T360Appli && window.T360Appli.aller) window.T360Appli.aller('notifs'); }); try { if (window.T360Appli && window.T360Appli.majCompteurs) window.T360Appli.majCompteurs(); } catch (e) { /* rien */ } }
     const adm = centre.querySelector('[data-ac-admin]');
     // 12/12 (Manu) : sur le site aussi, la rubrique Admin s ouvre pour les coachs (assets/admin-fil.js).
     if (adm) { adm.addEventListener('click', () => { if (window.T360Appli && window.T360Appli.ouvrirAdmin) window.T360Appli.ouvrirAdmin(); else if (window.T360AdminSite) window.T360AdminSite.ouvrir(); }); if (window.T360Appli && window.T360Appli.majAdmin) window.T360Appli.majAdmin(); }

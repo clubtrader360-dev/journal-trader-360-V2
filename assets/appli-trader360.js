@@ -271,6 +271,8 @@
     const total = nv.length + cloche, live = nv.filter(estLive).length;
     const p = (id, n) => { const el = $(id); if (!el) return; el.hidden = !n; el.textContent = n > 99 ? '99+' : String(n); };
     p('t360PNotifs', total); p('t360PLive', live);
+    // 21/12 09h35 (Manu) : la cloche est en haut à droite de l Accueil, son compteur la suit.
+    document.querySelectorAll('[data-ac-cloche-n]').forEach((el) => { el.hidden = !total; el.textContent = total > 99 ? '99+' : String(total); });
     if ($('t360DLive')) $('t360DLive').hidden = !E.direct || live > 0;
     badgeIcone('push', nv.length);
     return l;
@@ -283,11 +285,15 @@
       '<button type="button" data-onglet="accueil" id="t360OAccueil">' + ICONES.accueil + '<span>Accueil</span></button>' +
       '<button type="button" data-onglet="formation">' + ICONES.formation + '<span>Formation</span></button>' +
       '<button type="button" data-onglet="journal" id="t360OJournal">' + ICONES.journal + '<span>Journal</span></button>' +
+      // 21/12 09h35 (Manu) : le Live en gros rond doré au centre exact de la barre, la cloche monte en haut à
+      // droite de l Accueil, le profil prend sa place en bas à droite. L onglet Notifications reste joignable par la cloche.
+      '<button type="button" data-onglet="live" class="t360-onglet-live">' + ICONES.live + '<span>Live</span><i class="t360-pastille" id="t360PLive" hidden></i><i class="t360-direct" id="t360DLive" hidden></i></button>' +
       '<button type="button" data-onglet="communaute" id="t360OCommu">' + ICONES.communaute + '<span>Communauté</span></button>' +
-      // 13/12 21h23 (Manu) : finalement le Live juste à côté des Notifications.
-      '<button type="button" data-onglet="live">' + ICONES.live + '<span>Live</span><i class="t360-pastille" id="t360PLive" hidden></i><i class="t360-direct" id="t360DLive" hidden></i></button>' +
-      '<button type="button" data-onglet="notifs">' + ICONES.notifs + '<span>Notifications</span><i class="t360-pastille" id="t360PNotifs" hidden></i></button>';
+      '<button type="button" class="t360-onglet-profil" data-profil-ouvrir aria-haspopup="dialog" aria-label="Mon profil"><i class="t360-onglet-profil__rond" data-profil-rond></i><span>Profil</span></button>' +
+      '<button type="button" data-onglet="notifs" class="t360-onglet-cache" tabindex="-1" aria-hidden="true">' + ICONES.notifs + '<span>Notifications</span><i class="t360-pastille" id="t360PNotifs" hidden></i></button>';
     document.body.appendChild(b);
+    // Le rond Profil de la barre suit la photo (comme ceux de l Accueil).
+    [400, 2500, 6000].forEach((t) => setTimeout(() => { try { if (window.T360Profil) { if (window.T360Profil.majRonds) window.T360Profil.majRonds(); if (window.T360Profil.preparerRonds) window.T360Profil.preparerRonds(); } } catch {} }, t));
     const live = document.createElement('div'); live.id = 't360Live'; live.innerHTML = '<div class="vide">Chargement de la salle live…</div>'; document.body.appendChild(live);
     const cm = document.createElement('div'); cm.id = 't360Commu'; cm.innerHTML = '<div class="in"><h2>Communauté</h2><p>L’espace d’échange entre membres de TRADER 360 arrive très bientôt dans l’app.</p><p>Tu pourras y discuter avec les autres membres et les coachs, partager tes trades et suivre les annonces.</p></div>'; document.body.appendChild(cm);
     const nt = document.createElement('div'); nt.id = 't360Notifs'; nt.innerHTML = '<div class="in"></div>'; document.body.appendChild(nt);
@@ -724,7 +730,7 @@
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
   // La communauté prévient la barre quand on change d'espace depuis l'Accueil (cartes, liens).
-  window.T360Appli = { badgeIcone, aller, marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; }, ouvrirAdmin, majAdmin: () => { try { majAdmin(); } catch {} }, estCoach };
+  window.T360Appli = { badgeIcone, aller, majCompteurs: () => majCompteurs().catch(() => {}), marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; }, ouvrirAdmin, majAdmin: () => { try { majAdmin(); } catch {} }, estCoach };
   function go() { construire(); veiller(); verifierVersion(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
