@@ -4151,3 +4151,10 @@ html.t360-appli #communauteApp .ac--v2.ac--remue [data-ac-bloc].est-glisse { ani
 html.t360-appli #communauteApp .ac-remue-ok { position: fixed; z-index: 2147483002; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 14px; height: 34px; padding: 0 18px; border-radius: 17px; border: 1px solid rgba(255,255,255,.25); background: rgba(40,40,46,.85); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #fff; font: 600 15px/34px Inter, -apple-system, sans-serif; cursor: pointer; }
 html.t360-appli #communauteApp .ac--v2 .ac-fantome { animation: none !important; }
 html.t360-appli #communauteApp .ac-remue-ok { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(var(--t360-barre, 64px) + env(safe-area-inset-bottom, 0px) + 18px); padding: 0 26px; }
+/* 21/12 10h54 (Manu) : appli, choix Sombre / Clair dans le profil (retiré de la formation). */
+#t360Profil .pf-theme { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 6px; font-size: 14px; color: var(--pf-encre); }
+#t360Profil .pf-theme > span { display: flex; align-items: center; gap: 10px; }
+#t360Profil .pf-theme > div { display: flex; padding: 3px; border-radius: 20px; background: rgba(127,127,127,.14); border: 1px solid var(--pf-ligne); }
+#t360Profil .pf-actions .pf-theme button { padding: 6px 14px; border-radius: 16px; font-size: 13px; font-weight: 600; color: var(--pf-doux); justify-content: center; }
+#t360Profil .pf-actions .pf-theme button.est-actif { background: var(--gold-aurum, #d4af37); color: #1a1306; }
+#t360Profil .pf-actions .pf-theme button:hover:not(.est-actif) { background: rgba(232,184,75,.08); }

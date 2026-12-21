@@ -41,6 +41,7 @@
   html.t360-appli #formationApp .btn.formation-retour{padding:9px 10px!important}
   html.t360-appli #formationApp .t360-admin-btn{order:1!important}
   html.t360-appli #formationApp [data-theme-btn]{order:2!important}
+  html.t360-appli #formationApp [data-theme-btn],html.t360-appli #formationApp .theme-btn{display:none!important}
   html.t360-appli #formationApp .formation-retour-journal,html.t360-appli #formationApp .formation-retour-coach,html.t360-appli #formationApp .formation-deconnexion{order:3!important}
   /* 12/12 17h59 (Manu) : plus de bandeau noir en haut de la formation dans l'app. Ses boutons flottent en haut à droite, sur la page, à hauteur de « Espace formation ». */
   html.t360-appli #formationApp{position:relative}
