@@ -100,9 +100,9 @@
   #t360Bandeau .t360-bd-cert text,#t360CertPop .cp-badge text{font:800 19px/1 'JetBrains Mono',ui-monospace,monospace;fill:rgba(255,255,255,.55);letter-spacing:-1px}
   #t360Bandeau .t360-bd-cert.est-certifie{border-color:rgba(232,184,75,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 14px -3px rgba(232,184,75,.55)}
   #t360Bandeau .t360-bd-cert.est-certifie .c-ext,#t360Bandeau .t360-bd-cert.est-certifie .c-int,#t360CertPop .cp-badge.est-certifie .c-ext,#t360CertPop .cp-badge.est-certifie .c-int{stroke:url(#t360CertOr)}
-  #t360Bandeau .t360-bd-cert.est-certifie .c-int,#t360CertPop .cp-badge.est-certifie .c-int{fill:rgba(232,184,75,.12)}
+  #t360Bandeau .t360-bd-cert.est-certifie .c-int,#t360CertPop .cp-badge.est-certifie .c-int{fill:rgba(16,185,129,.14)}
   #t360Bandeau .t360-bd-cert.est-certifie text,#t360CertPop .cp-badge.est-certifie text{fill:url(#t360CertOr)}
-  #t360Bandeau .t360-bd-cert.est-certifie svg,#t360CertPop .cp-badge.est-certifie svg{filter:drop-shadow(0 0 4px rgba(232,184,75,.55))}
+  #t360Bandeau .t360-bd-cert.est-certifie svg,#t360CertPop .cp-badge.est-certifie svg{filter:drop-shadow(0 0 5px rgba(16,185,129,.6))}
   #t360CertPop{position:fixed;inset:0;z-index:2147483005;display:grid;place-items:center;padding:20px}
   #t360CertPop .cp-voile{position:absolute;inset:0;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   #t360CertPop .cp-carte{position:relative;width:min(100%,380px);max-height:86vh;overflow:auto;background:linear-gradient(180deg,#1d1d22,#121215);border:1px solid rgba(232,184,75,.35);border-radius:22px;padding:26px 22px 22px;color:#ececee;font-family:Inter,-apple-system,sans-serif;text-align:center;box-shadow:0 30px 60px -20px rgba(0,0,0,.9);animation:t360-cp .45s cubic-bezier(0.16,1,0.3,1)}
@@ -344,7 +344,7 @@
      obtenue, doré et lumineux une fois l examen final réussi. Un toucher ouvre une fenêtre qui dit quoi faire.
      Les conditions viennent du code de la formation (formation-donnees.js moduleTermine, supabase-formation.js
      certOuverte, formation-certification.js seuil 0,8). */
-  const CERT_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="t360CertOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#e8c25a"/><stop offset="1" stop-color="#a9802c"/></linearGradient></defs>'
+  const CERT_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="t360CertOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b7f5d2"/><stop offset=".45" stop-color="#34d399"/><stop offset="1" stop-color="#0f9d6b"/></linearGradient></defs>'
     + '<path class="c-ext" d="M32 3.5 56.7 17.75v28.5L32 60.5 7.3 46.25v-28.5Z"/><path class="c-int" d="M32 10.5 50.6 21.25v21.5L32 53.5 13.4 42.75v-21.5Z"/>'
     + '<text x="32" y="38.8" text-anchor="middle">360</text></svg>';
   const certEtat = { ok: false, date: null };
@@ -365,9 +365,9 @@
       + '<button type="button" class="cp-x" data-cp-fermer aria-label="Fermer">×</button>'
       + '<div class="cp-badge ' + (certEtat.ok ? 'est-certifie' : '') + '">' + CERT_SVG + '</div>'
       + (certEtat.ok
-        ? '<h3>Tu es Trader 360 certifié</h3><p class="cp-sous">' + (date ? 'Examen final réussi le ' + date + '.' : 'Examen final réussi.') + ' Ton badge doré s’affiche à côté de ta photo.</p>'
+        ? '<h3>Tu es Trader 360 certifié</h3><p class="cp-sous">' + (date ? 'Examen final réussi le ' + date + '.' : 'Examen final réussi.') + ' Ton badge vert s’affiche à côté de ta photo.</p>'
           + '<button type="button" class="cp-btn" data-cp-formation>Voir ma formation</button>'
-        : '<h3>Obtenir ta certification</h3><p class="cp-sous">Le badge s’allume en or quand tu as validé ces deux étapes.</p>'
+        : '<h3>Obtenir ta certification</h3><p class="cp-sous">Le badge s’allume en vert quand tu as validé ces deux étapes.</p>'
           + '<ol class="cp-etapes"><li><b>Termine les modules 01 à 08</b><span>7 bis compris. Un module est terminé quand son quiz est réussi, ou, s’il n’a pas de quiz, quand tous ses chapitres sont vus. L’Introduction et le module 09 « Pour aller plus loin » ne comptent pas.</span></li>'
           + '<li><b>Réussis l’examen final</b><span>Le module 10 s’ouvre une fois les modules terminés. Il mêle questions et exercices sur graphique. Il faut au moins 80 % de bonnes réponses.</span></li></ol>'
           + '<button type="button" class="cp-btn" data-cp-formation>Continuer ma formation</button>')
