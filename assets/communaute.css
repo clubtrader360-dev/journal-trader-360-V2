@@ -3885,3 +3885,14 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .a
 #communauteApp .ac-q__p { margin: 4px 0 0; font-size: 12.5px; }
 #communauteApp .ac-q__bas { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
 #communauteApp .ac-q__bas .ac-quiet { font-size: 12px; }
+
+/* 21/12 01h30 : filtre des présentations par ville (carte des membres). */
+#communauteApp .cs-carte__filtre { display: grid; gap: 6px; margin: 12px 0 4px; }
+#communauteApp .cs-carte__filtre small { color: var(--cm-doux); font-size: 12px; letter-spacing: .04em; }
+#communauteApp .cs-carte__filtre select { appearance: none; -webkit-appearance: none; width: 100%; padding: 10px 36px 10px 12px; border-radius: 12px; font: inherit; font-size: 15px; color: var(--cm-encre);
+  border: 1px solid rgba(232,184,75,.35); background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.01)) , var(--cm-fond-2, #15161a);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C9A24E' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"), linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.01));
+  background-repeat: no-repeat, no-repeat; background-position: right 10px center, 0 0; background-size: 18px, auto; }
+html body:not(.dark-mode) #communauteApp .cs-carte__filtre select { background-color: #FFFCF6; color: #1b1710; }
+#communauteApp .cs-carte__filtre-etat { margin: 6px 0 0; font-size: 14px; color: var(--cm-or, #E8B84B); }
+#communauteApp .cs-carte__filtre-etat button { margin-left: 8px; }
