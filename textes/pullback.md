@@ -1,13 +1,14 @@
 ---
 slug: pullback
 nom: Pullback
-publie_le: 2026-12-01
+publie_le: 2026-12-21
 source: brief quotidien, archive automatique
 schema: assets/culture/pullback.png
 ---
 
-Le pullback est un repli temporaire des prix dans le sens contraire de la tendance en cours.
-Il s'agit d'une pause ou d'un recul de courte durée, avant que le mouvement de fond ne reprenne sa direction initiale.
-Un trader observe le pullback pour situer un point d'entrée plus favorable dans le sens de la tendance plutôt que de la poursuivre au plus mauvais moment.
-Il compare aussi l'ampleur du repli à la tendance de fond.
-Un pullback trop large ou qui casse des niveaux clés peut annoncer un changement de tendance plutôt qu'une simple pause.
+Un pullback est un repli temporaire dans le sens contraire de la tendance en place.
+Le mouvement reste limité et la tendance de fond n'est pas remise en cause.
+Le trader observe un pullback pour juger si la tendance garde sa force.
+Un repli court et peu volumineux plaide pour une simple pause.
+Il le compare à des repères comme une moyenne mobile, un support ou un niveau déjà testé.
+Si le repli dépasse ces zones, la lecture change et la prudence s'impose.
