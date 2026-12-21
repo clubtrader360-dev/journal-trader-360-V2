@@ -463,7 +463,8 @@
             <div class="ac-x"><div class="ac-t">${esc(String(q.contenu).slice(0, 90))}</div><div class="ac-s"><span class="ac-hash">#</span>questions · ${c ? `${esc(c.auteur_nom.split(' ')[0])} a répondu ${esc(ctx.quand(c.created_at))}` : `posée ${esc(ctx.quand(q.created_at))}`}</div></div>
             ${c ? (neuf ? '<span class="ac-pill ac-pill--ok ac-pill--neuf">Nouvelle réponse</span>' : '<span class="ac-pill ac-pill--ok">Répondu</span>') : r.length ? `<span class="ac-pill ac-pill--or">${r.length} réponse${r.length > 1 ? 's' : ''}</span>` : '<span class="ac-pill">En attente</span>'}</button>`;
         }).join('') : `<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Tu n’as pas encore posé de question.</div><div class="ac-s">Écris-la juste en dessous, la FAQ te répond peut-être déjà.</div></div></div>`}
-        <div class="ac-q" data-ac-q-zone>
+        <div class="ac-q ac-q--ouvre"><button type="button" class="ac-q__ouvre" data-ac-q-pop><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg><span>Pose ta question ici</span></button></div>
+        <div class="ac-q" data-ac-q-zone hidden>
           <textarea class="ac-q__txt" data-ac-q rows="2" maxlength="2000" placeholder="Pose ta question ici"></textarea>
           <div class="ac-q__sugg" data-ac-q-sugg hidden></div>
           <div class="ac-q__bas"><span class="ac-quiet" data-ac-q-etat>Réponse dans la journée, avec une notification.</span><button type="button" class="ac-btn-l" data-ac-q-envoyer>Envoyer</button></div>
@@ -1067,6 +1068,22 @@
   function brancherQuestion(centre, ctx) {
     centre.querySelectorAll('[data-ac-q-ouvrir]').forEach((b) => b.addEventListener('click', () => fenetreQuestion(centre, b.dataset.acQOuvrir)));
     const zone = centre.querySelector('[data-ac-q-zone]'); if (!zone) return;
+    // 21/12 02h00 (Manu) : comme « Nouveau message », poser une question s ouvre dans une fenêtre (site et appli).
+    const place = zone.parentNode, apres = zone.nextSibling; let fen = null;
+    const fermerPop = () => { if (!fen) return; zone.hidden = true; place.insertBefore(zone, apres); fen.remove(); fen = null; document.removeEventListener('keydown', echap); };
+    const echap = (e) => { if (e.key === 'Escape') fermerPop(); };
+    const ouvrirPop = () => {
+      if (fen) return;
+      const hote = centre.closest('#communauteApp') || document.body;
+      fen = document.createElement('div'); fen.className = 'ac-qf ac-qf--poser';
+      fen.innerHTML = `<div class="ac-qf__voile" data-ac-qf-fermer></div><div class="ac-qf__carte" role="dialog" aria-modal="true" aria-label="Poser une question">
+        <button type="button" class="ac-qf__x" data-ac-qf-fermer aria-label="Fermer">×</button><div class="ac-qf__k">Ta question</div><div data-ac-qf-zone></div></div>`;
+      fen.querySelector('[data-ac-qf-zone]').appendChild(zone); zone.hidden = false; hote.appendChild(fen);
+      fen.querySelectorAll('[data-ac-qf-fermer]').forEach((b) => b.addEventListener('click', fermerPop));
+      document.addEventListener('keydown', echap);
+      setTimeout(() => { const t = zone.querySelector('[data-ac-q]'); if (t) t.focus(); }, 60);
+    };
+    const pop = centre.querySelector('[data-ac-q-pop]'); if (pop) pop.addEventListener('click', ouvrirPop);
     const q = zone.querySelector('[data-ac-q]'), box = zone.querySelector('[data-ac-q-sugg]'), go = zone.querySelector('[data-ac-q-envoyer]'), etat = zone.querySelector('[data-ac-q-etat]');
     const c = window.supabaseClient; let att = null, montrePour = null;
     // 21/12 01h16 (Manu) : sa question est partie sans voir la réponse de la FAQ. Les suggestions sont donc
@@ -1097,7 +1114,7 @@
       go.disabled = false; go.textContent = 'Envoyer';
       if (error) { etat.textContent = 'Question non envoyée, réessaie.'; return; }
       q.value = ''; box.hidden = true; montrePour = null; etat.textContent = 'Question envoyée. Tu reçois la réponse dans la journée, avec une notification.';
-      setTimeout(() => { if (document.contains(centre)) afficher(centre, ctx); }, 1800);
+      setTimeout(() => { fermerPop(); if (document.contains(centre)) afficher(centre, ctx); }, 1800);
     });
   }
   function brancher(centre, ctx) {

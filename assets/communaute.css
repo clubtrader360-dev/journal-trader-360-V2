@@ -3966,3 +3966,14 @@ html body:not(.dark-mode) #communauteApp .mp-pop__fond { background: rgba(40,30,
 @media (prefers-reduced-motion: reduce) { #communauteApp .mp-pop--entre .mp-pop__fond, #communauteApp .mp-pop--entre .mp-pop__carte { animation: none; } }
 #communauteApp .mp-pop .mp-it__t { flex-direction: row; align-items: center; gap: 8px; }
 #communauteApp .mp-pop .mp-it__t .cm-coach { flex: none; }
+
+/* 21/12 02h00 (Manu) : « Pose ta question ici » ouvre une fenêtre, comme « Nouveau message ». */
+#communauteApp .ac-q__ouvre { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--cm-ligne); background: rgba(255,255,255,.03); color: var(--cm-doux); font: inherit; font-size: 15px; text-align: left; cursor: pointer; transition: border-color .3s cubic-bezier(0.16, 1, 0.3, 1), background .3s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac-q__ouvre:hover { border-color: var(--ac-or-bord); background: rgba(232,184,75,.06); }
+#communauteApp .ac-q__ouvre svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--ac-or-texte, #E8B84B); stroke-width: 1.6; stroke-linejoin: round; }
+#communauteApp .ac-q[hidden] { display: none !important; }
+#communauteApp .ac-qf--poser .ac-qf__voile { background: rgba(4,5,8,.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: t360-mp-fond .35s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .ac-qf--poser .ac-qf__carte { animation: t360-mp-carte .45s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 30px 60px -20px rgba(0,0,0,.75); }
+#communauteApp .ac-qf--poser .ac-q { padding: 0; border-top: 0; margin-top: 10px; }
+#communauteApp .ac-qf--poser .ac-q__txt { min-height: 110px; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { #communauteApp .ac-qf--poser .ac-qf__voile, #communauteApp .ac-qf--poser .ac-qf__carte { animation: none; } }
