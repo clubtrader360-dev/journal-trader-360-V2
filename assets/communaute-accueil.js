@@ -397,7 +397,7 @@
     // d Instagram (modèle : sa capture du 21/12). Checklist avec le « + », puis Score, Win rate, Day win, Journal,
     // Formation, chiffre au milieu, nom en dessous, défilement à l horizontale. Toucher un rond ouvre son écran.
     const enAppli = document.documentElement.classList.contains('t360-appli');
-    const rond = (vers, val, nom, extra, cls) => `<button type="button" class="ac-st ${cls || ''}" data-cm-quitter-vers="${vers}" aria-label="${esc(nom)} : ${esc(String(val).replace(/<[^>]+>/g, ''))}"><span class="ac-st__rond"><span class="ac-st__in ac-num">${val}</span>${extra || ''}</span><span class="ac-st__l">${nom}</span></button>`;
+    const rond = (vers, val, nom, extra, cls) => `<button type="button" class="ac-st ${cls || ''}" data-ac-st="${esc(nom)}" data-cm-quitter-vers="${vers}" aria-label="${esc(nom)} : ${esc(String(val).replace(/<[^>]+>/g, ''))}"><span class="ac-st__rond"><span class="ac-st__in ac-num">${val}</span>${extra || ''}</span><span class="ac-st__l">${nom}</span></button>`;
     const sc0 = (() => { let x = window.T360Score; if (!x) { try { x = JSON.parse(localStorage.getItem('t360.score.' + (window.currentUser && window.currentUser.uuid)) || 'null'); } catch (e) { x = null; } } return x && x.note != null ? Math.max(0, Math.min(100, Number(x.note) || 0)) : null; })();
     const wr0 = winRate();
     const stories = accompagne && enAppli ? `
@@ -835,7 +835,7 @@
         ${bandeau}
         <div class="ac-wrap">
           <section class="ac-hello">
-            <div>${document.documentElement.classList.contains('t360-appli') ? `<button type="button" class="ac-moi ac-hello-perso" data-ac-perso aria-label="Réglage des blocs" title="Réglage des blocs"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect class="ac-ico-p" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="13.5" y="3.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="3.5" y="13.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></button>` : ''}<span class="ac-hello-logo" role="img" aria-label="Trader 360"><img src="/assets/marque/t360-logo-metal.png?v=3" alt="" width="2100" height="394"></span><img class="ac-hello-icone" src="/assets/marque/t360-icone-barre-or.png" alt="" width="164" height="130"><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
+            <div>${document.documentElement.classList.contains('t360-appli') ? `` : ''}<span class="ac-hello-logo" role="img" aria-label="Trader 360"><img src="/assets/marque/t360-logo-metal.png?v=3" alt="" width="2100" height="394"></span><img class="ac-hello-icone" src="/assets/marque/t360-icone-barre-or.png" alt="" width="164" height="130"><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
             <div class="ac-hello-r">
               ${''/* 04/12, 14h52 (Manu) : la date n est plus ici, elle est dans la barre du haut avec l heure de Paris. */}
               <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="ac-ico-f" d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8z"/><path class="ac-ico-t" d="M10.3 20a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
@@ -1081,6 +1081,43 @@
       }
       try { navigator.vibrate && navigator.vibrate(15); } catch (er) { /* rien */ }
     };
+    // 21/12 10h56 (Manu) : les petits blocs du haut aussi se rangent au doigt. Ordre gardé sur le téléphone.
+    const rang = racine.querySelector('.ac-stories');
+    const cleOrdre = 't360-stories-ordre-' + ((ctx.S && ctx.S.moi && ctx.S.moi.id) || '');
+    if (rang) {
+      let ordre = []; try { ordre = JSON.parse(localStorage.getItem(cleOrdre) || '[]'); } catch (er) { ordre = []; }
+      if (ordre.length) {
+        const pos = (el) => { const i = ordre.indexOf(el.dataset.acSt); return i < 0 ? 999 : i; };
+        [...rang.querySelectorAll('[data-ac-st]')].map((el, i) => [el, pos(el), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(([el]) => rang.appendChild(el));
+      }
+      rang.querySelectorAll('[data-ac-st]').forEach((st) => {
+        let minuteur = null; let x0 = 0; let y0 = 0;
+        const annuler = () => { clearTimeout(minuteur); minuteur = null; };
+        st.addEventListener('pointerdown', (e) => {
+          if (e.button > 0) return;
+          if (!ctx.remue) { x0 = e.clientX; y0 = e.clientY; annuler(); minuteur = setTimeout(() => { minuteur = null; entrer(); }, 2000); return; }
+          e.preventDefault(); try { st.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
+          st.classList.add('est-glisse-st');
+          const bouge = (ev) => {
+            const r = st.getBoundingClientRect(); st.style.transform = '';
+            const autre = [...rang.querySelectorAll('[data-ac-st]')].find((z) => { if (z === st) return false; const q = z.getBoundingClientRect(); return ev.clientX > q.left && ev.clientX < q.right; });
+            if (autre) { const q = autre.getBoundingClientRect(); rang.insertBefore(st, q.left > r.left ? autre.nextSibling : autre); }
+            const bord = rang.getBoundingClientRect();
+            if (ev.clientX > bord.right - 30) rang.scrollLeft += 8; else if (ev.clientX < bord.left + 30) rang.scrollLeft -= 8;
+          };
+          const fin = () => {
+            st.removeEventListener('pointermove', bouge); st.removeEventListener('pointerup', fin); st.removeEventListener('pointercancel', fin);
+            st.classList.remove('est-glisse-st');
+            try { localStorage.setItem(cleOrdre, JSON.stringify([...rang.querySelectorAll('[data-ac-st]')].map((z) => z.dataset.acSt))); } catch (er) { /* rien */ }
+          };
+          st.addEventListener('pointermove', bouge); st.addEventListener('pointerup', fin); st.addEventListener('pointercancel', fin);
+        });
+        st.addEventListener('pointermove', (e) => { if (minuteur && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) annuler(); });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => st.addEventListener(t, annuler));
+        st.addEventListener('contextmenu', (e) => e.preventDefault());
+        st.addEventListener('click', (e) => { if (ctx.remue) { e.preventDefault(); e.stopPropagation(); } }, true);
+      });
+    }
     if (ctx.remue) entrer();
     racine.querySelectorAll('[data-ac-bloc]').forEach((bloc) => {
       let minuteur = null; let x0 = 0; let y0 = 0;
@@ -1097,7 +1134,7 @@
       // En mode tremblement, une touche sur un bloc ne l ouvre pas.
       bloc.addEventListener('click', (e) => { if (ctx.remue) { e.preventDefault(); e.stopPropagation(); } }, true);
     });
-    racine.addEventListener('click', (e) => { if (ctx.remue && !e.target.closest('[data-ac-bloc]') && !e.target.closest('.ac-remue-ok')) sortir(); });
+    racine.addEventListener('click', (e) => { if (ctx.remue && !e.target.closest('[data-ac-bloc]') && !e.target.closest('[data-ac-st]') && !e.target.closest('.ac-remue-ok')) sortir(); });
   }
 
   /* ── Les gestes propres à l Accueil ──────────────────────────────────────── */

@@ -4158,3 +4158,12 @@ html.t360-appli #communauteApp .ac-remue-ok { top: auto; right: auto; left: 50%;
 #t360Profil .pf-actions .pf-theme button { padding: 6px 14px; border-radius: 16px; font-size: 13px; font-weight: 600; color: var(--pf-doux); justify-content: center; }
 #t360Profil .pf-actions .pf-theme button.est-actif { background: var(--gold-aurum, #d4af37); color: #1a1306; }
 #t360Profil .pf-actions .pf-theme button:hover:not(.est-actif) { background: rgba(232,184,75,.08); }
+/* 21/12 10h56 (Manu) : les petits blocs du haut tremblent aussi et se rangent au doigt. */
+html.t360-appli #communauteApp .ac--v2 [data-ac-st] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.t360-appli #communauteApp .ac--v2.ac--remue [data-ac-st] { touch-action: none; animation: ac-remue-st .24s ease-in-out infinite alternate; }
+html.t360-appli #communauteApp .ac--v2.ac--remue [data-ac-st]:nth-child(2n) { animation-delay: -.12s; animation-duration: .28s; }
+html.t360-appli #communauteApp .ac--v2.ac--remue [data-ac-st] > * { pointer-events: none; }
+html.t360-appli #communauteApp .ac--v2.ac--remue [data-ac-st].est-glisse-st { animation: none; transform: scale(1.1); opacity: .85; z-index: 2; }
+html.t360-appli #communauteApp .ac--v2.ac--remue .ac-stories { touch-action: none; }
+@keyframes ac-remue-st { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { html.t360-appli #communauteApp .ac--v2.ac--remue [data-ac-st] { animation: none; } }
