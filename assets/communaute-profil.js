@@ -143,6 +143,8 @@
         <div class="pf-actions">
           ${accompagne ? `<button type="button" data-profil-codes><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Codes promo prop firms</button>
           <div class="pf-parrain" data-profil-parrain><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span><b>Mon lien de parrainage</b><small data-profil-parrain-lien>Chargement…</small></span></div>` : ''}
+          ${(() => { const T = window.T360Appli; if (!(T && T.estCoach && T.estCoach() && document.documentElement.classList.contains('t360-appli'))) return ''; /* 21/12 10h02 (Manu) : dans l appli, Admin et Back-office des coachs sont dans le menu du profil. */ return (T.ouvrirAdmin ? '<button type="button" data-profil-admin><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/></svg>Admin</button>' : ''); })()}
+          ${document.documentElement.classList.contains('t360-appli') ? (() => { /* 21/12 10h54 (Manu) : dans l appli, le choix sombre / clair vit dans le profil et vaut pour tous les écrans. */ const sombre = document.body.classList.contains('dark-mode'); return `<div class="pf-theme" role="radiogroup" aria-label="Apparence"><span><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Apparence</span><div><button type="button" role="radio" aria-checked="${sombre}" class="${sombre ? 'est-actif' : ''}" data-profil-theme="sombre">Sombre</button><button type="button" role="radio" aria-checked="${!sombre}" class="${sombre ? '' : 'est-actif'}" data-profil-theme="clair">Clair</button></div></div>`; })() : ''}
           ${accompagne ? '<button type="button" data-profil-compte><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>Réglages du compte</button>' : ''}
           <button type="button" data-tuto-ouvrir><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>Revoir la vidéo de présentation de ta plateforme</button>
           <button type="button" class="pf-sortir" data-profil-sortir><svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Se déconnecter</button>
@@ -192,6 +194,8 @@
   }
 
   function clic(e) {
+    if (e.target.closest('[data-profil-admin]')) { fermer(); try { window.T360Appli.ouvrirAdmin(); } catch (x) { /* rien */ } return; }
+    if (e.target.closest('[data-profil-backoffice]')) { fermer(); try { window.Communaute.quitterVers('coach'); } catch (x) { /* rien */ } return; }
     const menu = document.querySelector('#t360Profil .pf-photo-menu');
     const b = e.target.closest('[data-profil-codes],[data-profil-parrain-copier],[data-profil-fermer],[data-profil-theme],[data-profil-compte],[data-profil-sortir],[data-profil-discord],[data-profil-recadrer],[data-rc-annuler],[data-rc-valider],[data-rc-pas],[data-profil-photo-menu]');
     // 09/12 16h30 (Manu) : taper sur la photo propose « Recadrer » ou « Changer de photo ».
@@ -211,7 +215,15 @@
     if (b.hasAttribute('data-profil-parrain-copier')) { const l = b.dataset.profilParrainCopier;
       try { navigator.clipboard.writeText(l); b.textContent = 'Copié'; setTimeout(() => { b.textContent = 'Copier'; }, 1600); } catch {} return; }
     if (b.hasAttribute('data-profil-discord')) return relierDiscord(b);
-    if (b.hasAttribute('data-profil-theme')) { if (typeof window.toggleTheme === 'function') window.toggleTheme(); return rendre(); }
+    if (b.hasAttribute('data-profil-theme')) {
+      const veut = b.getAttribute('data-profil-theme'); const sombre = document.body.classList.contains('dark-mode');
+      if ((veut === 'sombre') !== sombre && typeof window.toggleTheme === 'function') window.toggleTheme();
+      // Même effet que l interrupteur du menu : journal, Accueil, Communauté ET formation.
+      const dk = document.body.classList.contains('dark-mode'); const f = document.getElementById('formationApp');
+      if (f) { if (dk) f.removeAttribute('data-theme'); else f.setAttribute('data-theme', 'clair'); }
+      try { localStorage.setItem('formationTheme', dk ? 'sombre' : 'clair'); } catch (er) { /* rien */ }
+      return rendre();
+    }
     if (b.hasAttribute('data-profil-compte')) {
       fermer();
       if (window.Communaute) window.Communaute.quitterVers('journal');

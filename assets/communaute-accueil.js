@@ -393,7 +393,24 @@
       // 20/12 11h23 (Manu) : rien de noté = anneau à 0 %, comme le Win rate.
       return v == null || !isFinite(v) ? 0 : Math.round(Math.max(0, Math.min(100, v)));
     };
-    const kpis = accompagne ? `
+    // 21/12 09h35 (Manu) : dans l appli seulement, les blocs chiffrés deviennent des ronds comme les stories
+    // d Instagram (modèle : sa capture du 21/12). Checklist avec le « + », puis Score, Win rate, Day win, Journal,
+    // Formation, chiffre au milieu, nom en dessous, défilement à l horizontale. Toucher un rond ouvre son écran.
+    const enAppli = document.documentElement.classList.contains('t360-appli');
+    const rond = (vers, val, nom, extra, cls) => `<button type="button" class="ac-st ${cls || ''}" data-ac-st="${esc(nom)}" data-cm-quitter-vers="${vers}" aria-label="${esc(nom)} : ${esc(String(val).replace(/<[^>]+>/g, ''))}"><span class="ac-st__rond"><span class="ac-st__in ac-num">${val}</span>${extra || ''}</span><span class="ac-st__l">${nom}</span></button>`;
+    const sc0 = (() => { let x = window.T360Score; if (!x) { try { x = JSON.parse(localStorage.getItem('t360.score.' + (window.currentUser && window.currentUser.uuid)) || 'null'); } catch (e) { x = null; } } return x && x.note != null ? Math.max(0, Math.min(100, Number(x.note) || 0)) : null; })();
+    const wr0 = winRate();
+    const stories = accompagne && enAppli ? `
+      <section class="ac-stories" aria-label="Tes chiffres">
+        ${rond('checklist', `${pctCk}<small>%</small>`, 'Checklist', ckRempli ? '<i class="ac-st__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>' : '<i class="ac-st__plus" aria-hidden="true">+</i>', ckRempli ? 'est-ok' : 'ac-st--a-faire')}
+        ${rond('journal', sc0 == null ? '—' : sc0.toFixed(1), 'Score')}
+        ${rond('journal', wr0 == null ? '—' : `${wr0}<small>%</small>`, 'Win rate')}
+        ${rond('journal', `${dayWin()}<small>%</small>`, 'Day win')}
+        ${rond('journal', `${st.n}<small>j</small>`, 'Journal')}
+        ${formation ? rond('formation', certifie ? '<svg class="ac-st__cert" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 18v28L32 60 8 46V18Z"/><path d="m22 33 7 7 14-15"/></svg>' : pctFormation == null ? '—' : `${pctFormation}<small>%</small>`, 'Formation') : ''}
+        ${[['netPnlValue', 'Net P&L'], ['profitFactorValue', 'Profit factor'], ['avgWinLossValue', 'Gain / perte'], ['rrAtteintsValue', 'RR atteints'], ['tradesMethodeValue', 'Méthode']].map(([id, nom]) => rond('journal', `<span data-ac-jv="${id}">—</span>`, nom, '', 'ac-st--journal')).join('')}
+      </section>` : '';
+    const kpis = stories ? '' : accompagne ? `
       <section class="ac-kpis ac-kpis--5 ac-kpis2 ac-kpis--2-3">
         ${''/* 04/12, 16h45 (Manu) : un vrai bouton pour la checklist, une seule écriture partout,
              tout aligné en haut (Formation n est plus « un peu bas »), méthode tout à droite. */}
@@ -818,19 +835,21 @@
         ${bandeau}
         <div class="ac-wrap">
           <section class="ac-hello">
-            <div><span class="ac-hello-logo" role="img" aria-label="Trader 360"><img src="/assets/marque/t360-logo-metal.png?v=3" alt="" width="2100" height="394"></span><img class="ac-hello-icone" src="/assets/marque/t360-icone-barre-or.png" alt="" width="164" height="130"><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
+            <div>${document.documentElement.classList.contains('t360-appli') ? `` : ''}<span class="ac-hello-logo" role="img" aria-label="Trader 360"><img src="/assets/marque/t360-logo-metal.png?v=3" alt="" width="2100" height="394"></span><img class="ac-hello-icone" src="/assets/marque/t360-icone-barre-or.png" alt="" width="164" height="130"><h1>Bonjour${S.prenom ? ` <span>${esc(S.prenom)}</span>` : ''}</h1>${phrases.length ? `<p class="ac-sub">${phrases.join(' ')}</p>` : ''}</div>
             <div class="ac-hello-r">
               ${''/* 04/12, 14h52 (Manu) : la date n est plus ici, elle est dans la barre du haut avec l heure de Paris. */}
               <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="ac-ico-f" d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8z"/><path class="ac-ico-t" d="M10.3 20a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
               ${S.coach ? `${''/* 04/12, 17h33 (Manu) : les coachs ont leurs deux boutons sur l Accueil. Jamais pour un élève. */}
               ${(window.T360Appli && window.T360Appli.ouvrirAdmin) || window.T360AdminSite ? `<button type="button" class="ac-moi ac-coachbtn" data-ac-admin aria-label="Admin" title="Admin"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect class="ac-ico-f" x="5" y="4" width="14" height="17" rx="2.5"/><rect class="ac-ico-p" x="9" y="2.5" width="6" height="3.5" rx="1"/><path class="ac-ico-t" d="M8.5 11.5h7M8.5 15h4.5"/></svg><b class="t360-nav__nb" data-ac-admin-nb hidden>0</b></button>` : ''}
-              <button type="button" class="ac-moi ac-coachbtn" data-cm-quitter-vers="coach" aria-label="Back-office" title="Back-office"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect class="ac-ico-p" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="13.5" y="3.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="3.5" y="13.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></button>` : ''}
+              <button type="button" class="ac-moi ac-coachbtn" data-cm-quitter-vers="coach" aria-label="Back-office" title="Back-office"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect class="ac-ico-f" x="3" y="3.4" width="18" height="17.2" rx="4"/><rect class="ac-ico-p" x="6.6" y="12.4" width="2.6" height="5" rx="1.1"/><rect class="ac-ico-p" x="10.7" y="9.6" width="2.6" height="7.8" rx="1.1"/><rect class="ac-ico-p" x="14.8" y="6.8" width="2.6" height="10.6" rx="1.1"/></svg></button>` : ''}
+              ${document.documentElement.classList.contains('t360-appli') ? `<button type="button" class="ac-hello-cloche" data-ac-cloche-appli aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="ac-hello-cloche__n" data-ac-cloche-n hidden></i></button>` : ''}
               <button type="button" class="ac-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
               <div class="ac-pastilles">
               ${annonceNonLue ? `<button type="button" class="ac-ck ac-ck--annonce" data-cm-aller="annonces"><svg class="ac-i" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg><span>Annonce du jour</span><span class="ac-ck-go">Lire</span></button>` : ''}
               ${''/* 04/12, 16h32 (Manu) : la checklist est devenue le premier bloc de la rangée des chiffres. */}
               </div></div>
           </section>
+          ${stories}
           ${edition ? `<div class="ac-edition-barre"><span><b>Personnaliser le dashboard</b> : glisse les blocs, change-les de colonne, masque ceux qui ne te servent pas.</span>
             <span><button type="button" class="ac-btn-l" data-ac-dispo-reset>Disposition d’origine</button> <button type="button" class="ac-ck-go ac-edition-fin" data-ac-dispo-fin>Terminé</button></span></div>` : ''}
           ${corps}
@@ -991,9 +1010,7 @@
      Événements pointer (et pas le glisser-déposer HTML) : c est ce qui marche au doigt sur téléphone. */
   function brancherGlisser(centre, ctx) {
     const defilant = (el) => { for (let x = el; x && x !== document.body; x = x.parentElement) { const o = getComputedStyle(x).overflowY; if ((o === 'auto' || o === 'scroll') && x.scrollHeight > x.clientHeight) return x; } return document.scrollingElement || document.documentElement; };
-    centre.querySelectorAll('[data-ac-poignee]').forEach((p) => p.addEventListener('pointerdown', (e) => {
-      if (e.button > 0) return;
-      e.preventDefault();
+    const demarrer = (p, e) => {
       const src = p.closest('[data-ac-bloc]'); if (!src) return;
       const r = src.getBoundingClientRect();
       const dx = e.clientX - r.left; const dy = e.clientY - r.top;
@@ -1040,7 +1057,99 @@
       };
       p.addEventListener('pointermove', bouge); p.addEventListener('pointerup', fin); p.addEventListener('pointercancel', fin);
       viser();
+    };
+    centre.querySelectorAll('[data-ac-poignee]').forEach((p) => p.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      e.preventDefault(); demarrer(p, e);
     }));
+    brancherRemue(centre, ctx, demarrer);
+  }
+
+  /* 21/12 10h51 (Manu), appli seulement : comme sur l écran d accueil de l iPhone. On reste appuyé
+     2 secondes sur un bloc, tous les blocs se mettent à trembler et on peut les déplacer au doigt.
+     « OK » en haut, ou une touche hors des blocs, arrête le mode. La petite poignée disparaît dans l appli. */
+  function brancherRemue(centre, ctx, demarrer) {
+    if (!document.documentElement.classList.contains('t360-appli')) return;
+    const racine = centre.querySelector('.ac--v2'); if (!racine || ctx.edition) return;
+    const sortir = () => { ctx.remue = false; racine.classList.remove('ac--remue'); const ok = racine.querySelector('.ac-remue-ok'); if (ok) ok.remove(); };
+    const entrer = () => {
+      ctx.remue = true; racine.classList.add('ac--remue');
+      if (!racine.querySelector('.ac-remue-ok')) {
+        const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'ac-remue-ok'; ok.textContent = 'OK';
+        ok.addEventListener('click', (ev) => { ev.stopPropagation(); sortir(); });
+        racine.appendChild(ok);
+      }
+      try { navigator.vibrate && navigator.vibrate(15); } catch (er) { /* rien */ }
+    };
+    // 21/12 10h56 (Manu) : les petits blocs du haut aussi se rangent au doigt. Ordre gardé sur le téléphone.
+    const rang = racine.querySelector('.ac-stories');
+    const cleOrdre = 't360-stories-ordre-' + ((ctx.S && ctx.S.moi && ctx.S.moi.id) || '');
+    if (rang) {
+      let ordre = []; try { ordre = JSON.parse(localStorage.getItem(cleOrdre) || '[]'); } catch (er) { ordre = []; }
+      if (ordre.length) {
+        const pos = (el) => { const i = ordre.indexOf(el.dataset.acSt); return i < 0 ? 999 : i; };
+        [...rang.querySelectorAll('[data-ac-st]')].map((el, i) => [el, pos(el), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(([el]) => rang.appendChild(el));
+      }
+      // On déplace seulement sur la ligne des petits blocs. Le bloc suit le doigt, les autres s écartent.
+      const commencer = (st, pid, x) => {
+        try { st.setPointerCapture(pid); } catch (er) { /* rien */ }
+        st.classList.add('est-glisse-st');
+        let base = x; const l0 = st.getBoundingClientRect().left; let decal = 0;
+        const bouge = (ev) => {
+          st.style.transform = '';
+          const r = st.getBoundingClientRect();
+          const autre = [...rang.querySelectorAll('[data-ac-st]')].find((z) => { if (z === st) return false; const q = z.getBoundingClientRect(); return ev.clientX > q.left + q.width * .25 && ev.clientX < q.right - q.width * .25; });
+          if (autre) { const q = autre.getBoundingClientRect(); rang.insertBefore(st, q.left > r.left ? autre.nextSibling : autre); }
+          decal = st.getBoundingClientRect().left - l0;
+          st.style.transform = `translateX(${ev.clientX - base - decal}px) scale(1.08)`;
+          const bord = rang.getBoundingClientRect();
+          if (ev.clientX > bord.right - 30) rang.scrollLeft += 8; else if (ev.clientX < bord.left + 30) rang.scrollLeft -= 8;
+        };
+        const fin = () => {
+          st.removeEventListener('pointermove', bouge); st.removeEventListener('pointerup', fin); st.removeEventListener('pointercancel', fin);
+          st.classList.remove('est-glisse-st'); st.style.transform = '';
+          try { localStorage.setItem(cleOrdre, JSON.stringify([...rang.querySelectorAll('[data-ac-st]')].map((z) => z.dataset.acSt))); } catch (er) { /* rien */ }
+        };
+        st.addEventListener('pointermove', bouge); st.addEventListener('pointerup', fin); st.addEventListener('pointercancel', fin);
+      };
+      // Pendant le tremblement, le doigt ne fait plus défiler la ligne : il déplace.
+      rang.addEventListener('touchmove', (e) => { if (ctx.remue) e.preventDefault(); }, { passive: false });
+      rang.querySelectorAll('[data-ac-st]').forEach((st) => {
+        let minuteur = null; let x0 = 0; let y0 = 0;
+        const annuler = () => { clearTimeout(minuteur); minuteur = null; };
+        st.addEventListener('pointerdown', (e) => {
+          if (e.button > 0) return;
+          if (ctx.remue) { e.preventDefault(); commencer(st, e.pointerId, e.clientX); return; }
+          x0 = e.clientX; y0 = e.clientY; annuler();
+          const pid = e.pointerId;
+          // Appui de 2 s : le tremblement démarre et, sans lever le doigt, on peut déjà déplacer.
+          minuteur = setTimeout(() => { minuteur = null; entrer(); commencer(st, pid, x0); }, 2000);
+        });
+        st.addEventListener('pointermove', (e) => { if (minuteur && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) annuler(); });
+        ['pointerup', 'pointercancel'].forEach((t) => st.addEventListener(t, annuler));
+        st.addEventListener('contextmenu', (e) => e.preventDefault());
+        st.addEventListener('click', (e) => { if (ctx.remue) { e.preventDefault(); e.stopPropagation(); } }, true);
+      });
+    }
+    if (ctx.remue) entrer();
+    racine.querySelectorAll('[data-ac-bloc]').forEach((bloc) => {
+      let minuteur = null; let x0 = 0; let y0 = 0;
+      const annuler = () => { clearTimeout(minuteur); minuteur = null; };
+      bloc.addEventListener('pointerdown', (e) => {
+        if (e.button > 0) return;
+        if (ctx.remue) { e.preventDefault(); demarrer(bloc, e); return; }
+        x0 = e.clientX; y0 = e.clientY; annuler();
+        const ev0 = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId };
+        minuteur = setTimeout(() => { minuteur = null; entrer(); demarrer(bloc, ev0); }, 2000);
+      });
+      bloc.addEventListener('pointermove', (e) => { if (minuteur && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) annuler(); });
+      ['pointerup', 'pointercancel'].forEach((t) => bloc.addEventListener(t, annuler));
+      bloc.addEventListener('touchmove', (e) => { if (ctx.remue) e.preventDefault(); }, { passive: false });
+      bloc.addEventListener('contextmenu', (e) => e.preventDefault());
+      // En mode tremblement, une touche sur un bloc ne l ouvre pas.
+      bloc.addEventListener('click', (e) => { if (ctx.remue) { e.preventDefault(); e.stopPropagation(); } }, true);
+    });
+    racine.addEventListener('click', (e) => { if (ctx.remue && !e.target.closest('[data-ac-bloc]') && !e.target.closest('[data-ac-st]') && !e.target.closest('.ac-remue-ok')) sortir(); });
   }
 
   /* ── Les gestes propres à l Accueil ──────────────────────────────────────── */
@@ -1117,8 +1226,38 @@
       setTimeout(() => { fermerPop(); if (document.contains(centre)) afficher(centre, ctx); }, 1800);
     });
   }
+  /* 21/12 10h47 (Manu) : les chiffres des petits blocs ne dépassent jamais du bloc. La taille de police
+     part de 19 px et descend jusqu à ce que le chiffre tienne dans le carré (10 px au plus petit). */
+  function ajusterStories(racine) {
+    racine.querySelectorAll('.ac-stories .ac-st__in').forEach((el) => {
+      const rond = el.closest('.ac-st__rond'); if (!rond || !rond.clientWidth) return;
+      const max = rond.clientWidth - 12; let fs = 19;
+      el.style.fontSize = fs + 'px'; el.style.width = 'max-content';
+      while (el.offsetWidth > max && fs > 10) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+      el.style.width = '';
+    });
+  }
   function brancher(centre, ctx) {
     brancherEdition(centre, ctx);
+    // 21/12 10h38 (Manu) : après les blocs de l Accueil, les petits blocs du journal, à la suite. Leurs chiffres
+    // sont lus dans le tableau de bord du journal (mêmes calculs) et suivent ses mises à jour.
+    const jv = [...centre.querySelectorAll('[data-ac-jv]')];
+    if (jv.length) {
+      const remplir = () => jv.forEach((el) => {
+        const src = document.getElementById(el.dataset.acJv); let t = src ? src.textContent.replace(/\s+/g, ' ').trim() : '';
+        if (el.dataset.acJv === 'rrAtteintsValue') t = t.replace(/\s*trades?$/i, '');
+        // 21/12 10h47 (Manu) : pas de centimes sur le P&L de l Accueil.
+        if (el.dataset.acJv === 'netPnlValue') t = t.replace(/[.,]\d{1,2}(?!\d)/, '');
+        el.textContent = t || '—';
+      });
+      remplir();
+      const obs = new MutationObserver(() => { remplir(); ajusterStories(centre); });
+      jv.forEach((el) => { const src = document.getElementById(el.dataset.acJv); if (src) obs.observe(src, { childList: true, characterData: true, subtree: true }); });
+    }
+    ajusterStories(centre); requestAnimationFrame(() => ajusterStories(centre)); setTimeout(() => ajusterStories(centre), 600);
+    if (!window.__acStoriesResize) { window.__acStoriesResize = true; window.addEventListener('resize', () => { const c = document.querySelector('#communauteApp'); if (c) ajusterStories(c); }); }
+    const perso = centre.querySelector('[data-ac-perso]'); if (perso) perso.addEventListener('click', () => { ctx.edition = !ctx.edition; afficher(centre, ctx); });
+    const clocheA = centre.querySelector('[data-ac-cloche-appli]'); if (clocheA) { clocheA.addEventListener('click', () => { if (window.T360Appli && window.T360Appli.aller) window.T360Appli.aller('notifs'); }); try { if (window.T360Appli && window.T360Appli.majCompteurs) window.T360Appli.majCompteurs(); } catch (e) { /* rien */ } }
     const adm = centre.querySelector('[data-ac-admin]');
     // 12/12 (Manu) : sur le site aussi, la rubrique Admin s ouvre pour les coachs (assets/admin-fil.js).
     if (adm) { adm.addEventListener('click', () => { if (window.T360Appli && window.T360Appli.ouvrirAdmin) window.T360Appli.ouvrirAdmin(); else if (window.T360AdminSite) window.T360AdminSite.ouvrir(); }); if (window.T360Appli && window.T360Appli.majAdmin) window.T360Appli.majAdmin(); }
