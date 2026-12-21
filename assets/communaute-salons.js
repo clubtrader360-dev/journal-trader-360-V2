@@ -729,6 +729,7 @@
     // 21/12 01h30 (suggestion de Philippe, GO de Manu) : filtrer les présentations par ville, avec la liste
     // ou en touchant un point de la carte. Seuls les membres placés sur la carte sont rattachés à une ville.
     const parVille = new Map([...villes.values()].map((v) => [v.ville, new Set(v.gens.map((g) => g.uid))]));
+    const nomsVille = new Map([...villes.values()].map((v) => [v.ville, v.gens.map((g) => g.nom)]));
     const selVille = boite.querySelector('[data-cs-filtre-ville]'); const etat = boite.querySelector('[data-cs-filtre-etat]');
     const filtrer = (ville) => {
       const zone = boite.closest('.cs-centre, #communauteApp') || document;
@@ -738,7 +739,7 @@
       if (selVille) selVille.value = ville || '';
       if (etat) {
         etat.hidden = !ville;
-        if (ville) { etat.innerHTML = `${n} présentation${n > 1 ? 's' : ''} à ${esc(ville)} <button type="button" class="cm-lien-sourd" data-cs-filtre-tout>Tout afficher</button>`; etat.querySelector('[data-cs-filtre-tout]').addEventListener('click', () => filtrer('')); }
+        if (ville) { const noms = nomsVille.get(ville) || []; etat.innerHTML = `<span>${noms.length} membre${noms.length > 1 ? 's' : ''} à ${esc(ville)} · ${n} présentation${n > 1 ? 's' : ''}</span> <button type="button" class="cm-lien-sourd" data-cs-filtre-tout>Tout afficher</button><span class="cs-carte__noms">${noms.map((x) => `<i>${esc(x)}</i>`).join('')}</span>`; etat.querySelector('[data-cs-filtre-tout]').addEventListener('click', () => filtrer('')); }
       }
     };
     if (selVille) selVille.addEventListener('change', () => filtrer(selVille.value));

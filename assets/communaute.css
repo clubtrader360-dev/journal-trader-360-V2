@@ -3926,3 +3926,5 @@ html.t360-appli #communauteApp .cm-entete .cm-salon-tete:has(.mp-nouveau) { alig
 #communauteApp .ac-qf__q { margin: 0 40px 14px 0; font-size: 15.5px; font-weight: 600; line-height: 1.45; }
 #communauteApp .ac-qf__r { margin: 0 0 14px; font-size: 15px; line-height: 1.55; white-space: pre-line; }
 #communauteApp .ac-qf__fil { margin-top: 4px; }
+#communauteApp .cs-carte__noms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#communauteApp .cs-carte__noms i { font-style: normal; font-size: 13px; padding: 4px 10px; border-radius: 999px; color: var(--cm-encre); border: 1px solid rgba(232,184,75,.35); background: rgba(232,184,75,.08); }
