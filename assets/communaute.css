@@ -4129,3 +4129,8 @@ html.t360-appli #t360Barre .t360-onglet-live:active svg { transform: translateY(
 /* Back-office : la même icône que sur le site (tableau avec barres). */
 html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-coachbtn[data-cm-quitter-vers="coach"] svg rect { stroke: currentColor; stroke-width: 1.6; fill: none; }
 html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-coachbtn[data-cm-quitter-vers="coach"] svg rect.ac-ico-p { fill: currentColor; stroke: none; }
+/* 21/12 10h45 (Manu) : Live centré avec les autres icônes, icône blanche (jaune seulement quand l onglet est actif). */
+html.t360-appli #t360Barre .t360-onglet-live svg { transform: none !important; color: #ffffff !important; border-color: rgba(255,255,255,.28) !important; padding: 9px !important; margin: -9px 0 !important; }
+html.t360-appli #t360Barre .t360-onglet-live:active svg { transform: scale(.95) !important; }
+html.t360-appli #t360Barre .t360-onglet-live::after { margin: -23px 0 0 -23px; }
+html.t360-appli #t360Barre .t360-onglet-live.actif svg { color: #1a1306 !important; border-color: rgba(255,240,190,.7) !important; }
