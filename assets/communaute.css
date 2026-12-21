@@ -4101,3 +4101,10 @@ html.t360-appli #t360Barre .t360-onglet-live::after { content: ""; position: abs
 @keyframes t360-live-reflet { 0%, 70% { background-position: 160% 0; } 100% { background-position: -60% 0; } }
 html.t360-appli #t360Barre .t360-onglet-live:active svg { transform: translateY(-8px) scale(.95); }
 @media (prefers-reduced-motion: reduce) { html.t360-appli #t360Barre .t360-onglet-live::after { animation: none; } }
+/* 21/12 10h17 (Manu) : la cloche prend le même bouton doré que le profil et le réglage des blocs. */
+html.t360-appli #communauteApp .ac--v2 .ac-hello-cloche, html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-cloche { width: 36px !important; height: 36px !important; margin-right: 2px; color: #e8b84b !important; border: 1px solid rgba(232,184,75,.5) !important; border-radius: 12px !important;
+  background: radial-gradient(120% 70% at 30% 0%, rgba(255,255,255,.16), rgba(255,255,255,0) 60%), linear-gradient(180deg, #2a2a30 0%, #18181c 55%, #0e0e11 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 4px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.35), 0 8px 16px -8px rgba(0,0,0,.9), 0 0 12px -4px rgba(232,184,75,.25) !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-cloche svg { width: 20px !important; height: 20px !important; stroke-width: 1.6 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-cloche svg path:first-child { fill: currentColor; fill-opacity: .18; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-cloche__n { top: -6px !important; right: -6px !important; }
