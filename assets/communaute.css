@@ -4113,3 +4113,7 @@ html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-coachbtn[data-cm-quitter-
 /* 21/12 10h30 (Manu) : logo encore un peu plus gros. */
 html.t360-appli #communauteApp .ac--v2 .ac-hello, html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) { grid-template-columns: 40px 40px 1fr auto 1fr 40px 40px !important; }
 html.t360-appli #communauteApp .ac--v2 .ac-hello-logo img, html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-logo img { height: 36px !important; max-width: 200px !important; }
+/* 21/12 10h30 (Manu) : le « + » de la Checklist en rond avec un léger dégradé jaune ; une fois remplie, une coche dans un rond vert en dégradé. */
+html.t360-appli #communauteApp .ac-st__plus { background: linear-gradient(180deg, #fff1b8 0%, #f5d76e 55%, #d9ae3a 100%) !important; color: #2a1d05 !important; border: 2px solid #000 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 2px 6px rgba(0,0,0,.5); width: 26px !important; height: 26px !important; font-size: 19px !important; font-weight: 800 !important; line-height: 1 !important; padding-bottom: 1px; }
+html.t360-appli #communauteApp .ac-st__ok { background: linear-gradient(180deg, #6ee7a8 0%, #22c55e 55%, #15803d 100%) !important; border: 2px solid #000 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 2px 6px rgba(0,0,0,.5); width: 26px !important; height: 26px !important; }
+html.t360-appli #communauteApp .ac-st__ok svg { stroke: #fff !important; width: 15px !important; height: 15px !important; }
