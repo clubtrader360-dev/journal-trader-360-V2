@@ -4110,3 +4110,6 @@ html.t360-appli #communauteApp .ac--v2 .ac-hello-cloche svg path:first-child { f
 html.t360-appli #communauteApp .ac--v2 .ac-hello-cloche__n { top: -6px !important; right: -6px !important; }
 /* 21/12 10h27 (Manu) : pour les coachs, le Back-office revient en haut, juste à gauche de la cloche (Admin reste dans le menu du profil). */
 html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-coachbtn[data-cm-quitter-vers="coach"] { display: grid !important; place-items: center; grid-column: 6 !important; grid-row: 1; justify-self: end !important; margin-right: 6px; width: 36px !important; height: 36px !important; }
+/* 21/12 10h30 (Manu) : logo encore un peu plus gros. */
+html.t360-appli #communauteApp .ac--v2 .ac-hello, html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) { grid-template-columns: 40px 40px 1fr auto 1fr 40px 40px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-logo img, html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-logo img { height: 36px !important; max-width: 200px !important; }
