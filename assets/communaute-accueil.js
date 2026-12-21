@@ -462,7 +462,7 @@
           return `<button type="button" class="ac-row${neuf ? ' ac-row--neuf' : ''}" ${c ? `data-ac-q-ouvrir="${esc(q.id)}"` : `data-cm-aller="questions" data-cm-cible="${esc(q.id)}"`}><div class="ac-mav">${esc(initiales(c ? c.auteur_nom : S.prenom))}</div>
             <div class="ac-x"><div class="ac-t">${esc(String(q.contenu).slice(0, 90))}</div><div class="ac-s"><span class="ac-hash">#</span>questions · ${c ? `${esc(c.auteur_nom.split(' ')[0])} a répondu ${esc(ctx.quand(c.created_at))}` : `posée ${esc(ctx.quand(q.created_at))}`}</div></div>
             ${c ? (neuf ? '<span class="ac-pill ac-pill--ok ac-pill--neuf">Nouvelle réponse</span>' : '<span class="ac-pill ac-pill--ok">Répondu</span>') : r.length ? `<span class="ac-pill ac-pill--or">${r.length} réponse${r.length > 1 ? 's' : ''}</span>` : '<span class="ac-pill">En attente</span>'}</button>`;
-        }).join('') : `<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Tu n’as pas encore posé de question.</div><div class="ac-s">Écris-la juste en dessous, la FAQ te répond peut-être déjà.</div></div></div>`}
+        }).join('') : `<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Tu n’as pas encore posé de question.</div><div class="ac-s">Touche « Pose ta question ici », la FAQ te répond peut-être déjà.</div></div></div>`}
         <div class="ac-q ac-q--ouvre"><button type="button" class="ac-q__ouvre" data-ac-q-pop><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg><span>Pose ta question ici</span></button></div>
         <div class="ac-q" data-ac-q-zone hidden>
           <textarea class="ac-q__txt" data-ac-q rows="2" maxlength="2000" placeholder="Pose ta question ici"></textarea>
