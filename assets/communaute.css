@@ -3912,3 +3912,7 @@ html.t360-appli #communauteApp .cm-entete .mp-nouveau__t { position: relative; d
 html.t360-appli #communauteApp .cm-entete .mp-nouveau { flex-direction: row !important; }
 html.t360-appli #communauteApp .cm-entete .mp-nouveau .mp-nouveau__t, html.t360-appli #communauteApp .cm-entete .mp-nouveau .mp-nouveau__t > span, html.t360-appli #communauteApp .cm-entete .mp-nouveau .mp-nouveau__ic { display: block !important; }
 html.t360-appli #communauteApp .cm-entete .mp-nouveau .mp-nouveau__t { display: flex !important; flex-direction: column; }
+/* 21/12 01h45 (Manu) : texte du bouton centré, bouton centré sur la ligne du titre. */
+html.t360-appli #communauteApp .cm-entete .mp-nouveau { justify-content: center; padding: 0 14px !important; align-self: center; }
+html.t360-appli #communauteApp .cm-entete .mp-nouveau .mp-nouveau__t { align-items: center; text-align: center; }
+html.t360-appli #communauteApp .cm-entete .cm-salon-tete:has(.mp-nouveau) { align-items: center !important; }
