@@ -418,7 +418,7 @@
       if (!document.documentElement.classList.contains('t360-avec-bandeau')) return;
       const el = e.target === document ? document.scrollingElement : e.target; if (!el || el.nodeType !== 1) return;
       const y = el.scrollTop || 0, avant = dernierY.get(el) || 0; dernierY.set(el, y);
-      if (y < 20) bd.classList.remove('cache'); else if (y > avant + 6) bd.classList.add('cache'); else if (y < avant - 6) bd.classList.remove('cache');
+      bd.classList.remove('cache'); // 21/12 13h42 (Manu) : le bandeau reste toujours visible, il ne se cache plus au défilement.
       document.documentElement.classList.toggle('t360-bd-cache', bd.classList.contains('cache'));
     }, { capture: true, passive: true });
     // 21/12 10h59 (Manu) : sur le journal aussi, un appui de 2 s sur un bloc ouvre la personnalisation
@@ -871,7 +871,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '323'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '324'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
