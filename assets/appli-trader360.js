@@ -80,6 +80,20 @@
   html.t360-appli.t360-connecte body{padding-bottom:var(--t360-barre)!important}
   #t360Barre{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;height:var(--t360-barre);padding-bottom:var(--t360-bas);display:none;grid-auto-flow:column;grid-auto-columns:1fr;background:#0b0b0d;border-top:1px solid rgba(172,134,43,.55);box-shadow:0 -6px 18px rgba(0,0,0,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:inherit}
   html.t360-connecte #t360Barre{display:grid}
+  #t360Bandeau{display:none}
+  html.t360-appli.t360-avec-bandeau #t360Bandeau{display:grid;grid-template-columns:40px 40px 1fr auto 1fr 40px 40px;align-items:center;position:fixed;left:0;right:0;top:0;z-index:2147483001;padding:calc(env(safe-area-inset-top,0px) + 6px) 14px 10px;background:linear-gradient(180deg,#000 0,#000 82%,rgba(0,0,0,.85) 100%);border-bottom:1px solid rgba(255,255,255,.06);transition:transform .35s cubic-bezier(0.16,1,0.3,1)}
+  html.t360-appli.t360-avec-bandeau #t360Bandeau.cache{transform:translateY(-100%)}
+  #t360Bandeau .t360-bd-b{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:12px;cursor:pointer;color:#e8b84b;border:1px solid rgba(232,184,75,.5);background:radial-gradient(120% 70% at 30% 0%,rgba(255,255,255,.16),rgba(255,255,255,0) 60%),linear-gradient(180deg,#2a2a30 0%,#18181c 55%,#0e0e11 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -2px 4px rgba(0,0,0,.5),0 8px 16px -8px rgba(0,0,0,.9),0 0 12px -4px rgba(232,184,75,.25);position:relative;overflow:visible;font:700 13px/1 Inter,sans-serif}
+  #t360Bandeau .t360-bd-b svg{width:20px;height:20px}
+  #t360Bandeau .t360-bd-moi{grid-column:1;overflow:hidden}
+  #t360Bandeau .t360-bd-moi img{width:100%;height:100%;object-fit:cover;border-radius:11px}
+  #t360Bandeau .t360-bd-logo{grid-column:4;display:block;height:36px;width:192px;max-width:52vw;background:url('/assets/marque/t360-logo-metal.png?v=3') center/contain no-repeat;filter:drop-shadow(0 2px 8px rgba(212,175,55,.2))}
+  #t360Bandeau .t360-bd-bo{grid-column:6;justify-self:end;margin-right:6px}
+  #t360Bandeau > span{grid-column:6}
+  #t360Bandeau .t360-bd-cloche{grid-column:7;justify-self:end}
+  #t360Bandeau .t360-bd-cloche i{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ef4444;color:#fff;font:700 10.5px/17px Inter,sans-serif;font-style:normal;text-align:center}
+  html.t360-appli.t360-avec-bandeau body{padding-top:calc(env(safe-area-inset-top,0px) + 54px)!important}
+  html.t360-appli.t360-avec-bandeau #t360Notifs,html.t360-appli.t360-avec-bandeau #t360Commu{padding-top:calc(env(safe-area-inset-top,0px) + 72px)}
   #t360Barre button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;background:none;border:0;color:#c4c4c8;font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent}
   #t360Barre button[hidden]{display:none}
   #t360Barre button svg{width:23px;height:23px;padding:4px 11px;border-radius:15px;box-sizing:content-box;transition:background-color .25s cubic-bezier(0.16,1,0.3,1),box-shadow .25s cubic-bezier(0.16,1,0.3,1)}
@@ -293,6 +307,24 @@
       '<button type="button" data-onglet="communaute" id="t360OCommu">' + ICONES.communaute + '<span>Communauté</span></button>' +
       '<button type="button" data-onglet="notifs" class="t360-onglet-cache" tabindex="-1" aria-hidden="true">' + ICONES.notifs + '<span>Notifications</span><i class="t360-pastille" id="t360PNotifs" hidden></i></button>';
     document.body.appendChild(b);
+    // 21/12 10h41 (Manu) : le bandeau noir de l Accueil (profil, logo, cloche, Back-office des coachs) sur tous
+    // les onglets sauf le Live (l Accueil garde le sien, avec le réglage des blocs). Il se cache quand on descend
+    // et revient quand on remonte, comme Instagram.
+    const bd = document.createElement('header'); bd.id = 't360Bandeau'; bd.setAttribute('aria-label', 'Trader 360');
+    bd.innerHTML = '<button type="button" class="t360-bd-b t360-bd-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil"></button>' +
+      '<i class="t360-bd-logo" role="img" aria-label="Trader 360"></i>' +
+      (estCoach() ? '<button type="button" class="t360-bd-b t360-bd-bo" aria-label="Back-office"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.4" width="18" height="17.2" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6.6" y="12.4" width="2.6" height="5" rx="1.1" fill="currentColor"/><rect x="10.7" y="9.6" width="2.6" height="7.8" rx="1.1" fill="currentColor"/><rect x="14.8" y="6.8" width="2.6" height="10.6" rx="1.1" fill="currentColor"/></svg></button>' : '<span></span>') +
+      '<button type="button" class="t360-bd-b t360-bd-cloche" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" fill="currentColor" fill-opacity=".18"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i data-ac-cloche-n hidden></i></button>';
+    document.body.appendChild(bd);
+    bd.querySelector('.t360-bd-cloche').addEventListener('click', () => aller('notifs'));
+    const bo = bd.querySelector('.t360-bd-bo'); if (bo) bo.addEventListener('click', () => { try { window.Communaute.quitterVers('coach'); } catch {} });
+    let dernierY = new WeakMap();
+    document.addEventListener('scroll', (e) => {
+      if (!document.documentElement.classList.contains('t360-avec-bandeau')) return;
+      const el = e.target === document ? document.scrollingElement : e.target; if (!el || el.nodeType !== 1) return;
+      const y = el.scrollTop || 0, avant = dernierY.get(el) || 0; dernierY.set(el, y);
+      if (y < 20) bd.classList.remove('cache'); else if (y > avant + 6) bd.classList.add('cache'); else if (y < avant - 6) bd.classList.remove('cache');
+    }, { capture: true, passive: true });
     // Le rond Profil de la barre suit la photo (comme ceux de l Accueil).
     [400, 2500, 6000].forEach((t) => setTimeout(() => { try { if (window.T360Profil) { if (window.T360Profil.majRonds) window.T360Profil.majRonds(); if (window.T360Profil.preparerRonds) window.T360Profil.preparerRonds(); } } catch {} }, t));
     const live = document.createElement('div'); live.id = 't360Live'; live.innerHTML = '<div class="vide">Chargement de la salle live…</div>'; document.body.appendChild(live);
@@ -341,6 +373,8 @@
     if (surCommu(E.onglet) && !surCommu(o) && commu()) { try { commu().fermer(); } catch {} }
     if (o !== 'notifs') E.notifsVue = 'liste'; // on revient toujours sur la liste en rouvrant l'onglet
     E.onglet = o; marquer(o);
+    document.documentElement.classList.toggle('t360-avec-bandeau', o !== 'live' && o !== 'accueil');
+    if ($('t360Bandeau')) $('t360Bandeau').classList.remove('cache');
     if (o !== 'journal') E.section = ''; memoriserPlace();
     $('t360Live').classList.toggle('ouvert', o === 'live');
     $('t360Notifs').classList.toggle('ouvert', o === 'notifs');
