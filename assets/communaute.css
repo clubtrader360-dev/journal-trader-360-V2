@@ -4173,3 +4173,12 @@ html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-cloche svg, html
 html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-cloche svg path:first-child { fill: none !important; }
 html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-r .ac-coachbtn[data-cm-quitter-vers="coach"] svg rect.ac-ico-p { fill: #ffffff !important; }
 html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-moi:not(.ac-coachbtn) { border: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 4px 12px -6px rgba(0,0,0,.9) !important; border-radius: 12px !important; }
+/* 21/12 11h00 (Manu) : icônes du bandeau plus grosses, à l échelle du logo. */
+html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-cloche svg { width: 24px !important; height: 24px !important; }
+html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-r .ac-coachbtn[data-cm-quitter-vers="coach"] svg { width: 29px !important; height: 29px !important; }
+/* 21/12 11h01 (Manu) : icônes du bandeau à la taille des icônes de la barre du bas en grand (27 px). */
+html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-cloche svg { width: 27px !important; height: 27px !important; }
+html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-r .ac-coachbtn[data-cm-quitter-vers="coach"] svg { width: 31px !important; height: 31px !important; }
+html.t360-appli body #communauteApp .ac--v2 .ac-hello button.ac-hello-cloche[data-ac-cloche-appli], html.t360-appli body #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) button.ac-hello-cloche[data-ac-cloche-appli] { color: #fff !important; background: linear-gradient(180deg, #232327 0%, #151518 100%) !important; border: 1px solid rgba(255,255,255,.10) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 4px 12px -6px rgba(0,0,0,.9) !important; }
+html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-cloche svg, html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-coachbtn[data-cm-quitter-vers="coach"] svg { stroke-width: 1.5 !important; }
+html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-coachbtn[data-cm-quitter-vers="coach"] svg rect:not(.ac-ico-p) { stroke-width: 1.3 !important; }
