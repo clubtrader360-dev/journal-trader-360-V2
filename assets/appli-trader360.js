@@ -332,6 +332,7 @@
     if (surCommu(E.onglet) && !surCommu(o) && commu()) { try { commu().fermer(); } catch {} }
     if (o !== 'notifs') E.notifsVue = 'liste'; // on revient toujours sur la liste en rouvrant l'onglet
     E.onglet = o; marquer(o);
+    if (o !== 'journal') E.section = ''; memoriserPlace();
     $('t360Live').classList.toggle('ouvert', o === 'live');
     $('t360Notifs').classList.toggle('ouvert', o === 'notifs');
     $('t360Commu').classList.toggle('ouvert', o === 'communaute' && !commu());
@@ -628,6 +629,42 @@
     const auth = $('authScreen'); const u = window.currentUser;
     return !!u && !(auth && getComputedStyle(auth).display !== 'none');
   }
+  /* 21/12 01h25 (Manu) : sortir de l'appli puis y revenir ramenait toujours sur l'Accueil (l'iPhone relance la
+     page, ou une nouvelle version la recharge). On retient où il était (onglet, section du journal, défilement)
+     et on l'y remet à chaque retour. Une notification touchée garde la priorité. */
+  const CLE_PLACE = 't360.appli.place';
+  function memoriserPlace() {
+    if (!E.placePrete) return; // rien n'est écrit avant d'avoir remis l'utilisateur à sa place
+    try { localStorage.setItem(CLE_PLACE, JSON.stringify({ o: E.onglet, s: E.section || '', y: Math.round(window.scrollY || 0), t: Date.now() })); } catch {}
+  }
+  function lirePlace() { try { return JSON.parse(localStorage.getItem(CLE_PLACE) || 'null'); } catch { return null; } }
+  function suivreSections() {
+    if (typeof window.showSection !== 'function' || window.showSection.__t360place) return;
+    const orig = window.showSection;
+    const enveloppe = function (nom) { if (E.onglet === 'journal' && typeof nom === 'string') { E.section = nom; memoriserPlace(); } return orig.apply(this, arguments); };
+    enveloppe.__t360place = true; window.showSection = enveloppe;
+  }
+  let minuterieDefil = null;
+  window.addEventListener('scroll', () => { clearTimeout(minuterieDefil); minuterieDefil = setTimeout(memoriserPlace, 400); }, { passive: true });
+  window.addEventListener('pagehide', memoriserPlace);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) memoriserPlace(); });
+  function remettrePlace(p) {
+    const onglets = ['accueil', 'journal', 'formation', 'communaute', 'live', 'notifs'];
+    if (!p || !onglets.includes(p.o)) return false;
+    if (p.o === 'journal' && $('t360OJournal') && $('t360OJournal').hidden) return false;
+    const section = p.s, y = p.y || 0;
+    aller(p.o);
+    let n = 0;
+    const fin = () => {
+      if (p.o === 'journal' && section) {
+        if (typeof window.showSection !== 'function') { if (++n < 20) return setTimeout(fin, 300); }
+        else { try { window.showSection(section); } catch {} }
+      }
+      if (y > 0) setTimeout(() => { try { window.scrollTo(0, y); } catch {} }, 700);
+    };
+    setTimeout(fin, 500);
+    return true;
+  }
   async function demarrer() {
     if (E.demarre) return; E.demarre = true;
     document.documentElement.classList.add('t360-connecte');
@@ -640,6 +677,7 @@
     if (dDem && dDem.onglet === 'live') aller('live');
     else if (dDem && dDem.onglet !== 'accueil') { marquer(dDem.onglet); setTimeout(() => ouvrirNotif(cibleDemandee || '', '/?onglet=' + (ongletDemande || ''), ''), 600); }
     else if (dDem) { marquer('accueil'); setTimeout(() => { if (E.onglet === 'accueil') { if (commu()) ouvrirNotif(cibleDemandee || '', '', ''); else aller('formation'); } }, 600); }
+    else if (suivreSections(), remettrePlace(lirePlace())) { setTimeout(suivreSections, 2500); setTimeout(() => { E.placePrete = true; }, 2500); }
     else {
       // L'Accueil d'abord (03/12) ; sans la communauté (formation seule), l'espace formation.
       marquer('accueil');
@@ -648,6 +686,8 @@
       // Filet : s'il n'est toujours pas à l'écran, on le redemande (2 s puis 4,5 s).
       // Le guetteur de l Accueil (veillerAccueil) remplace l ancien filet à 2 s et 4,5 s.
     }
+    suivreSections(); setTimeout(suivreSections, 2500);
+    if (!E.placePrete) setTimeout(() => { E.placePrete = true; memoriserPlace(); }, 2600);
     etatLive(); setInterval(() => { if (!document.hidden) etatLive(); }, 30000);
     poserBoutonAdmin(); setTimeout(poserBoutonAdmin, 2500);
     majCompteurs();
@@ -667,7 +707,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '311'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '312'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
