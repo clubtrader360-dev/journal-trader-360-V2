@@ -82,7 +82,7 @@
   #t360Barre{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;height:var(--t360-barre);padding-bottom:var(--t360-bas);display:none;grid-auto-flow:column;grid-auto-columns:1fr;background:#0b0b0d;border-top:1px solid rgba(172,134,43,.55);box-shadow:0 -6px 18px rgba(0,0,0,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:inherit}
   html.t360-connecte #t360Barre{display:grid}
   #t360Bandeau{display:none}
-  html.t360-appli.t360-avec-bandeau #t360Bandeau{display:grid;grid-template-columns:41px 41px minmax(0,1fr) auto minmax(0,1fr) 46px 36px;align-items:center;position:fixed;left:0;right:0;top:0;z-index:2147483001;padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 10px;background:linear-gradient(180deg,#000 0,#000 82%,rgba(0,0,0,.85) 100%);border-bottom:1px solid rgba(255,255,255,.06);transition:transform .35s cubic-bezier(0.16,1,0.3,1)}
+  html.t360-appli.t360-connecte.t360-avec-bandeau #t360Bandeau{display:grid;grid-template-columns:41px 41px minmax(0,1fr) auto minmax(0,1fr) 46px 36px;align-items:center;position:fixed;left:0;right:0;top:0;z-index:2147483001;padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 10px;background:linear-gradient(180deg,#000 0,#000 82%,rgba(0,0,0,.85) 100%);border-bottom:1px solid rgba(255,255,255,.06);transition:transform .35s cubic-bezier(0.16,1,0.3,1)}
   html.t360-appli.t360-avec-bandeau #t360Bandeau.cache{transform:translateY(-100%)}
   #t360Bandeau .t360-bd-b{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:12px;cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.10);background:linear-gradient(180deg,#232327 0%,#151518 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 12px -6px rgba(0,0,0,.9);position:relative;overflow:visible;font:700 13px/1 Inter,sans-serif}
   #t360Bandeau .t360-bd-b svg{width:27px;height:27px}
@@ -102,6 +102,10 @@
   html.t360-appli #dashboard.dash-edit [data-row-block]{animation:none}
   html.t360-appli #dashboard [data-block-id]{-webkit-touch-callout:none}
   @keyframes t360-remue{from{rotate:-.6deg}to{rotate:.6deg}}
+  html.t360-appli #mobileDashEditBtn{display:none!important}
+  html.t360-appli.t360-avec-bandeau #communauteApp{padding-top:calc(env(safe-area-inset-top,0px) + 54px)!important}
+  html.t360-appli.t360-avec-bandeau #communauteApp .ac--v2 .ac-hello{height:0!important;min-height:0!important;padding:0!important;margin:0 0 18px!important;border:0!important;overflow:visible!important}
+  html.t360-appli.t360-avec-bandeau #communauteApp .ac--v2 .ac-hello > *{display:none!important}
   html.t360-appli #dashFloatPanel{bottom:calc(var(--t360-barre,64px) + env(safe-area-inset-bottom,0px) + 18px)!important;z-index:2147483003!important;left:50%!important;right:auto!important;top:auto!important;transform:translateX(-50%)!important;width:min(92vw,360px)}
   html.t360-appli #dashFloatPanel [data-grip]{cursor:default!important;pointer-events:none}
   html.t360-appli #dashboard{-webkit-user-select:none;user-select:none}
@@ -391,7 +395,9 @@
     document.addEventListener('click', (e) => { const x = e.target.closest && e.target.closest('#formationApp [data-go="live"]'); if (x) { e.preventDefault(); e.stopImmediatePropagation(); aller('live'); } }, true);
   }
 
-  function marquer(o) { document.querySelectorAll('#t360Barre [data-onglet]').forEach((x) => x.classList.toggle('actif', x.dataset.onglet === o)); }
+  function marquer(o) { document.querySelectorAll('#t360Barre [data-onglet]').forEach((x) => x.classList.toggle('actif', x.dataset.onglet === o));
+    // 21/12 11h10 (Manu) : le même bandeau, à la même taille, sur tous les onglets sauf le Live (Accueil compris).
+    document.documentElement.classList.toggle('t360-avec-bandeau', !!o && o !== 'live'); }
 
   // Onglet Communauté : il apparaît tout seul le jour où la communauté de Nadir est en ligne (window.Communaute).
   const commu = () => window.Communaute && typeof window.Communaute.ouvrir === 'function' ? window.Communaute : null;
@@ -401,7 +407,6 @@
     if (surCommu(E.onglet) && !surCommu(o) && commu()) { try { commu().fermer(); } catch {} }
     if (o !== 'notifs') E.notifsVue = 'liste'; // on revient toujours sur la liste en rouvrant l'onglet
     E.onglet = o; marquer(o);
-    document.documentElement.classList.toggle('t360-avec-bandeau', o !== 'live' && o !== 'accueil');
     if ($('t360Bandeau')) $('t360Bandeau').classList.remove('cache'); document.documentElement.classList.remove('t360-bd-cache');
     if (o !== 'journal') E.section = ''; memoriserPlace();
     $('t360Live').classList.toggle('ouvert', o === 'live');
