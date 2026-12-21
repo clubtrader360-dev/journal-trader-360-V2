@@ -408,6 +408,7 @@
         ${rond('journal', `${dayWin()}<small>%</small>`, 'Day win')}
         ${rond('journal', `${st.n}<small>j</small>`, 'Journal')}
         ${formation ? rond('formation', certifie ? '<svg class="ac-st__cert" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 18v28L32 60 8 46V18Z"/><path d="m22 33 7 7 14-15"/></svg>' : pctFormation == null ? '—' : `${pctFormation}<small>%</small>`, 'Formation') : ''}
+        ${[['netPnlValue', 'Net P&L'], ['profitFactorValue', 'Profit factor'], ['avgWinLossValue', 'Gain / perte'], ['rrAtteintsValue', 'RR atteints'], ['tradesMethodeValue', 'Méthode']].map(([id, nom]) => rond('journal', `<span data-ac-jv="${id}">—</span>`, nom, '', 'ac-st--journal')).join('')}
       </section>` : '';
     const kpis = stories ? '' : accompagne ? `
       <section class="ac-kpis ac-kpis--5 ac-kpis2 ac-kpis--2-3">
@@ -840,7 +841,7 @@
               <button type="button" class="ac-moi ac-cloche" data-notif-ouvrir aria-haspopup="dialog" aria-label="Notifications de la communauté"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="ac-ico-f" d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8z"/><path class="ac-ico-t" d="M10.3 20a1.94 1.94 0 0 0 3.4 0"/></svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>
               ${S.coach ? `${''/* 04/12, 17h33 (Manu) : les coachs ont leurs deux boutons sur l Accueil. Jamais pour un élève. */}
               ${(window.T360Appli && window.T360Appli.ouvrirAdmin) || window.T360AdminSite ? `<button type="button" class="ac-moi ac-coachbtn" data-ac-admin aria-label="Admin" title="Admin"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect class="ac-ico-f" x="5" y="4" width="14" height="17" rx="2.5"/><rect class="ac-ico-p" x="9" y="2.5" width="6" height="3.5" rx="1"/><path class="ac-ico-t" d="M8.5 11.5h7M8.5 15h4.5"/></svg><b class="t360-nav__nb" data-ac-admin-nb hidden>0</b></button>` : ''}
-              <button type="button" class="ac-moi ac-coachbtn" data-cm-quitter-vers="coach" aria-label="Back-office" title="Back-office"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect class="ac-ico-p" x="3.5" y="3.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="13.5" y="3.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="3.5" y="13.5" width="7" height="7" rx="2"/><rect class="ac-ico-f" x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></button>` : ''}
+              <button type="button" class="ac-moi ac-coachbtn" data-cm-quitter-vers="coach" aria-label="Back-office" title="Back-office"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect class="ac-ico-f" x="3" y="3.4" width="18" height="17.2" rx="4"/><rect class="ac-ico-p" x="6.6" y="12.4" width="2.6" height="5" rx="1.1"/><rect class="ac-ico-p" x="10.7" y="9.6" width="2.6" height="7.8" rx="1.1"/><rect class="ac-ico-p" x="14.8" y="6.8" width="2.6" height="10.6" rx="1.1"/></svg></button>` : ''}
               ${document.documentElement.classList.contains('t360-appli') ? `<button type="button" class="ac-hello-cloche" data-ac-cloche-appli aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="ac-hello-cloche__n" data-ac-cloche-n hidden></i></button>` : ''}
               <button type="button" class="ac-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
               <div class="ac-pastilles">
@@ -1137,6 +1138,20 @@
   }
   function brancher(centre, ctx) {
     brancherEdition(centre, ctx);
+    // 21/12 10h38 (Manu) : après les blocs de l Accueil, les petits blocs du journal, à la suite. Leurs chiffres
+    // sont lus dans le tableau de bord du journal (mêmes calculs) et suivent ses mises à jour.
+    const jv = [...centre.querySelectorAll('[data-ac-jv]')];
+    if (jv.length) {
+      const remplir = () => jv.forEach((el) => {
+        const src = document.getElementById(el.dataset.acJv); let t = src ? src.textContent.replace(/\s+/g, ' ').trim() : '';
+        if (el.dataset.acJv === 'rrAtteintsValue') t = t.replace(/\s*trades?$/i, '');
+        el.textContent = t || '—';
+        const b = el.closest('.ac-st'); if (b) { b.classList.toggle('ac-st--long', t.length > 5); b.classList.toggle('ac-st--tlong', t.length > 7); }
+      });
+      remplir();
+      const obs = new MutationObserver(remplir);
+      jv.forEach((el) => { const src = document.getElementById(el.dataset.acJv); if (src) obs.observe(src, { childList: true, characterData: true, subtree: true }); });
+    }
     const perso = centre.querySelector('[data-ac-perso]'); if (perso) perso.addEventListener('click', () => { ctx.edition = !ctx.edition; afficher(centre, ctx); });
     const clocheA = centre.querySelector('[data-ac-cloche-appli]'); if (clocheA) { clocheA.addEventListener('click', () => { if (window.T360Appli && window.T360Appli.aller) window.T360Appli.aller('notifs'); }); try { if (window.T360Appli && window.T360Appli.majCompteurs) window.T360Appli.majCompteurs(); } catch (e) { /* rien */ } }
     const adm = centre.querySelector('[data-ac-admin]');
