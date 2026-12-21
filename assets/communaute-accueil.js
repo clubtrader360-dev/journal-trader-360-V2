@@ -458,7 +458,12 @@
           return `<button type="button" class="ac-row" data-cm-aller="questions" data-cm-cible="${esc(q.id)}"><div class="ac-mav">${esc(initiales(c ? c.auteur_nom : S.prenom))}</div>
             <div class="ac-x"><div class="ac-t">${esc(String(q.contenu).slice(0, 90))}</div><div class="ac-s"><span class="ac-hash">#</span>questions · ${c ? `${esc(c.auteur_nom.split(' ')[0])} a répondu ${esc(ctx.quand(c.created_at))}` : `posée ${esc(ctx.quand(q.created_at))}`}</div></div>
             ${c ? '<span class="ac-pill ac-pill--ok">Répondu</span>' : r.length ? `<span class="ac-pill ac-pill--or">${r.length} réponse${r.length > 1 ? 's' : ''}</span>` : '<span class="ac-pill">En attente</span>'}</button>`;
-        }).join('') : `<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Tu n’as pas encore posé de question.</div><div class="ac-s">Un coach ou un membre te répond dans le salon Questions.</div></div><button type="button" class="ac-btn-l" data-cm-aller="questions">Poser une question</button></div>`}
+        }).join('') : `<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Tu n’as pas encore posé de question.</div><div class="ac-s">Écris-la juste en dessous, la FAQ te répond peut-être déjà.</div></div></div>`}
+        <div class="ac-q" data-ac-q-zone>
+          <textarea class="ac-q__txt" data-ac-q rows="2" maxlength="2000" placeholder="Pose ta question ici"></textarea>
+          <div class="ac-q__sugg" data-ac-q-sugg hidden></div>
+          <div class="ac-q__bas"><span class="ac-quiet" data-ac-q-etat>Réponse dans la journée, avec une notification.</span><button type="button" class="ac-btn-l" data-ac-q-envoyer>Envoyer</button></div>
+        </div>
       </div>`;
 
     const carteTrades = `
@@ -1034,12 +1039,45 @@
   }
 
   /* ── Les gestes propres à l Accueil ──────────────────────────────────────── */
+
+  // 21/12/2026 (Manu) : poser sa question directement depuis le bloc « Tes questions » de l Accueil,
+  // avec les réponses de la FAQ qui y ressemblent pendant la frappe, sans passer par la communauté.
+  let _faqCache = null;
+  const _norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function brancherQuestion(centre, ctx) {
+    const zone = centre.querySelector('[data-ac-q-zone]'); if (!zone) return;
+    const q = zone.querySelector('[data-ac-q]'), box = zone.querySelector('[data-ac-q-sugg]'), go = zone.querySelector('[data-ac-q-envoyer]'), etat = zone.querySelector('[data-ac-q-etat]');
+    const c = window.supabaseClient; let att = null;
+    q.addEventListener('input', () => {
+      q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 200) + 'px';
+      clearTimeout(att);
+      att = setTimeout(async () => {
+        const mots = _norm(q.value).split(/[\s,.?!'’]+/).filter((w) => w.length > 3);
+        if (mots.length < 2) { box.hidden = true; return; }
+        if (!_faqCache && c) { const { data } = await c.from('communaute_messages').select('id, contenu').eq('salon_id', 'faq').is('parent_id', null).eq('supprime', false).limit(300); _faqCache = (data || []).map((m) => ({ m, n: _norm(m.contenu) })); }
+        const notes = (_faqCache || []).map((x) => ({ m: x.m, k: mots.filter((w) => x.n.includes(w)).length })).filter((x) => x.k >= 2).sort((a, b) => b.k - a.k).slice(0, 3);
+        box.hidden = !notes.length;
+        box.innerHTML = notes.length ? `<div class="ac-q__st">La FAQ a peut-être déjà ta réponse</div>${notes.map((x, i) => { const l = String(x.m.contenu).split('\n'); return `<details class="ac-q__r" ${i === 0 ? 'open' : ''}><summary>${esc(l[0])}</summary><p>${esc(l.slice(1).join(' ').trim())}</p></details>`; }).join('')}<p class="ac-quiet ac-q__p">Ça ne répond pas à ta question ? Envoie-la quand même.</p>` : '';
+      }, 300);
+    });
+    go.addEventListener('click', async () => {
+      const contenu = q.value.trim(); if (contenu.length < 5) { q.focus(); return; }
+      if (!c) return;
+      go.disabled = true; go.textContent = 'Envoi…';
+      const { error } = await c.from('communaute_messages').insert({ salon_id: 'questions', contenu });
+      go.disabled = false; go.textContent = 'Envoyer';
+      if (error) { etat.textContent = 'Question non envoyée, réessaie.'; return; }
+      q.value = ''; box.hidden = true; etat.textContent = 'Question envoyée. Tu reçois la réponse dans la journée, avec une notification.';
+      setTimeout(() => { if (document.contains(centre)) afficher(centre, ctx); }, 1800);
+    });
+  }
   function brancher(centre, ctx) {
     brancherEdition(centre, ctx);
     const adm = centre.querySelector('[data-ac-admin]');
     // 12/12 (Manu) : sur le site aussi, la rubrique Admin s ouvre pour les coachs (assets/admin-fil.js).
     if (adm) { adm.addEventListener('click', () => { if (window.T360Appli && window.T360Appli.ouvrirAdmin) window.T360Appli.ouvrirAdmin(); else if (window.T360AdminSite) window.T360AdminSite.ouvrir(); }); if (window.T360Appli && window.T360Appli.majAdmin) window.T360Appli.majAdmin(); }
     brancherGlisser(centre, ctx);
+    brancherQuestion(centre, ctx);
     // 15/12 (Manu) : la cloche de l'en-tête est recréée à chaque rendu, cachée à 0 : on y remet le vrai compte.
     try { if (window.T360Notifs && window.T360Notifs.maj) window.T360Notifs.maj(); } catch {}
     centre.querySelectorAll('[data-ac-codes-bascule]').forEach((b) => b.addEventListener('click', () => {
