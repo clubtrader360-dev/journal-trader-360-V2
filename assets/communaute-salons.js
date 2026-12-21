@@ -223,7 +223,7 @@
         hautDePage: true,
         avant: '<section class="cs-carte" data-cs-carte><p class="cm-attente">Chargement de la carte…</p></section>',
         corps: visibles.length ? `<div class="cs-gal">${visibles.slice().reverse().map((m) => `
-          <article class="cs-pr" id="cm-m-${esc(m.id)}">${av(m)}
+          <article class="cs-pr" id="cm-m-${esc(m.id)}" data-cs-pr-user="${esc(m.user_id || '')}">${av(m)}
             <div class="cs-pr__b"><b>${esc(m.auteur_nom)}</b>${m.auteur_role === 'coach' ? ' <em class="cm-coach">Coach</em>' : ''}<span class="cs-sourd">${esc(o.quand(m.created_at))}</span>
               <div class="cs-pr__t" data-cs-pr-texte>${texte(String(m.contenu))}</div>
               ${String(m.contenu).length > 220 ? '<button type="button" class="cs-pr__plus" data-cs-pr-plus aria-expanded="false">Lire la suite</button>' : ''}
@@ -696,7 +696,7 @@
       const nom = noms.get(p.user_id) || 'Toi';
       if (p.ville_lat != null && p.ville_lon != null) {
         const k = `${p.ville}|${p.ville_lat}|${p.ville_lon}`;
-        const v = villes.get(k) || { ville: p.ville, lat: +p.ville_lat, lon: +p.ville_lon, gens: [] }; v.gens.push({ nom, moi: p.user_id === S.moi }); villes.set(k, v);
+        const v = villes.get(k) || { ville: p.ville, lat: +p.ville_lat, lon: +p.ville_lon, gens: [] }; v.gens.push({ nom, moi: p.user_id === S.moi, uid: p.user_id }); villes.set(k, v);
       } else if (p.ville_pays) { const a = ailleurs.get(p.ville_pays) || []; a.push(nom); ailleurs.set(p.ville_pays, a); }
     });
     const xy = (lat, lon) => [(lon - F.LON0) * F.C * F.K, (F.LAT0 - lat) * F.K];
@@ -717,6 +717,8 @@
       <div class="cs-carte__cote">
         <div class="cs-k">La communauté sur la carte</div>
         <div class="cs-carte__chiffres"><b>${total}</b><span>membre${total > 1 ? 's' : ''} · ${villes.size} ville${villes.size > 1 ? 's' : ''}</span></div>
+        ${villes.size ? `<label class="cs-carte__filtre"><small>Voir les présentations d’une ville</small><select data-cs-filtre-ville><option value="">Toutes les villes</option>${[...villes.values()].sort((a, b) => b.gens.length - a.gens.length || a.ville.localeCompare(b.ville, 'fr')).map((v) => `<option value="${esc(v.ville)}">${esc(v.ville)} · ${v.gens.length}</option>`).join('')}</select></label>
+        <p class="cs-carte__filtre-etat" data-cs-filtre-etat hidden></p>` : ''}
         ${ailleurs.size ? `<div class="cs-carte__ailleurs"><small>Ailleurs dans le monde</small>${[...ailleurs.entries()].map(([pays, gens]) => `<span title="${esc(gens.join(', '))}">🌍 ${esc(pays)} · ${gens.length}</span>`).join('')}</div>` : ''}
         <div class="cs-carte__moi" data-cs-carte-moi>
           ${moi ? `<p>📍 Tu es sur la carte : <b>${esc(moi.ville || moi.ville_pays)}</b></p><div class="cs-carte__btns"><button type="button" class="cs-btn-l" data-cs-carte-placer>Changer de ville</button><button type="button" class="cm-lien-sourd" data-cs-carte-retirer>Me retirer de la carte</button></div>`
@@ -724,6 +726,24 @@
         </div>
         <p class="cs-sourd cs-carte__note">Seule ta ville apparaît, et seulement si tu le choisis. La carte n’est visible que par les membres.</p>
       </div>`;
+    // 21/12 01h30 (suggestion de Philippe, GO de Manu) : filtrer les présentations par ville, avec la liste
+    // ou en touchant un point de la carte. Seuls les membres placés sur la carte sont rattachés à une ville.
+    const parVille = new Map([...villes.values()].map((v) => [v.ville, new Set(v.gens.map((g) => g.uid))]));
+    const nomsVille = new Map([...villes.values()].map((v) => [v.ville, v.gens.map((g) => g.nom)]));
+    const selVille = boite.querySelector('[data-cs-filtre-ville]'); const etat = boite.querySelector('[data-cs-filtre-etat]');
+    const filtrer = (ville) => {
+      const zone = boite.closest('.cs-centre, #communauteApp') || document;
+      const cartes = [...zone.querySelectorAll('article.cs-pr[data-cs-pr-user]')];
+      const ok = ville ? parVille.get(ville) : null; let n = 0;
+      cartes.forEach((a) => { const garde = !ok || ok.has(a.dataset.csPrUser); a.hidden = !garde; if (garde) n++; });
+      if (selVille) selVille.value = ville || '';
+      if (etat) {
+        etat.hidden = !ville;
+        if (ville) { const noms = nomsVille.get(ville) || []; etat.innerHTML = `<span>${noms.length} membre${noms.length > 1 ? 's' : ''} à ${esc(ville)} · ${n} présentation${n > 1 ? 's' : ''}</span> <button type="button" class="cm-lien-sourd" data-cs-filtre-tout>Tout afficher</button><span class="cs-carte__noms">${noms.map((x) => `<i>${esc(x)}</i>`).join('')}</span>`; etat.querySelector('[data-cs-filtre-tout]').addEventListener('click', () => filtrer('')); }
+      }
+    };
+    if (selVille) selVille.addEventListener('change', () => filtrer(selVille.value));
+    boite.querySelectorAll('[data-cs-pt]').forEach((g) => g.addEventListener('click', () => filtrer(String(g.dataset.csPt).split(' · ')[0])));
     // L infobulle d un point
     const bulle = boite.querySelector('[data-cs-bulle]');
     const montrer = (g) => { const r = g.getBoundingClientRect(); const rb = boite.querySelector('.cs-carte__g').getBoundingClientRect(); bulle.textContent = g.dataset.csPt; bulle.hidden = false; bulle.style.left = (r.left + r.width / 2 - rb.left) + 'px'; bulle.style.top = (r.top - rb.top - 8) + 'px'; };

@@ -3885,6 +3885,37 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .a
 #communauteApp .ac-q__p { margin: 4px 0 0; font-size: 12.5px; }
 #communauteApp .ac-q__bas { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
 #communauteApp .ac-q__bas .ac-quiet { font-size: 12px; }
+
+/* 21/12 01h30 : filtre des présentations par ville (carte des membres). */
+#communauteApp .cs-carte__filtre { display: grid; gap: 6px; margin: 12px 0 4px; }
+#communauteApp .cs-carte__filtre small { color: var(--cm-doux); font-size: 12px; letter-spacing: .04em; }
+#communauteApp .cs-carte__filtre select { appearance: none; -webkit-appearance: none; width: 100%; padding: 10px 36px 10px 12px; border-radius: 12px; font: inherit; font-size: 15px; color: var(--cm-encre);
+  border: 1px solid rgba(232,184,75,.35); background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.01)) , var(--cm-fond-2, #15161a);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C9A24E' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"), linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.01));
+  background-repeat: no-repeat, no-repeat; background-position: right 10px center, 0 0; background-size: 18px, auto; }
+html body:not(.dark-mode) #communauteApp .cs-carte__filtre select { background-color: #FFFCF6; color: #1b1710; }
+#communauteApp .cs-carte__filtre-etat { margin: 6px 0 0; font-size: 14px; color: var(--cm-or, #E8B84B); }
+#communauteApp .cs-carte__filtre-etat button { margin-left: 8px; }
+
+/* 21/12 01h35 (Manu, capture Messages appli) : description derrière le « i » comme les salons,
+   « Nouveau message » sur deux lignes avec l effet application (verre doré + reflet). */
+html.t360-appli #communauteApp .cm-entete .mp-btn-nv { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 12px !important; border-radius: 14px; font-size: 13px; line-height: 1.1; text-align: left; color: #1a1306 !important;
+  background: linear-gradient(180deg, rgba(255,236,170,.95) 0%, rgba(232,184,75,.92) 48%, rgba(196,148,48,.95) 100%);
+  border: 1px solid rgba(255,230,160,.65); box-shadow: inset 0 1px 0 rgba(255,255,255,.65), inset 0 -2px 6px rgba(120,80,10,.25), 0 10px 24px -12px rgba(232,184,75,.7); }
+html.t360-appli #communauteApp .cm-entete .mp-btn-nv::before { content: ""; position: absolute; inset: 0 0 52% 0; border-radius: 14px 14px 40% 40% / 14px 14px 10px 10px; background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0)); pointer-events: none; }
+html.t360-appli #communauteApp .cm-entete .mp-btn-nv::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 40%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: t360-mp-reflet 4.5s cubic-bezier(0.16, 1, 0.3, 1) infinite; pointer-events: none; }
+@keyframes t360-mp-reflet { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+html.t360-appli #communauteApp .cm-entete .mp-btn-nv:active { transform: scale(.96); }
+html.t360-appli #communauteApp .cm-entete .mp-btn-nv__ic { position: relative; font-size: 16px; }
+html.t360-appli #communauteApp .cm-entete .mp-btn-nv__t { position: relative; display: flex; flex-direction: column; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { html.t360-appli #communauteApp .cm-entete .mp-btn-nv::after { animation: none; } }
+html.t360-appli #communauteApp .cm-entete .mp-btn-nv { flex-direction: row !important; }
+html.t360-appli #communauteApp .cm-entete .mp-btn-nv .mp-btn-nv__t, html.t360-appli #communauteApp .cm-entete .mp-btn-nv .mp-btn-nv__t > span, html.t360-appli #communauteApp .cm-entete .mp-btn-nv .mp-btn-nv__ic { display: block !important; }
+html.t360-appli #communauteApp .cm-entete .mp-btn-nv .mp-btn-nv__t { display: flex !important; flex-direction: column; }
+/* 21/12 01h45 (Manu) : texte du bouton centré, bouton centré sur la ligne du titre. */
+html.t360-appli #communauteApp .cm-entete .mp-btn-nv { justify-content: center; padding: 0 14px !important; align-self: center; }
+html.t360-appli #communauteApp .cm-entete .mp-btn-nv .mp-btn-nv__t { align-items: center; text-align: center; }
+html.t360-appli #communauteApp .cm-entete .cm-salon-tete:has(.mp-btn-nv) { align-items: center !important; }
 #communauteApp .ac-row--neuf { background: var(--ac-or-fond); }
 #communauteApp .ac-pill--neuf { font-weight: 700; }
 #communauteApp .ac-qf { position: fixed; inset: 0; z-index: 2147483060; display: flex; align-items: center; justify-content: center; padding: 18px; }
@@ -3895,3 +3926,43 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .a
 #communauteApp .ac-qf__q { margin: 0 40px 14px 0; font-size: 15.5px; font-weight: 600; line-height: 1.45; }
 #communauteApp .ac-qf__r { margin: 0 0 14px; font-size: 15px; line-height: 1.55; white-space: pre-line; }
 #communauteApp .ac-qf__fil { margin-top: 4px; }
+#communauteApp .cs-carte__noms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#communauteApp .cs-carte__noms i { font-style: normal; font-size: 13px; padding: 4px 10px; border-radius: 999px; color: var(--cm-encre); border: 1px solid rgba(232,184,75,.35); background: rgba(232,184,75,.08); }
+
+/* 21/12 01h52 (Manu, capture site) : sur le site aussi, description derrière le « i » et bouton
+   « Nouveau message » avec l effet application, mais sur UNE ligne (stylo + texte). */
+html:not(.t360-appli) #communauteApp .cm-entete .mp-tete { align-items: center !important; position: relative; }
+html:not(.t360-appli) #communauteApp .cm-entete .mp-tete .cm-salon-titre { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+html:not(.t360-appli) #communauteApp .cm-entete .mp-tete .cm-info { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--cm-or-bord); background: none; color: var(--cm-or); font: italic 700 13px/1 Georgia, 'Times New Roman', serif; cursor: pointer; }
+html:not(.t360-appli) #communauteApp .cm-entete .mp-tete .cm-salon-titre p { display: none; position: absolute; left: 0; top: calc(100% - 4px); z-index: 6; max-width: 460px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--cm-surface); border: 1px solid var(--cm-ligne); box-shadow: 0 12px 30px rgba(0,0,0,.45); color: var(--cm-doux); font-size: 14px; line-height: 1.45; }
+html:not(.t360-appli) #communauteApp .cm-entete.info-ouverte .mp-tete .cm-salon-titre p { display: block; }
+html:not(.t360-appli) #communauteApp .cm-entete .mp-btn-nv { position: relative; overflow: hidden; display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 18px !important; border-radius: 14px; font-size: 14px; white-space: nowrap; color: #1a1306 !important;
+  background: linear-gradient(180deg, rgba(255,236,170,.95) 0%, rgba(232,184,75,.92) 48%, rgba(196,148,48,.95) 100%);
+  border: 1px solid rgba(255,230,160,.65); box-shadow: inset 0 1px 0 rgba(255,255,255,.65), inset 0 -2px 6px rgba(120,80,10,.25), 0 10px 24px -12px rgba(232,184,75,.7); transition: transform .3s cubic-bezier(0.16, 1, 0.3, 1); }
+html:not(.t360-appli) #communauteApp .cm-entete .mp-btn-nv::before { content: ""; position: absolute; inset: 0 0 52% 0; border-radius: 14px 14px 40% 40% / 14px 14px 10px 10px; background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0)); pointer-events: none; }
+html:not(.t360-appli) #communauteApp .cm-entete .mp-btn-nv::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 40%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: t360-mp-reflet 4.5s cubic-bezier(0.16, 1, 0.3, 1) infinite; pointer-events: none; }
+html:not(.t360-appli) #communauteApp .cm-entete .mp-btn-nv:hover { transform: translateY(-1px); }
+html:not(.t360-appli) #communauteApp .cm-entete .mp-btn-nv .mp-btn-nv__ic, html:not(.t360-appli) #communauteApp .cm-entete .mp-btn-nv .mp-btn-nv__t { position: relative; display: inline !important; font-weight: 700; }
+html:not(.t360-appli) #communauteApp .cm-entete .mp-btn-nv .mp-btn-nv__t span { display: inline !important; }
+@media (prefers-reduced-motion: reduce) { html:not(.t360-appli) #communauteApp .cm-entete .mp-btn-nv::after { animation: none; } }
+
+/* 21/12 01h55 (Manu) : « Nouveau message » s ouvre dans une fenêtre, site et appli. */
+#communauteApp .mp-pop { position: fixed; inset: 0; z-index: 2147483055; display: flex; align-items: center; justify-content: center; padding: max(18px, env(safe-area-inset-top, 0px)) 16px max(18px, env(safe-area-inset-bottom, 0px)); }
+#communauteApp .mp-pop__fond { position: absolute; inset: 0; background: rgba(4,5,8,.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+#communauteApp .mp-pop__carte { position: relative; width: min(460px, 100%); max-height: min(560px, 82vh); display: flex; flex-direction: column; border-radius: 20px; padding: 16px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), var(--cm-surface); border: 1px solid rgba(232,184,75,.35); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 30px 60px -20px rgba(0,0,0,.75); }
+#communauteApp .mp-pop--entre .mp-pop__fond { animation: t360-mp-fond .35s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .mp-pop--entre .mp-pop__carte { animation: t360-mp-carte .45s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes t360-mp-fond { from { opacity: 0; } }
+@keyframes t360-mp-carte { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+#communauteApp .mp-pop__tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+#communauteApp .mp-pop__tete b { font-size: 17px; color: var(--cm-encre); }
+#communauteApp .mp-pop__x { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--cm-ligne); background: rgba(255,255,255,.05); color: var(--cm-encre); font-size: 15px; cursor: pointer; }
+#communauteApp .mp-pop .mp-nouveau { border: 0; padding: 0; margin: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+#communauteApp .mp-pop .mp-nouveau input { height: 44px; font-size: 16px; }
+#communauteApp .mp-pop .mp-res { overflow-y: auto; max-height: min(420px, 60vh); -webkit-overflow-scrolling: touch; }
+html body:not(.dark-mode) #communauteApp .mp-pop__carte { background: linear-gradient(180deg, #FFFCF6, #F7EFDF); }
+html body:not(.dark-mode) #communauteApp .mp-pop__fond { background: rgba(40,30,10,.35); }
+@media (prefers-reduced-motion: reduce) { #communauteApp .mp-pop--entre .mp-pop__fond, #communauteApp .mp-pop--entre .mp-pop__carte { animation: none; } }
+#communauteApp .mp-pop .mp-it__t { flex-direction: row; align-items: center; gap: 8px; }
+#communauteApp .mp-pop .mp-it__t .cm-coach { flex: none; }
