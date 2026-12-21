@@ -1010,9 +1010,7 @@
      Événements pointer (et pas le glisser-déposer HTML) : c est ce qui marche au doigt sur téléphone. */
   function brancherGlisser(centre, ctx) {
     const defilant = (el) => { for (let x = el; x && x !== document.body; x = x.parentElement) { const o = getComputedStyle(x).overflowY; if ((o === 'auto' || o === 'scroll') && x.scrollHeight > x.clientHeight) return x; } return document.scrollingElement || document.documentElement; };
-    centre.querySelectorAll('[data-ac-poignee]').forEach((p) => p.addEventListener('pointerdown', (e) => {
-      if (e.button > 0) return;
-      e.preventDefault();
+    const demarrer = (p, e) => {
       const src = p.closest('[data-ac-bloc]'); if (!src) return;
       const r = src.getBoundingClientRect();
       const dx = e.clientX - r.left; const dy = e.clientY - r.top;
@@ -1059,7 +1057,47 @@
       };
       p.addEventListener('pointermove', bouge); p.addEventListener('pointerup', fin); p.addEventListener('pointercancel', fin);
       viser();
+    };
+    centre.querySelectorAll('[data-ac-poignee]').forEach((p) => p.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      e.preventDefault(); demarrer(p, e);
     }));
+    brancherRemue(centre, ctx, demarrer);
+  }
+
+  /* 21/12 10h51 (Manu), appli seulement : comme sur l écran d accueil de l iPhone. On reste appuyé
+     2 secondes sur un bloc, tous les blocs se mettent à trembler et on peut les déplacer au doigt.
+     « OK » en haut, ou une touche hors des blocs, arrête le mode. La petite poignée disparaît dans l appli. */
+  function brancherRemue(centre, ctx, demarrer) {
+    if (!document.documentElement.classList.contains('t360-appli')) return;
+    const racine = centre.querySelector('.ac--v2'); if (!racine || ctx.edition) return;
+    const sortir = () => { ctx.remue = false; racine.classList.remove('ac--remue'); const ok = racine.querySelector('.ac-remue-ok'); if (ok) ok.remove(); };
+    const entrer = () => {
+      ctx.remue = true; racine.classList.add('ac--remue');
+      if (!racine.querySelector('.ac-remue-ok')) {
+        const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'ac-remue-ok'; ok.textContent = 'OK';
+        ok.addEventListener('click', (ev) => { ev.stopPropagation(); sortir(); });
+        racine.appendChild(ok);
+      }
+      try { navigator.vibrate && navigator.vibrate(15); } catch (er) { /* rien */ }
+    };
+    if (ctx.remue) entrer();
+    racine.querySelectorAll('[data-ac-bloc]').forEach((bloc) => {
+      let minuteur = null; let x0 = 0; let y0 = 0;
+      const annuler = () => { clearTimeout(minuteur); minuteur = null; };
+      bloc.addEventListener('pointerdown', (e) => {
+        if (e.button > 0) return;
+        if (ctx.remue) { e.preventDefault(); demarrer(bloc, e); return; }
+        x0 = e.clientX; y0 = e.clientY; annuler();
+        minuteur = setTimeout(() => { minuteur = null; entrer(); }, 2000);
+      });
+      bloc.addEventListener('pointermove', (e) => { if (minuteur && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) annuler(); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => bloc.addEventListener(t, annuler));
+      bloc.addEventListener('contextmenu', (e) => e.preventDefault());
+      // En mode tremblement, une touche sur un bloc ne l ouvre pas.
+      bloc.addEventListener('click', (e) => { if (ctx.remue) { e.preventDefault(); e.stopPropagation(); } }, true);
+    });
+    racine.addEventListener('click', (e) => { if (ctx.remue && !e.target.closest('[data-ac-bloc]') && !e.target.closest('.ac-remue-ok')) sortir(); });
   }
 
   /* ── Les gestes propres à l Accueil ──────────────────────────────────────── */

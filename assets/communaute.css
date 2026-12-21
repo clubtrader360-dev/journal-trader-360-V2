@@ -4139,3 +4139,15 @@ html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-coachbtn[data-cm-quitter-
 /* 21/12 10h49 (Manu) : les quatre boutons du bandeau à la hauteur exacte du logo (36 px). */
 html.t360-appli #communauteApp .ac--v2 .ac-hello .ac-moi, html.t360-appli #communauteApp .ac--v2 .ac-hello .ac-hello-cloche, html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-coachbtn[data-cm-quitter-vers="coach"] { width: 36px !important; height: 36px !important; min-width: 36px !important; box-sizing: border-box !important; }
 html.t360-appli body #communauteApp .ac--v2 .ac-hello .ac-hello-r .ac-coachbtn.ac-moi[data-cm-quitter-vers="coach"] { width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; }
+/* 21/12 10h51 (Manu) : appli, appui long 2 s sur un bloc, les blocs tremblent comme sur l iPhone et se déplacent au doigt. */
+html.t360-appli #communauteApp .ac--v2 .ac-poignee { display: none !important; }
+html.t360-appli #communauteApp .ac--v2 [data-ac-bloc] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.t360-appli #communauteApp .ac--v2.ac--remue [data-ac-bloc] { touch-action: none; animation: ac-remue .26s ease-in-out infinite alternate; transform-origin: 50% 50%; }
+html.t360-appli #communauteApp .ac--v2.ac--remue [data-ac-bloc]:nth-child(2n) { animation-delay: -.13s; animation-duration: .3s; }
+html.t360-appli #communauteApp .ac--v2.ac--remue [data-ac-bloc] > * { pointer-events: none; }
+html.t360-appli #communauteApp .ac--v2.ac--remue [data-ac-bloc].est-glisse { animation: none; opacity: .35; }
+@keyframes ac-remue { from { transform: rotate(-.7deg); } to { transform: rotate(.7deg); } }
+@media (prefers-reduced-motion: reduce) { html.t360-appli #communauteApp .ac--v2.ac--remue [data-ac-bloc] { animation: none; outline: 1px dashed rgba(232,184,75,.6); } }
+html.t360-appli #communauteApp .ac-remue-ok { position: fixed; z-index: 2147483002; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 14px; height: 34px; padding: 0 18px; border-radius: 17px; border: 1px solid rgba(255,255,255,.25); background: rgba(40,40,46,.85); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #fff; font: 600 15px/34px Inter, -apple-system, sans-serif; cursor: pointer; }
+html.t360-appli #communauteApp .ac--v2 .ac-fantome { animation: none !important; }
+html.t360-appli #communauteApp .ac-remue-ok { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(var(--t360-barre, 64px) + env(safe-area-inset-bottom, 0px) + 18px); padding: 0 26px; }
