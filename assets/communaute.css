@@ -3980,3 +3980,9 @@ html body:not(.dark-mode) #communauteApp .mp-pop__fond { background: rgba(40,30,
 
 /* 21/12 02h30 (Manu) : dans l appli, une seule cloche, celle du bas (onglet Notifications). */
 html.t360-appli #communauteApp .ac-cloche, html.t360-appli .t360-nav__cloche { display: none !important; }
+
+/* 21/12 03h03 (Manu) : depuis le retrait de la cloche du haut, le logo de l Accueil de l appli doit rester calé à gauche. */
+html.t360-appli #communauteApp .ac--v2 .ac-hello > div:first-child { flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; text-align: left !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-logo { text-align: left !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-logo img { display: block !important; margin: 0 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-r { margin-left: auto !important; }
