@@ -82,8 +82,6 @@
       ${M.erreur ? `<p class="ad-message">${esc(M.erreur)}</p>` : ''}
       <div class="mp-ecran">
         <aside class="mp-liste">
-          ${M.nouveau ? `<div class="mp-nouveau"><input type="search" data-mp-cherche value="${esc(M.cherche)}" placeholder="Cherche un membre ou un coach…" aria-label="Chercher un membre">
-            <div class="mp-res">${resultats.map((x) => `<button type="button" class="mp-it" data-mp-avec="${esc(x.id)}">${avatar(x.id, x.nom, 'mp-av')}<span class="mp-it__t"><b>${esc(x.nom)}</b>${x.coach ? '<em class="cm-coach">Coach</em>' : ''}</span></button>`).join('') || '<p class="cs-sourd">Personne à ce nom.</p>'}</div></div>` : ''}
           ${M.liste.length ? M.liste.map((x) => `<button type="button" class="mp-it ${x.conversation_id === M.conv ? 'est-actif' : ''} ${x.non_lus ? 'est-nonlu' : ''}" data-mp-conv="${esc(x.conversation_id)}">
               ${avatar(x.autre_id, x.autre_nom, 'mp-av')}
               <span class="mp-it__t"><span class="mp-it__l"><b>${esc(x.autre_nom)}</b>${x.autre_coach ? '<em class="cm-coach">Coach</em>' : ''}<small>${esc(heure(x.derniere_activite))}</small></span>
@@ -106,7 +104,12 @@
             <textarea data-mp-saisie rows="1" maxlength="4000" placeholder="Écris à ${esc(M.autre.nom)}…" aria-label="Ton message">${esc(M.brouillon)}</textarea>
             <button type="submit" class="cm-envoyer" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>`
           : '<div class="mp-accueil"><span>💬</span><b>Tes conversations privées</b><small>Choisis une conversation, ou écris à un membre ou à un coach avec « Nouveau message ».</small></div>'}</section>
-      </div></div></div>`;
+      </div></div></div>
+      ${M.nouveau ? `<div class="mp-pop ${M.popVu ? '' : 'mp-pop--entre'}" data-mp-pop role="dialog" aria-modal="true" aria-label="Nouveau message"><div class="mp-pop__fond" data-mp-pop-fermer></div>
+        <div class="mp-pop__carte"><div class="mp-pop__tete"><b>Nouveau message</b><button type="button" class="mp-pop__x" data-mp-pop-fermer aria-label="Fermer">✕</button></div>
+        <div class="mp-nouveau"><input type="search" data-mp-cherche value="${esc(M.cherche)}" placeholder="Cherche un membre ou un coach…" aria-label="Chercher un membre">
+            <div class="mp-res">${resultats.map((x) => `<button type="button" class="mp-it" data-mp-avec="${esc(x.id)}">${avatar(x.id, x.nom, 'mp-av')}<span class="mp-it__t"><b>${esc(x.nom)}</b>${x.coach ? '<em class="cm-coach">Coach</em>' : ''}</span></button>`).join('') || '<p class="cs-sourd">Personne à ce nom.</p>'}</div></div></div></div>` : ''}`;
+    if (M.nouveau) M.popVu = true; else M.popVu = false;
     brancher();
     const box = M.centre.querySelector('[data-mp-msgs]'); if (box) box.scrollTop = box.scrollHeight;
   }
@@ -114,9 +117,11 @@
   function brancher() {
     const c = M.centre; M.erreur = '';
     c.querySelector('[data-mp-nouveau]').addEventListener('click', async () => { M.nouveau = !M.nouveau; M.cherche = ''; if (M.nouveau) await annuaire(); dessiner(); const ch = c.querySelector('[data-mp-cherche]'); if (ch) ch.focus(); });
+    c.querySelectorAll('[data-mp-pop-fermer]').forEach((b) => b.addEventListener('click', () => { M.nouveau = false; dessiner(); }));
+    if (!M.echapBranche) { M.echapBranche = true; document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && M.nouveau) { M.nouveau = false; dessiner(); } }); }
     const ch = c.querySelector('[data-mp-cherche]');
     if (ch) ch.addEventListener('input', () => { M.cherche = ch.value; const p = ch.selectionStart; dessiner(); const n = M.centre.querySelector('[data-mp-cherche]'); n.focus(); n.setSelectionRange(p, p); });
-    c.querySelectorAll('[data-mp-avec]').forEach((b) => b.addEventListener('click', () => ouvrirAvec(b.dataset.mpAvec)));
+    c.querySelectorAll('[data-mp-avec]').forEach((b) => b.addEventListener('click', () => { M.nouveau = false; ouvrirAvec(b.dataset.mpAvec); }));
     c.querySelectorAll('[data-mp-conv]').forEach((b) => b.addEventListener('click', () => { M.nouveau = false; ouvrirConv(b.dataset.mpConv); }));
     const r = c.querySelector('[data-mp-retour]'); if (r) r.addEventListener('click', () => { M.conv = null; dessiner(); });
     c.querySelectorAll('[data-mp-retirer]').forEach((b) => b.addEventListener('click', async () => {

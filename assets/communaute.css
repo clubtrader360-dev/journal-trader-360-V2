@@ -3945,3 +3945,24 @@ html:not(.t360-appli) #communauteApp .cm-entete .mp-btn-nv:hover { transform: tr
 html:not(.t360-appli) #communauteApp .cm-entete .mp-btn-nv .mp-btn-nv__ic, html:not(.t360-appli) #communauteApp .cm-entete .mp-btn-nv .mp-btn-nv__t { position: relative; display: inline !important; font-weight: 700; }
 html:not(.t360-appli) #communauteApp .cm-entete .mp-btn-nv .mp-btn-nv__t span { display: inline !important; }
 @media (prefers-reduced-motion: reduce) { html:not(.t360-appli) #communauteApp .cm-entete .mp-btn-nv::after { animation: none; } }
+
+/* 21/12 01h55 (Manu) : « Nouveau message » s ouvre dans une fenêtre, site et appli. */
+#communauteApp .mp-pop { position: fixed; inset: 0; z-index: 2147483055; display: flex; align-items: center; justify-content: center; padding: max(18px, env(safe-area-inset-top, 0px)) 16px max(18px, env(safe-area-inset-bottom, 0px)); }
+#communauteApp .mp-pop__fond { position: absolute; inset: 0; background: rgba(4,5,8,.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+#communauteApp .mp-pop__carte { position: relative; width: min(460px, 100%); max-height: min(560px, 82vh); display: flex; flex-direction: column; border-radius: 20px; padding: 16px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), var(--cm-surface); border: 1px solid rgba(232,184,75,.35); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 30px 60px -20px rgba(0,0,0,.75); }
+#communauteApp .mp-pop--entre .mp-pop__fond { animation: t360-mp-fond .35s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .mp-pop--entre .mp-pop__carte { animation: t360-mp-carte .45s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes t360-mp-fond { from { opacity: 0; } }
+@keyframes t360-mp-carte { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+#communauteApp .mp-pop__tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+#communauteApp .mp-pop__tete b { font-size: 17px; color: var(--cm-encre); }
+#communauteApp .mp-pop__x { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--cm-ligne); background: rgba(255,255,255,.05); color: var(--cm-encre); font-size: 15px; cursor: pointer; }
+#communauteApp .mp-pop .mp-nouveau { border: 0; padding: 0; margin: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+#communauteApp .mp-pop .mp-nouveau input { height: 44px; font-size: 16px; }
+#communauteApp .mp-pop .mp-res { overflow-y: auto; max-height: min(420px, 60vh); -webkit-overflow-scrolling: touch; }
+html body:not(.dark-mode) #communauteApp .mp-pop__carte { background: linear-gradient(180deg, #FFFCF6, #F7EFDF); }
+html body:not(.dark-mode) #communauteApp .mp-pop__fond { background: rgba(40,30,10,.35); }
+@media (prefers-reduced-motion: reduce) { #communauteApp .mp-pop--entre .mp-pop__fond, #communauteApp .mp-pop--entre .mp-pop__carte { animation: none; } }
+#communauteApp .mp-pop .mp-it__t { flex-direction: row; align-items: center; gap: 8px; }
+#communauteApp .mp-pop .mp-it__t .cm-coach { flex: none; }
