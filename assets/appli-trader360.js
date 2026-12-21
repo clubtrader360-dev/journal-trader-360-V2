@@ -301,7 +301,7 @@
 
       // 21/12 09h35 (Manu) : le Live en gros rond doré au centre exact de la barre, la cloche monte en haut à
       // droite de l Accueil, le profil prend sa place en bas à droite. L onglet Notifications reste joignable par la cloche.
-      '<button type="button" data-onglet="live" class="t360-onglet-live">' + ICONES.live + '<span>Live</span><i class="t360-pastille" id="t360PLive" hidden></i><i class="t360-direct" id="t360DLive" hidden></i></button>' +
+      '<button type="button" data-onglet="live">' + ICONES.live + '<span>Live</span><i class="t360-pastille" id="t360PLive" hidden></i><i class="t360-direct" id="t360DLive" hidden></i></button>' +
       // 21/12 09h52 (Manu) : le profil remonte en haut à gauche de l Accueil. Il reste 5 boutons, le Live au milieu.
       '<button type="button" data-onglet="journal" id="t360OJournal">' + ICONES.journal + '<span>Journal</span></button>' +
       '<button type="button" data-onglet="communaute" id="t360OCommu">' + ICONES.communaute + '<span>Communauté</span></button>' +
