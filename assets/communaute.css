@@ -4064,3 +4064,12 @@ html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-log
 html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-perso, html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-cloche { width: 36px; height: 36px; }
 html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-r .ac-coachbtn { width: 34px !important; height: 34px !important; }
 html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-r > .ac-moi[data-profil-ouvrir] { width: 34px !important; height: 34px !important; }
+/* 21/12 10h02 (Manu) : Admin et Back-office quittent l en-tête de l appli (ils sont dans le menu du profil).
+   En-tête : profil puis réglage des blocs à gauche, logo au milieu, cloche à droite. */
+html.t360-appli #communauteApp .ac--v2 .ac-hello-r .ac-coachbtn { display: none !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello, html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) { grid-template-columns: 42px 42px 1fr auto 1fr 42px 42px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-r > .ac-moi[data-profil-ouvrir], html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-r > .ac-moi[data-profil-ouvrir] { grid-column: 1 !important; width: 36px !important; height: 36px !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-perso, html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-perso { grid-column: 2 !important; justify-self: start !important; width: 42px; height: 42px; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-logo { grid-column: 4 !important; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-cloche, html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-cloche { grid-column: 7 !important; width: 42px; height: 42px; }
+html.t360-appli #communauteApp .ac--v2 .ac-hello-logo img, html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-logo img { height: 30px !important; }
