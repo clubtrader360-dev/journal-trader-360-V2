@@ -92,6 +92,31 @@
   #t360Bandeau .t360-bd-logo{grid-column:4;display:block;height:33px;width:176px;max-width:52vw;background:url('/assets/marque/t360-logo-metal.png?v=3') center/contain no-repeat;filter:drop-shadow(0 2px 8px rgba(212,175,55,.2))}
   #t360Bandeau .t360-bd-bo{grid-column:6;justify-self:start}
   #t360Bandeau > span{grid-column:6}
+  #t360Bandeau .t360-bd-cert{grid-column:2;justify-self:end}
+  #t360Bandeau .t360-bd-cert svg{width:33px;height:33px;overflow:visible}
+  #t360Bandeau .t360-bd-cert .c-ext,#t360Bandeau .t360-bd-cert .c-int,#t360CertPop .cp-badge .c-ext,#t360CertPop .cp-badge .c-int{fill:none;stroke:rgba(255,255,255,.45);stroke-width:3.4;stroke-linejoin:round}
+  #t360Bandeau .t360-bd-cert .c-int,#t360CertPop .cp-badge .c-int{stroke-width:2;fill:rgba(255,255,255,.04)}
+  #t360Bandeau .t360-bd-cert text,#t360CertPop .cp-badge text{font:800 19px/1 'JetBrains Mono',ui-monospace,monospace;fill:rgba(255,255,255,.55);letter-spacing:-1px}
+  #t360Bandeau .t360-bd-cert.est-certifie{border-color:rgba(232,184,75,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 14px -3px rgba(232,184,75,.55)}
+  #t360Bandeau .t360-bd-cert.est-certifie .c-ext,#t360Bandeau .t360-bd-cert.est-certifie .c-int,#t360CertPop .cp-badge.est-certifie .c-ext,#t360CertPop .cp-badge.est-certifie .c-int{stroke:url(#t360CertOr)}
+  #t360Bandeau .t360-bd-cert.est-certifie .c-int,#t360CertPop .cp-badge.est-certifie .c-int{fill:rgba(232,184,75,.12)}
+  #t360Bandeau .t360-bd-cert.est-certifie text,#t360CertPop .cp-badge.est-certifie text{fill:url(#t360CertOr)}
+  #t360Bandeau .t360-bd-cert.est-certifie svg,#t360CertPop .cp-badge.est-certifie svg{filter:drop-shadow(0 0 4px rgba(232,184,75,.55))}
+  #t360CertPop{position:fixed;inset:0;z-index:2147483005;display:grid;place-items:center;padding:20px}
+  #t360CertPop .cp-voile{position:absolute;inset:0;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #t360CertPop .cp-carte{position:relative;width:min(100%,380px);max-height:86vh;overflow:auto;background:linear-gradient(180deg,#1d1d22,#121215);border:1px solid rgba(232,184,75,.35);border-radius:22px;padding:26px 22px 22px;color:#ececee;font-family:Inter,-apple-system,sans-serif;text-align:center;box-shadow:0 30px 60px -20px rgba(0,0,0,.9);animation:t360-cp .45s cubic-bezier(0.16,1,0.3,1)}
+  @keyframes t360-cp{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+  #t360CertPop .cp-x{position:absolute;top:10px;right:12px;width:34px;height:34px;border:0;border-radius:12px;background:rgba(255,255,255,.06);color:#fff;font-size:22px;line-height:34px;cursor:pointer}
+  #t360CertPop .cp-badge svg{width:84px;height:84px;overflow:visible}
+  #t360CertPop .cp-badge text{font-size:19px}
+  #t360CertPop h3{margin:12px 0 6px;font-size:20px;font-weight:700;color:#fff}
+  #t360CertPop .cp-sous{margin:0 0 16px;font-size:14px;line-height:1.45;color:rgba(236,236,238,.7)}
+  #t360CertPop .cp-etapes{list-style:none;counter-reset:e;margin:0 0 18px;padding:0;text-align:left;display:grid;gap:10px}
+  #t360CertPop .cp-etapes li{counter-increment:e;position:relative;padding:12px 12px 12px 46px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+  #t360CertPop .cp-etapes li::before{content:counter(e);position:absolute;left:12px;top:12px;width:24px;height:24px;border-radius:8px;background:rgba(232,184,75,.16);color:#e8b84b;font:700 13px/24px 'JetBrains Mono',monospace;text-align:center}
+  #t360CertPop .cp-etapes b{display:block;font-size:14.5px;color:#fff;margin-bottom:3px}
+  #t360CertPop .cp-etapes span{display:block;font-size:13px;line-height:1.45;color:rgba(236,236,238,.68)}
+  #t360CertPop .cp-btn{width:100%;height:46px;border:0;border-radius:14px;background:linear-gradient(180deg,#f3d886,#d4af37 55%,#a8832c);color:#1a1306;font:700 15px Inter,sans-serif;cursor:pointer}
   html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello{margin:0!important}
   #t360Bandeau .t360-bd-cloche{grid-column:7;justify-self:end}
   #t360Bandeau .t360-bd-cloche i{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ef4444;color:#fff;font:700 10.5px/17px Inter,sans-serif;font-style:normal;text-align:center}
@@ -314,6 +339,44 @@
   }
 
   /* ---------- Barre d'onglets ---------- */
+  /* 21/12 11h23 (Manu) : le badge de certification à côté du profil. Pâle tant que la certification n est pas
+     obtenue, doré et lumineux une fois l examen final réussi. Un toucher ouvre une fenêtre qui dit quoi faire.
+     Les conditions viennent du code de la formation (formation-donnees.js moduleTermine, supabase-formation.js
+     certOuverte, formation-certification.js seuil 0,8). */
+  const CERT_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="t360CertOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#e8c25a"/><stop offset="1" stop-color="#a9802c"/></linearGradient></defs>'
+    + '<path class="c-ext" d="M32 3.5 56.7 17.75v28.5L32 60.5 7.3 46.25v-28.5Z"/><path class="c-int" d="M32 10.5 50.6 21.25v21.5L32 53.5 13.4 42.75v-21.5Z"/>'
+    + '<text x="32" y="38.8" text-anchor="middle">360</text></svg>';
+  const certEtat = { ok: false, date: null };
+  async function lireCertification() {
+    const c = window.supabaseClient; if (!c) return;
+    try {
+      const { data: s } = await c.auth.getSession(); const id = s && s.session && s.session.user && s.session.user.id; if (!id) return;
+      const { data } = await c.from('formation_quiz_resultats').select('created_at').eq('user_id', id).eq('module_cle', '10').eq('reussi', true).order('created_at', { ascending: true }).limit(1);
+      certEtat.ok = Array.isArray(data) && data.length > 0; certEtat.date = certEtat.ok ? data[0].created_at : null;
+      document.querySelectorAll('.t360-bd-cert').forEach((b) => { b.classList.toggle('est-certifie', certEtat.ok); b.setAttribute('aria-label', certEtat.ok ? 'Trader 360 certifié' : 'Certification Trader 360 : pas encore obtenue'); });
+    } catch {}
+  }
+  function fenetreCertification() {
+    const vieille = document.getElementById('t360CertPop'); if (vieille) vieille.remove();
+    const f = document.createElement('div'); f.id = 't360CertPop';
+    const date = certEtat.date ? new Date(certEtat.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    f.innerHTML = '<div class="cp-voile" data-cp-fermer></div><div class="cp-carte" role="dialog" aria-label="Certification Trader 360">'
+      + '<button type="button" class="cp-x" data-cp-fermer aria-label="Fermer">×</button>'
+      + '<div class="cp-badge ' + (certEtat.ok ? 'est-certifie' : '') + '">' + CERT_SVG + '</div>'
+      + (certEtat.ok
+        ? '<h3>Tu es Trader 360 certifié</h3><p class="cp-sous">' + (date ? 'Examen final réussi le ' + date + '.' : 'Examen final réussi.') + ' Ton badge doré s’affiche à côté de ta photo.</p>'
+          + '<button type="button" class="cp-btn" data-cp-formation>Voir ma formation</button>'
+        : '<h3>Obtenir ta certification</h3><p class="cp-sous">Le badge s’allume en or quand tu as validé ces deux étapes.</p>'
+          + '<ol class="cp-etapes"><li><b>Termine les modules 01 à 08</b><span>7 bis compris. Un module est terminé quand son quiz est réussi, ou, s’il n’a pas de quiz, quand tous ses chapitres sont vus. L’Introduction et le module 09 « Pour aller plus loin » ne comptent pas.</span></li>'
+          + '<li><b>Réussis l’examen final</b><span>Le module 10 s’ouvre une fois les modules terminés. Il mêle questions et exercices sur graphique. Il faut au moins 80 % de bonnes réponses.</span></li></ol>'
+          + '<button type="button" class="cp-btn" data-cp-formation>Continuer ma formation</button>')
+      + '</div>';
+    document.body.appendChild(f);
+    f.addEventListener('click', (e) => {
+      if (e.target.closest('[data-cp-fermer]')) f.remove();
+      else if (e.target.closest('[data-cp-formation]')) { f.remove(); aller('formation'); }
+    });
+  }
   function construire() {
     const b = document.createElement('nav'); b.id = 't360Barre'; b.setAttribute('aria-label', 'Application Trader 360');
     b.innerHTML =
@@ -333,11 +396,14 @@
     // et revient quand on remonte, comme Instagram.
     const bd = document.createElement('header'); bd.id = 't360Bandeau'; bd.setAttribute('aria-label', 'Trader 360');
     bd.innerHTML = '<button type="button" class="t360-bd-b t360-bd-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil"></button>' +
+      '<button type="button" class="t360-bd-b t360-bd-cert" aria-label="Certification Trader 360 : pas encore obtenue" aria-haspopup="dialog">' + CERT_SVG + '</button>' +
       '<i class="t360-bd-logo" role="img" aria-label="Trader 360"></i>' +
       '<span class="t360-bd-place"></span>' +
       '<button type="button" class="t360-bd-b t360-bd-cloche" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i data-ac-cloche-n hidden></i></button>';
     document.body.appendChild(bd);
     bd.querySelector('.t360-bd-cloche').addEventListener('click', () => aller('notifs'));
+    bd.querySelector('.t360-bd-cert').addEventListener('click', fenetreCertification);
+    lireCertification(); setTimeout(lireCertification, 4000); setInterval(lireCertification, 10 * 60 * 1000);
     // 21/12 11h20 (Manu) : le Back-office des coachs apparaît dès que le rôle est connu (il ne l est pas toujours à la construction).
     const BO_HTML = '<button type="button" class="t360-bd-b t360-bd-bo" aria-label="Back-office"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.4" width="18" height="17.2" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6.6" y="12.4" width="2.6" height="5" rx="1.1" fill="currentColor"/><rect x="10.7" y="9.6" width="2.6" height="7.8" rx="1.1" fill="currentColor"/><rect x="14.8" y="6.8" width="2.6" height="10.6" rx="1.1" fill="currentColor"/></svg></button>';
     const majBandeauCoach = () => {
