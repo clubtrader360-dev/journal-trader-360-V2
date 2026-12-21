@@ -123,6 +123,7 @@
   .t360-btn.plein{background:${OR};color:#050506}
   .t360-notif{padding:11px 14px;border-radius:12px;margin-bottom:6px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);cursor:pointer}
   .t360-notif.neuve{border-color:rgba(172,134,43,.55)}
+  .t360-notif__tag{display:inline-block;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#d4af37;margin-bottom:3px}
   .t360-notif b{display:block;font-size:14px}
   .t360-notif span{display:block;font-size:13px;color:#c9c9cc;margin-top:2px}
   .t360-notif time{display:block;font-size:11px;color:#8a8a8f;margin-top:4px}
@@ -266,11 +267,12 @@
     const l = await liste(); const nv = l.filter((n) => !n.vu);
     // Compteur = notifications non vues (icône de l'app + onglet Notifications), comme Discord.
     // Onglet Live : nombre de lives annoncés et pas encore vus, sinon point rouge tant qu'une séance est en direct.
-    const total = nv.length, live = nv.filter(estLive).length;
+    let cloche = 0; try { cloche = (window.T360Notifs && window.T360Notifs.nonLues) ? window.T360Notifs.nonLues() : 0; } catch {}
+    const total = nv.length + cloche, live = nv.filter(estLive).length;
     const p = (id, n) => { const el = $(id); if (!el) return; el.hidden = !n; el.textContent = n > 99 ? '99+' : String(n); };
     p('t360PNotifs', total); p('t360PLive', live);
     if ($('t360DLive')) $('t360DLive').hidden = !E.direct || live > 0;
-    badgeIcone('push', total);
+    badgeIcone('push', nv.length);
     return l;
   }
 
@@ -501,11 +503,20 @@
     // mène aux choix de notifications et aux autorisations micro et caméra (bouton « Retour » pour revenir).
     if (E.notifsVue !== 'reglages') {
       let hl = '<div class="t360-entete"><h2>Notifications</h2><button type="button" class="t360-reglages" id="t360VersReglages" aria-label="Réglages des notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button></div>';
-      if (!l.length) hl += '<p class="t360-etat">Aucune notification pour l’instant.</p>';
-      l.forEach((n) => { hl += '<div class="t360-notif' + (n.vu ? '' : ' neuve') + '" data-url="' + esc(n.url) + '" data-type="' + esc(n.type || '') + '" data-titre="' + esc(n.titre) + '"><b>' + esc(n.titre) + '</b><span>' + esc(n.texte) + '</span><time>' + heure(n.ts) + '</time></div>'; });
+      // 21/12 02h30 (Manu) : une seule cloche dans l appli. Les notifications de la communauté (réponses,
+      // mentions, publications) rejoignent ici celles du téléphone (lives, annonces), en un seul fil.
+      const TN = window.T360Notifs; const cm = (TN && TN.pourAppli) ? TN.pourAppli() : [];
+      const tout = l.map((n) => ({ k: 'push', n, ts: n.ts })).concat(cm.map((c) => ({ k: 'commu', c, ts: c.ts }))).sort((a, b) => b.ts - a.ts);
+      if (!tout.length) hl += '<p class="t360-etat">Aucune notification pour l’instant.</p>';
+      tout.forEach((x) => {
+        if (x.k === 'commu') { const c = x.c; hl += '<div class="t360-notif' + (c.lu ? '' : ' neuve') + '" data-commu="' + esc(c.id) + '"><i class="t360-notif__tag">Communauté</i><b>' + esc(c.titre) + '</b>' + (c.texte ? '<span>' + esc(c.texte) + '</span>' : '') + '<time>' + heure(c.ts) + '</time></div>'; return; }
+        const n = x.n; hl += '<div class="t360-notif' + (n.vu ? '' : ' neuve') + '" data-url="' + esc(n.url) + '" data-type="' + esc(n.type || '') + '" data-titre="' + esc(n.titre) + '"><i class="t360-notif__tag">' + (estLive(n) ? 'Live' : 'Annonce') + '</i><b>' + esc(n.titre) + '</b><span>' + esc(n.texte) + '</span><time>' + heure(n.ts) + '</time></div>';
+      });
       zone.innerHTML = hl;
+      zone.querySelectorAll('[data-commu]').forEach((x) => x.addEventListener('click', async () => { aller('communaute'); setTimeout(() => { try { TN.ouvrirUne(x.dataset.commu); } catch {} }, 350); }));
       $('t360VersReglages').addEventListener('click', () => { E.notifsVue = 'reglages'; $('t360Notifs').scrollTop = 0; rendreNotifs(); });
-      zone.querySelectorAll('.t360-notif').forEach((x) => x.addEventListener('click', () => ouvrirNotif(x.dataset.type, x.dataset.url, x.dataset.titre)));
+      zone.querySelectorAll('.t360-notif:not([data-commu])').forEach((x) => x.addEventListener('click', () => ouvrirNotif(x.dataset.type, x.dataset.url, x.dataset.titre)));
+      try { if (TN && TN.toutVu) TN.toutVu(); } catch {}
       await marquerVues();
       return;
     }
@@ -647,6 +658,7 @@
   let minuterieDefil = null;
   window.addEventListener('scroll', () => { clearTimeout(minuterieDefil); minuterieDefil = setTimeout(memoriserPlace, 400); }, { passive: true });
   window.addEventListener('pagehide', memoriserPlace);
+  window.addEventListener('t360-cloche', () => { majCompteurs().catch(() => {}); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) memoriserPlace(); });
   function remettrePlace(p) {
     const onglets = ['accueil', 'journal', 'formation', 'communaute', 'live', 'notifs'];
@@ -707,7 +719,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '319'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '320'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }

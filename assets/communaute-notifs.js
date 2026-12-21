@@ -33,6 +33,8 @@
     // 08/12 : la cloche compte aussi dans le chiffre de l icône de l appli (écran d accueil du téléphone).
     try { if (window.T360Appli && window.T360Appli.badgeIcone) window.T360Appli.badgeIcone('cloche', n); } catch (x) { /* rien */ }
     document.querySelectorAll('[data-notif-ouvrir]').forEach((b) => b.setAttribute('aria-label', n ? `Notifications : ${n} non lue${n > 1 ? 's' : ''}` : 'Notifications'));
+    // 21/12 02h30 (Manu) : dans l appli, une seule cloche, celle du bas. Elle affiche aussi ces notifications.
+    try { window.dispatchEvent(new CustomEvent('t360-cloche', { detail: n })); } catch (x) { /* rien */ }
   }
   async function charger() {
     const { data } = await sb().from('communaute_notifications').select('id, message_id, salon_id, type, auteur_nom, extrait, lu, created_at')
@@ -83,6 +85,18 @@
     N.liste.forEach((x) => { if (ids.includes(x.id)) x.lu = true; });
     majPastille(); if (N.ouvert) dessiner();
     await sb().from('communaute_notifications').update({ lu: true }).in('id', ids);
+  }
+  // Pour l onglet Notifications de l appli : la liste, « vu » à l ouverture, et l ouverture d une ligne.
+  function pourAppli() {
+    return N.liste.map((x) => ({ id: x.id, titre: `${x.auteur_nom || ''} ${LIBELLE[x.type] || ''}`.trim(), texte: (x.type === 'niveau' ? '' : `Dans ${nomSalon(x.salon_id)}`) + (x.extrait ? (x.type === 'niveau' ? '' : ' · ') + x.extrait : ''), ts: new Date(x.created_at).getTime(), lu: !!x.lu }));
+  }
+  async function toutVu() { return marquer(N.liste.filter((x) => !x.lu).map((x) => x.id)); }
+  async function ouvrirUne(id) {
+    const x = N.liste.find((y) => y.id === id); if (!x) return;
+    marquer([x.id]);
+    if (x.type === 'niveau') { try { if (window.Acces && window.Acces.vouloir) window.Acces.vouloir('formation'); } catch (y) { /* rien */ } window.location.reload(); return; }
+    const C = window.Communaute; if (!C) return;
+    await C.ouvrir(x.salon_id); await C.aller(x.salon_id, x.message_id);
   }
   async function clicPanneau(e) {
     if (e.target.closest('[data-notif-fermer]')) return fermer();
@@ -189,5 +203,5 @@
   }, true);
   document.addEventListener('focusout', (e) => { if (e.target === M.champ) setTimeout(fermerMentions, 150); });
 
-  window.T360Notifs = { demarrer, charger, ouvrir, fermer, maj: majPastille };
+  window.T360Notifs = { demarrer, charger, ouvrir, fermer, maj: majPastille, pourAppli, toutVu, ouvrirUne, nonLues: () => N.liste.filter((x) => !x.lu).length };
 })();

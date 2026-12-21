@@ -3977,3 +3977,6 @@ html body:not(.dark-mode) #communauteApp .mp-pop__fond { background: rgba(40,30,
 #communauteApp .ac-qf--poser .ac-q { padding: 0; border-top: 0; margin-top: 10px; }
 #communauteApp .ac-qf--poser .ac-q__txt { min-height: 110px; font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { #communauteApp .ac-qf--poser .ac-qf__voile, #communauteApp .ac-qf--poser .ac-qf__carte { animation: none; } }
+
+/* 21/12 02h30 (Manu) : dans l appli, une seule cloche, celle du bas (onglet Notifications). */
+html.t360-appli #communauteApp .ac-cloche, html.t360-appli .t360-nav__cloche { display: none !important; }
