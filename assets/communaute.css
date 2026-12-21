@@ -4094,3 +4094,10 @@ html.t360-appli #communauteApp .ac--v2 .ac-hello-perso.ac-moi svg rect { stroke:
 html.t360-appli #communauteApp .ac--v2 .ac-hello-perso.ac-moi svg rect.ac-ico-p { fill: currentColor; fill-opacity: .35; }
 html.t360-appli #communauteApp .ac--v2 .ac-hello-logo img, html.t360-appli #communauteApp .ac--v2 .ac-hello:has(.ac-coachbtn) .ac-hello-logo img { height: 33px !important; }
 html.t360-appli #communauteApp .ac--v2 .ac-hello-perso.ac-moi { margin-left: 2px; }
+/* 21/12 10h08 (Manu) : bouton Live plus transparent, effet verre comme les applications (reflet qui passe). */
+html.t360-appli #t360Barre .t360-onglet-live svg { color: #f6dd8f !important; background: linear-gradient(180deg, rgba(243,216,134,.38), rgba(212,175,55,.2) 55%, rgba(168,131,44,.3)) !important; border: 1px solid rgba(243,216,134,.55); box-sizing: content-box; -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -3px 8px rgba(120,80,10,.25), 0 8px 20px -8px rgba(212,175,55,.6) !important; }
+html.t360-appli #t360Barre .t360-onglet-live::after { content: ""; position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -36px 0 0 -28px; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.5) 48%, transparent 60%) no-repeat; background-size: 250% 100%; background-position: 160% 0; animation: t360-live-reflet 4.5s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+@keyframes t360-live-reflet { 0%, 70% { background-position: 160% 0; } 100% { background-position: -60% 0; } }
+html.t360-appli #t360Barre .t360-onglet-live:active svg { transform: translateY(-8px) scale(.95); }
+@media (prefers-reduced-motion: reduce) { html.t360-appli #t360Barre .t360-onglet-live::after { animation: none; } }
