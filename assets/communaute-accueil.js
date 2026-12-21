@@ -402,7 +402,7 @@
     const wr0 = winRate();
     const stories = accompagne && enAppli ? `
       <section class="ac-stories" aria-label="Tes chiffres">
-        ${rond('checklist', `${pctCk}<small>%</small>`, 'Checklist', ckRempli ? '<i class="ac-st__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>' : '<i class="ac-st__plus" aria-hidden="true">+</i>', ckRempli ? 'est-ok' : 'ac-st--a-faire')}
+        ${rond('checklist', `${pctCk}<small>%</small>`, 'Checklist', ckRempli ? '<i class="ac-st__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>' : '<i class="ac-st__plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15.2 5.2 18.8 8.8"/><path d="M4 20l1-4.2L15.9 4.9a2 2 0 0 1 2.9 0l.3.3a2 2 0 0 1 0 2.9L8.2 19z"/></svg></i>', ckRempli ? 'est-ok' : 'ac-st--a-faire')}
         ${rond('journal', sc0 == null ? '—' : sc0.toFixed(1), 'Score')}
         ${rond('journal', wr0 == null ? '—' : `${wr0}<small>%</small>`, 'Win rate')}
         ${rond('journal', `${dayWin()}<small>%</small>`, 'Day win')}

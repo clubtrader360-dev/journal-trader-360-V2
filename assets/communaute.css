@@ -4209,3 +4209,6 @@ html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-st].est-glisse-st
 html.t360-appli body #communauteApp .ac--v2.ac--remue .ac-fantome[data-ac-bloc] { animation: none !important; outline: 0; }
 /* 21/12 11h43 (Manu) : les blocs bougent, plus besoin du liseré en pointillé. */
 html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-st] .ac-st__rond, html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-bloc] { outline: 0 !important; }
+/* 21/12 11h50 (Manu) : le stylo à la place du + sur la Checklist. */
+html.t360-appli #communauteApp .ac-st__plus svg { width: 14px; height: 14px; fill: none; stroke: #1a1306; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+html.t360-appli #communauteApp .ac-st__plus { display: grid !important; place-items: center; font-size: 0 !important; }
