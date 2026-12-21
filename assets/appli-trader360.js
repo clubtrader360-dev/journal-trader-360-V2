@@ -92,6 +92,7 @@
   #t360Bandeau .t360-bd-logo{grid-column:4;display:block;height:33px;width:176px;max-width:52vw;background:url('/assets/marque/t360-logo-metal.png?v=3') center/contain no-repeat;filter:drop-shadow(0 2px 8px rgba(212,175,55,.2))}
   #t360Bandeau .t360-bd-bo{grid-column:6;justify-self:start}
   #t360Bandeau > span{grid-column:6}
+  html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello{margin:0!important}
   #t360Bandeau .t360-bd-cloche{grid-column:7;justify-self:end}
   #t360Bandeau .t360-bd-cloche i{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ef4444;color:#fff;font:700 10.5px/17px Inter,sans-serif;font-style:normal;text-align:center}
   html.t360-appli.t360-avec-bandeau .sidebar-toggle{top:calc(env(safe-area-inset-top,0px) + 62px)!important;z-index:2147483000!important;transition:top .35s cubic-bezier(0.16,1,0.3,1)}
@@ -105,7 +106,7 @@
   html.t360-appli #mobileDashEditBtn{display:none!important}
   html.t360-appli:not(.t360-o-journal) .sidebar-toggle{display:none!important}
   html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello > *,html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello > * > *,html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello > * > * > *{display:none!important;visibility:hidden!important}
-  html.t360-appli.t360-avec-bandeau #communauteApp{padding-top:calc(env(safe-area-inset-top,0px) + 54px)!important}
+  html.t360-appli.t360-avec-bandeau #communauteApp{padding-top:calc(env(safe-area-inset-top,0px) + 52px)!important}
   html.t360-appli.t360-avec-bandeau #communauteApp .ac--v2 .ac-hello{height:0!important;min-height:0!important;padding:0!important;margin:0 0 18px!important;border:0!important;overflow:visible!important}
   html.t360-appli.t360-avec-bandeau #communauteApp .ac--v2 .ac-hello > *{display:none!important}
   html.t360-appli #dashFloatPanel{bottom:calc(var(--t360-barre,64px) + env(safe-area-inset-bottom,0px) + 18px)!important;z-index:2147483003!important;left:50%!important;right:auto!important;top:auto!important;transform:translateX(-50%)!important;width:min(92vw,360px)}
@@ -333,11 +334,18 @@
     const bd = document.createElement('header'); bd.id = 't360Bandeau'; bd.setAttribute('aria-label', 'Trader 360');
     bd.innerHTML = '<button type="button" class="t360-bd-b t360-bd-moi" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-label="Mon profil"></button>' +
       '<i class="t360-bd-logo" role="img" aria-label="Trader 360"></i>' +
-      (estCoach() ? '<button type="button" class="t360-bd-b t360-bd-bo" aria-label="Back-office"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.4" width="18" height="17.2" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6.6" y="12.4" width="2.6" height="5" rx="1.1" fill="currentColor"/><rect x="10.7" y="9.6" width="2.6" height="7.8" rx="1.1" fill="currentColor"/><rect x="14.8" y="6.8" width="2.6" height="10.6" rx="1.1" fill="currentColor"/></svg></button>' : '<span></span>') +
+      '<span class="t360-bd-place"></span>' +
       '<button type="button" class="t360-bd-b t360-bd-cloche" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i data-ac-cloche-n hidden></i></button>';
     document.body.appendChild(bd);
     bd.querySelector('.t360-bd-cloche').addEventListener('click', () => aller('notifs'));
-    const bo = bd.querySelector('.t360-bd-bo'); if (bo) bo.addEventListener('click', () => { try { window.Communaute.quitterVers('coach'); } catch {} });
+    // 21/12 11h20 (Manu) : le Back-office des coachs apparaît dès que le rôle est connu (il ne l est pas toujours à la construction).
+    const BO_HTML = '<button type="button" class="t360-bd-b t360-bd-bo" aria-label="Back-office"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.4" width="18" height="17.2" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6.6" y="12.4" width="2.6" height="5" rx="1.1" fill="currentColor"/><rect x="10.7" y="9.6" width="2.6" height="7.8" rx="1.1" fill="currentColor"/><rect x="14.8" y="6.8" width="2.6" height="10.6" rx="1.1" fill="currentColor"/></svg></button>';
+    const majBandeauCoach = () => {
+      const place = bd.querySelector('.t360-bd-place'); if (!place || !estCoach()) return;
+      place.outerHTML = BO_HTML;
+      const b2 = bd.querySelector('.t360-bd-bo'); if (b2) b2.addEventListener('click', () => { try { window.Communaute.quitterVers('coach'); } catch {} });
+    };
+    majBandeauCoach(); let essaisBo = 0; const tBo = setInterval(() => { majBandeauCoach(); if (!bd.querySelector('.t360-bd-place') || ++essaisBo > 60) clearInterval(tBo); }, 1000);
     let dernierY = new WeakMap();
     document.addEventListener('scroll', (e) => {
       if (!document.documentElement.classList.contains('t360-avec-bandeau')) return;
