@@ -93,7 +93,8 @@
   #t360Bandeau .t360-bd-bo{grid-column:6;justify-self:start}
   #t360Bandeau > span{grid-column:6}
   #t360Bandeau .t360-bd-cert{grid-column:2;justify-self:end}
-  #t360Bandeau .t360-bd-cert svg{width:33px;height:33px;overflow:visible}
+  #t360Bandeau .t360-bd-b.t360-bd-cert,#t360Bandeau .t360-bd-b.t360-bd-cert.est-certifie{background:none!important;border:0!important;box-shadow:none!important}
+  #t360Bandeau .t360-bd-cert svg{width:36px;height:36px;overflow:visible}
   #t360Bandeau .t360-bd-cert .c-ext,#t360Bandeau .t360-bd-cert .c-int,#t360CertPop .cp-badge .c-ext,#t360CertPop .cp-badge .c-int{fill:none;stroke:rgba(255,255,255,.45);stroke-width:3.4;stroke-linejoin:round}
   #t360Bandeau .t360-bd-cert .c-int,#t360CertPop .cp-badge .c-int{stroke-width:2;fill:rgba(255,255,255,.04)}
   #t360Bandeau .t360-bd-cert text,#t360CertPop .cp-badge text{font:800 19px/1 'JetBrains Mono',ui-monospace,monospace;fill:rgba(255,255,255,.55);letter-spacing:-1px}
