@@ -2463,7 +2463,7 @@
 <script src="/assets/coach-view.js"></script>
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261216b"></script>
-<script src="/supabase-trades.js?v=20261222j"></script>
+<script src="/supabase-trades.js?v=20261222n"></script>
 <script src="/supabase-journal.js"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js?v=20261220a"></script>
@@ -2491,7 +2491,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=327"></script>
+<script src="/assets/appli-trader360.js?v=328"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -2530,7 +2530,8 @@ function showAddAccountModal() {
                 prop_firm: (document.getElementById('accountPropFirm') || {}).value || null,
                 default_fees: window.readDefaultFees('accFee'),
                 start_balance: (function () { var v = document.getElementById('accountStartBalance')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
-                initial_balance: parseFloat(sizeInput.value)
+                initial_balance: parseFloat(sizeInput.value),
+                numero_compte: window.lireNumeroCompte('accountNumero')
             };
 
             console.log('[UI] Données formulaire extraites:', accountData);
@@ -2539,6 +2540,8 @@ function showAddAccountModal() {
             alert('❌ Choisis la prop firm du compte.');
             return;
         }
+
+            if (accountData.numero_compte === false) return;
 
             // ✅ 2) APPEL MODULE BACKEND AVEC PARAMÈTRES EXPLICITES
             if (!window.addAccount) {
@@ -2566,7 +2569,7 @@ function showAddAccountModal() {
             }
 
             nameInput.value = '';
-            sizeInput.value = '';
+            sizeInput.value = ''; { const nc = document.getElementById('accountNumero'); if (nc) nc.value = ''; }
             typeSelect.value = 'demo';
 
             console.log('[UI] ✅ Formulaire réinitialisé');
@@ -3256,6 +3259,14 @@ console.log('[OK] Fonctions modales exposées globalement');
         var el = document.getElementById(prefix + 'ES');
         if (el) el.focus();
     };
+    // 22/12 (Manu) : le vrai numéro du compte, facultatif. null = vide, false = mal écrit (message déjà affiché).
+    window.lireNumeroCompte = function (id) {
+        var v = String((document.getElementById(id) || {}).value || '').replace(/\s+/g, '');
+        if (!v) return null;
+        if (/^[A-Za-z0-9][A-Za-z0-9_.#-]{2,59}$/.test(v)) return v;
+        alert('❌ Ce numéro de compte ne semble pas correct. Copie-le tel qu\'il est affiché dans ta plateforme, ou laisse la case vide.');
+        return false;
+    };
     window.applyFirmDefaultFees = function (firm, prefix) {
         var d = window.FIRM_DEFAULT_FEES[firm] || {};
         window.setFeeLink(prefix, firm);
@@ -3410,7 +3421,8 @@ console.log('[OK] Fonctions modales exposées globalement');
             default_fees: window.readDefaultFees('accFee'),
             start_balance: (function () { var v = document.getElementById('accountStartBalance')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
             initial_balance: parseFloat(sizeInput.value),
-            risk_per_trade: riskInput && riskInput.value !== '' ? (parseFloat(riskInput.value) || null) : null
+            risk_per_trade: riskInput && riskInput.value !== '' ? (parseFloat(riskInput.value) || null) : null,
+            numero_compte: window.lireNumeroCompte('accountNumero')
         };
 
         console.log('[UI] Données formulaire extraites:', accountData);
@@ -3419,6 +3431,8 @@ console.log('[OK] Fonctions modales exposées globalement');
             alert('❌ Choisis la prop firm du compte.');
             return;
         }
+
+        if (accountData.numero_compte === false) return;
 
         // ✅ 2) APPEL MODULE BACKEND
         if (!window.addAccount) {
@@ -3446,7 +3460,7 @@ console.log('[OK] Fonctions modales exposées globalement');
         }
 
         nameInput.value = '';
-        sizeInput.value = '';
+        sizeInput.value = ''; { const nc = document.getElementById('accountNumero'); if (nc) nc.value = ''; }
         typeSelect.value = 'demo';
 
         console.log('[UI] ✅ Formulaire réinitialisé');
@@ -6418,6 +6432,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="text" id="accountName" placeholder="Ex: Compte 100K" required>
                 </div>
                 <div class="form-group">
+                    <label>Numéro du compte <span style="font-weight: 400; opacity: 0.7;">optionnel</span></label>
+                    <input type="text" id="accountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false">
+                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
+                </div>
+                <div class="form-group">
                     <label>Type de compte</label>
                     <select id="accountType" required>
                         <option value="demo">Demo</option>
@@ -6489,6 +6508,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="form-group">
                     <label>Nom du compte</label>
                     <input type="text" id="editAccountName" placeholder="Ex: Compte 100K" required>
+                </div>
+                <div class="form-group">
+                    <label>Numéro du compte <span style="font-weight: 400; opacity: 0.7;">optionnel</span></label>
+                    <input type="text" id="editAccountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false">
+                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
                 </div>
                 <div class="form-group">
                     <label>Type de compte</label>
@@ -11120,6 +11144,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             // Remplir les champs de la modal avec les valeurs actuelles
             document.getElementById('editAccountId').value = accountId;
             document.getElementById('editAccountName').value = account.name;
+            { const nc = document.getElementById('editAccountNumero'); if (nc) nc.value = account.numero_compte || ''; }
             document.getElementById('editAccountType').value = account.type;
             const editPF = document.getElementById('editAccountPropFirm');
             if (editPF) editPF.value = account.prop_firm || '';
@@ -11156,6 +11181,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 return;
             }
             
+            const numeroCompte = window.lireNumeroCompte('editAccountNumero');
+            if (numeroCompte === false) return;
             console.log('[EDIT] Sauvegarde des modifications:', { accountId, newName, newType });
             
             // Vérifier que window.updateAccount existe
@@ -11182,7 +11209,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 prop_firm: (document.getElementById('editAccountPropFirm') || {}).value || null,
                 default_fees: newFees,
                 start_balance: (function () { var v = document.getElementById('editAccountStartBalance')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
-                risk_per_trade: newRisk
+                risk_per_trade: newRisk,
+                numero_compte: numeroCompte
             });
             
             if (result && !result.error) {
