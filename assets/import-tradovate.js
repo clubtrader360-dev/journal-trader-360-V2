@@ -40,7 +40,7 @@
       const st = document.createElement('style');
       st.textContent = '#itv{border:1px solid rgba(212,175,55,.35);border-radius:16px;padding:22px;width:min(560px,calc(100vw - 32px));max-height:85vh;overflow:auto;background:#121419;color:#f2f2f2;font:15px/1.5 Inter,sans-serif}#itv::backdrop{background:rgba(0,0,0,.6)}#itv h3{margin:0 0 12px;font-size:18px;font-weight:700;color:#f2f2f2}#itv article{border-top:1px solid #2b303b;padding:14px 0 6px}#itv h4{margin:0 0 6px;font:600 14px/1.4 "JetBrains Mono",monospace;color:#d4af37}#itv label span{display:block;font-size:13px;color:#b9bdc6;margin-bottom:6px}#itv select{width:100%;min-height:44px;border-radius:10px;border:1px solid #3a3f4b;background:#1b1e25;color:#f2f2f2;padding:0 10px;font-size:16px}#itv table{width:100%;border-collapse:collapse;margin:8px 0;font:13px/1.3 "JetBrains Mono",monospace;font-feature-settings:"tnum" 1}#itv td{padding:6px 4px;border-top:1px solid #22262f;color:#f2f2f2;text-align:right;background:none}#itv td:nth-child(-n+2){text-align:left}#itv summary{cursor:pointer;min-height:32px;color:#e8c766}#itv .itv-b{display:flex;gap:10px;margin-top:18px}#itv button{flex:1;min-height:44px;border-radius:10px;border:1px solid #3a3f4b;background:transparent;color:#f2f2f2;font-weight:600;cursor:pointer}#itv button.or{background:#d4af37;border-color:#d4af37;color:#14110a}#itv button[disabled]{opacity:.45;cursor:default}#itv p{margin:6px 0}#itv .petit{font-size:13px;color:#b9bdc6}#itv .err{color:#ff9d9d}';
       document.head.appendChild(st);
-      boite = document.createElement('dialog'); boite.id = 'itv'; boite.setAttribute('aria-label', 'Import Tradovate');
+      boite = document.createElement('dialog'); boite.id = 'itv'; boite.setAttribute('aria-label', 'Import de trades');
       document.body.appendChild(boite);
       boite.addEventListener('click', (e) => {
         if (e.target.closest('[data-itv-fermer]')) boite.close();
@@ -52,17 +52,21 @@
     }
     if (!boite.open) boite.showModal();
   }
-  const cadre = (html, boutons) => { boite.innerHTML = '<h3>' + (P ? 'Import ' + P : 'Importer mes trades') + '</h3><div aria-live="polite">' + html + '</div><div class="itv-b">' + boutons + '</div>'; };
+  const cadre = (html, boutons) => { boite.innerHTML = '<h3>Import ' + P + '</h3><div aria-live="polite">' + html + '</div><div class="itv-b">' + boutons + '</div>'; };
   const FERMER = '<button type="button" data-itv-fermer>Fermer</button>';
   const attente = () => cadre('<p>' + P + ' est ouvert dans un autre onglet.</p><p class="petit">Connecte-toi si besoin, choisis la période et autorise l’import. Garde cet onglet ouvert, tes trades arriveront ici.</p>', FERMER);
 
-  async function ouvrir() {
-    montrer(); recu = null; P = 'Tradovate';
+  // Un bouton par plateforme (Manu 22/12 23h51). Couleurs du logo : bleu Tradovate, blanc et noir TopstepX.
+  const PLATEFORMES = {
+    Tradovate: { logo: '/assets/marque/tradovate-rond.png', style: 'background:#056DFF !important;border-color:#056DFF !important;color:#fff !important' },
+    TopstepX: { logo: '/assets/marque/topstepx-rond.png', style: 'background:#fff !important;border-color:#000 !important;color:#000 !important' },
+  };
+  const connaitTopstep = () => (([x, y]) => x > 0 || y >= 13)(version.split('.').map(Number)); // depuis la 0.13.0
+  async function ouvrir(nom) {
+    montrer(); recu = null; P = nom;
     const la = await presente();
-    if (la && (([x, y]) => x > 0 || y >= 13)(version.split('.').map(Number))) { // l extension sait aussi lire TopstepX (0.13.0)
-      P = ''; const b = (nom) => '<button type="button" class="or" data-itv-ouvrir="' + nom + '">' + nom + '</button>';
-      cadre('<p>Où sont tes trades ? La plateforme s’ouvre, tu choisis la période et tu autorises l’import.</p><p class="petit">Les nouveaux trades s’ajouteront tout seuls à ton journal. Ceux qui y sont déjà ne seront pas ajoutés deux fois.</p>', b('Tradovate') + b('TopstepX') + FERMER);
-    } else if (la) cadre('<p>Tradovate s’ouvre, ou revient devant s’il est déjà ouvert. Tu choisis la période et tu autorises l’import de tes trades.</p><p class="petit">Les nouveaux trades s’ajouteront tout seuls à ton journal. Ceux qui y sont déjà ne seront pas ajoutés deux fois.</p>', FERMER + '<button type="button" class="or" data-itv-ouvrir="Tradovate">Ouvrir Tradovate</button>');
+    if (la && P === 'TopstepX' && !connaitTopstep()) cadre('<p>Ton extension « Journal Trader 360 » ne connaît pas encore TopstepX.</p><p class="petit">Mets-la à jour, puis recharge cette page.</p>', FERMER);
+    else if (la) cadre('<p>' + P + ' s’ouvre, ou revient devant s’il est déjà ouvert. Tu choisis la période et tu autorises l’import de tes trades.</p><p class="petit">Les nouveaux trades s’ajouteront tout seuls à ton journal. Ceux qui y sont déjà ne seront pas ajoutés deux fois.</p>', FERMER + '<button type="button" class="or" style="' + PLATEFORMES[P].style.replace(/border-color:#000/, 'border-color:#fff') + '" data-itv-ouvrir="' + P + '">Ouvrir ' + P + '</button>');
     else cadre(matchMedia('(pointer:coarse)').matches ? '<p>L’import se fait sur ordinateur, avec Chrome.</p>' : '<p>L’extension « Journal Trader 360 » ne répond pas.</p><p class="petit">Tu viens de l’installer ou de la mettre à jour ? Recharge simplement cette page. Sinon, elle s’installe une seule fois, dans Chrome sur ordinateur.</p>', FERMER + '<button type="button" class="or" data-itv-recharger>Recharger la page</button>');
   }
 
@@ -134,8 +138,8 @@
 
   // On attend la connexion du membre aussi longtemps qu il faut (avant, le bouton abandonnait après 60 secondes)
   let essais = 0;
-  // Logo fourni par Manu (fichier du 22/12), jamais redessiné.
-  const LOGO = (style) => '<img src="/assets/marque/tradovate-rond.png" alt="" style="' + style + '">';
+  // Logos fournis par Manu (fichiers du 22/12), jamais redessinés : le X vient de son image TopstepX, posé dans un rond.
+  const LOGO = (nom, style) => '<img src="' + PLATEFORMES[nom].logo + '" alt="" style="' + style + '">';
   const t = setInterval(async () => {
     const csv = document.querySelector('button[onclick="showImportCSVModal()"]');
     if (document.getElementById('itvBouton')) { clearInterval(t); return; }
@@ -144,17 +148,20 @@
     try {
       if (!(await api('tv-etat')).disponible) { clearInterval(t); return; }
       clearInterval(t);
-      const b = document.createElement('button');
-      b.type = 'button'; b.id = 'itvBouton'; b.className = csv.className; b.innerHTML = LOGO('width:20px;height:20px;display:inline-block;vertical-align:-4px;margin-right:8px') + 'Import Tradovate';
-      b.style.cssText = 'background:#056DFF !important;border-color:#056DFF !important;color:#fff !important'; /* bleu de Tradovate (Manu 22/12) */ b.addEventListener('click', ouvrir);
-      csv.insertAdjacentElement('afterend', b);
-      // Le même bouton, rond, à côté du pignon du calendrier (Manu 22/12 19h15)
+      // Dans le Journal des trades, et en rond à côté du pignon du calendrier (Manu 22/12 19h15)
       const pignon = document.querySelector('button.cal-tete__ico[onclick="toggleCalendarSettings()"]');
-      if (pignon) {
+      let apres = csv; let apresRond = pignon;
+      for (const nom of Object.keys(PLATEFORMES)) {
+        const suite = nom === 'Tradovate' ? '' : nom;
+        const b = document.createElement('button');
+        b.type = 'button'; b.id = 'itvBouton' + suite; b.className = csv.className; b.innerHTML = LOGO(nom, 'width:20px;height:20px;display:inline-block;vertical-align:-4px;' + 'margin-right:8px') + 'Import ' + nom;
+        b.style.cssText = PLATEFORMES[nom].style; b.addEventListener('click', () => ouvrir(nom));
+        apres.insertAdjacentElement('afterend', b); apres = b;
+        if (!pignon) continue;
         const r = document.createElement('button');
-        r.type = 'button'; r.id = 'itvRond'; r.className = 'cal-tete__ico'; r.title = 'Import Tradovate'; r.setAttribute('aria-label', 'Import Tradovate');
-        r.style.cssText = 'padding:0;overflow:hidden'; r.innerHTML = LOGO('width:100%;height:100%;display:block');
-        r.addEventListener('click', ouvrir); pignon.insertAdjacentElement('afterend', r);
+        r.type = 'button'; r.id = 'itvRond' + suite; r.className = 'cal-tete__ico'; r.title = 'Import ' + nom; r.setAttribute('aria-label', 'Import ' + nom);
+        r.style.cssText = 'padding:0;overflow:hidden'; r.innerHTML = LOGO(nom, 'width:100%;height:100%;display:block');
+        r.addEventListener('click', () => ouvrir(nom)); apresRond.insertAdjacentElement('afterend', r); apresRond = r;
       }
       dire('pret'); // l extension sait que le journal est prêt, et remet les trades lus en attente
     } catch (e) { console.warn('[IMPORT TRADOVATE]', e.message); essais += 1; if (essais > 5) clearInterval(t); } finally { occupe = false; }

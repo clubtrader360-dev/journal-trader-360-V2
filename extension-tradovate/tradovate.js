@@ -28,6 +28,7 @@
     fieldset{border:0;margin:14px 0 0;padding:0}legend{padding:0;font-size:13px;color:#bdbab3;margin-bottom:6px}
     select{width:100%;min-height:42px;border-radius:10px;border:1px solid #45413a;background:#1b1b1d;color:#f2f2f2;padding:0 10px;font:inherit}
     label{display:flex;gap:10px;align-items:center;min-height:36px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+    .pf{display:flex;gap:22px}.pf label{font-family:inherit;font-size:15px}#pf[hidden]{display:none}
     input{width:18px;height:18px;accent-color:#d4af37;margin:0}
     .b{display:flex;gap:10px;margin-top:16px}.b+.b{margin-top:10px}
     button{flex:1;min-height:44px;border-radius:10px;border:1px solid #45413a;background:transparent;color:#f2f2f2;font:inherit;font-weight:600;cursor:pointer}
@@ -41,7 +42,7 @@
     button.mini:hover,button.mini:focus-visible{opacity:1}button.mini img{display:block;width:100%;height:100%}
     .petite section{display:none}.petite button.mini{display:block}
     button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f0d27a;outline-offset:2px}
-  </style><div id="tout"><section role="region" aria-label="Journal Trader 360"><h2>Journal Trader 360</h2><div class="loupe" role="group" aria-label="Taille de la fenêtre"><button type="button" id="moins" title="Plus petit" aria-label="Fenêtre plus petite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><button type="button" id="plus" title="Plus grand" aria-label="Fenêtre plus grande"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></div><button type="button" class="red" title="Réduire" aria-label="Réduire la fenêtre Journal Trader 360"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button><div id="c" aria-live="polite"></div></section><button type="button" class="mini" title="Journal Trader 360" aria-label="Rouvrir la fenêtre Journal Trader 360"><img alt="" src="${chrome.runtime.getURL('icone-128.png')}"></button></div>`;
+  </style><div id="tout"><section role="region" aria-label="Journal Trader 360"><h2>Journal Trader 360</h2><div class="loupe" role="group" aria-label="Taille de la fenêtre"><button type="button" id="moins" title="Plus petit" aria-label="Fenêtre plus petite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><button type="button" id="plus" title="Plus grand" aria-label="Fenêtre plus grande"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></div><button type="button" class="red" title="Réduire" aria-label="Réduire la fenêtre Journal Trader 360"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button><fieldset id="pf"><legend>Plateforme</legend><div class="pf">${[['tradovate', 'Tradovate'], ['topstepx', 'TopstepX']].map(([k, n]) => `<label><input type="radio" name="pf" value="${k}"${k === P.cle ? ' checked' : ''}>${n}</label>`).join('')}</div></fieldset><div id="c" aria-live="polite"></div></section><button type="button" class="mini" title="Journal Trader 360" aria-label="Rouvrir la fenêtre Journal Trader 360"><img alt="" src="${chrome.runtime.getURL('icone-128.png')}"></button></div>`;
   const c = o.getElementById('c');
   document.documentElement.appendChild(hote);
   // Taille (Manu 22/12) : réglable avec − loupe + (19h54), gardée sur cet ordinateur. Au départ : taille normale (19h33, moitié du double essayé), jamais plus grande que la fenêtre.
@@ -73,6 +74,13 @@
   const autre = async () => { const x = await chrome.runtime.sendMessage({ type: 'autre' }).catch(() => null); if (x && x.ok) hote.remove(); };
   const arreter = () => { chrome.runtime.sendMessage({ type: 'annuler' }).catch(() => {}); hote.remove(); };
 
+  // Plateforme (Manu 22/12 23h52) : celle de la page est cochée, l autre s ouvre dans son propre onglet
+  const pf = o.getElementById('pf');
+  pf.addEventListener('change', async (e) => {
+    const x = await chrome.runtime.sendMessage({ type: 'changer', plateforme: e.target.value }).catch(() => null);
+    if (x && x.ok) hote.remove(); else for (const i of pf.querySelectorAll('input')) i.checked = i.value === P.cle;
+  });
+
   async function connexion() {
     c.replaceChildren(p('Connecte-toi à ' + P.nom + ' comme d’habitude.'), p('Ton identifiant et ton mot de passe restent entre toi et ' + P.nom + ', Trader 360 ne les voit pas.', 'petit'), barre(bouton('Annuler', '', arreter)));
     while (hote.isConnected && !P.compteActif()) await attendre(800);
@@ -82,6 +90,7 @@
   }
 
   async function choix(erreur) {
+    pf.hidden = false;
     let liste;
     try { if (P.surPage) c.replaceChildren(p('Lecture de tes comptes…')); liste = await P.comptes(); }
     catch (x) { c.replaceChildren(p('La liste des comptes n’a pas pu être lue : ' + x.message + '.', 'err'), barre(bouton('Annuler', '', arreter), bouton('Réessayer', 'or', () => choix()))); return; }
@@ -105,6 +114,7 @@
       c.replaceChildren(p('L’extension vient d’être mise à jour. Ferme cette fenêtre, puis clique sur l’icône Trader 360 en haut de Chrome.', 'err'), barre(bouton('Fermer', 'or', () => hote.remove())));
       return;
     }
+    pf.hidden = true;
     const etat = p('Lecture en cours…');
     c.replaceChildren(etat, p('Ne touche à rien pendant quelques secondes. ' + P.attente, 'petit'));
     try {
