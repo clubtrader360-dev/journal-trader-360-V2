@@ -1100,6 +1100,21 @@
         .fee-grid > div { display: grid !important; grid-template-columns: 44px 1fr; align-items: center; gap: 8px !important; }
         .fee-grid > div > label { min-width: 0 !important; text-align: left; font-weight: 600; opacity: .85 !important; font-size: 13px !important; }
         .fee-grid input[type="number"] { width: 100% !important; text-align: center !important; padding: 7px 6px !important; font-size: 15px !important; }
+        /* 22/12 (Manu) : fiche de compte sur deux colonnes */
+        .cpt-deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; }
+        .cpt-deux > .form-group { min-width: 0; }
+        .cpt-aide { display: block; opacity: 0.7; font-size: 12.5px; line-height: 1.35; }
+        .cpt-deux > .cpt-aide { grid-column: 1 / -1; margin: -14px 0 18px; }
+        .cpt-moitie { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; align-items: center; }
+        .fee-ligne { display: grid; grid-template-columns: 236px auto minmax(0, 1fr); column-gap: 14px; align-items: center; margin-top: 8px; }
+        .fee-grid.fee-quatre { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin: 0; }
+        .fee-ajout { white-space: nowrap; }
+        .fee-ligne > .cpt-aide { font-size: 12px; }
+        @media (max-width: 640px) {
+            .cpt-deux.cpt-large { grid-template-columns: minmax(0, 1fr); }
+            .fee-ligne { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
+            .fee-ajout { justify-self: start; }
+        }
         .acc-danger-btn { background: rgba(239,68,68,0.12) !important; color: #ef4444 !important; border-color: rgba(239,68,68,0.35) !important; }
         .acc-danger-btn:hover { background: rgba(239,68,68,0.2) !important; }
         .account-indicator { width: 8px; height: 8px; border-radius: 50%; margin-left: 8px; }
@@ -2491,7 +2506,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=333"></script>
+<script src="/assets/appli-trader360.js?v=335"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=3" defer></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
@@ -3222,7 +3237,8 @@ console.log('[OK] Fonctions modales exposées globalement');
     }
 
     // ---- Frais par défaut par symbole (compte) ----
-    window.T360_FEE_SYMBOLS = ['ES', 'MES', 'NQ', 'MNQ', 'GC', 'MGC'];
+    window.T360_FEE_SYMBOLS = ['ES', 'MES', 'NQ', 'MNQ']; // 22/12 (Manu) : GC et MGC passent par « Ajouter un actif »
+    window.T360_FEE_SYMBOLS_DATES = ['ES', 'MES', 'NQ', 'MNQ', 'GC', 'MGC']; // panneau « nouveaux frais à partir du »
     // Frais aller-retour par contrat, par prop firm (Lucid = valeurs de Manu ; autres = recherche du 11/12/2026, à valider)
     window.FIRM_DEFAULT_FEES = {
         'Apex':        { ES: 3.10, MES: 1.04, NQ: 3.10, MNQ: 1.04 },
@@ -3288,6 +3304,11 @@ console.log('[OK] Fonctions modales exposées globalement');
             var el = document.getElementById(prefix + sym);
             if (el) el.value = (d[sym] !== undefined) ? d[sym] : '';
         });
+        // Les actifs déjà ajoutés prennent le tarif de la nouvelle prop firm quand on le connaît
+        document.querySelectorAll('#' + prefix + 'Extra .fee-extra-row').forEach(function (row) {
+            var sym = row.querySelector('.fee-extra-sym').value.trim().toUpperCase();
+            if (sym === 'GC' || sym === 'MGC') row.querySelector('.fee-extra-val').value = (d[sym] !== undefined) ? d[sym] : '';
+        });
         window.lockFees(prefix, firm !== 'Autre'); // « Autre » : pas de tarif connu, le membre saisit ses frais
     };
     (function () {
@@ -3306,7 +3327,14 @@ console.log('[OK] Fonctions modales exposées globalement');
         row.querySelector('.fee-extra-sym').value = sym || '';
         row.querySelector('.fee-extra-val').value = (val !== undefined && val !== null) ? val : '';
         row.querySelector('button').onclick = function () { row.remove(); };
+        // GC, MGC… : le tarif connu de la prop firm se remplit tout seul
+        row.querySelector('.fee-extra-sym').onchange = function () {
+            var firme = (document.getElementById(prefix === 'editAccFee' ? 'editAccountPropFirm' : 'accountPropFirm') || {}).value;
+            var tarif = (window.FIRM_DEFAULT_FEES[firme] || {})[this.value.trim().toUpperCase()], c = row.querySelector('.fee-extra-val');
+            if (tarif !== undefined && c.value === '') c.value = tarif;
+        };
         box.appendChild(row);
+        if (!sym) row.querySelector('.fee-extra-sym').focus();
     };
     window.accountFeeFor = function (accountId, symbol, rawSymbol, tradeDate) {
         try {
@@ -3346,13 +3374,13 @@ console.log('[OK] Fonctions modales exposées globalement');
         const from = document.getElementById('editFeePeriodFrom')?.value || '';
         if (!from) return null;
         const fees = {}; let any = false;
-        window.T360_FEE_SYMBOLS.forEach(sym => { const el = document.getElementById('editFeePer' + sym); const v = el && el.value !== '' ? parseFloat(el.value) : NaN; if (isFinite(v) && v >= 0) { fees[sym] = v; any = true; } });
+        window.T360_FEE_SYMBOLS_DATES.forEach(sym => { const el = document.getElementById('editFeePer' + sym); const v = el && el.value !== '' ? parseFloat(el.value) : NaN; if (isFinite(v) && v >= 0) { fees[sym] = v; any = true; } });
         return any ? { from, fees } : null;
     };
     window.fillFeePeriods = function (fees) {
         let f = fees; if (typeof f === 'string') { try { f = JSON.parse(f); } catch (e) { f = null; } }
         const per = f && Array.isArray(f.__periods) ? f.__periods : [];
-        window.T360_FEE_SYMBOLS.forEach(sym => { const el = document.getElementById('editFeePer' + sym); if (el) el.value = ''; });
+        window.T360_FEE_SYMBOLS_DATES.forEach(sym => { const el = document.getElementById('editFeePer' + sym); if (el) el.value = ''; });
         const d = document.getElementById('editFeePeriodFrom'); if (d) d.value = '';
         const panel = document.getElementById('editFeePeriodPanel'); if (panel) panel.style.display = 'none';
         const list = document.getElementById('editFeePeriodsList');
@@ -6444,6 +6472,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             <h2 class="text-2xl font-bold mb-6 text-gray-800">Ajouter un Compte</h2>
             
             <form id="accountForm">
+                <div class="cpt-deux cpt-large">
                 <div class="form-group">
                     <label>Nom du compte</label>
                     <input type="text" id="accountName" placeholder="Ex: Compte 100K" required>
@@ -6451,8 +6480,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="form-group">
                     <label>Numéro du compte</label>
                     <input type="text" id="accountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" required autocomplete="off" autocapitalize="off" spellcheck="false">
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
                 </div>
+                <small class="cpt-aide">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
+                </div>
+                <div class="cpt-deux">
                 <div class="form-group">
                     <label>Type de compte</label>
                     <select id="accountType" required>
@@ -6464,6 +6495,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="form-group">
                     <label>Taille du compte</label>
                     <input type="number" id="accountSize" placeholder="Ex: 100000" required>
+                </div>
                 </div>
                 <div class="form-group">
                     <label>Prop firm</label>
@@ -6482,23 +6514,25 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                 <div class="form-group">
                     <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="accFeePen" onclick="window.unlockFees('accFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button> <a id="accFeeLink" href="#" target="_blank" rel="noopener noreferrer" style="display: none; font-size: 12px; font-weight: 400; color: #d4af37; text-decoration: underline;">(lien officiel)</a></label>
-                    <div class="fee-grid" style="display: grid; grid-template-columns: repeat(3, max-content); column-gap: 18px; row-gap: 8px; margin-top: 8px;">
+                    <div class="fee-ligne">
+                    <div class="fee-grid fee-quatre">
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">ES</label><input type="number" id="accFeeES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">NQ</label><input type="number" id="accFeeNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
-                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">GC</label><input type="number" id="accFeeGC" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MES</label><input type="number" id="accFeeMES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MNQ</label><input type="number" id="accFeeMNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
-                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MGC</label><input type="number" id="accFeeMGC" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                    </div>
+                        <button type="button" class="fee-ajout" onclick="window.addFeeAsset('accFee')" style="padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
+                        <small class="cpt-aide">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
                     </div>
                     <div id="accFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
-                    <button type="button" onclick="window.addFeeAsset('accFee')" style="margin-top: 8px; padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
                 </div>
 
                 <div class="form-group">
                     <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">optionnel, pour les filtres Performance RR</span></label>
+                    <div class="cpt-moitie">
                     <input type="number" id="riskPerTrade" min="1" step="any" placeholder="Ex: 500">
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Ex : compte 150K avec R = 1000$.</small>
+                    <small class="cpt-aide">Indépendant de la taille du compte. Ex : compte 150K avec R = 1000$.</small>
+                    </div>
                 </div>
 
                 <div class="form-group">
@@ -6533,6 +6567,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             <form id="editAccountForm">
                 <input type="hidden" id="editAccountId">
                 
+                <div class="cpt-deux cpt-large">
                 <div class="form-group">
                     <label>Nom du compte</label>
                     <input type="text" id="editAccountName" placeholder="Ex: Compte 100K" required>
@@ -6540,8 +6575,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="form-group">
                     <label>Numéro du compte</label>
                     <input type="text" id="editAccountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" required autocomplete="off" autocapitalize="off" spellcheck="false">
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
                 </div>
+                <small class="cpt-aide">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
+                </div>
+                <div class="cpt-deux">
                 <div class="form-group">
                     <label>Type de compte</label>
                     <select id="editAccountType" required>
@@ -6565,18 +6602,20 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <option value="Autre">Autre</option>
                     </select>
                 </div>
+                </div>
                 <div class="form-group">
                     <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="editAccFeePen" onclick="window.unlockFees('editAccFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button> <button type="button" id="editAccFeeGear" onclick="window.toggleFeePeriodPanel()" title="Nouveaux frais à partir d'une date" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-cog"></i></button> <a id="editAccFeeLink" href="#" target="_blank" rel="noopener noreferrer" style="display: none; font-size: 12px; font-weight: 400; color: #d4af37; text-decoration: underline;">(lien officiel)</a></label>
-                    <div class="fee-grid" style="display: grid; grid-template-columns: repeat(3, max-content); column-gap: 18px; row-gap: 8px; margin-top: 8px;">
+                    <div class="fee-ligne">
+                    <div class="fee-grid fee-quatre">
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">ES</label><input type="number" id="editAccFeeES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">NQ</label><input type="number" id="editAccFeeNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
-                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">GC</label><input type="number" id="editAccFeeGC" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MES</label><input type="number" id="editAccFeeMES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MNQ</label><input type="number" id="editAccFeeMNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
-                        <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MGC</label><input type="number" id="editAccFeeMGC" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
+                    </div>
+                        <button type="button" class="fee-ajout" onclick="window.addFeeAsset('editAccFee')" style="padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
+                        <small class="cpt-aide">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
                     </div>
                     <div id="editAccFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
-                    <button type="button" onclick="window.addFeeAsset('editAccFee')" style="margin-top: 8px; padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
                     <div id="editFeePeriodPanel" style="display: none; margin-top: 10px; padding: 10px; border: 1px dashed rgba(212,175,55,0.45); border-radius: 8px;">
                         <div style="font-size: 12px; margin-bottom: 6px;">Les frais ci-dessus restent valables jusqu'à la veille de cette date. Nouveaux frais à partir du
                             <input type="date" id="editFeePeriodFrom" style="padding: 2px 4px; font-size: 12px;"></div>
@@ -6590,13 +6629,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </div>
                         <div id="editFeePeriodsList" style="margin-top: 8px; font-size: 12px; opacity: 0.8;"></div>
                     </div>
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
                 </div>
 
                 <div class="form-group">
                     <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">optionnel, pour les filtres Performance RR</span></label>
+                    <div class="cpt-moitie">
                     <input type="number" id="editRiskPerTrade" min="1" step="any" placeholder="Ex: 500">
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Laisser vide = pas de calcul RR.</small>
+                    <small class="cpt-aide">Indépendant de la taille du compte. Laisser vide = pas de calcul RR.</small>
+                    </div>
                 </div>
 
                 <div class="form-group">
