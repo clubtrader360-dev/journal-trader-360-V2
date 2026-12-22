@@ -1,5 +1,5 @@
 /* NET P&L DEPUIS UNE DATE (Manu, 23/12/2026) : un pignon à côté du « i » du bloc Net P&L du journal, sur le site et dans
-   l appli. L Accueil de l appli montre seulement la date choisie, sans pignon (Manu 23/12 00h54). On choisit la date de départ : seul le
+   l appli. L Accueil de l appli montre le même chiffre, sans pignon ni date (Manu 23/12 00h56). On choisit la date de départ : seul le
    Net P&L change, les autres chiffres gardent tout le journal. Date enregistrée avec les réglages du journal
    (user_preferences.journal_display.pnlDepuis), donc la même sur l ordinateur et dans l appli. */
 (function () {

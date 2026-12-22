@@ -401,7 +401,7 @@
     // d Instagram (modèle : sa capture du 21/12). Checklist avec le « + », puis Score, Win rate, Day win, Journal,
     // Formation, chiffre au milieu, nom en dessous, défilement à l horizontale. Toucher un rond ouvre son écran.
     const enAppli = document.documentElement.classList.contains('t360-appli');
-    const rond = (vers, val, nom, extra, cls) => `<button type="button" class="ac-st ${cls || ''}" data-ac-st="${esc(nom)}" data-cm-quitter-vers="${vers}" aria-label="${esc(nom)} : ${esc(String(val).replace(/<[^>]+>/g, ''))}"><span class="ac-st__rond"><span class="ac-st__in ac-num">${val}</span>${extra || ''}</span><span class="ac-st__l">${nom}</span>${nom === 'Net P&L' ? '<span class="ac-st__date ac-num" data-pnl-date hidden></span>' : ''}</button>`;
+    const rond = (vers, val, nom, extra, cls) => `<button type="button" class="ac-st ${cls || ''}" data-ac-st="${esc(nom)}" data-cm-quitter-vers="${vers}" aria-label="${esc(nom)} : ${esc(String(val).replace(/<[^>]+>/g, ''))}"><span class="ac-st__rond"><span class="ac-st__in ac-num">${val}</span>${extra || ''}</span><span class="ac-st__l">${nom}</span></button>`;
     const sc0 = (() => { let x = window.T360Score; if (!x) { try { x = JSON.parse(localStorage.getItem('t360.score.' + (window.currentUser && window.currentUser.uuid)) || 'null'); } catch (e) { x = null; } } return x && x.note != null ? Math.max(0, Math.min(100, Number(x.note) || 0)) : null; })();
     const wr0 = winRate();
     const blocJournal = (id, nom) => rond('journal', `<span data-ac-jv="${id}">—</span>`, nom, '', 'ac-st--journal');
@@ -1275,9 +1275,6 @@
         // 21/12 10h47 (Manu) : pas de centimes sur le P&L de l Accueil.
         if (el.dataset.acJv === 'netPnlValue') t = t.replace(/[.,]\d{1,2}(?!\d)/, '');
         el.textContent = t || '—';
-        // 23/12 00h42 (Manu) : la date choisie au pignon est écrite sous le bloc Net P&L.
-        const date = el.closest('.ac-st') && el.closest('.ac-st').querySelector('[data-pnl-date]');
-        if (date) { const d = window.pnlDepuisDate && window.pnlDepuisDate() ? window.T360PnlDepuis : null; date.hidden = !d; date.textContent = d ? 'depuis ' + d.slice(8) + '/' + d.slice(5, 7) + '/' + d.slice(2, 4) : ''; }
       });
       remplir();
       const obs = new MutationObserver(() => { remplir(); ajusterStories(centre); });

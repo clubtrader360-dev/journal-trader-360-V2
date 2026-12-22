@@ -1215,11 +1215,13 @@
             transform: translateY(-2px);
         }
         .metric-item.net-pnl { min-width: 0; }
-        .pnl-pignon { position: relative; flex: 0 0 auto; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; background: none; color: #ccc; font-size: .95em; cursor: pointer; transition: color var(--t) var(--ease); }
-        .pnl-pignon::before { content: ''; position: absolute; inset: -9px -14px -9px 0; }
-        .pnl-pignon:hover { color: var(--accent); }
-        .pnl-pignon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-        body:not(.dark-mode) .pnl-pignon { color: #8A6512; }
+        /* Pastille ronde discrète, à côté du « i » (Manu 23/12 00h56) */
+        .pnl-pignon { position: relative; flex: 0 0 auto; display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: #1d1d22; color: #b9b4a6; font-size: 14px; line-height: 1; cursor: pointer; transition: color var(--t) var(--ease), border-color var(--t) var(--ease); }
+        .pnl-pignon::before { content: ''; position: absolute; inset: -9px -14px -9px -2px; }
+        .pnl-pignon i { font-size: 14px; }
+        .pnl-pignon:hover { color: #e8c766; border-color: rgba(212,175,55,.5); }
+        .pnl-pignon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        body:not(.dark-mode) .pnl-pignon { background: #F1E8D8; border-color: rgba(138,101,18,.28); color: #6E6555; }
 
         .metric-header {
             display: flex;
@@ -2558,7 +2560,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=380"></script>
+<script src="/assets/appli-trader360.js?v=381"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=15" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -3742,7 +3744,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261218h">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261223d">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261223e">
     <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
@@ -18953,7 +18955,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/communaute-emoji.js?v=20261216b"></script>
     <script src="/assets/communaute-vocal.js?v=20261216b"></script>
     <script src="/assets/communaute-profil.js?v=20261221c"></script>
-    <script src="/assets/communaute-accueil.js?v=20261223d"></script>
+    <script src="/assets/communaute-accueil.js?v=20261223e"></script>
     <script src="/assets/carte-france.js?v=20261204i"></script>
     <script src="/assets/communaute-salons.js?v=20261222a"></script>
     <script src="/assets/communaute-admin.js?v=20261212q"></script>
