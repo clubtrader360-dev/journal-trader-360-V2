@@ -1,6 +1,7 @@
 /* IMPORT TRADOVATE (Manu, 22/12/2026), essai : un bouton à côté de l import CSV, dans le Journal des trades.
    Il n apparaît que si le serveur répond « disponible » (aujourd hui : le compte de Manu seulement).
-   Un compte Tradovate se rattache une fois à un compte du journal, par le membre lui-même : rien n est deviné. */
+   Il ouvre l extension Chrome « Journal Trader 360 » ; le membre se connecte à Tradovate, choisit la période et
+   autorise. Les trades reviennent ici en APERÇU : rien n est écrit avant le bouton « Ajouter ». */
 (function () {
   'use strict';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -14,48 +15,86 @@
     return d;
   }
   const pl = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
-  let boite = null;
-  function ouvrir() {
+  const dollars = (n) => (n < 0 ? '−' : '+') + Math.abs(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
+  let boite = null; let recu = null; let liens = {}; let occupe = false;
+
+  // ── Le dialogue avec l extension
+  const dire = (type) => window.postMessage({ source: 't360-journal', type }, location.origin);
+  const presente = () => new Promise((ok) => {
+    const f = (e) => { if (e.source === window && e.data && e.data.source === 't360-extension' && e.data.type === 'present') { fin(true); } };
+    const t = setTimeout(() => fin(false), 700);
+    const fin = (v) => { clearTimeout(t); window.removeEventListener('message', f); ok(v); };
+    window.addEventListener('message', f); dire('presence');
+  });
+  window.addEventListener('message', (e) => {
+    if (e.source !== window || e.origin !== location.origin || !e.data || e.data.source !== 't360-extension') return;
+    if (e.data.type === 'ouvert' && !e.data.ok) cadre('<p class="err">Tradovate n’a pas pu s’ouvrir. Recharge la page et recommence.</p>', FERMER);
+    if (e.data.type === 'trades') { recu = e.data.comptes; liens = {}; montrer(); apercu(); }
+  });
+
+  function montrer() {
     if (!boite) {
       const st = document.createElement('style');
-      st.textContent = '#itv{border:1px solid rgba(212,175,55,.35);border-radius:16px;padding:22px;width:min(440px,calc(100vw - 32px));background:#121419;color:#f2f2f2;font:15px/1.5 Inter,sans-serif}#itv::backdrop{background:rgba(0,0,0,.6)}#itv h3{margin:0 0 12px;font-size:18px;font-weight:700;color:#f2f2f2}#itv label{display:block;margin:14px 0}#itv label span{display:block;font-size:13px;color:#b9bdc6;margin-bottom:6px}#itv select{width:100%;min-height:44px;border-radius:10px;border:1px solid #3a3f4b;background:#1b1e25;color:#f2f2f2;padding:0 10px;font-size:16px}#itv .itv-b{display:flex;gap:10px;margin-top:18px}#itv button{flex:1;min-height:44px;border-radius:10px;border:1px solid #3a3f4b;background:transparent;color:#f2f2f2;font-weight:600;cursor:pointer}#itv button.or{background:#d4af37;border-color:#d4af37;color:#14110a}#itv p{margin:6px 0}#itv .err{color:#ff9d9d}';
+      st.textContent = '#itv{border:1px solid rgba(212,175,55,.35);border-radius:16px;padding:22px;width:min(560px,calc(100vw - 32px));max-height:85vh;overflow:auto;background:#121419;color:#f2f2f2;font:15px/1.5 Inter,sans-serif}#itv::backdrop{background:rgba(0,0,0,.6)}#itv h3{margin:0 0 12px;font-size:18px;font-weight:700;color:#f2f2f2}#itv article{border-top:1px solid #2b303b;padding:14px 0 6px}#itv h4{margin:0 0 6px;font:600 14px/1.4 "JetBrains Mono",monospace;color:#d4af37}#itv label span{display:block;font-size:13px;color:#b9bdc6;margin-bottom:6px}#itv select{width:100%;min-height:44px;border-radius:10px;border:1px solid #3a3f4b;background:#1b1e25;color:#f2f2f2;padding:0 10px;font-size:16px}#itv table{width:100%;border-collapse:collapse;margin:8px 0;font:13px/1.3 "JetBrains Mono",monospace;font-feature-settings:"tnum" 1}#itv td{padding:6px 4px;border-top:1px solid #22262f;color:#f2f2f2;text-align:right;background:none}#itv td:nth-child(-n+2){text-align:left}#itv summary{cursor:pointer;min-height:32px;color:#e8c766}#itv .itv-b{display:flex;gap:10px;margin-top:18px}#itv button{flex:1;min-height:44px;border-radius:10px;border:1px solid #3a3f4b;background:transparent;color:#f2f2f2;font-weight:600;cursor:pointer}#itv button.or{background:#d4af37;border-color:#d4af37;color:#14110a}#itv button[disabled]{opacity:.45;cursor:default}#itv p{margin:6px 0}#itv .petit{font-size:13px;color:#b9bdc6}#itv .err{color:#ff9d9d}';
       document.head.appendChild(st);
       boite = document.createElement('dialog'); boite.id = 'itv'; boite.setAttribute('aria-label', 'Import Tradovate');
       document.body.appendChild(boite);
-      boite.addEventListener('click', (e) => { if (e.target.closest('[data-itv-fermer]')) boite.close(); else if (e.target.closest('[data-itv-valider]')) valider(); });
+      boite.addEventListener('click', (e) => {
+        if (e.target.closest('[data-itv-fermer]')) boite.close();
+        else if (e.target.closest('[data-itv-ouvrir]')) { dire('ouvrir'); attente(); }
+        else if (e.target.closest('[data-itv-ajouter]')) apercu(true);
+      });
+      boite.addEventListener('change', (e) => { const s = e.target.closest('select[data-tv]'); if (!s) return; if (s.value) liens[s.dataset.tv] = Number(s.value); else liens[s.dataset.tv] = 0; apercu(); });
     }
     if (!boite.open) boite.showModal();
-    lancer({});
   }
   const cadre = (html, boutons) => { boite.innerHTML = '<h3>Import Tradovate</h3><div aria-live="polite">' + html + '</div><div class="itv-b">' + boutons + '</div>'; };
   const FERMER = '<button type="button" data-itv-fermer>Fermer</button>';
-  function valider() {
-    const liens = {}; const pris = new Set(); let double = false;
-    boite.querySelectorAll('select[data-tv]').forEach((s) => { if (!s.value) return; if (pris.has(s.value)) double = true; pris.add(s.value); liens[s.dataset.tv] = Number(s.value); });
-    const err = boite.querySelector('.err');
-    if (double) { err.textContent = 'Deux comptes Tradovate ne peuvent pas aller dans le même compte du journal.'; return; }
-    if (!pris.size) { err.textContent = 'Choisis au moins un compte du journal.'; return; }
-    lancer({ liens });
+  const attente = () => cadre('<p>Tradovate est ouvert dans un autre onglet.</p><p class="petit">Connecte-toi, choisis la période et autorise la lecture. Garde cet onglet ouvert, tes trades arriveront ici.</p>', FERMER);
+
+  async function ouvrir() {
+    montrer(); recu = null;
+    if (await presente()) cadre('<p>Tradovate va s’ouvrir. Tu te connectes, tu choisis la période, et tu autorises la lecture de tes trades.</p><p class="petit">Rien ne sera ajouté à ton journal avant ta validation.</p>', FERMER + '<button type="button" class="or" data-itv-ouvrir>Ouvrir Tradovate</button>');
+    else cadre(matchMedia('(pointer:coarse)').matches ? '<p>L’import Tradovate se fait sur ordinateur, avec Chrome.</p>' : '<p>Il manque l’extension « Journal Trader 360 » dans ce navigateur.</p><p class="petit">Elle s’installe une seule fois, dans Chrome sur ordinateur. Recharge ensuite cette page.</p>', FERMER);
   }
-  async function lancer(corps) {
-    cadre('<p>Lecture de tes trades Tradovate…</p>', FERMER);
+
+  function ligne(t) {
+    return '<tr><td>' + esc(t.trade_date.slice(8, 10) + '/' + t.trade_date.slice(5, 7) + ' ' + t.entry_time.slice(11, 16)) + '</td><td>' + esc(t.quantity + ' ' + t.instrument + ' ' + t.type) + '</td><td>' + esc(t.entry_price) + '</td><td>' + esc(t.exit_price) + '</td><td>' + (t.manual_pnl == null ? '' : dollars(t.manual_pnl)) + '</td></tr>';
+  }
+  async function apercu(confirmer) {
+    if (!recu || occupe) return;
+    occupe = true;
+    cadre('<p>' + (confirmer ? 'Ajout de tes trades…' : 'Tri de tes trades…') + '</p>', FERMER);
     try {
-      const d = await api('ct-import', corps);
-      const libres = d.comptes.filter((c) => !c.compte_journal);
-      let h = '';
-      if (d.ajoutes) h += '<p><b>' + pl(d.ajoutes, 'trade') + (d.ajoutes > 1 ? ' ajoutés' : ' ajouté') + '</b> à ton journal.</p>';
-      else if (d.comptes.length > libres.length) h += '<p>Aucun nouveau trade, ton journal est à jour.</p>';
-      if (d.deja_saisis) h += '<p>' + pl(d.deja_saisis, 'trade') + ' déjà saisi' + (d.deja_saisis > 1 ? 's' : '') + ' à la main, laissé' + (d.deja_saisis > 1 ? 's' : '') + ' tel' + (d.deja_saisis > 1 ? 's' : '') + ' quel' + (d.deja_saisis > 1 ? 's' : '') + '.</p>';
-      if (!d.comptes.length) h += '<p>Aucun trade Tradovate trouvé pour l’instant.</p>';
-      if (libres.length) {
-        const pris = new Set(d.comptes.map((c) => c.compte_journal).filter(Boolean));
-        const choix = d.comptes_journal.filter((c) => !pris.has(c.id));
-        h += '<p>Dans quel compte du journal ranger ces trades ?</p>' + libres.map((c) => '<label><span>' + esc(c.nom) + ' · ' + pl(c.trades, 'trade') + '</span><select data-tv="' + esc(c.id) + '"><option value="">Ne pas importer</option>' + choix.map((j) => '<option value="' + esc(j.id) + '">' + esc(j.nom) + '</option>').join('') + '</select></label>').join('') + '<p class="err" role="alert"></p>';
+      const d = await api('tv-import', { comptes: recu, liens: Object.fromEntries(Object.entries(liens).filter(([, v]) => v)), confirmer: !!confirmer });
+      if (confirmer) {
+        recu = null;
+        cadre('<p><b>' + pl(d.ajoutes, 'trade') + (d.ajoutes > 1 ? ' ajoutés' : ' ajouté') + '</b> à ton journal.</p>', FERMER);
+        if (typeof window.refreshAllModules === 'function') window.refreshAllModules();
+        return;
       }
-      cadre(h, FERMER + (libres.length ? '<button type="button" class="or" data-itv-valider>Importer</button>' : ''));
-      if (d.ajoutes && typeof window.refreshAllModules === 'function') window.refreshAllModules();
-    } catch (e) { cadre('<p class="err">L’import n’a pas marché. ' + esc(e.message) + '</p>', FERMER); }
+      let total = 0; let manque = false;
+      const h = d.comptes.map((c) => {
+        if (liens[c.nom] === undefined && c.compte_journal) liens[c.nom] = c.compte_journal;
+        const ignore = !liens[c.nom];
+        if (!ignore) total += c.neufs.length; else if (c.neufs.length) manque = true;
+        const dejaLa = c.deja + c.deja_saisis;
+        return '<article><h4>' + esc(c.nom) + '</h4>'
+          + (c.lus || c.ouverts.length ? '' : '<p class="petit">Aucun trade sur cette période.</p>')
+          + (c.lus ? '<label><span>' + (c.raison === 'trades_retrouves' ? 'Compte reconnu grâce aux trades déjà notés' : c.raison === 'deja_importe' ? 'Compte déjà relié' : 'Dans quel compte du journal ?') + '</span><select data-tv="' + esc(c.nom) + '"><option value="">Ne pas importer</option>' + d.comptes_journal.map((j) => '<option value="' + esc(j.id) + '"' + (j.id === liens[c.nom] ? ' selected' : '') + '>' + esc(j.nom) + (j.actif ? '' : ' (décoché)') + '</option>').join('') + '</select></label>' : '')
+          + (c.lus && !ignore ? '<p>' + (c.neufs.length ? '<b>' + pl(c.neufs.length, 'trade') + ' à ajouter</b>' : 'Rien à ajouter, ce compte est à jour') + (dejaLa ? ', ' + dejaLa + ' déjà dans ton journal' : '') + '.</p>' : '')
+          + (c.neufs.length && !ignore ? '<details' + (c.neufs.length <= 6 ? ' open' : '') + '><summary>Voir les trades</summary><table>' + c.neufs.map(ligne).join('') + '</table></details>' : '')
+          + (c.a_verifier.length && !ignore ? '<p class="err">' + pl(c.a_verifier.length, 'trade') + ' ressemble' + (c.a_verifier.length > 1 ? 'nt' : '') + ' à un trade déjà noté, avec une différence. Pas ajouté' + (c.a_verifier.length > 1 ? 's' : '') + ', à vérifier.</p><table>' + c.a_verifier.map(ligne).join('') + '</table>' : '')
+          + (c.ouverts.length ? '<p class="err">' + esc(c.ouverts.join(', ')) + ' : une position chevauche cette période. Recommence position fermée, ou sur une période plus longue.</p>' : '')
+          + (c.sans_frais && !ignore ? '<p class="petit">Certains frais ne sont pas réglés sur ce compte, ils seront à zéro.</p>' : '') + '</article>';
+      }).join('');
+      const vals = d.comptes.filter((c) => liens[c.nom] && c.neufs.length).map((c) => liens[c.nom]);
+      const double = new Set(vals).size !== vals.length;
+      cadre(h + (double ? '<p class="err" role="alert">Deux comptes Tradovate vont dans le même compte du journal. Choisis-en deux différents.</p>' : '') + (manque && !double ? '<p class="petit">Un compte sans choix ne sera pas importé.</p>' : ''),
+        FERMER + (total ? '<button type="button" class="or" data-itv-ajouter' + (double ? ' disabled' : '') + '>Ajouter ' + pl(total, 'trade') + '</button>' : ''));
+    } catch (e) { cadre('<p class="err">L’import n’a pas marché. ' + esc(e.message) + '</p>', FERMER); } finally { occupe = false; }
   }
+
   let essais = 0;
   const t = setInterval(async () => {
     essais += 1;
@@ -64,7 +103,7 @@
     if (!csv || !window.currentUser || !window.supabaseClient) return;
     clearInterval(t);
     try {
-      if (!(await api('ct-etat')).disponible) return;
+      if (!(await api('tv-etat')).disponible) return;
       const b = document.createElement('button');
       b.type = 'button'; b.id = 'itvBouton'; b.className = csv.className; b.textContent = 'Import Tradovate'; b.addEventListener('click', ouvrir);
       csv.insertAdjacentElement('afterend', b);

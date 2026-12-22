@@ -27,9 +27,10 @@ import {
 } from './_lib/client.js';
 import { aggregateFillsToTrades } from './_lib/aggregator.js';
 import { lireExecutions, enTrades, comptesDe } from './_lib/crosstrade.js';
+import { verifier, preparer } from './_lib/extension.js';
 
 const VALID_ENVS = new Set(['demo', 'live']);
-const ACTION_METHOD = { connect: 'POST', disconnect: 'POST', status: 'GET', sync: 'POST', 'ct-etat': 'GET', 'ct-import': 'POST' };
+const ACTION_METHOD = { connect: 'POST', disconnect: 'POST', status: 'GET', sync: 'POST', 'ct-etat': 'GET', 'ct-import': 'POST', 'tv-etat': 'GET', 'tv-import': 'POST' };
 
 export default async function handler(req, res) {
   const action = String(req.query?.action || '').trim();
@@ -48,6 +49,8 @@ export default async function handler(req, res) {
     if (action === 'sync')       return await handleSync(req, res, user_id);
     if (action === 'ct-etat')    return res.status(200).json({ disponible: essaiCrossTrade(user_id) });
     if (action === 'ct-import')  return await handleCrossTrade(req, res, user_id);
+    if (action === 'tv-etat')    return res.status(200).json({ disponible: user_id === ESSAI_CROSSTRADE });
+    if (action === 'tv-import')  return await handleExtension(req, res, user_id);
     return res.status(400).json({ error: 'action inconnue' });
   } catch (err) {
     const status = err.status || 500;
@@ -547,7 +550,8 @@ async function handleCrossTrade(req, res, user_id) {
       const manuel = connus.find((x) => !x.external_id && !x.pris && x.account_id === cible.id && x.trade_date === t.trade_date && x.instrument === t.instrument
         && x.direction === t.direction && Number(x.quantity) === t.quantity && proche(x.entry_price, t.entry_price) && proche(x.exit_price, t.exit_price));
       if (manuel) { manuel.pris = true; bilan.deja_saisis += 1; continue; }
-      neufs.push({ ...t, user_id, account_id: cible.id });
+      const { bloc, ...ligne } = t;
+      neufs.push({ ...ligne, user_id, account_id: cible.id });
     }
     if (neufs.length) {
       const { error } = await sb.from('trades').insert(neufs);
@@ -556,4 +560,44 @@ async function handleCrossTrade(req, res, user_id) {
     }
   }
   return res.status(200).json({ ...bilan, comptes_journal: comptes.filter((x) => x.active).map((x) => ({ id: x.id, nom: x.name })) });
+}
+
+// ============================================================
+// EXTENSION « Journal Trader 360 » (Manu, 22/12/2026) : le membre ouvre Tradovate, autorise la lecture,
+// et le journal reçoit les exécutions qu il a lues. Sans `confirmer`, rien n est écrit : c est l aperçu.
+// Ouvert au compte de Manu seulement, en préversion.
+// ============================================================
+async function handleExtension(req, res, user_id) {
+  if (user_id !== ESSAI_CROSSTRADE) throw httpError(403, 'Import Tradovate pas encore ouvert');
+  const corps = (await readJson(req)) || {};
+  let lus;
+  try { lus = verifier(corps.comptes); } catch (e) { throw httpError(400, e.message); }
+  const sb = getServiceClient();
+  const { data: comptes, error: errC } = await sb.from('accounts').select('id, name, active, default_fees').eq('user_id', user_id).order('id');
+  if (errC) throw errC;
+  const connus = [];
+  for (let d = 0; ; d += 1000) {
+    const { data, error } = await sb.from('trades')
+      .select('id, account_id, instrument, direction, quantity, entry_price, exit_price, trade_date, external_id')
+      .eq('user_id', user_id).order('id').range(d, d + 999);
+    if (error) throw error;
+    connus.push(...data);
+    if (data.length < 1000) break;
+  }
+  const liens = {};
+  for (const [nom, id] of Object.entries(corps.liens || {})) {
+    if (!comptes.some((c) => c.id === Number(id))) throw httpError(400, 'Ce compte du journal n est pas le tien');
+    liens[nom] = Number(id);
+  }
+  const bilan = preparer({ lus, comptes, connus, liens });
+  let ajoutes = 0;
+  if (corps.confirmer === true) {
+    const lignes = bilan.filter((b) => liens[b.nom]).flatMap((b) => b.neufs.map((t) => ({ ...t, user_id, account_id: b.compte_journal })));
+    if (lignes.length) {
+      const { error } = await sb.from('trades').insert(lignes);
+      if (error) throw error.code === '23505' ? httpError(409, 'Ces trades viennent d être importés. Recommence, le journal fera le tri.') : error;
+      ajoutes = lignes.length;
+    }
+  }
+  return res.status(200).json({ ajoutes, comptes: bilan, comptes_journal: comptes.map((c) => ({ id: c.id, nom: c.name, actif: c.active !== false })) });
 }

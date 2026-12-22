@@ -1,0 +1,15 @@
+/* Côté journal : fait passer « ouvre Tradovate » dans un sens, les trades autorisés dans l autre. */
+(() => {
+  'use strict';
+  const dire = (o) => window.postMessage({ source: 't360-extension', ...o }, location.origin);
+  window.addEventListener('message', (e) => {
+    if (e.source !== window || e.origin !== location.origin || !e.data || e.data.source !== 't360-journal') return;
+    if (e.data.type === 'presence') dire({ type: 'present', version: chrome.runtime.getManifest().version });
+    if (e.data.type === 'ouvrir') chrome.runtime.sendMessage({ type: 'ouvrir' }).then((r) => dire({ type: 'ouvert', ok: !!(r && r.ok) }), () => dire({ type: 'ouvert', ok: false }));
+  });
+  chrome.runtime.onMessage.addListener((m, de, repondre) => {
+    if (!m || m.type !== 'trades') return;
+    dire({ type: 'trades', periode: m.periode, comptes: m.comptes });
+    repondre({ recu: true });
+  });
+})();

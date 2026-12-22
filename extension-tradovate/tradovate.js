@@ -1,0 +1,68 @@
+/* Côté Tradovate : rien tant que le journal n a pas ouvert cet onglet. Ensuite, un panneau demande au membre
+   de se connecter lui-même, de choisir la période et les comptes, puis d AUTORISER la lecture. */
+(async () => {
+  'use strict';
+  const r = await chrome.runtime.sendMessage({ type: 'demande' }).catch(() => null);
+  if (!r || !r.demande) return;
+
+  const hote = document.createElement('div');
+  hote.style.cssText = 'position:fixed;left:20px;bottom:20px;z-index:2147483647';
+  const o = hote.attachShadow({ mode: 'closed' });
+  o.innerHTML = `<style>
+    *{box-sizing:border-box}
+    section{width:340px;max-width:calc(100vw - 40px);background:#000B25;color:#f2f2f2;border:1px solid rgba(212,175,55,.55);border-radius:16px;padding:20px;font:15px/1.5 Inter,system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+    h2{margin:0 0 4px;font-size:17px;font-weight:700;color:#d4af37}
+    p{margin:8px 0}.petit{font-size:13px;color:#b9c0cf}.err{color:#ffb4b4}
+    fieldset{border:0;margin:14px 0 0;padding:0}legend{padding:0;font-size:13px;color:#b9c0cf;margin-bottom:6px}
+    select{width:100%;min-height:42px;border-radius:10px;border:1px solid #3a4560;background:#0b1936;color:#f2f2f2;padding:0 10px;font:inherit}
+    label{display:flex;gap:10px;align-items:center;min-height:36px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+    input{width:18px;height:18px;accent-color:#d4af37;margin:0}
+    .b{display:flex;gap:10px;margin-top:16px}
+    button{flex:1;min-height:44px;border-radius:10px;border:1px solid #3a4560;background:transparent;color:#f2f2f2;font:inherit;font-weight:600;cursor:pointer}
+    button.or{background:#d4af37;border-color:#d4af37;color:#14110a;flex:1.6}
+    button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f0d27a;outline-offset:2px}
+  </style><section role="region" aria-label="Journal Trader 360"><h2>Journal Trader 360</h2><div id="c" aria-live="polite"></div></section>`;
+  const c = o.getElementById('c');
+  document.documentElement.appendChild(hote);
+  const attendre = (ms) => new Promise((x) => setTimeout(x, ms));
+  const p = (t, cl) => { const e = document.createElement('p'); if (cl) e.className = cl; e.textContent = t; return e; };
+  const bouton = (t, cl, faire) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (cl) b.className = cl; b.addEventListener('click', faire); return b; };
+  const barre = (...b) => { const d = document.createElement('div'); d.className = 'b'; d.append(...b); return d; };
+  const arreter = () => { chrome.runtime.sendMessage({ type: 'annuler' }).catch(() => {}); hote.remove(); };
+
+  async function connexion() {
+    c.replaceChildren(p('Connecte-toi à Tradovate comme d’habitude.'), p('Ton identifiant et ton mot de passe restent entre toi et Tradovate, Trader 360 ne les voit pas.', 'petit'), barre(bouton('Annuler', '', arreter)));
+    while (hote.isConnected && !T360Lecture.compteActif()) await attendre(800);
+    if (hote.isConnected) choix();
+  }
+
+  function choix(erreur) {
+    const per = document.createElement('fieldset'); per.innerHTML = '<legend>Période à importer</legend>';
+    const s = document.createElement('select'); s.setAttribute('aria-label', 'Période à importer');
+    for (const [v, t] of [['Today', 'Aujourd’hui'], ['Yesterday', 'Hier'], ['This week', 'Cette semaine'], ['Last week', 'La semaine dernière'], ['This month', 'Ce mois-ci'], ['Last month', 'Le mois dernier']]) s.add(new Option(t, v));
+    per.append(s);
+    const cpt = document.createElement('fieldset'); cpt.innerHTML = '<legend>Comptes à lire</legend>';
+    for (const x of T360Lecture.comptes()) { const l = document.createElement('label'); const i = document.createElement('input'); i.type = 'checkbox'; i.value = x.nom; i.checked = true; l.append(i, x.nom); cpt.append(l); }
+    const e = p(erreur || '', 'err'); e.setAttribute('role', 'alert');
+    c.replaceChildren(per, cpt, p('Trader 360 lit seulement tes trades exécutés sur cette période. Aucun ordre ne sera passé. Fais-le de préférence sans position ouverte.', 'petit'), e,
+      barre(bouton('Annuler', '', arreter), bouton('Autoriser la lecture', 'or', () => {
+        const noms = [...cpt.querySelectorAll('input:checked')].map((i) => i.value);
+        if (!noms.length) { e.textContent = 'Coche au moins un compte.'; return; }
+        lire(s.value, noms);
+      })));
+  }
+
+  async function lire(periode, noms) {
+    const etat = p('Lecture en cours…');
+    c.replaceChildren(etat, p('Ne touche à rien pendant quelques secondes, la fenêtre des rapports s’ouvre et se referme toute seule.', 'petit'));
+    try {
+      const comptes = await T360Lecture.lire(periode, noms, (n) => { etat.textContent = 'Lecture du compte ' + n + '…'; });
+      const env = await chrome.runtime.sendMessage({ type: 'trades', periode, comptes }).catch(() => null);
+      if (!env || !env.ok) throw new Error('l’onglet de ton journal a été fermé. Rouvre-le et recommence depuis le bouton Import Tradovate');
+      c.replaceChildren(p('C’est envoyé. Vérifie et valide dans ton journal.'), barre(bouton('Fermer', '', () => hote.remove())));
+    } catch (e) {
+      choix((e.compteChange ? '' : 'La lecture n’a pas marché : ') + e.message + (e.compteChange ? '' : '.'));
+    }
+  }
+  if (T360Lecture.compteActif()) choix(); else connexion();
+})();

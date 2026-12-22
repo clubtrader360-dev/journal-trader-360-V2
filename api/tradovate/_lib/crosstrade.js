@@ -41,28 +41,44 @@ export function heureParis(iso) {
   return new Date(iso).toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }).replace(' ', 'T');
 }
 
-/** Exécutions d UN compte → trades fermés (un trade = de la position nulle à la position nulle). */
+/**
+ * Exécutions d UN compte → trades fermés, UNE LIGNE PAR ENTRÉE (Manu, 22/12/2026), comme à la main :
+ * deux ordres d entrée = deux trades, même s ils sortent ensemble. Premier entré, premier sorti.
+ * Un ordre d entrée exécuté en plusieurs fois reste une seule ligne, au prix moyen.
+ */
 export function enTrades(executions) {
   const groupes = new Map();
   for (const f of executions) { const k = f.instrument; if (!groupes.has(k)) groupes.set(k, []); groupes.get(k).push(f); }
   const trades = [];
-  for (const liste of groupes.values()) {
+  for (const [contrat, liste] of groupes) {
     liste.sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp) || a.fillId - b.fillId);
-    let pos = 0; let ouv = []; let fer = [];
-    // Une exécution qui retourne la position (vendre 5 en étant long de 3) sert à deux trades :
+    const file = []; let bloc = 0;
+    // Une exécution peut fermer plusieurs entrées, ou fermer puis retourner la position :
     // ses frais sont partagés au prorata des contrats, jamais comptés deux fois.
-    const part = (f, q) => ({ prix: Number(f.price), q, frais: ((Number(f.commission) || 0) + (Number(f.fees) || 0)) * (q / Number(f.qty)), t: f.timestamp, id: f.fillId, racine: f.root, env: f.environment, compte: f.accountId });
+    const part = (f, q) => ({ prix: Number(f.price), q, frais: ((Number(f.commission) || 0) + (Number(f.fees) || 0)) * (q / Number(f.qty)), t: f.timestamp, id: f.fillId, racine: f.root, compte: f.accountName });
     for (const f of liste) {
       let reste = Number(f.qty); const sens = f.action === 'Buy' ? 1 : -1;
       if (!(reste > 0) || !['Buy', 'Sell'].includes(f.action)) continue;
-      if (pos !== 0 && Math.sign(pos) !== sens) {
-        const q = Math.min(reste, Math.abs(pos)); fer.push(part(f, q)); pos += sens * q; reste -= q;
-        if (pos === 0) { trades.push(fermer(ouv, fer, -sens)); ouv = []; fer = []; }
+      while (reste > 0 && file.length && file[0].sens !== sens) {
+        const e = file[0]; const q = Math.min(reste, e.reste);
+        e.fer.push(part(f, q)); e.reste -= q; reste -= q;
+        if (e.reste === 0) { trades.push({ ...fermer(e.ouv, e.fer, e.sens), bloc: `${contrat}#${bloc}` }); file.shift(); if (!file.length) bloc += 1; }
       }
-      if (reste > 0) { ouv.push(part(f, reste)); pos += sens * reste; }
+      if (reste > 0) {
+        const ordre = f.orderId || f.fillId; const d = file[file.length - 1];
+        if (d && d.ordre === ordre) { d.ouv.push(part(f, reste)); d.reste += reste; }
+        else file.push({ ordre, sens, reste, ouv: [part(f, reste)], fer: [] });
+      }
     }
   }
   return trades.sort((a, b) => a.entry_time.localeCompare(b.entry_time));
+}
+
+/** Contrats dont les achats et les ventes ne s équilibrent pas : une position chevauche la période. */
+export function contratsOuverts(executions) {
+  const m = new Map();
+  for (const f of executions) m.set(f.instrument, (m.get(f.instrument) || 0) + (f.action === 'Buy' ? 1 : -1) * Number(f.qty));
+  return [...m].filter(([, n]) => n !== 0).map(([c]) => c);
 }
 
 function fermer(ouv, fer, sens) {
@@ -70,17 +86,22 @@ function fermer(ouv, fer, sens) {
   const moyen = (l) => l.reduce((s, x) => s + x.prix * x.q, 0) / l.reduce((s, x) => s + x.q, 0);
   const entree = moyen(ouv); const sortie = moyen(fer);
   const frais = arrondi([...ouv, ...fer].reduce((s, x) => s + x.frais, 0));
-  const pv = VALEUR_POINT[ouv[0].racine];
   const entry_time = heureParis(ouv[0].t);
   return {
     instrument: ouv[0].racine, direction: sens > 0 ? 'LONG' : 'SHORT', type: sens > 0 ? 'Long' : 'Short',
     quantity: q, entry_price: arrondi(entree, 1e4), exit_price: arrondi(sortie, 1e4),
     entry_time, exit_time: heureParis(fer[fer.length - 1].t), trade_date: entry_time.slice(0, 10),
-    fees: frais, manual_pnl: pv ? arrondi((sortie - entree) * q * pv * sens - frais) : null,
+    fees: frais, manual_pnl: pnlNet(ouv[0].racine, sens, q, entree, sortie, frais),
     trade_trend_type: 'Non spécifié', source: 'tradovate',
-    // Le même trade garde la même clé d une lecture à l autre : première et dernière exécution.
-    external_id: `ct:${ouv[0].env}:${ouv[0].compte}:${ouv[0].id}-${fer[fer.length - 1].id}`,
+    // Le même trade garde la même clé d une lecture à l autre, et d une source à l autre :
+    // le compte Tradovate et le numéro de la première exécution d entrée.
+    external_id: `tv:${ouv[0].compte}:${ouv[0].id}`,
   };
+}
+
+export function pnlNet(racine, sens, q, entree, sortie, frais) {
+  const pv = VALEUR_POINT[racine];
+  return pv ? arrondi((sortie - entree) * q * pv * sens - frais) : null;
 }
 
 /** Les comptes Tradovate vus dans les exécutions. */

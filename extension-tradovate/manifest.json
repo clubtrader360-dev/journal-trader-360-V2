@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Journal Trader 360",
+  "version": "0.1.0",
+  "description": "Envoie tes trades Tradovate dans ton journal Trader 360, quand tu l'autorises.",
+  "minimum_chrome_version": "111",
+  "icons": { "16": "icone-16.png", "48": "icone-48.png", "128": "icone-128.png" },
+  "permissions": ["storage"],
+  "background": { "service_worker": "fond.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://journaltrader360.fr/*", "https://www.journaltrader360.fr/*", "https://journal-trader-360-v2-git-preview-trader-360s-projects.vercel.app/*"],
+      "js": ["journal.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://trader.tradovate.com/*"],
+      "js": ["lecture.js", "tradovate.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

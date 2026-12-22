@@ -8,10 +8,12 @@ let [t, ...r] = enTrades([f('Buy', 1, 7389.5, 0), f('Sell', 1, 7388.75, 23)]);
 assert.equal(r.length, 0);
 assert.deepEqual([t.instrument, t.direction, t.quantity, t.entry_price, t.exit_price, t.fees, t.manual_pnl, t.entry_time, t.exit_time, t.trade_date],
   ['MES', 'LONG', 1, 7389.5, 7388.75, 1, -4.75, '2026-12-22T12:35:01', '2026-12-22T12:35:24', '2026-12-22']);
-// Entrée et sortie en plusieurs fois, données dans le désordre.
+// Deux entrées, sorties en plusieurs fois, données dans le désordre : une ligne par entrée, premier entré premier sorti.
 const l = [f('Buy', 3, 5000, 0), f('Buy', 2, 5002, 1), f('Sell', 2, 5008, 2), f('Sell', 3, 5010, 3)];
-[t] = enTrades([l[3], l[0], l[2], l[1]]);
-assert.deepEqual([t.quantity, t.entry_price, t.exit_price, t.fees, t.manual_pnl], [5, 5000.8, 5009.2, 5, 205]);
+assert.deepEqual(enTrades([l[3], l[0], l[2], l[1]]).map((x) => [x.quantity, x.entry_price, x.exit_price, x.fees, x.manual_pnl]), [[3, 5000, 5008.6667, 3, 127], [2, 5002, 5010, 2, 78]]);
+// Le même ordre exécuté en deux fois reste une seule entrée, au prix moyen.
+const u = enTrades([{ ...l[0], orderId: 'A' }, { ...l[1], orderId: 'A' }, l[2], l[3]]);
+assert.deepEqual(u.map((x) => [x.quantity, x.entry_price, x.exit_price, x.manual_pnl]), [[5, 5000.8, 5009.2, 205]]);
 // Retournement : 2 trades, frais partagés (total = total réel).
 const rev = enTrades([f('Buy', 3, 100, 0), f('Sell', 5, 110, 1), f('Buy', 2, 105, 2)]);
 assert.deepEqual(rev.map((x) => [x.direction, x.quantity, x.fees, x.manual_pnl]), [['LONG', 3, 3, 147], ['SHORT', 2, 2, 48]]);
