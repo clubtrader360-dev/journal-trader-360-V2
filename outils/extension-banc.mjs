@@ -48,4 +48,27 @@ assert.equal(preparer({ lus: jour, comptes: [{ id: 742, default_fees: null }], c
 const l0 = lignes(A2, DEUX)[0];
 for (const o of [{ quantite: '0' }, { prix: 'abc' }, { sens: 'Achat' }, { compte: UN }, { contrat: '<b>' }, { heure: 'x' }, { id: "1'" }]) assert.throws(() => verifier([{ compte: DEUX, lignes: [{ ...l0, ...o }] }]), /illisible/);
 assert.throws(() => verifier([]), /aucun compte/);
-console.log('ok : comptes reconnus, 15 trades sur 15 écartés, réimport sans doublon, doutes signalés, frais, contrôle des données');
+// 10) Les vrais mouvements de caisse de Manu (rapport « Cash History ») : le solde est passé de 150 000 $ à 150 640,75 $.
+const CASH = `042 Z6 09 10:03:07 -1.75;068 Z6 09 10:04:55 -1.75;071 Z6 09 10:04:55 P-150;084 Z6 09 10:05:17 -1.75;113 Z6 09 10:08:42 -1.75;116 Z6 09 10:08:42 P-200;138 Z6 10 09:17:16 -1.75;155 Z6 10 09:27:02 -1.75;158 Z6 10 09:27:02 P-325;191 Z6 10 09:31:11 -1.75;210 Z6 10 09:31:52 -1.75;213 Z6 10 09:31:52 P-262.5;222 Z6 10 09:32:01 -1.75;293 Z6 10 09:42:02 -1.75;326 Z6 10 09:46:17 -1.75;329 Z6 10 09:46:17 P-75;331 Z6 10 09:46:17 -1.75;334 Z6 10 09:46:17 P187.5;347 Z6 10 09:47:54 -1.75;353 NZ 10 09:48:28 -0.50;405 NZ 10 10:00:29 -0.50;408 NZ 10 10:00:29 P159;416 Z6 10 10:00:34 -1.75;419 Z6 10 10:00:34 P750;450 H7 15 15:20:26 -1.75;497 H7 15 15:24:32 -1.75;500 H7 15 15:24:32 P112.5;509 NH 15 17:26:00 -0.50;533 NH 15 17:26:03 -0.50;536 NH 15 17:26:03 P10;545 NH 15 17:26:06 -0.50;579 NH 15 17:27:18 -0.50;646 NH 15 17:34:25 -0.50;672 NH 15 17:35:14 -0.50;688 NH 15 17:37:00 -0.50;732 NH 15 17:39:20 -0.50;745 NH 15 17:44:35 -0.50;764 NH 15 17:51:38 -2.50;771 NH 15 17:51:38 P82;772 NH 15 17:51:38 P123;773 NH 15 17:51:38 P47;774 NH 15 17:51:38 P2;775 NH 15 17:51:38 P-69.5;777 NH 15 17:51:38 -1.00;781 NH 15 17:51:38 P134;782 NH 15 17:51:38 P144.5;799 MH 22 12:34:38 -0.50;823 MH 22 12:35:01 -0.50;826 MH 22 12:35:01 P-3.75;835 MH 22 12:35:06 -0.50;866 MH 22 12:37:38 -0.50;893 MH 22 12:41:50 -0.50;896 MH 22 12:41:50 P3.75;898 MH 22 12:41:50 -0.50;901 MH 22 12:41:50 P11.25`;
+const K = { Z6: 'ESZ6', H7: 'ESH7', NZ: 'MNQZ6', NH: 'MNQH7', MH: 'MESH7' };
+export const mouvements = [{ id: '737552420003', contrat: '', heure: '2026-12-03T10:39:01.000Z', montant: '150,000.00', devise: 'USD', type: 'FUND TRANSACTION' },
+  ...CASH.split(';').map((l) => { const [i, k, j, h, m] = l.split(' '); return { id: `737552420${i}`, contrat: K[k], heure: new Date(`2026-12-${j}T${h}+01:00`).toISOString(), montant: m.replace('P', ''), devise: 'USD', type: m[0] === 'P' ? 'TRADE PAIRED' : 'COMMISSION' }; })];
+const avecCash = (m = mouvements, connus = [], cpt = comptes) => preparer({ lus: verifier([{ compte: DEUX, lignes: lignes(A2, DEUX), mouvements: m }]), comptes: cpt, connus, liens: { [DEUX]: 742 } })[0];
+const r10 = avecCash();
+assert.deepEqual([r10.neufs.length, r10.total_net, r10.total_frais, r10.ecarts.length, r10.reglages.length, r10.frais_reels], [20, 640.75, 40, 0, 0, true]);
+// 11) Un seul centime d écart, ou un prélèvement manquant : le contrat est refusé, pas les autres.
+const r11 = avecCash(mouvements.map((m) => (m.id.endsWith('799') ? { ...m, montant: '-0.51' } : m)));
+assert.deepEqual([r11.ecarts.length, r11.neufs.length], [0, 20]); // vrai prélèvement différent : on suit Tradovate, le net bouge d un centime
+assert.equal(r11.total_net, 640.74); assert.equal(r11.reglages.some((x) => x.instrument === 'MES'), false);
+const r12 = avecCash(mouvements.filter((m) => !m.id.endsWith('826')));
+assert.deepEqual([r12.ecarts.map((e) => e.contrat), r12.neufs.length], [['MESH7'], 17]);
+// 12) Fiche réglée sur une autre prop firm : les vrais frais gagnent, et l écart de réglage est montré.
+const r13 = avecCash(mouvements, [], [{ id: 742, default_fees: { ES: 3.78, MES: 1.22, MNQ: 1 } }]);
+assert.equal(r13.total_net, 640.75); assert.deepEqual(r13.reglages.map((x) => [x.instrument, x.regle, x.reel]).sort(), [['ES', 3.78, 3.5], ['MES', 1.22, 1]]);
+// 13) Trade déjà noté avec de mauvais frais : signalé, pas modifié.
+const r14 = preparer({ lus: verifier([{ compte: DEUX, lignes: lignes(A2, DEUX), mouvements }]), comptes, connus: manuels.map((m) => ({ ...m, fees: m.instrument === 'ES' ? 3.5 : 0 })) })[0];
+assert.deepEqual([r14.deja_saisis, r14.frais_differents], [8, [{ date: '2026-12-10', instrument: 'MNQ', quantite: 1, journal: 0, reel: 1 }]]);
+// 14) Le vrai numéro noté sur la fiche suffit, même sans aucun trade.
+const r15 = preparer({ lus: jour, comptes: [{ id: 742, numero_compte: null }, { id: 900, numero_compte: DEUX.toLowerCase(), default_fees: FRAIS }], connus: [] })[0];
+assert.deepEqual([r15.compte_journal, r15.raison], [900, 'numero']);
+console.log('ok : comptes reconnus, 15 trades sur 15 écartés, réimport sans doublon, doutes signalés, frais, contrôle des données, vrais frais et solde retrouvé au centime (+640,75 $)');

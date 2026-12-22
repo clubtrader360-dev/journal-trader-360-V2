@@ -44,7 +44,7 @@
     const cpt = document.createElement('fieldset'); cpt.innerHTML = '<legend>Comptes à lire</legend>';
     for (const x of T360Lecture.comptes()) { const l = document.createElement('label'); const i = document.createElement('input'); i.type = 'checkbox'; i.value = x.nom; i.checked = true; l.append(i, x.nom); cpt.append(l); }
     const e = p(erreur || '', 'err'); e.setAttribute('role', 'alert');
-    c.replaceChildren(per, cpt, p('Trader 360 lit seulement tes trades exécutés sur cette période. Aucun ordre ne sera passé. Fais-le de préférence sans position ouverte.', 'petit'), e,
+    c.replaceChildren(per, cpt, p('Trader 360 lit seulement tes trades et leurs frais sur cette période. Aucun ordre ne sera passé. Fais-le de préférence sans position ouverte.', 'petit'), e,
       barre(bouton('Annuler', '', arreter), bouton('Autoriser la lecture', 'or', () => {
         const noms = [...cpt.querySelectorAll('input:checked')].map((i) => i.value);
         if (!noms.length) { e.textContent = 'Coche au moins un compte.'; return; }

@@ -5,6 +5,8 @@
 // ========================================
 import { enTrades, contratsOuverts, pnlNet } from './crosstrade.js';
 
+const cent = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+
 const MAX_LIGNES = 5000;
 const NOM = /^[A-Za-z0-9_.-]{3,60}$/;
 
@@ -25,8 +27,51 @@ export function verifier(comptes) {
         || !Number.isInteger(qty) || qty < 1 || !Number.isFinite(price) || !contrat || !Number.isFinite(Date.parse(l.heure))) throw new Error('ligne Tradovate illisible');
       vus.set(l.id, { fillId: Number(l.id), orderId: l.ordre, action: l.sens, qty, price, instrument: l.contrat, root: contrat[1], timestamp: l.heure, accountName: c.compte, commission: 0, fees: 0 });
     }
-    return { nom: c.compte, executions: [...vus.values()] };
+    const executions = [...vus.values()];
+    // Les vrais frais, prélevés exécution par exécution (rapport « Cash History »).
+    let mouvements = null;
+    if (Array.isArray(c.mouvements)) {
+      total += c.mouvements.length; if (total > MAX_LIGNES * 3) throw new Error('trop de lignes en une fois, choisis une période plus courte');
+      const m = new Map();
+      for (const x of c.mouvements) {
+        const montant = Number(String(x.montant).replace(/,/g, ''));
+        if (!/^\d{1,20}$/.test(x.id) || !Number.isFinite(montant) || !Number.isFinite(Date.parse(x.heure)) || typeof x.type !== 'string' || !/^[A-Z0-9]{0,10}$/.test(x.contrat || '')) throw new Error('ligne de frais Tradovate illisible');
+        if (x.contrat && x.devise !== 'USD') throw new Error('compte dans une autre monnaie que le dollar, pas encore pris en charge');
+        m.set(x.id, { id: Number(x.id), contrat: x.contrat || '', heure: x.heure, montant, type: x.type.trim().toUpperCase() });
+      }
+      mouvements = [...m.values()];
+      poserFrais(executions, mouvements);
+    }
+    return { nom: c.compte, executions, mouvements };
   });
+}
+
+const estFrais = (m) => /COMMISSION|FEE/.test(m.type);
+const estGain = (m) => /TRADE PAIRED/.test(m.type);
+
+/** Chaque prélèvement suit de près l exécution qui l a causé : même contrat, même instant, numéro juste après. */
+function poserFrais(executions, mouvements) {
+  for (const f of executions) f.commission = 0;
+  for (const m of mouvements) {
+    if (!m.contrat || !estFrais(m)) continue;
+    const f = executions.filter((x) => x.instrument === m.contrat && x.fillId < m.id && Math.abs(Date.parse(x.timestamp) - Date.parse(m.heure)) <= 5000).sort((a, b) => b.fillId - a.fillId)[0];
+    if (f) f.commission = cent(f.commission - m.montant); else m.orphelin = true;
+  }
+}
+
+/**
+ * Le contrôle comptable, contrat par contrat : gains bruts et frais de nos trades = ceux de Tradovate, au centime.
+ * Renvoie les contrats qui ne tombent pas juste : ils ne sont pas importés.
+ */
+function ecarts(trades, contrats, mouvements) {
+  const faux = [];
+  for (const c of contrats) {
+    const l = trades.filter((t) => t.bloc.startsWith(`${c}#`)); const m = mouvements.filter((x) => x.contrat === c);
+    const frais = cent(l.reduce((s, t) => s + t.fees, 0)); const net = l.some((t) => t.manual_pnl === null) ? null : cent(l.reduce((s, t) => s + t.manual_pnl, 0));
+    const fraisTv = cent(-m.filter(estFrais).reduce((s, x) => s + x.montant, 0)); const netTv = cent(m.filter((x) => estFrais(x) || estGain(x)).reduce((s, x) => s + x.montant, 0));
+    if (net === null || Math.abs(frais - fraisTv) > 0.005 || Math.abs(net - netTv) > 0.005 || m.some((x) => x.orphelin || !(estFrais(x) || estGain(x)))) faux.push({ contrat: c, net, net_tradovate: netTv, frais, frais_tradovate: fraisTv });
+  }
+  return faux;
 }
 
 /** Frais aller-retour d un contrat, réglés sur le compte du journal, avec les périodes programmées. */
@@ -45,16 +90,19 @@ const identique = (x, t) => memeSens(x, t) && Number(x.quantity) === t.quantity 
 
 /** Trie les trades lus face à ceux d un compte du journal. */
 function trier(trades, manuels) {
-  const libres = [...manuels]; const etat = new Map();
-  const prendre = (test) => { const i = libres.findIndex(test); if (i < 0) return false; libres.splice(i, 1); return true; };
-  for (const t of trades) if (prendre((x) => identique(x, t))) etat.set(t, 'saisi');
+  const libres = [...manuels]; const etat = new Map(); etat.frais = [];
+  const prendre = (test) => { const i = libres.findIndex(test); if (i < 0) return null; return libres.splice(i, 1)[0]; };
+  // Déjà noté, mais avec d autres frais que ceux de Tradovate : signalé, jamais modifié tout seul.
+  const comparer = (x, l) => { const reel = cent(l.reduce((s, t) => s + t.fees, 0)); if (Math.abs(Number(x.fees || 0) - reel) > 0.005) etat.frais.push({ date: l[0].trade_date, instrument: l[0].instrument, quantite: Number(x.quantity), journal: Number(x.fees || 0), reel }); };
+  for (const t of trades) { const x = prendre((y) => identique(y, t)); if (x) { etat.set(t, 'saisi'); comparer(x, [t]); } }
   // Un membre a pu noter en une seule ligne plusieurs entrées sorties ensemble.
   const blocs = new Map();
   for (const t of trades) if (!etat.has(t)) { if (!blocs.has(t.bloc)) blocs.set(t.bloc, []); blocs.get(t.bloc).push(t); }
   for (const l of blocs.values()) {
     if (l.length < 2) continue;
     const q = l.reduce((s, t) => s + t.quantity, 0); const moy = (c) => l.reduce((s, t) => s + t[c] * t.quantity, 0) / q;
-    if (prendre((x) => memeSens(x, l[0]) && Number(x.quantity) === q && proche(x.entry_price, moy('entry_price'), 0.13) && proche(x.exit_price, moy('exit_price'), 0.13))) l.forEach((t) => etat.set(t, 'saisi'));
+    const x = prendre((y) => memeSens(y, l[0]) && Number(y.quantity) === q && proche(y.entry_price, moy('entry_price'), 0.13) && proche(y.exit_price, moy('exit_price'), 0.13));
+    if (x) { l.forEach((t) => etat.set(t, 'saisi')); comparer(x, l); }
   }
   // Même jour, même actif, même sens, même prix d entrée, mais le reste diffère : on ne tranche pas, on le signale.
   for (const t of trades) if (!etat.has(t) && prendre((x) => memeSens(x, t) && proche(x.entry_price, t.entry_price))) etat.set(t, 'doute');
@@ -65,13 +113,16 @@ function trier(trades, manuels) {
 export function preparer({ lus, comptes, connus, liens = {} }) {
   const cles = new Set(connus.filter((x) => x.external_id).map((x) => x.external_id));
   const manuels = (id) => connus.filter((x) => !x.external_id && x.account_id === id);
-  return lus.map(({ nom, executions }) => {
+  return lus.map(({ nom, executions, mouvements }) => {
     const ouverts = contratsOuverts(executions);
-    const tous = enTrades(executions.filter((f) => !ouverts.includes(f.instrument)));
+    const bruts = enTrades(executions.filter((f) => !ouverts.includes(f.instrument)));
+    const faux = mouvements ? ecarts(bruts, [...new Set(executions.map((f) => f.instrument))].filter((c) => !ouverts.includes(c)), mouvements) : [];
+    const tous = bruts.filter((t) => !faux.some((e) => t.bloc.startsWith(`${e.contrat}#`)));
     const trades = tous.filter((t) => !cles.has(t.external_id));
-    // 1) déjà importé une fois : le compte est connu. 2) sinon, celui dont les trades saisis à la main se retrouvent.
+    // 1) le vrai numéro noté sur la fiche du compte. 2) déjà importé une fois. 3) les trades saisis à la main se retrouvent.
+    const num = comptes.find((c) => c.numero_compte && c.numero_compte.toUpperCase() === nom.toUpperCase());
     const deja = connus.find((x) => x.external_id && x.external_id.startsWith(`tv:${nom}:`));
-    let connu = deja && comptes.some((c) => c.id === deja.account_id) ? deja.account_id : null; let raison = connu ? 'deja_importe' : null;
+    let connu = num ? num.id : deja && comptes.some((c) => c.id === deja.account_id) ? deja.account_id : null; let raison = num ? 'numero' : connu ? 'deja_importe' : null;
     if (!connu) {
       const scores = comptes.map((c) => ({ id: c.id, n: [...trier(trades, manuels(c.id)).values()].filter((e) => e === 'saisi').length })).sort((a, b) => b.n - a.n);
       if (scores[0] && scores[0].n >= 2 && scores[0].n > (scores[1] ? scores[1].n : 0)) { connu = scores[0].id; raison = 'trades_retrouves'; }
@@ -80,13 +131,23 @@ export function preparer({ lus, comptes, connus, liens = {} }) {
     const etat = cible ? trier(trades, manuels(cible.id)) : new Map();
     let sansFrais = false;
     const neufs = trades.filter((t) => !etat.has(t)).map(({ bloc, ...t }) => {
+      if (mouvements) return t; // les vrais frais sont déjà dans le trade
       const f = cible ? fraisContrat(cible.default_fees, t.instrument, t.trade_date) : null;
       if (f === null) sansFrais = true;
       const fees = Math.round((f || 0) * t.quantity * 100) / 100;
       return { ...t, fees, manual_pnl: pnlNet(t.instrument, t.direction === 'LONG' ? 1 : -1, t.quantity, t.entry_price, t.exit_price, fees) };
     });
+    // Les frais réglés sur la fiche correspondent-ils à ceux que Tradovate prélève vraiment ?
+    const reglages = [];
+    if (mouvements && cible) for (const i of new Set(tous.map((t) => t.instrument))) {
+      const l = tous.filter((t) => t.instrument === i); const reel = cent(l.reduce((s, t) => s + t.fees, 0) / l.reduce((s, t) => s + t.quantity, 0));
+      const regle = fraisContrat(cible.default_fees, i, l[l.length - 1].trade_date);
+      if (regle === null || Math.abs(regle - reel) > 0.005) reglages.push({ instrument: i, regle, reel });
+    }
+    const somme = (l, c) => cent(l.reduce((s, t) => s + (t[c] || 0), 0));
     const combien = (e) => [...etat.values()].filter((x) => x === e).length;
     return { nom, compte_journal: cible ? cible.id : null, raison: liens[nom] ? 'choisi' : raison, lus: tous.length, deja: tous.length - trades.length, deja_saisis: combien('saisi'),
-      a_verifier: trades.filter((t) => etat.get(t) === 'doute').map(({ bloc, ...t }) => t), neufs, ouverts, sans_frais: !!cible && neufs.length > 0 && sansFrais };
+      a_verifier: trades.filter((t) => etat.get(t) === 'doute').map(({ bloc, ...t }) => t), neufs, ouverts, ecarts: faux, frais_reels: !!mouvements, total_frais: somme(neufs, 'fees'), total_net: somme(neufs, 'manual_pnl'), frais_differents: etat.frais || [], reglages,
+      sans_frais: !!cible && neufs.length > 0 && sansFrais };
   });
 }

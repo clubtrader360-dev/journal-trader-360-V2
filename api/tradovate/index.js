@@ -573,12 +573,12 @@ async function handleExtension(req, res, user_id) {
   let lus;
   try { lus = verifier(corps.comptes); } catch (e) { throw httpError(400, e.message); }
   const sb = getServiceClient();
-  const { data: comptes, error: errC } = await sb.from('accounts').select('id, name, active, default_fees').eq('user_id', user_id).order('id');
+  const { data: comptes, error: errC } = await sb.from('accounts').select('id, name, active, default_fees, numero_compte').eq('user_id', user_id).order('id');
   if (errC) throw errC;
   const connus = [];
   for (let d = 0; ; d += 1000) {
     const { data, error } = await sb.from('trades')
-      .select('id, account_id, instrument, direction, quantity, entry_price, exit_price, trade_date, external_id')
+      .select('id, account_id, instrument, direction, quantity, entry_price, exit_price, trade_date, fees, external_id')
       .eq('user_id', user_id).order('id').range(d, d + 999);
     if (error) throw error;
     connus.push(...data);
@@ -597,6 +597,13 @@ async function handleExtension(req, res, user_id) {
       const { error } = await sb.from('trades').insert(lignes);
       if (error) throw error.code === '23505' ? httpError(409, 'Ces trades viennent d être importés. Recommence, le journal fera le tri.') : error;
       ajoutes = lignes.length;
+      // Premier import dans un compte sans numéro : on le note sur sa fiche, le membre n a rien à recopier.
+      for (const b of bilan) {
+        const c = comptes.find((x) => x.id === liens[b.nom]);
+        if (!c || c.numero_compte || comptes.some((x) => (x.numero_compte || '').toUpperCase() === b.nom.toUpperCase())) continue;
+        const { error: eN } = await sb.from('accounts').update({ numero_compte: b.nom }).eq('id', c.id).eq('user_id', user_id).is('numero_compte', null);
+        if (eN) console.warn('[EXTENSION] numéro non noté', eN.message); else c.numero_compte = b.nom;
+      }
     }
   }
   return res.status(200).json({ ajoutes, comptes: bilan, comptes_journal: comptes.map((c) => ({ id: c.id, nom: c.name, actif: c.active !== false })) });

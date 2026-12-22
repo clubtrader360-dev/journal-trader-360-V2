@@ -40,6 +40,23 @@ var T360Lecture = (() => {
     if (!total || Number(total[1].replace(/,/g, '')) !== lignes.length) throw new Error('le rapport Tradovate est incomplet, recommence');
     return lignes;
   }
+  /** Le rapport « Cash History » : les VRAIS frais prélevés et les gains bruts, mouvement par mouvement. */
+  const COL_CASH = ['transaction id', 'contract', 'timestamp', 'delta', 'amount', 'currency', 'cash change type'];
+  function lireMouvements() {
+    const l = [];
+    for (const t of [...modale().querySelectorAll('table')].filter((x) => x.rows.length && /^transaction\s*id$/i.test(x.rows[0].cells[0].textContent.trim()))) {
+      const tete = [...t.rows[0].cells].map((c) => c.textContent.trim().toLowerCase());
+      if (COL_CASH.some((c, i) => tete[i] !== c)) throw new Error('le rapport des frais Tradovate a changé de forme');
+      for (const r of [...t.rows].slice(1)) { const c = [...r.cells].map((x) => x.textContent.trim()); l.push({ id: c[0], contrat: c[1], heure: enIso(c[2]), montant: c[3], devise: c[5], type: c[6] }); }
+    }
+    const total = /total:?\s*([\d,]+)\s*transactions?/i.exec(modale().textContent);
+    if (!total || Number(total[1].replace(/,/g, '')) !== l.length) throw new Error('le rapport des frais Tradovate est incomplet, recommence');
+    return l;
+  }
+  async function onglet(nom) {
+    const a = await jusqua(() => [...modale().querySelectorAll('ul.nav-tabs li a')].find((x) => x.textContent.trim().toLowerCase() === nom), 5000, 'onglet ' + nom + ' introuvable');
+    a.click(); await attendre(500);
+  }
   /** « 12/22/2026 12:35:01 » est à l heure de l ordinateur du membre : on en fait une heure universelle. */
   function enIso(t) {
     const m = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})$/.exec(t);
@@ -76,17 +93,24 @@ var T360Lecture = (() => {
     await ouvrir();
     const compteRapport = selCompte().value;
     try {
-      const onglet = await jusqua(() => [...modale().querySelectorAll('ul.nav-tabs li a')].find((a) => /^fills$/i.test(a.textContent.trim())), 5000, 'onglet Fills introuvable');
-      onglet.click(); await attendre(400);
       for (const nom of noms) {
         if (dire) dire(nom);
         if (selCompte().value !== nom) { choisir(selCompte(), nom); await attendre(700); }
+        await onglet('fills');
         choisir(selPeriode(), periode); await attendre(400);
         await lancer();
         const l = lireTables();
         // Jamais les lignes d un autre compte : si le rapport n a pas suivi le choix, on s arrête.
         if (l.some((x) => x.compte !== nom)) throw new Error('le rapport affiche un autre compte');
-        tout.push({ compte: nom, lignes: l });
+        let mouvements = [];
+        if (l.length) {
+          await onglet('cash history');
+          if (selCompte().value !== nom) throw new Error('le rapport affiche un autre compte');
+          choisir(selPeriode(), periode); await attendre(400);
+          await lancer();
+          mouvements = lireMouvements();
+        }
+        tout.push({ compte: nom, lignes: l, mouvements });
       }
     } finally {
       if (modale() && selCompte() && selCompte().value !== compteRapport) { choisir(selCompte(), compteRapport); await attendre(700); }

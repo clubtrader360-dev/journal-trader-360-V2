@@ -16,6 +16,7 @@
   }
   const pl = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
   const dollars = (n) => (n < 0 ? '−' : '+') + Math.abs(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
+  const argent = (n) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
   let boite = null; let recu = null; let liens = {}; let occupe = false;
 
   // ── Le dialogue avec l extension
@@ -81,11 +82,15 @@
         const dejaLa = c.deja + c.deja_saisis;
         return '<article><h4>' + esc(c.nom) + '</h4>'
           + (c.lus || c.ouverts.length ? '' : '<p class="petit">Aucun trade sur cette période.</p>')
-          + (c.lus ? '<label><span>' + (c.raison === 'trades_retrouves' ? 'Compte reconnu grâce aux trades déjà notés' : c.raison === 'deja_importe' ? 'Compte déjà relié' : 'Dans quel compte du journal ?') + '</span><select data-tv="' + esc(c.nom) + '"><option value="">Ne pas importer</option>' + d.comptes_journal.map((j) => '<option value="' + esc(j.id) + '"' + (j.id === liens[c.nom] ? ' selected' : '') + '>' + esc(j.nom) + (j.actif ? '' : ' (décoché)') + '</option>').join('') + '</select></label>' : '')
+          + (c.lus ? '<label><span>' + (c.raison === 'numero' ? 'Compte reconnu grâce à son numéro' : c.raison === 'trades_retrouves' ? 'Compte reconnu grâce aux trades déjà notés' : c.raison === 'deja_importe' ? 'Compte déjà relié' : 'Dans quel compte du journal ?') + '</span><select data-tv="' + esc(c.nom) + '"><option value="">Ne pas importer</option>' + d.comptes_journal.map((j) => '<option value="' + esc(j.id) + '"' + (j.id === liens[c.nom] ? ' selected' : '') + '>' + esc(j.nom) + (j.actif ? '' : ' (décoché)') + '</option>').join('') + '</select></label>' : '')
           + (c.lus && !ignore ? '<p>' + (c.neufs.length ? '<b>' + pl(c.neufs.length, 'trade') + ' à ajouter</b>' : 'Rien à ajouter, ce compte est à jour') + (dejaLa ? ', ' + dejaLa + ' déjà dans ton journal' : '') + '.</p>' : '')
           + (c.neufs.length && !ignore ? '<details' + (c.neufs.length <= 6 ? ' open' : '') + '><summary>Voir les trades</summary><table>' + c.neufs.map(ligne).join('') + '</table></details>' : '')
           + (c.a_verifier.length && !ignore ? '<p class="err">' + pl(c.a_verifier.length, 'trade') + ' ressemble' + (c.a_verifier.length > 1 ? 'nt' : '') + ' à un trade déjà noté, avec une différence. Pas ajouté' + (c.a_verifier.length > 1 ? 's' : '') + ', à vérifier.</p><table>' + c.a_verifier.map(ligne).join('') + '</table>' : '')
           + (c.ouverts.length ? '<p class="err">' + esc(c.ouverts.join(', ')) + ' : une position chevauche cette période. Recommence position fermée, ou sur une période plus longue.</p>' : '')
+          + (c.frais_reels && c.neufs.length && !ignore ? '<p class="petit">Frais réels relevés dans Tradovate : ' + argent(c.total_frais) + '. Résultat net : <b>' + dollars(c.total_net) + '</b>.</p>' : '')
+          + c.ecarts.map((e) => '<p class="err">' + esc(e.contrat) + ' : le résultat ne tombe pas juste avec Tradovate. Rien n’est importé pour ce contrat.</p>').join('')
+          + (!ignore ? c.reglages.map((r) => '<p class="petit">Frais ' + esc(r.instrument) + ' sur la fiche du compte : ' + (r.regle === null ? 'aucun' : argent(r.regle)) + ', Tradovate prélève ' + argent(r.reel) + ' par contrat aller-retour.</p>').join('') : '')
+          + (c.frais_differents.length && !ignore ? '<p class="err">' + pl(c.frais_differents.length, 'trade') + ' déjà noté' + (c.frais_differents.length > 1 ? 's ont' : ' a') + ' d’autres frais que Tradovate. Rien n’est modifié.</p>' : '')
           + (c.sans_frais && !ignore ? '<p class="petit">Certains frais ne sont pas réglés sur ce compte, ils seront à zéro.</p>' : '') + '</article>';
       }).join('');
       const vals = d.comptes.filter((c) => liens[c.nom] && c.neufs.length).map((c) => liens[c.nom]);
