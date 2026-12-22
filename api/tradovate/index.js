@@ -26,9 +26,10 @@ import {
   TradovateError
 } from './_lib/client.js';
 import { aggregateFillsToTrades } from './_lib/aggregator.js';
+import { lireExecutions, enTrades, comptesDe } from './_lib/crosstrade.js';
 
 const VALID_ENVS = new Set(['demo', 'live']);
-const ACTION_METHOD = { connect: 'POST', disconnect: 'POST', status: 'GET', sync: 'POST' };
+const ACTION_METHOD = { connect: 'POST', disconnect: 'POST', status: 'GET', sync: 'POST', 'ct-etat': 'GET', 'ct-import': 'POST' };
 
 export default async function handler(req, res) {
   const action = String(req.query?.action || '').trim();
@@ -45,6 +46,8 @@ export default async function handler(req, res) {
     if (action === 'disconnect') return await handleDisconnect(req, res, user_id);
     if (action === 'status')     return await handleStatus(req, res, user_id);
     if (action === 'sync')       return await handleSync(req, res, user_id);
+    if (action === 'ct-etat')    return res.status(200).json({ disponible: essaiCrossTrade(user_id) });
+    if (action === 'ct-import')  return await handleCrossTrade(req, res, user_id);
     return res.status(400).json({ error: 'action inconnue' });
   } catch (err) {
     const status = err.status || 500;
@@ -482,4 +485,75 @@ async function ensureSupabaseAccounts({ sb, user_id, env, tvAccounts }) {
   }
 
   return map;
+}
+
+// ============================================================
+// CT-IMPORT : import Tradovate par CrossTrade (22/12/2026), ESSAI sur le seul compte de Manu.
+// ⛔ La clé d essai (CROSSTRADE_TOKEN, posée par Manu dans Vercel) lit SES comptes : personne d autre
+// ne doit pouvoir appeler cette route. Pour les membres, chacun aura son propre accès (programme partenaire).
+// body { liens?: { [compte Tradovate]: id du compte du journal } }
+// ============================================================
+const ESSAI_CROSSTRADE = '8385d4c3-904f-4a0f-a620-3de0a708c642';
+const essaiCrossTrade = (user_id) => user_id === ESSAI_CROSSTRADE && !!process.env.CROSSTRADE_TOKEN;
+
+async function handleCrossTrade(req, res, user_id) {
+  if (!essaiCrossTrade(user_id)) throw httpError(403, 'Import Tradovate pas encore ouvert');
+  const { liens } = (await readJson(req)) || {};
+  const sb = getServiceClient();
+  const depuis = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);
+  let executions;
+  try { executions = await lireExecutions({ cle: process.env.CROSSTRADE_TOKEN, depuis }); }
+  catch (e) { console.warn('[CROSSTRADE] lecture :', e.statutCT || '', e.message); throw httpError(502, `CrossTrade ne répond pas comme prévu (${e.message})`); }
+  const tv = comptesDe(executions);
+
+  // Rattacher un compte Tradovate à un compte du journal : seulement les siens, et un seul par compte.
+  for (const c of tv) {
+    const voulu = liens && Number(liens[c.id]);
+    if (!voulu) continue;
+    const { data: cible, error } = await sb.from('accounts').select('id').eq('id', voulu).eq('user_id', user_id).maybeSingle();
+    if (error) throw error;
+    if (!cible) throw httpError(400, 'Ce compte du journal n est pas le tien');
+    const { error: e1 } = await sb.from('accounts').update({ tradovate_id: null, tradovate_env: null }).eq('user_id', user_id).eq('tradovate_id', c.id);
+    if (e1) throw e1;
+    const { error: e2 } = await sb.from('accounts').update({ tradovate_id: c.id, tradovate_env: c.env }).eq('id', voulu).eq('user_id', user_id);
+    if (e2) throw e2;
+  }
+
+  const { data: comptes, error: errC } = await sb.from('accounts').select('id, name, active, tradovate_id').eq('user_id', user_id).order('id');
+  if (errC) throw errC;
+  const { data: connus, error: errT } = await sb.from('trades')
+    .select('id, account_id, instrument, direction, quantity, entry_price, exit_price, trade_date, fees, source, external_id')
+    .eq('user_id', user_id).gte('trade_date', depuis).order('id', { ascending: false }).limit(1000);
+  if (errT) throw errT;
+  const parCle = new Map(connus.filter((x) => x.external_id).map((x) => [x.external_id, x]));
+  const proche = (a, b) => Math.abs(Number(a) - Number(b)) < 0.01;
+
+  const bilan = { ajoutes: 0, deja: 0, deja_saisis: 0, comptes: [] };
+  for (const c of tv) {
+    const cible = comptes.find((x) => Number(x.tradovate_id) === Number(c.id));
+    const trades = enTrades(executions.filter((f) => f.accountId === c.id));
+    bilan.comptes.push({ id: c.id, nom: c.nom, trades: trades.length, compte_journal: cible ? cible.id : null });
+    if (!cible) continue;
+    const neufs = [];
+    for (const t of trades) {
+      const la = parCle.get(t.external_id);
+      if (la) {
+        bilan.deja += 1;
+        // Les frais arrivent parfois après le trade. ⛔ On ne touche jamais au reste : setup, notes, corrections.
+        if (!Number(la.fees) && t.fees) await sb.from('trades').update({ fees: t.fees, manual_pnl: t.manual_pnl }).eq('id', la.id).eq('user_id', user_id);
+        continue;
+      }
+      // Déjà saisi à la main : on ne le met pas une seconde fois.
+      const manuel = connus.find((x) => !x.external_id && !x.pris && x.account_id === cible.id && x.trade_date === t.trade_date && x.instrument === t.instrument
+        && x.direction === t.direction && Number(x.quantity) === t.quantity && proche(x.entry_price, t.entry_price) && proche(x.exit_price, t.exit_price));
+      if (manuel) { manuel.pris = true; bilan.deja_saisis += 1; continue; }
+      neufs.push({ ...t, user_id, account_id: cible.id });
+    }
+    if (neufs.length) {
+      const { error } = await sb.from('trades').insert(neufs);
+      if (error) throw error;
+      bilan.ajoutes += neufs.length;
+    }
+  }
+  return res.status(200).json({ ...bilan, comptes_journal: comptes.filter((x) => x.active).map((x) => ({ id: x.id, nom: x.name })) });
 }
