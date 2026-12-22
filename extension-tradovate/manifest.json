@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Journal Trader 360",
-  "version": "0.12.0",
-  "description": "Envoie tes trades Tradovate dans ton journal Trader 360, quand tu l'autorises.",
+  "version": "0.13.1",
+  "description": "Envoie tes trades Tradovate et TopstepX dans ton journal Trader 360, quand tu l'autorises.",
   "minimum_chrome_version": "111",
   "icons": {
     "16": "icone-16.png",
@@ -20,7 +20,8 @@
         "icone-128.png"
       ],
       "matches": [
-        "https://trader.tradovate.com/*"
+        "https://trader.tradovate.com/*",
+        "https://topstepx.com/*"
       ]
     }
   ],
@@ -48,10 +49,30 @@
         "tradovate.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://topstepx.com/*"
+      ],
+      "js": [
+        "page-topstepx.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://topstepx.com/*"
+      ],
+      "js": [
+        "lecture-topstepx.js",
+        "tradovate.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "action": {
-    "default_title": "Importer mes trades Tradovate",
+    "default_title": "Importer mes trades",
     "default_icon": {
       "16": "icone-16.png",
       "48": "icone-48.png",

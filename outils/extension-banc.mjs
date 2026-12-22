@@ -72,3 +72,24 @@ assert.deepEqual([r14.deja_saisis, r14.frais_differents], [8, [{ date: '2026-12-
 const r15 = preparer({ lus: jour, comptes: [{ id: 742, numero_compte: null }, { id: 900, numero_compte: DEUX.toLowerCase(), default_fees: FRAIS }], connus: [] })[0];
 assert.deepEqual([r15.compte_journal, r15.raison], [900, 'numero']);
 console.log('ok : comptes reconnus, 15 trades sur 15 écartés, réimport sans doublon, doutes signalés, frais, contrôle des données, vrais frais et solde retrouvé au centime (+640,75 $)');
+// ── TOPSTEPX : les vrais trades de Manu, page Performance du 22/12/2026 ──
+const TX = 'EXPRESS-V2-267659-28049037';
+const tx = (id, contrat, taille, e, s, pnl, j = '2026-12-22', o = {}) => ({ id: String(id), contrat, taille, entree: `${j}T17:08:43.100Z`, sortie: `${j}T17:10:05.200Z`, prix_entree: e, prix_sortie: s, pnl, frais: 0.72, commissions: 0.5, ...o });
+const TXL = [tx(1, 'MESZ26', -1, 7054, 7039, -75, '2026-11-25'), tx(2, 'MESZ26', -1, 7026, 7039, 65, '2026-11-25'), tx(3, 'MESZ26', -1, 7006, 7039, 165, '2026-11-25'), tx(4, 'MESH27', -1, 7355.75, 7357.5, 8.75)];
+const pTx = (trades, cpt, connus = [], liens = {}) => preparer({ lus: verifier([{ compte: TX, plateforme: 'topstepx', trades }]), comptes: cpt, connus, liens })[0];
+const fiche = [{ id: 5, numero_compte: '267659-28049037', default_fees: { MES: 1.22 } }];
+// 16) Compte reconnu avec le numéro court comme avec le numéro complet, frais réels, net juste, heure de Paris.
+const x1 = pTx(TXL, fiche);
+assert.deepEqual([x1.compte_journal, x1.raison, x1.neufs.length, x1.total_frais, x1.total_net, x1.frais_reels, x1.reglages.length, x1.plateforme], [5, 'numero', 4, 4.88, 158.87, true, 0, 'topstepx']);
+assert.deepEqual([x1.neufs[3].entry_time, x1.neufs[3].direction, x1.neufs[3].manual_pnl, x1.neufs[3].external_id, x1.neufs[3].source], ['2026-12-22T18:08:43', 'LONG', 7.53, `tx:${TX}:4`, 'topstepx']);
+assert.equal(pTx(TXL, [{ id: 6, numero_compte: TX.toLowerCase() }]).compte_journal, 6);
+assert.equal(pTx(TXL, [{ id: 6, numero_compte: '28049037' }, { id: 7, numero_compte: null }]).compte_journal, null);
+// 17) Réimport : rien. Vente : sens inversé. Gain qui ne colle pas : contrat refusé, pas les autres. Actif inconnu : le gain de TopstepX fait foi.
+assert.deepEqual([pTx(TXL, fiche, x1.neufs.map((t, i) => ({ ...t, id: i, account_id: 5 }))).neufs.length], [0]);
+assert.deepEqual([pTx([tx(9, 'MNQH27', 2, 26000, 25990, 40)], fiche).neufs[0]].map((t) => [t.direction, t.quantity, t.manual_pnl]), [['SHORT', 2, 38.78]]);
+const x2 = pTx([...TXL, tx(8, 'MNQH27', -1, 26000, 25990, 40)], fiche); assert.deepEqual([x2.ecarts.map((e) => e.contrat), x2.neufs.length], [['MNQH27'], 4]);
+assert.equal(pTx([tx(7, 'NGF27', -1, 3.1, 3.2, 1000)], fiche).neufs[0].manual_pnl, 998.78);
+// 18) Trade déjà venu du CSV TopstepX : reconnu, pas ajouté. Données trafiquées refusées.
+assert.deepEqual([pTx(TXL, fiche, [{ id: 1, account_id: 5, instrument: 'MES', direction: 'LONG', quantity: 1, entry_price: 7355.75, exit_price: 7357.5, trade_date: '2026-12-22', fees: 0.72, external_id: null }])].map((r) => [r.deja_saisis, r.neufs.length, r.frais_differents.length]), [[1, 3, 1]]);
+for (const o of [{ taille: 0 }, { prix_entree: '7' }, { id: 'a' }, { contrat: '<b>' }, { sortie: null }, { frais: -1 }]) assert.throws(() => pTx([tx(1, 'MESH27', -1, 1, 2, 5, '2026-12-22', o)], fiche), /illisible/);
+console.log('ok TopstepX : compte reconnu, frais réels 1,22 $, net au centime, réimport sans doublon, vente, écarts refusés');

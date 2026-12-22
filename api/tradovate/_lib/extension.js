@@ -3,7 +3,7 @@
 // Reçoit les lignes du rapport « Fills » de Tradovate lues par l extension, compte par compte.
 // Rôle : reconnaître le compte du journal, écarter les doublons, poser les frais. Aucun accès réseau ici.
 // ========================================
-import { enTrades, contratsOuverts, pnlNet } from './crosstrade.js';
+import { enTrades, contratsOuverts, pnlNet, heureParis } from './crosstrade.js';
 
 const cent = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -15,9 +15,10 @@ export function verifier(comptes) {
   if (!Array.isArray(comptes) || !comptes.length || comptes.length > 40) throw new Error('aucun compte reçu');
   let total = 0; const noms = new Set();
   return comptes.map((c) => {
-    if (!c || !NOM.test(c.compte) || !Array.isArray(c.lignes)) throw new Error('compte Tradovate illisible');
-    if (noms.has(c.compte)) throw new Error('compte Tradovate reçu deux fois');
+    if (!c || !NOM.test(c.compte) || !Array.isArray(c.plateforme === 'topstepx' ? c.trades : c.lignes)) throw new Error('compte illisible');
+    if (noms.has(c.compte)) throw new Error('compte reçu deux fois');
     noms.add(c.compte);
+    if (c.plateforme === 'topstepx') { total += c.trades?.length || 0; if (total > MAX_LIGNES) throw new Error('trop de lignes en une fois, choisis une période plus courte'); return verifierTopstep(c); }
     total += c.lignes.length; if (total > MAX_LIGNES) throw new Error('trop de lignes en une fois, choisis une période plus courte');
     const vus = new Map();
     for (const l of c.lignes) {
@@ -45,6 +46,33 @@ export function verifier(comptes) {
     return { nom: c.compte, executions, mouvements };
   });
 }
+
+/**
+ * TOPSTEPX (Manu, 22/12/2026) : la page Performance donne déjà des trades fermés, avec le gain brut, les commissions
+ * et les frais vraiment prélevés. Une ligne TopstepX = un trade du journal, comme dans l export CSV de TopstepX.
+ * La taille est celle de l ordre de SORTIE : -1 ferme un achat. Le gain sert de contrôle du sens et des prix.
+ */
+function verifierTopstep(c) {
+  const vus = new Map(); const faux = [];
+  for (const l of c.trades) {
+    const contrat = /^([A-Z0-9]{1,6}?)([FGHJKMNQUVXZ]\d{1,2})$/.exec(l.contrat || '');
+    const [q, e, s, pnl, fr, co] = [l.taille, l.prix_entree, l.prix_sortie, l.pnl, l.frais, l.commissions].map((x) => (typeof x === 'number' ? x : NaN));
+    if (!/^\d{1,20}$/.test(l.id) || !contrat || !Number.isInteger(q) || !q || ![e, s, pnl, fr, co].every(Number.isFinite) || fr < 0 || co < 0
+      || !Number.isFinite(Date.parse(l.entree)) || !Number.isFinite(Date.parse(l.sortie)) || Date.parse(l.sortie) < Date.parse(l.entree)) throw new Error('ligne TopstepX illisible');
+    const racine = contrat[1]; const sens = q < 0 ? 1 : -1; const n = Math.abs(q); const frais = cent(fr + co);
+    const calcule = pnlNet(racine, sens, n, e, s, 0);
+    if (calcule !== null && Math.abs(calcule - pnl) > 0.011) { faux.push({ contrat: l.contrat, net: cent(calcule - frais), net_tradovate: cent(pnl - frais), frais, frais_tradovate: frais }); continue; }
+    const entry_time = heureParis(l.entree);
+    vus.set(l.id, { instrument: racine, direction: sens > 0 ? 'LONG' : 'SHORT', type: sens > 0 ? 'Long' : 'Short', quantity: n, entry_price: e, exit_price: s,
+      entry_time, exit_time: heureParis(l.sortie), trade_date: entry_time.slice(0, 10), fees: frais, manual_pnl: cent(pnl - frais),
+      trade_trend_type: 'Non spécifié', source: 'topstepx', external_id: `tx:${c.compte}:${l.id}`, bloc: `${l.contrat}#${sens}#${l.sortie}` });
+  }
+  const refuses = new Set(faux.map((x) => x.contrat));
+  return { nom: c.compte, plateforme: 'topstepx', executions: [], mouvements: [], trades: [...vus.values()].filter((t) => !refuses.has(t.bloc.split('#')[0])).sort((a, b) => a.entry_time.localeCompare(b.entry_time)), ecarts: [...new Map(faux.map((x) => [x.contrat, x])).values()] };
+}
+
+/** TopstepX montre « 267659-28049037 » dans sa liste et « EXPRESS-V2-267659-28049037 » en titre : les deux sont acceptés sur la fiche. */
+const memeNumero = (fiche, nom, plateforme) => { const a = String(fiche || '').trim().toUpperCase(); const b = nom.toUpperCase(); return !!a && (a === b || (plateforme === 'topstepx' && /^\d+-\d{5,}$/.test(a) && b.endsWith('-' + a))); };
 
 const estFrais = (m) => /COMMISSION|FEE/.test(m.type);
 const estGain = (m) => /TRADE PAIRED/.test(m.type);
@@ -113,15 +141,15 @@ function trier(trades, manuels) {
 export function preparer({ lus, comptes, connus, liens = {} }) {
   const cles = new Set(connus.filter((x) => x.external_id).map((x) => x.external_id));
   const manuels = (id) => connus.filter((x) => !x.external_id && x.account_id === id);
-  return lus.map(({ nom, executions, mouvements }) => {
+  return lus.map(({ nom, executions, mouvements, plateforme = 'tradovate', trades: donnes, ecarts: ecartsLus }) => {
     const ouverts = contratsOuverts(executions);
-    const bruts = enTrades(executions.filter((f) => !ouverts.includes(f.instrument)));
-    const faux = mouvements ? ecarts(bruts, [...new Set(executions.map((f) => f.instrument))].filter((c) => !ouverts.includes(c)), mouvements) : [];
+    const bruts = donnes || enTrades(executions.filter((f) => !ouverts.includes(f.instrument)));
+    const faux = ecartsLus || (mouvements ? ecarts(bruts, [...new Set(executions.map((f) => f.instrument))].filter((c) => !ouverts.includes(c)), mouvements) : []);
     const tous = bruts.filter((t) => !faux.some((e) => t.bloc.startsWith(`${e.contrat}#`)));
     const trades = tous.filter((t) => !cles.has(t.external_id));
     // 1) le vrai numéro noté sur la fiche du compte. 2) déjà importé une fois. 3) les trades saisis à la main se retrouvent.
-    const num = comptes.find((c) => c.numero_compte && c.numero_compte.toUpperCase() === nom.toUpperCase());
-    const deja = connus.find((x) => x.external_id && x.external_id.startsWith(`tv:${nom}:`));
+    const num = comptes.find((c) => memeNumero(c.numero_compte, nom, plateforme));
+    const deja = connus.find((x) => x.external_id && x.external_id.startsWith(`${plateforme === 'topstepx' ? 'tx' : 'tv'}:${nom}:`));
     let connu = num ? num.id : deja && comptes.some((c) => c.id === deja.account_id) ? deja.account_id : null; let raison = num ? 'numero' : connu ? 'deja_importe' : null;
     if (!connu) {
       const scores = comptes.map((c) => ({ id: c.id, n: [...trier(trades, manuels(c.id)).values()].filter((e) => e === 'saisi').length })).sort((a, b) => b.n - a.n);
@@ -146,7 +174,7 @@ export function preparer({ lus, comptes, connus, liens = {} }) {
     }
     const somme = (l, c) => cent(l.reduce((s, t) => s + (t[c] || 0), 0));
     const combien = (e) => [...etat.values()].filter((x) => x === e).length;
-    return { nom, compte_journal: cible ? cible.id : null, raison: liens[nom] ? 'choisi' : raison, lus: tous.length, deja: tous.length - trades.length, deja_saisis: combien('saisi'),
+    return { nom, plateforme, compte_journal: cible ? cible.id : null, raison: liens[nom] ? 'choisi' : raison, lus: tous.length, deja: tous.length - trades.length, deja_saisis: combien('saisi'),
       a_verifier: trades.filter((t) => etat.get(t) === 'doute').map(({ bloc, ...t }) => t), neufs, ouverts, ecarts: faux, frais_reels: !!mouvements, total_frais: somme(neufs, 'fees'), total_net: somme(neufs, 'manual_pnl'), frais_differents: etat.frais || [], reglages,
       sans_frais: !!cible && neufs.length > 0 && sansFrais };
   });
