@@ -218,6 +218,7 @@
     });
     if (q.error) console.warn('[FORMATION] resultats de quiz illisibles :', q.error.message);
     await chargerNiveauLearnybox();
+    await chargerDelai(u);
     await chargerCitation();
     await chargerBienvenue(u);
   }
@@ -249,6 +250,78 @@
      */
     const d = window.Acces && window.Acces.droits && window.Acces.droits();
     if (d && d.niveau) _lb = Object.assign({}, _lb || {}, { niveau: d.niveau, source: 'coach' });
+  }
+
+  /* ══ LES 14 JOURS DE RETRACTATION (Manu, 22/12) ════════════════════════ */
+  /**
+   * ⚠️ REQUETE A PART, ET TOLERANTE : avant la migration les colonnes n existent pas, et une
+   * erreur ici ne doit rien fermer ni rien ouvrir. ⛔ Le verrou est au serveur et en base,
+   * cet ecran ne fait qu expliquer et recueillir la signature.
+   */
+  let _delai = null;
+  async function chargerDelai(u) {
+    _delai = null;
+    const { data, error } = await cli().from('acces_membre').select('retractation_fin, levee_le').eq('user_id', u).maybeSingle();
+    if (error) return;
+    if (data && data.retractation_fin && new Date(data.retractation_fin) > new Date()) _delai = { fin: data.retractation_fin, leveeLe: data.levee_le };
+  }
+  const jourDelai = () => new Date(_delai.fin).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' });
+  /** Le bandeau sous le titre « Intermédiaire ». Le bouton n apparait qu une fois les quiz réussis. */
+  function bandeauDelai(niv) {
+    if (!_delai || niv.cle !== 'intermediaire' || niveauAcquis(niv)) return '';
+    if (_delai.leveeLe) return `<div class="delai14"><p><b>Ta demande est signée.</b> On vérifie tes quiz, puis on ouvre ton niveau.</p></div>`;
+    const pret = !quizManquantsAvant(niv).length;
+    return `<div class="delai14"><p><b>Ce niveau peut s’ouvrir à partir du ${txt(jourDelai())}</b>, à la fin de tes 14 jours de rétractation. ${pret ? 'Tu as réussi tes quiz et tu veux avancer plus vite ? Tu peux le demander.' : 'D’ici là, réussis les quiz du niveau Débutant.'}</p>
+      ${pret && !vueCoach() ? '<button type="button" class="btn btn-ghost" data-lever-delai>Commencer plus tôt</button>' : ''}</div>`;
+  }
+  async function appelLevee(corps, avecJeton) {
+    const h = { 'Content-Type': 'application/json' };
+    if (avecJeton) { const { data } = await cli().auth.getSession(); h.Authorization = `Bearer ${(data && data.session && data.session.access_token) || ''}`; }
+    const r = await fetch('/api/coach/membres', { method: 'POST', headers: h, body: JSON.stringify(corps) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw new Error(r.status < 500 && d.motif ? d.motif : 'Ta demande n’est pas partie. Réessaie dans un instant.');
+    return d.resultat;
+  }
+  async function montrerLevee(bouton) {
+    if (document.getElementById('formationLevee') || !_delai) return;
+    if (bouton) bouton.disabled = true;
+    let t;
+    try { t = await appelLevee({ action: 'texte_levee' }); } catch (e) { window.alert(e.message); return; } finally { if (bouton) bouton.disabled = false; }
+    const d = document.createElement('dialog');
+    d.id = 'formationLevee';
+    d.className = 'f-bienvenue f-levee';
+    d.setAttribute('aria-labelledby', 'leveeTitre');
+    d.innerHTML = `
+      <form class="f-bienvenue__cadre" novalidate>
+        <button type="button" class="f-bienvenue__croix" data-fermer aria-label="Fermer">&times;</button>
+        <h2 class="f-bienvenue__titre" id="leveeTitre">Commencer l’Intermédiaire plus tôt</h2>
+        <p class="f-levee__note">Rien ne t’oblige à signer. Sans signature, le niveau peut s’ouvrir à partir du ${txt(jourDelai())}, et tu gardes tes 14 jours en entier.</p>
+        <label class="f-levee__case"><input type="checkbox" name="demande"><span>${txt(t.demande)}</span></label>
+        <label class="f-levee__case"><input type="checkbox" name="perte"><span>${txt(t.perte)}</span></label>
+        <p class="f-levee__note">${txt(t.effets)}</p>
+        <label class="f-levee__nom">Signe avec ton prénom et ton nom<input name="nom" autocomplete="name" maxlength="120"></label>
+        <p class="f-levee__erreur" role="alert"></p>
+        <button type="submit" class="btn btn-gold">Signer ma demande</button>
+      </form>`;
+    document.body.appendChild(d);
+    d.addEventListener('close', () => d.remove());
+    d.querySelector('[data-fermer]').addEventListener('click', () => d.close());
+    const f = d.querySelector('form'); const err = d.querySelector('.f-levee__erreur'); const ok = d.querySelector('[type=submit]');
+    f.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const nom = f.elements.nom.value.trim();
+      if (!f.elements.demande.checked || !f.elements.perte.checked) { err.textContent = 'Coche les deux cases pour signer.'; return; }
+      if (nom.length < 4 || !nom.includes(' ')) { err.textContent = 'Écris ton prénom et ton nom.'; f.elements.nom.focus(); return; }
+      err.textContent = ''; ok.disabled = true; ok.textContent = 'Envoi…';
+      try {
+        const r = await appelLevee({ action: 'lever_retractation', nom, demande: true, perte: true, version: t.version }, true);
+        _delai.leveeLe = r.levee_le;
+        f.innerHTML = '<h2 class="f-bienvenue__titre">C’est signé</h2><p class="f-levee__note">Ta confirmation part par e-mail. On vérifie tes quiz, puis on ouvre ton niveau.</p><button type="button" class="btn btn-gold">Fermer</button>';
+        const b = f.querySelector('button'); b.addEventListener('click', () => d.close()); b.focus();
+        document.querySelectorAll('#formationApp .delai14').forEach((x) => { x.outerHTML = bandeauDelai(D().NIVEAUX_PARCOURS[1]); });
+      } catch (e) { err.textContent = e.message; ok.disabled = false; ok.textContent = 'Signer ma demande'; }
+    });
+    if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
   }
 
   /* ══ LA FENETRE DE BIENVENUE ═══════════════════════════════════════════ */
@@ -2030,6 +2103,7 @@
             <div><div class="eyebrow">Niveau</div><h3>${txt(niv.nom)}</h3></div>
             <span class="niveau__etat ${finis === total ? 'ok' : ''}">${ouvert ? `${finis} / ${total} module${total > 1 ? 's' : ''} validé${finis > 1 ? 's' : ''}` : `${I.lock} Niveau fermé`}</span>
           </div>
+          ${bandeauDelai(niv)}
           <div class="grid">${siens.map((m) => carteModule(m, M, premierOuvert)).join('')}</div>
         </div>`;
       }).join('')}
@@ -3827,11 +3901,12 @@
   document.addEventListener('click', (e) => {
     const racine = $('formationApp');
     if (!racine || !racine.contains(e.target)) return;
-    const t = e.target.closest('[data-go],[data-mod],[data-open],[data-chap],[data-complete],[data-undo],[data-export],[data-bienvenue],[data-son],[data-lire],[data-quiz-commencer],[data-quiz-suiv],[data-quiz-prec],[data-rep],[data-quiz-scene],[data-quiz-reecrire],[data-quiz-module],[data-rejouer],[data-theme-btn],[data-certificat]');
+    const t = e.target.closest('[data-go],[data-mod],[data-open],[data-chap],[data-complete],[data-undo],[data-export],[data-bienvenue],[data-son],[data-lire],[data-quiz-commencer],[data-quiz-suiv],[data-quiz-prec],[data-rep],[data-quiz-scene],[data-quiz-reecrire],[data-quiz-module],[data-rejouer],[data-theme-btn],[data-certificat],[data-lever-delai]');
     if (!t) return;
     // ⛔ LA CARTE INTRODUCTION OUVRE LA VIDEO DE BIENVENUE, forcee : c est le
     // moyen d y revenir apres l avoir fermee a la premiere connexion.
     if (t.hasAttribute('data-bienvenue')) { montrerBienvenue(true); return; }
+    if (t.hasAttribute('data-lever-delai')) { void montrerLevee(t); return; }
     if (t.hasAttribute('data-son')) { basculerSon(); return; }
     if (t.hasAttribute('data-theme-btn')) { basculerTheme(); return; }
     /* ── Le lecteur et le quiz ─────────────────────────────────────────── */

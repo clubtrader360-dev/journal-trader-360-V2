@@ -429,6 +429,18 @@ dialog.f-bienvenue::backdrop { background: rgba(5, 5, 6, .78); }
    l'iframe prend tout l'emplacement, au même rapport 16/9. */
 .f-bienvenue__lecteur--video { position: relative; border: 0; background: #000; overflow: hidden; }
 .f-bienvenue__lecteur--video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.f-levee .f-bienvenue__cadre { text-align: left; }
+.f-levee .f-bienvenue__titre { padding-right: 2rem; }
+.f-levee__note { margin: 0 0 1rem; font-size: 1rem; line-height: 1.55; color: #b9bcc2; }
+.f-levee__case { display: flex; gap: .8rem; align-items: flex-start; margin: 0 0 .7rem; padding: .9rem 1rem; border: 1px solid #2a2d35; border-radius: 14px; font-size: 1rem; line-height: 1.5; cursor: pointer; }
+.f-levee__case input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: #e8b84b; }
+.f-levee__nom { display: block; margin: 0 0 1rem; font-size: 1rem; }
+.f-levee__nom input { display: block; width: 100%; box-sizing: border-box; margin-top: .4rem; padding: .8rem .9rem; border: 1px solid #2a2d35; border-radius: 12px; background: #0a0a0d; color: #f7f6f3; font: inherit; font-size: 17px; }
+.f-levee .btn { width: 100%; min-height: 50px; padding: .8rem 1.4rem; border: 0; border-radius: 40px; background: #e8b84b; color: #120e07; font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+.f-levee .btn:disabled { opacity: .6; cursor: default; }
+.f-levee .btn:focus-visible, .f-levee input:focus-visible { outline: 2px solid #e8b84b; outline-offset: 3px; }
+.f-levee__erreur { margin: 0 0 .8rem; font-weight: 600; color: #ff8b7a; }
+.f-levee__erreur:empty { display: none; }
 .f-bienvenue__sous { margin: 0 0 1.25rem; font-size: .9rem; color: #b9bcc2; line-height: 1.5; }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -864,6 +876,8 @@ dialog.f-bienvenue::backdrop { background: rgba(5, 5, 6, .78); }
 #formationApp .niveau__etat{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink-soft);padding:6px 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:rgba(255,255,255,.03);white-space:nowrap}
 #formationApp .niveau__etat svg{width:12px;height:12px}
 #formationApp .niveau__etat.ok{color:var(--ok-glow);border-color:rgba(16,185,129,.35);background:var(--ok-wash)}
+#formationApp .delai14{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 14px;padding:16px 18px;border:1px solid var(--gold-line);border-radius:16px;background:rgba(232,184,75,.06)}
+#formationApp .delai14 p{flex:1 1 320px;margin:0;font-size:16px;line-height:1.5}
 #formationApp .niveau--cert{margin-top:6px}
 #formationApp .mod--cert{min-height:0;padding:34px 36px;border-color:var(--gold-line);background:linear-gradient(135deg,rgba(232,184,75,.12),rgba(17,19,24,.85) 55%);display:grid;grid-template-columns:1fr auto;gap:10px 28px;align-items:center}
 #formationApp .mod--cert .num{grid-column:1}
