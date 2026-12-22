@@ -2491,7 +2491,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=330"></script>
+<script src="/assets/appli-trader360.js?v=331"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -3261,7 +3261,6 @@ console.log('[OK] Fonctions modales exposées globalement');
         var el = document.getElementById(prefix + 'ES');
         if (el) el.focus();
     };
-    // 22/12 (Manu) : le vrai numéro du compte, obligatoire à la création et à la modification. false = vide ou mal écrit (message déjà affiché).
     // 22/12 (Manu) : date du solde de démarrage, facultative. null = vide, false = refusée (message déjà affiché).
     window.lireDateDepart = function (id, idSolde) {
         var v = String((document.getElementById(id) || {}).value || '');
@@ -3271,6 +3270,7 @@ console.log('[OK] Fonctions modales exposées globalement');
         if (v > auj || v < '2000-01-01') { alert('❌ Vérifie la date du solde de démarrage. Elle ne peut pas être dans le futur.'); return false; }
         return v;
     };
+    // 22/12 (Manu) : le vrai numéro du compte, obligatoire à la création et à la modification. false = vide ou mal écrit (message déjà affiché).
     window.lireNumeroCompte = function (id) {
         var v = String((document.getElementById(id) || {}).value || '').replace(/\s+/g, '');
         if (/^[A-Za-z0-9][A-Za-z0-9_.#-]{2,59}$/.test(v)) return v;
@@ -3287,7 +3287,7 @@ console.log('[OK] Fonctions modales exposées globalement');
             var el = document.getElementById(prefix + sym);
             if (el) el.value = (d[sym] !== undefined) ? d[sym] : '';
         });
-        window.lockFees(prefix, true);
+        window.lockFees(prefix, firm !== 'Autre'); // « Autre » : pas de tarif connu, le membre saisit ses frais
     };
     (function () {
         var go = function () { window.lockFees('accFee', true); window.lockFees('editAccFee', true); };
@@ -6447,7 +6447,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="text" id="accountName" placeholder="Ex: Compte 100K" required>
                 </div>
                 <div class="form-group">
-                    <label>Numéro du compte <span style="font-weight: 400; opacity: 0.7;">obligatoire</span></label>
+                    <label>Numéro du compte</label>
                     <input type="text" id="accountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" required autocomplete="off" autocapitalize="off" spellcheck="false">
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
                 </div>
@@ -6480,6 +6480,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <option value="Take Profit">Take Profit</option>
                         <option value="Topstep">Topstep</option>
                         <option value="Tradeify">Tradeify</option>
+                        <option value="Autre">Autre</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -6534,7 +6535,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="text" id="editAccountName" placeholder="Ex: Compte 100K" required>
                 </div>
                 <div class="form-group">
-                    <label>Numéro du compte <span style="font-weight: 400; opacity: 0.7;">obligatoire</span></label>
+                    <label>Numéro du compte</label>
                     <input type="text" id="editAccountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" required autocomplete="off" autocapitalize="off" spellcheck="false">
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
                 </div>
@@ -6563,6 +6564,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <option value="Take Profit">Take Profit</option>
                         <option value="Topstep">Topstep</option>
                         <option value="Tradeify">Tradeify</option>
+                        <option value="Autre">Autre</option>
                     </select>
                 </div>
                 <div class="form-group">
