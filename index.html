@@ -2491,7 +2491,7 @@
 <script src="/assets/coach-view.js"></script>
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261216b"></script>
-<script src="/supabase-trades.js?v=20261222p"></script>
+<script src="/supabase-trades.js?v=20261222q"></script>
 <script src="/supabase-journal.js"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js?v=20261220a"></script>
@@ -2519,7 +2519,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=336"></script>
+<script src="/assets/appli-trader360.js?v=340"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -11340,10 +11340,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const m = document.getElementById('deactivateModal');
             if (m) m.style.display = 'none';
             if (!id) return;
-            let blown = [];
-            try { blown = (JSON.parse(localStorage.getItem('blownAccounts') || '[]') || []).filter(x => x !== null && !isNaN(x)).map(x => parseInt(x)); } catch (e) {}
-            if (blown.indexOf(id) === -1) blown.push(id);
-            localStorage.setItem('blownAccounts', JSON.stringify(blown));
+            await window.definirCompteDesactive(id, true);
             window.__deactivateId = null;
             if (typeof window.loadAccounts === 'function') await window.loadAccounts();
         };
@@ -11540,38 +11537,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 return false;
             }
             
-            // Mettre à jour localStorage
-            let blownAccounts = JSON.parse(localStorage.getItem('blownAccounts') || '[]');
-            
-            // ✅ NETTOYER : Supprimer les valeurs invalides (null, undefined, NaN)
-            blownAccounts = blownAccounts.filter(id => id !== null && id !== undefined && !isNaN(id));
-            
-            const accountIdInt = parseInt(draggedAccountId);
-            
-            console.log('[DROP] 📦 Avant modification - blownAccounts:', blownAccounts);
-            
-            if (targetZone === 'blown') {
-                // Déplacer vers "Comptes Cramés"
-                if (!blownAccounts.includes(accountIdInt)) {
-                    blownAccounts.push(accountIdInt);
-                    console.log('[DROP] ✅ Compte ajouté aux cramés:', accountIdInt);
-                } else {
-                    console.log('[DROP] ⚠️ Compte déjà dans cramés:', accountIdInt);
-                }
-            } else if (targetZone === 'active') {
-                // Restaurer vers "Comptes Actifs"
-                const index = blownAccounts.indexOf(accountIdInt);
-                if (index > -1) {
-                    blownAccounts.splice(index, 1);
-                    console.log('[DROP] ✅ Compte retiré des cramés:', accountIdInt);
-                } else {
-                    console.log('[DROP] ⚠️ Compte pas dans cramés:', accountIdInt);
-                }
-            }
-            
-            localStorage.setItem('blownAccounts', JSON.stringify(blownAccounts));
-            console.log('[DROP] 💾 Après modification - blownAccounts:', blownAccounts);
-            console.log('[DROP] 💾 localStorage.blownAccounts:', localStorage.getItem('blownAccounts'));
+            // Enregistré dans la base : le même classement sur tous les appareils
+            await window.definirCompteDesactive(parseInt(draggedAccountId), targetZone === 'blown');
             
             // Rafraîchir l'affichage
             if (typeof window.loadAccounts === 'function') {
