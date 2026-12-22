@@ -1252,6 +1252,7 @@ try {
     if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive() && S.coach) { window.CoachView.exit('/journal'); return; }
     if (!visible('mainApp') && A.entrer) A.entrer('journal');
     if (window.showSection) window.showSection(cible === 'checklist' ? 'checklist' : 'dashboard');
+    if (A.chargerJournalCoach) A.chargerJournalCoach();
     majNav();
   }
 
