@@ -54,8 +54,8 @@ try {
       .replace(/\[([^\]\n]{1,80})\]\((https?:\/\/[^\s()<]+)\)/g, (t, lib, url) => { nommes.push(`<a href="${url}" target="_blank" rel="noopener noreferrer">${lib}</a>`); return `\u0000${nommes.length - 1}\u0000`; })
       .replace(/(https?:\/\/[^\s<\u0000]+[^\s<.,;:!?)\]\u0000])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
       .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
-      // Les mentions (« @Prénom N. », « @trader360 ») ressortent en or, sur fond or seulement quand c est moi qui suis cité
-      .replace(/(^|[\s(>])@(trader360|[A-Za-zÀ-ÖØ-öø-ÿ'-]{2,30}(?:\s[A-ZÀ-Ö]\.)?)/g, (t, av, nom) => `${av}<span class="cm-mention ${S.prenom && nom.toLowerCase().startsWith(S.prenom.toLowerCase()) ? 'est-moi' : ''}">@${nom}</span>`)
+      // Les mentions (« @Prénom N. », « @trader360 ») ressortent en or, jamais sur un fond (Manu, 22/12)
+      .replace(/(^|[\s(>])@(trader360|[A-Za-zÀ-ÖØ-öø-ÿ'-]{2,30}(?:\s[A-ZÀ-Ö]\.)?)/g, (t, av, nom) => `${av}<span class="cm-mention">@${nom}</span>`)
       .replace(/\n/g, '<br>')
       .replace(/\u0000(\d+)\u0000/g, (t, i) => nommes[+i] || '');
   };
