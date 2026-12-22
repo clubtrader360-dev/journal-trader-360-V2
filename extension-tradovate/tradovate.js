@@ -31,15 +31,17 @@
     button.or{background:#d4af37;border-color:#d4af37;color:#14110a;flex:1.6}
     button.red{position:absolute;top:12px;right:12px;width:36px;min-height:36px;flex:none;border:0;font-size:22px;line-height:1;color:#b9b9bd}
     button.red:hover{color:#d4af37}
-    button.tai{position:absolute;top:12px;right:50px;width:36px;min-height:36px;flex:none;padding:0;border:0;font-size:14px;color:#b9b9bd}button#moins{right:86px;font-size:12px}button.tai:hover{color:#d4af37}button.tai:disabled{opacity:.35;cursor:default}
+    svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
+    .loupe{position:absolute;top:15px;right:50px;display:flex;align-items:center;height:30px;border:1px solid #45413a;border-radius:15px;color:#d4af37}.loupe>svg{width:15px;height:15px;margin:0}
+    .loupe button{flex:none;width:30px;height:28px;min-height:0;padding:0;border:0;color:#f2f2f2}.loupe button svg{width:14px;height:14px}.loupe button:hover{color:#d4af37}.loupe button:disabled{opacity:.35;cursor:default}
     button.mini{display:none;width:52px;height:52px;min-height:0;padding:0;border:0;border-radius:8px;background:transparent;opacity:.8;transition:opacity .2s}
     button.mini:hover,button.mini:focus-visible{opacity:1}button.mini img{display:block;width:100%;height:100%}
     .petite section{display:none}.petite button.mini{display:block}
     button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f0d27a;outline-offset:2px}
-  </style><div id="tout"><section role="region" aria-label="Journal Trader 360"><h2>Journal Trader 360</h2><button type="button" class="tai" id="moins" title="Plus petit" aria-label="Fenêtre plus petite">A−</button><button type="button" class="tai" id="plus" title="Plus grand" aria-label="Fenêtre plus grande">A+</button><button type="button" class="red" title="Réduire" aria-label="Réduire la fenêtre Journal Trader 360">–</button><div id="c" aria-live="polite"></div></section><button type="button" class="mini" title="Journal Trader 360" aria-label="Rouvrir la fenêtre Journal Trader 360"><img alt="" src="${chrome.runtime.getURL('icone-128.png')}"></button></div>`;
+  </style><div id="tout"><section role="region" aria-label="Journal Trader 360"><h2>Journal Trader 360</h2><div class="loupe" role="group" aria-label="Taille de la fenêtre"><button type="button" id="moins" title="Plus petit" aria-label="Fenêtre plus petite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><button type="button" id="plus" title="Plus grand" aria-label="Fenêtre plus grande"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></div><button type="button" class="red" title="Réduire" aria-label="Réduire la fenêtre Journal Trader 360"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button><div id="c" aria-live="polite"></div></section><button type="button" class="mini" title="Journal Trader 360" aria-label="Rouvrir la fenêtre Journal Trader 360"><img alt="" src="${chrome.runtime.getURL('icone-128.png')}"></button></div>`;
   const c = o.getElementById('c');
   document.documentElement.appendChild(hote);
-  // Taille (Manu 22/12) : réglable avec A− et A+, gardée sur cet ordinateur. Au départ : taille normale (19h33, moitié du double essayé), jamais plus grande que la fenêtre.
+  // Taille (Manu 22/12) : réglable avec − loupe + (19h54), gardée sur cet ordinateur. Au départ : taille normale (19h33, moitié du double essayé), jamais plus grande que la fenêtre.
   const cadre = o.querySelector('section');
   const MIN = 0.7; const MAX = 2;
   let choisie = Number((await chrome.storage.local.get('taille').catch(() => ({}))).taille) || 0;

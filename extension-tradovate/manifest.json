@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Journal Trader 360",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Envoie tes trades Tradovate dans ton journal Trader 360, quand tu l'autorises.",
   "minimum_chrome_version": "111",
   "icons": {
