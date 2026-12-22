@@ -94,6 +94,7 @@
   #t360Bandeau > span{grid-column:6}
   #t360Bandeau .t360-bd-cert{grid-column:2;justify-self:end}
   #t360Bandeau .t360-bd-adm{grid-column:2;justify-self:end;position:relative}
+  html.t360-appli.t360-avec-bandeau body #communauteApp > .cm-burger{top:calc(env(safe-area-inset-top,0px) + 62px)!important;z-index:6!important}
   #t360Bandeau .t360-bd-adm svg{width:22px;height:22px}
   #t360Bandeau .t360-bd-nb{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ef4444;color:#fff;font:700 10.5px/17px Inter,sans-serif;font-style:normal;text-align:center}
   #t360Bandeau .t360-bd-b.t360-bd-cert,#t360Bandeau .t360-bd-b.t360-bd-cert.est-certifie{background:none!important;border:0!important;box-shadow:none!important}
