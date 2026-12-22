@@ -21,6 +21,37 @@
   // ========================================
   // 2️⃣ LOAD ACCOUNTS
   // ========================================
+  // 22/12 (Manu) : un compte désactivé l'est sur tous les appareils (colonne accounts.desactive).
+  // Avant, c'était retenu seulement dans le navigateur. Au premier chargement, cet ancien réglage est repris dans la base.
+  function lireDesactivesNavigateur() {
+    try { return (JSON.parse(localStorage.getItem('blownAccounts') || '[]') || []).filter(x => x !== null && !isNaN(parseInt(x))).map(x => parseInt(x)); } catch (e) { return []; }
+  }
+  function reprendreDesactives(supabase, comptes) {
+    const local = lireDesactivesNavigateur();
+    comptes.forEach(c => {
+      if ((c.desactive === null || c.desactive === undefined) && local.includes(parseInt(c.id))) {
+        c.desactive = true;
+        supabase.from('accounts').update({ desactive: true }).eq('id', c.id).eq('user_id', window.currentUser.uuid)
+          .then(({ error }) => { if (error) console.warn('[TRADES] reprise du compte désactivé', c.id, error.message); });
+      }
+    });
+    const miens = comptes.map(c => parseInt(c.id));
+    const ids = comptes.filter(c => c.desactive === true).map(c => parseInt(c.id));
+    // Le navigateur garde une copie pour les écrans qui la lisent (import CSV)
+    try { localStorage.setItem('blownAccounts', JSON.stringify(local.filter(id => !miens.includes(id)).concat(ids))); } catch (e) {}
+    return ids;
+  }
+  window.definirCompteDesactive = async function (id, desactive) {
+    if (!window.currentUser || !window.currentUser.uuid) return false;
+    const { data, error } = await window.supabaseClient.from('accounts').update({ desactive: desactive }).eq('id', id).eq('user_id', window.currentUser.uuid).select('id');
+    if (error || !data || !data.length) {
+      console.error('[TRADES] désactivation non enregistrée', error);
+      alert(desactive ? '❌ Le compte n\'a pas été désactivé. Vérifie ta connexion et réessaie.' : '❌ Le compte n\'a pas été réactivé. Vérifie ta connexion et réessaie.');
+      return false;
+    }
+    return true;
+  };
+
 async function loadAccounts() {
     console.log('[TRADES] loadAccounts - START');
     
@@ -34,7 +65,7 @@ async function loadAccounts() {
     try {
         const { data, error } = await supabase
             .from('accounts')
-            .select('id, name, type, initial_balance, current_balance, active, risk_per_trade, prop_firm, default_fees, start_balance, start_date, numero_compte')
+            .select('id, name, type, initial_balance, current_balance, active, risk_per_trade, prop_firm, default_fees, start_balance, start_date, numero_compte, desactive')
             .eq('user_id', window.currentUser.uuid)
             .order('created_at', { ascending: false });
         
@@ -44,6 +75,7 @@ async function loadAccounts() {
         }
         
         console.log(`[TRADES] ✅ ${data.length} compte(s) chargé(s)`);
+        const comptesDesactives = reprendreDesactives(supabase, data);
         
         // Hydratation TOUS les selects (seulement si existent dans le DOM)
         const selectIds = ['tradeAccount', 'costAccountId', 'payoutAccountId', 'payoutAccount', 'csvTargetAccount'];
@@ -108,17 +140,7 @@ async function loadAccounts() {
         const blownAccountsSection = document.getElementById('blownAccountsSection');
         
         if (accountsList) {
-            // Charger la liste des comptes cramés depuis localStorage (visuel uniquement)
-            let blownAccountIdsRaw = JSON.parse(localStorage.getItem('blownAccounts') || '[]');
-            
-            // ✅ NETTOYER : Supprimer les valeurs invalides (null, undefined, NaN) AVANT conversion
-            blownAccountIdsRaw = blownAccountIdsRaw.filter(id => id !== null && id !== undefined && !isNaN(parseInt(id)));
-            
-            // Forcer la conversion en nombres pour éviter les problèmes de comparaison
-            const blownAccountIds = blownAccountIdsRaw.map(id => parseInt(id));
-            
-            console.log('[TRADES] 🔍 localStorage blownAccounts (raw):', blownAccountIdsRaw);
-            console.log('[TRADES] 🔍 localStorage blownAccounts (parsed):', blownAccountIds);
+            const blownAccountIds = comptesDesactives;
             console.log('[TRADES] 🔍 Tous les comptes (data):', data.map(a => ({ id: a.id, name: a.name, typeId: typeof a.id })));
             
             // Séparer les comptes actifs et cramés
@@ -302,7 +324,7 @@ async function loadAccounts() {
       const { data, error } = await supabase
         .from('accounts')
         .insert([payloadFinal])
-        .select('id, name, type, initial_balance, current_balance, active, risk_per_trade, prop_firm, default_fees, start_balance, start_date, numero_compte')
+        .select('id, name, type, initial_balance, current_balance, active, risk_per_trade, prop_firm, default_fees, start_balance, start_date, numero_compte, desactive')
         .single();
 
       if (error) {
