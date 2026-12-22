@@ -365,14 +365,15 @@ export const LIEN_PARRAINAGE = 'https://journaltrader360.fr/#parrainage';
 // Même lien que l'encart prospects d'avant la v22 (lienCandidature('prospects', 'questionnaire')).
 export const URL_QUESTIONNAIRE_PROSPECTS = 'https://www.trader360.fr/candidater/?utm_source=brief&amp;utm_medium=email&amp;utm_campaign=prospects&amp;utm_content=questionnaire';
 
-// Icônes des réseaux : PNG or sur fond transparent, hébergés sur le site (Gmail
-// n'affiche pas le SVG). `ICONES_ESSAI` = celles de la référence (icons8), pour l'essai
-// uniquement, tant que les PNG ne sont pas en ligne (Manu, 26/11/2026 : en ligne au merge).
+// Icônes des réseaux aux VRAIES couleurs de chaque marque (Manu, 22/12/2026, membres et
+// prospects). Chaque PNG EST le disque entier, donc le pictogramme est toujours centré.
+// Mêmes fichiers que les courriels du site public, hébergés dans trader360-site,
+// public/courriel/reseaux/ : ne pas les y supprimer.
 export const ICONES_SITE = {
-  instagram: 'https://journaltrader360.fr/assets/reseaux/instagram-or.png',
-  youtube: 'https://journaltrader360.fr/assets/reseaux/youtube-or.png',
-  tiktok: 'https://journaltrader360.fr/assets/reseaux/tiktok-or.png',
-  facebook: 'https://journaltrader360.fr/assets/reseaux/facebook-or.png',
+  instagram: 'https://www.trader360.fr/courriel/reseaux/instagram.png',
+  youtube: 'https://www.trader360.fr/courriel/reseaux/youtube.png',
+  tiktok: 'https://www.trader360.fr/courriel/reseaux/tiktok.png',
+  facebook: 'https://www.trader360.fr/courriel/reseaux/facebook.png',
 };
 export const ICONES_ESSAI = {
   instagram: 'https://img.icons8.com/ios-filled/50/d4af37/instagram-new.png',
@@ -435,7 +436,7 @@ function blocParrainage(prospects) {
 function blocReseaux(icones) {
   return '<div style="text-align:center;"><div style="color:#ac862b; font-size:13px; letter-spacing:0.16em; text-transform:uppercase; font-weight:700; padding:0 0 10px;">Suis Trader 360</div>'
     + '<table role="presentation" align="center" cellspacing="0" cellpadding="0" style="margin:0 auto;"><tr>'
-    + RESEAUX.map(([k, url, nom]) => `<td style="padding:0 7px;"><a href="${url}" style="display:inline-block; width:36px; height:36px; line-height:36px; border-radius:18px; background:#000B25; border:1px solid #d4af37; text-align:center; text-decoration:none;"><img src="${icones[k]}" width="22" height="22" alt="${nom}" style="display:inline-block; width:22px; height:22px; border:0; vertical-align:middle; margin-top:-2px;"></a></td>`).join('')
+    + RESEAUX.map(([k, url, nom]) => `<td align="center" valign="middle" width="44" style="padding:0 7px; line-height:0; font-size:0;"><a href="${url}" style="display:block; width:44px; height:44px; text-decoration:none;"><img src="${icones[k]}" width="44" height="44" alt="${nom}" style="display:block; width:44px; height:44px; border:0;"></a></td>`).join('')
     + '</tr></table></div>';
 }
 
