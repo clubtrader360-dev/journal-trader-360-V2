@@ -49,7 +49,7 @@ export default async function handler(req, res) {
     if (action === 'sync')       return await handleSync(req, res, user_id);
     if (action === 'ct-etat')    return res.status(200).json({ disponible: essaiCrossTrade(user_id) });
     if (action === 'ct-import')  return await handleCrossTrade(req, res, user_id);
-    if (action === 'tv-etat')    return res.status(200).json({ disponible: user_id === ESSAI_CROSSTRADE });
+    if (action === 'tv-etat')    return res.status(200).json({ disponible: await estCoach(user_id) });
     if (action === 'tv-import')  return await handleExtension(req, res, user_id);
     return res.status(400).json({ error: 'action inconnue' });
   } catch (err) {
@@ -565,10 +565,16 @@ async function handleCrossTrade(req, res, user_id) {
 // ============================================================
 // EXTENSION « Journal Trader 360 » (Manu, 22/12/2026) : le membre ouvre Tradovate, autorise la lecture,
 // et le journal reçoit les exécutions qu il a lues. Sans `confirmer`, rien n est écrit : c est l aperçu.
-// Ouvert au compte de Manu seulement, en préversion.
+// Ouvert aux coachs seulement pour le moment (Manu, 22/12/2026 22h15).
 // ============================================================
+async function estCoach(user_id) {
+  const { data, error } = await getServiceClient().from('users').select('role, status').eq('uuid', user_id).maybeSingle();
+  if (error) throw error;
+  return !!data && data.role === 'coach' && ['active', 'approved'].includes(data.status);
+}
+
 async function handleExtension(req, res, user_id) {
-  if (user_id !== ESSAI_CROSSTRADE) throw httpError(403, 'Import Tradovate pas encore ouvert');
+  if (!(await estCoach(user_id))) throw httpError(403, 'Import Tradovate pas encore ouvert');
   const corps = (await readJson(req)) || {};
   let lus;
   try { lus = verifier(corps.comptes); } catch (e) { throw httpError(400, e.message); }

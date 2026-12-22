@@ -1,5 +1,5 @@
-/* IMPORT TRADOVATE (Manu, 22/12/2026), essai : un bouton à côté de l import CSV, dans le Journal des trades.
-   Il n apparaît que si le serveur répond « disponible » (aujourd hui : le compte de Manu seulement).
+/* IMPORT TRADOVATE (Manu, 22/12/2026) : un bouton à côté de l import CSV, dans le Journal des trades.
+   Il n apparaît que si le serveur répond « disponible » (aujourd hui : les coachs seulement, Manu 22/12).
    Il ouvre l extension Chrome « Journal Trader 360 » ; le membre se connecte à Tradovate, choisit la période et
    autorise. Cette autorisation suffit (Manu 22/12) : les trades nouveaux s ajoutent tout seuls quand chaque compte est
    reconnu par son numéro. Seul un compte non reconnu fait poser la question « dans quel compte ? ». */
@@ -129,7 +129,7 @@
 
   // On attend la connexion du membre aussi longtemps qu il faut (avant, le bouton abandonnait après 60 secondes)
   let essais = 0;
-  // Logo fourni par Manu (fichier du 22/12), jamais redessiné. À couvrir par l accord écrit de Tradovate avant l ouverture aux membres.
+  // Logo fourni par Manu (fichier du 22/12), jamais redessiné.
   const LOGO = (style) => '<img src="/assets/marque/tradovate-rond.png" alt="" style="' + style + '">';
   const t = setInterval(async () => {
     const csv = document.querySelector('button[onclick="showImportCSVModal()"]');
