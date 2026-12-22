@@ -4216,6 +4216,12 @@ html.t360-appli #communauteApp .ac-st__plus { display: grid !important; place-it
 html.t360-appli #communauteApp .ac-st__pignon::before { content: ""; position: absolute; inset: -11px; border-radius: 50%; }
 html.t360-appli #communauteApp .ac-st__pignon svg { fill: #1a1306; stroke: none; }
 html.t360-appli #communauteApp .ac-st__pignon { z-index: 1; }
+/* La date sort du flux : elle n agrandit pas le bloc et ne décale pas les autres. */
+html.t360-appli #communauteApp .ac-st { position: relative; }
+html.t360-appli #communauteApp .ac-st__date { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 1px; font-size: 10px; line-height: 1.2; color: #e8c766; white-space: nowrap; }
+html.t360-appli #communauteApp .ac-st__date[hidden] { display: none; }
+html.t360-appli body:not(.dark-mode) #communauteApp .ac-st__date { color: #8A6512; }
+html.t360-appli #communauteApp .ac-stories:has(.ac-st__date:not([hidden])) { padding-bottom: 16px !important; }
 
 /* 22/12 (Manu) : question du jour et partage d un trade depuis l Accueil. */
 #communauteApp .ac-qj__q { margin: 0 0 12px; font-size: 18px; line-height: 1.4; font-weight: 600; }

@@ -48,9 +48,52 @@
     apercu();
     if (!boite.open) boite.showModal();
   }
+  // ── Les « i » des blocs du haut du journal (Manu 23/12 00h41 : au doigt, ils ne s ouvraient pas).
+  // iPhone n a pas de survol : un toucher sur le « i » ou sur le titre du bloc ouvre une bulle posée au-dessus de
+  // tout, toujours entière à l écran. Chaque bulle dit depuis quand le chiffre est compté.
+  const BLOCS = '#dashboard .traderzella-banner:has(#netPnlValue)';
+  const periode = (i) => {
+    const d = window.T360PnlDepuis; const premier = filtres().reduce((m, t) => (valide(String(t.date)) && (!m || t.date < m) ? t.date : m), null);
+    if (i.closest('.metric-item').querySelector('#netPnlValue') && valide(d)) return 'Compté depuis le ' + fr(d) + ', la date choisie avec le pignon.';
+    return premier ? 'Compté sur tout le journal, depuis le ' + fr(premier) + '.' : '';
+  };
+  const dater = (i) => {
+    const t = i.querySelector('.tooltip'); if (!t) return;
+    let l = t.querySelector('[data-pd-periode]');
+    if (!l) { l = document.createElement('span'); l.dataset.pdPeriode = ''; l.style.cssText = 'display:block;margin-top:6px;font-weight:600'; t.appendChild(l); }
+    l.style.color = getComputedStyle(t).backgroundImage !== 'none' || document.body.classList.contains('dark-mode') ? '#e8c766' : '#8A6512';
+    const p = periode(i); if (l.textContent !== p) l.textContent = p; l.style.display = p ? 'block' : 'none';
+  };
+  let bulle = null; let bulleDe = null;
+  const fermerBulle = () => { if (bulle) bulle.style.display = 'none'; bulleDe = null; };
+  const doigt = () => window.matchMedia && matchMedia('(hover: none)').matches;
+  function ouvrirBulle(i) {
+    if (bulleDe === i) { fermerBulle(); return; }
+    dater(i);
+    if (!bulle) {
+      bulle = document.createElement('div'); bulle.id = 'pnlBulle'; bulle.setAttribute('role', 'status'); document.body.appendChild(bulle);
+      bulle.style.cssText = 'position:fixed;z-index:2147483000;box-sizing:border-box;width:min(280px,calc(100vw - 24px));padding:12px 14px;border-radius:12px;background:#14161c;border:1px solid rgba(212,175,55,.6);color:#f2f2f2;font:14px/1.45 Inter,sans-serif;text-align:left;box-shadow:0 12px 30px rgba(0,0,0,.5)';
+    }
+    bulle.innerHTML = i.querySelector('.tooltip').innerHTML; bulle.style.display = 'block'; bulleDe = i;
+    const sombre = document.body.classList.contains('dark-mode');
+    bulle.style.background = sombre ? '#14161c' : '#FFFCF6'; bulle.style.color = sombre ? '#f2f2f2' : '#2D281F';
+    const l = bulle.querySelector('[data-pd-periode]'); if (l) l.style.color = sombre ? '#e8c766' : '#8A6512';
+    const r = i.getBoundingClientRect(); const b = bulle.getBoundingClientRect();
+    bulle.style.left = Math.max(12, Math.min(innerWidth - b.width - 12, r.left + r.width / 2 - b.width / 2)) + 'px';
+    bulle.style.top = (r.bottom + 10 + b.height > innerHeight - 12 ? Math.max(12, r.top - b.height - 10) : r.bottom + 10) + 'px';
+  }
+  document.addEventListener('mouseover', (e) => { const i = e.target.closest && e.target.closest(BLOCS + ' .info-icon'); if (i) dater(i); });
+  document.addEventListener('click', (e) => {
+    const el = e.target; if (!el.closest || !doigt() || document.querySelector('#dashboard.dash-edit')) { fermerBulle(); return; }
+    const tete = !el.closest('[data-pnl-depuis]') && el.closest(BLOCS + ' .metric-header'); const i = tete && tete.querySelector('.info-icon');
+    if (i) ouvrirBulle(i); else fermerBulle();
+  });
+  document.addEventListener('scroll', fermerBulle, true);
+
   // En capture : sur l Accueil de l appli, le pignon est posé sur un bloc qui ouvre le journal.
   const geste = (e) => {
     const b = e.target.closest && e.target.closest('[data-pnl-depuis]');
+    if (b) fermerBulle();
     if (!b || (e.type === 'keydown' && (b.tagName === 'BUTTON' || (e.key !== 'Enter' && e.key !== ' ')))) return;
     e.preventDefault(); e.stopPropagation(); ouvrir();
   };

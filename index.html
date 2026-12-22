@@ -1644,6 +1644,8 @@
         }
         .info-icon:hover .tooltip,
         .info-icon.active .tooltip { display: block; }
+        /* 23/12 : au doigt, la bulle des blocs du haut est ouverte par assets/pnl-depuis.js (un survol caché avalait le toucher sur iPhone) */
+        @media (hover: none) { #dashboard .traderzella-banner:has(#netPnlValue) .info-icon .tooltip { display: none !important; } #dashboard .traderzella-banner:has(#netPnlValue) .metric-header { cursor: pointer; } }
         /* #57 Mesure 1 : casse normale garantie sur le tooltip ET tous ses descendants */
         .tooltip, .tooltip * {
             font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif !important;
@@ -2556,10 +2558,10 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=377"></script>
+<script src="/assets/appli-trader360.js?v=378"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=15" defer></script>
-<script src="/assets/pnl-depuis.js?v=1"></script>
+<script src="/assets/pnl-depuis.js?v=2"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
 <script>
@@ -3740,7 +3742,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261218h">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261223a">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261223b">
     <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
@@ -5020,7 +5022,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <!-- Net P&L -->
                     <div class="metric-item net-pnl">
                         <div class="metric-header">
-                            Net P&L <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Le P&L net représente votre profit ou perte total sur tous vos trades. C'est la somme de tous les gains moins toutes les pertes. Le pignon permet de le compter à partir d'une date.</span></i>
+                            Net P&L <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Le P&L net représente votre profit ou perte total sur tous vos trades. C'est la somme de tous les gains moins toutes les pertes.</span></i>
                             <button type="button" class="pnl-pignon" data-pnl-depuis title="Choisir la date de départ" aria-label="Choisir la date de départ du Net P&L"><i class="fas fa-cog"></i></button>
                         </div>
                         <div class="metric-main">
@@ -18951,7 +18953,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/communaute-emoji.js?v=20261216b"></script>
     <script src="/assets/communaute-vocal.js?v=20261216b"></script>
     <script src="/assets/communaute-profil.js?v=20261221c"></script>
-    <script src="/assets/communaute-accueil.js?v=20261223a"></script>
+    <script src="/assets/communaute-accueil.js?v=20261223b"></script>
     <script src="/assets/carte-france.js?v=20261204i"></script>
     <script src="/assets/communaute-salons.js?v=20261222a"></script>
     <script src="/assets/communaute-admin.js?v=20261212q"></script>
