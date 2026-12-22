@@ -1264,8 +1264,9 @@ body:not(.dark-mode) .nt-mentions { background: #fffdf8; }
 body:not(.dark-mode) .nt-mentions button { color: #1c1a16; }
 .nt-mentions button.est-actif { background: rgba(232,184,75,.15); }
 .nt-mentions small { opacity: .6; }
-#communauteApp .cm-mention { color: var(--cm-or-2); background: var(--cm-or-fond); border-radius: 5px; padding: 0 3px; font-weight: 600; }
-#communauteApp .cm-mention.est-moi { color: #120e07; background: var(--cm-or); }
+/* 22/12 (Manu) : @trader360 s'affiche comme @Nadir K., en or et sans fond, dans tous les messages. */
+#communauteApp .cm-mention { color: var(--cm-or-2); border-radius: 5px; font-weight: 600; }
+#communauteApp .cm-mention.est-moi { color: #120e07; background: var(--cm-or); padding: 0 3px; }
 #communauteApp .cm-alerte { position: relative; }
 #communauteApp .cm-alerte__b { appearance: none; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--cm-ligne); background: none; color: var(--cm-doux); font: inherit; font-size: 12.5px; cursor: pointer; }
 #communauteApp .cm-alerte__b.est-tout { border-color: var(--cm-or-bord); color: var(--cm-or); }
