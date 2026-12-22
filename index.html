@@ -1116,6 +1116,7 @@
         #editAccountModal .modal-content .acc-danger-btn { background: rgba(239,68,68,0.12) !important; color: #ef4444 !important; border-color: rgba(239,68,68,0.4) !important; }
         #editAccountModal .modal-content .acc-danger-btn:hover { background: rgba(239,68,68,0.2) !important; }
         #accountForm .cpt-boutons, #editAccountForm .cpt-boutons { margin-top: 28px; padding-top: 18px; border-top: 1px solid rgba(212,175,55,0.25); } /* un bloc d'espace sous risque / date / montant, trait juste au-dessus des boutons (Manu 22/12) */
+        #editAccountForm .cpt-boutons > button { margin-right: 21px; } /* même taille que Désactiver et Supprimer, qui ont leur « i » à droite (Manu 22/12) */
         #editAccountModal .cpt-actions { margin-top: 10px; } /* les quatre boutons restent groupés */
         .cpt-action { display: flex; align-items: center; gap: 8px; }
         .cpt-action > button { flex: 1 1 auto; }
@@ -1158,6 +1159,7 @@
             .opt-ligne { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
             .opt-ligne > .opt-solde { border-left: 0; padding-left: 0; border-top: 1px solid rgba(212,175,55,0.25); padding-top: 14px; }
             .cpt-actions { flex-direction: column; gap: 10px; }
+            #editAccountForm .cpt-boutons { flex-direction: column; gap: 10px; }
         }
         .acc-danger-btn { background: rgba(239,68,68,0.12) !important; color: #ef4444 !important; border-color: rgba(239,68,68,0.35) !important; }
         .acc-danger-btn:hover { background: rgba(239,68,68,0.2) !important; }
@@ -2550,7 +2552,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=356"></script>
+<script src="/assets/appli-trader360.js?v=357"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=3" defer></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
