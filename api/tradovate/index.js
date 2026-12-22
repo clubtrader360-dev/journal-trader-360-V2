@@ -26,9 +26,10 @@ import {
   TradovateError
 } from './_lib/client.js';
 import { aggregateFillsToTrades } from './_lib/aggregator.js';
+import { verifier, preparer } from './_lib/extension.js';
 
 const VALID_ENVS = new Set(['demo', 'live']);
-const ACTION_METHOD = { connect: 'POST', disconnect: 'POST', status: 'GET', sync: 'POST' };
+const ACTION_METHOD = { connect: 'POST', disconnect: 'POST', status: 'GET', sync: 'POST', 'tv-etat': 'GET', 'tv-import': 'POST' };
 
 export default async function handler(req, res) {
   const action = String(req.query?.action || '').trim();
@@ -45,6 +46,8 @@ export default async function handler(req, res) {
     if (action === 'disconnect') return await handleDisconnect(req, res, user_id);
     if (action === 'status')     return await handleStatus(req, res, user_id);
     if (action === 'sync')       return await handleSync(req, res, user_id);
+    if (action === 'tv-etat')    return res.status(200).json({ disponible: await estCoach(user_id) });
+    if (action === 'tv-import')  return await handleExtension(req, res, user_id);
     return res.status(400).json({ error: 'action inconnue' });
   } catch (err) {
     const status = err.status || 500;
@@ -482,4 +485,57 @@ async function ensureSupabaseAccounts({ sb, user_id, env, tvAccounts }) {
   }
 
   return map;
+}
+
+// ============================================================
+// EXTENSION « Journal Trader 360 » (Manu, 22/12/2026) : le membre ouvre Tradovate, autorise la lecture,
+// et le journal reçoit les exécutions qu il a lues. Sans `confirmer`, rien n est écrit : c est l aperçu.
+// Ouvert aux coachs seulement pour le moment (Manu, 22/12/2026 22h15).
+// ============================================================
+async function estCoach(user_id) {
+  const { data, error } = await getServiceClient().from('users').select('role, status').eq('uuid', user_id).maybeSingle();
+  if (error) throw error;
+  return !!data && data.role === 'coach' && ['active', 'approved'].includes(data.status);
+}
+
+async function handleExtension(req, res, user_id) {
+  if (!(await estCoach(user_id))) throw httpError(403, 'Import Tradovate pas encore ouvert');
+  const corps = (await readJson(req)) || {};
+  let lus;
+  try { lus = verifier(corps.comptes); } catch (e) { throw httpError(400, e.message); }
+  const sb = getServiceClient();
+  const { data: comptes, error: errC } = await sb.from('accounts').select('id, name, active, default_fees, numero_compte').eq('user_id', user_id).order('id');
+  if (errC) throw errC;
+  const connus = [];
+  for (let d = 0; ; d += 1000) {
+    const { data, error } = await sb.from('trades')
+      .select('id, account_id, instrument, direction, quantity, entry_price, exit_price, trade_date, fees, external_id')
+      .eq('user_id', user_id).order('id').range(d, d + 999);
+    if (error) throw error;
+    connus.push(...data);
+    if (data.length < 1000) break;
+  }
+  const liens = {};
+  for (const [nom, id] of Object.entries(corps.liens || {})) {
+    if (!comptes.some((c) => c.id === Number(id))) throw httpError(400, 'Ce compte du journal n est pas le tien');
+    liens[nom] = Number(id);
+  }
+  const bilan = preparer({ lus, comptes, connus, liens });
+  let ajoutes = 0;
+  if (corps.confirmer === true) {
+    const lignes = bilan.filter((b) => liens[b.nom]).flatMap((b) => b.neufs.map((t) => ({ ...t, user_id, account_id: b.compte_journal })));
+    if (lignes.length) {
+      const { error } = await sb.from('trades').insert(lignes);
+      if (error) throw error.code === '23505' ? httpError(409, 'Ces trades viennent d être importés. Recommence, le journal fera le tri.') : error;
+      ajoutes = lignes.length;
+      // Premier import dans un compte sans numéro : on le note sur sa fiche, le membre n a rien à recopier.
+      for (const b of bilan) {
+        const c = comptes.find((x) => x.id === liens[b.nom]);
+        if (!c || c.numero_compte || comptes.some((x) => (x.numero_compte || '').toUpperCase() === b.nom.toUpperCase())) continue;
+        const { error: eN } = await sb.from('accounts').update({ numero_compte: b.nom }).eq('id', c.id).eq('user_id', user_id).is('numero_compte', null);
+        if (eN) console.warn('[EXTENSION] numéro non noté', eN.message); else c.numero_compte = b.nom;
+      }
+    }
+  }
+  return res.status(200).json({ ajoutes, comptes: bilan, comptes_journal: comptes.map((c) => ({ id: c.id, nom: c.name, actif: c.active !== false })) });
 }

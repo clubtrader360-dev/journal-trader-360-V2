@@ -2550,8 +2550,9 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=365"></script>
+<script src="/assets/appli-trader360.js?v=370"></script>
 <script src="/supabase-tradovate.js"></script>
+<script src="/assets/import-tradovate.js?v=11" defer></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
 <script>
@@ -3472,6 +3473,7 @@ console.log('[OK] Fonctions modales exposées globalement');
         const list = (window.trades || []).filter(t => String(t.accountId) === String(accountId));
         let n = 0;
         for (const t of list) {
+            if (t.frais_reels) continue; // 22/12 (Manu) : les vrais frais de Tradovate ne sont jamais remplacés par un réglage
             const sym = String(t.symbol || '').toUpperCase();
             const q = parseFloat(t.quantity) || 1;
             // Règle de Manu (11/12) : les frais réglés sur le compte valent pour TOUS ses trades,
@@ -14261,7 +14263,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             trade_trend_type: trade.trade_trend_type || 'Non spécifié',  // ✅ AJOUT: Type de trade (Tendance/Contre-tendance)
                             is_break_even: trade.is_break_even || false,  // ✅ AJOUT: Indicateur Break-Even manuel
                             is_methode: trade.is_methode || false,  // ✅ AJOUT: Trade méthode
-                            is_hors_methode: trade.is_hors_methode || false  // ✅ AJOUT: Trade hors méthode
+                            is_hors_methode: trade.is_hors_methode || false,  // ✅ AJOUT: Trade hors méthode
+                            frais_reels: String(trade.external_id || '').startsWith('tv:')  // 22/12 : frais relevés dans Tradovate
                         };
                     });
                     

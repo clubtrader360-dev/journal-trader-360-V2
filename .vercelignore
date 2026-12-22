@@ -102,3 +102,6 @@ _contenu-formation/
 # ⚠️ Il est nommé EN PLUS du motif `*.json` qui n'existe pas ici : exclure tous
 # les `.json` emporterait `vercel.json` et `package.json`.
 formation-vimeo-releve.json
+
+# Extension Chrome « Journal Trader 360 » (22/12/2026) : elle s installe dans Chrome, elle ne se sert pas depuis le site.
+extension-tradovate
