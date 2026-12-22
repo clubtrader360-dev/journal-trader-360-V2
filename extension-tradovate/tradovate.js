@@ -1,11 +1,19 @@
 /* Côté Tradovate : rien tant que le journal n a pas ouvert cet onglet. Ensuite, un panneau demande au membre
-   de se connecter lui-même, de choisir la période et les comptes, puis d AUTORISER la lecture. */
-(async () => {
+   de se connecter lui-même, de choisir la période et les comptes, puis d AUTORISER la lecture.
+   Si Tradovate était déjà ouvert, le panneau vient sur cet onglet, sans le recharger. */
+(() => {
   'use strict';
+  let ouvert = null;
+  chrome.runtime.onMessage.addListener((m, de, repondre) => {
+    if (m && m.type === 'tradovate') repondre({ tradovate: true });
+    if (m && m.type === 'panneau') { repondre({ ok: true }); panneau(); }
+  });
+  async function panneau() {
   const r = await chrome.runtime.sendMessage({ type: 'demande' }).catch(() => null);
   if (!r || !r.demande) return;
+  if (ouvert) ouvert.remove();
 
-  const hote = document.createElement('div');
+  const hote = document.createElement('div'); ouvert = hote;
   hote.style.cssText = 'position:fixed;left:20px;bottom:20px;z-index:2147483647';
   const o = hote.attachShadow({ mode: 'closed' });
   o.innerHTML = `<style>
@@ -17,7 +25,7 @@
     select{width:100%;min-height:42px;border-radius:10px;border:1px solid #3a4560;background:#0b1936;color:#f2f2f2;padding:0 10px;font:inherit}
     label{display:flex;gap:10px;align-items:center;min-height:36px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
     input{width:18px;height:18px;accent-color:#d4af37;margin:0}
-    .b{display:flex;gap:10px;margin-top:16px}
+    .b{display:flex;gap:10px;margin-top:16px}.b+.b{margin-top:10px}
     button{flex:1;min-height:44px;border-radius:10px;border:1px solid #3a4560;background:transparent;color:#f2f2f2;font:inherit;font-weight:600;cursor:pointer}
     button.or{background:#d4af37;border-color:#d4af37;color:#14110a;flex:1.6}
     button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f0d27a;outline-offset:2px}
@@ -33,6 +41,7 @@
   const p = (t, cl) => { const e = document.createElement('p'); if (cl) e.className = cl; e.textContent = t; return e; };
   const bouton = (t, cl, faire) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (cl) b.className = cl; b.addEventListener('click', faire); return b; };
   const barre = (...b) => { const d = document.createElement('div'); d.className = 'b'; d.append(...b); return d; };
+  const autre = async () => { const x = await chrome.runtime.sendMessage({ type: 'autre' }).catch(() => null); if (x && x.ok) hote.remove(); };
   const arreter = () => { chrome.runtime.sendMessage({ type: 'annuler' }).catch(() => {}); hote.remove(); };
 
   async function connexion() {
@@ -54,7 +63,7 @@
         const noms = [...cpt.querySelectorAll('input:checked')].map((i) => i.value);
         if (!noms.length) { e.textContent = 'Coche au moins un compte.'; return; }
         lire(s.value, noms);
-      })));
+      })), barre(bouton('Ouvrir un autre Tradovate', '', autre)));
   }
 
   async function lire(periode, noms) {
@@ -70,4 +79,6 @@
     }
   }
   if (T360Lecture.compteActif()) choix(); else connexion();
+  }
+  panneau();
 })();

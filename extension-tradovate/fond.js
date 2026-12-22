@@ -3,6 +3,15 @@
 const DUREE = 30 * 60 * 1000;
 const demande = async () => { const { d } = await chrome.storage.session.get('d'); return d && Date.now() - d.t < DUREE ? d : null; };
 
+// Tradovate déjà ouvert ? On demande à chaque onglet, seuls ceux de Tradovate répondent (aucune permission de plus).
+// Le plus proche gagne : même fenêtre que le journal, puis le dernier utilisé.
+async function dejaOuvert(fenetre) {
+  const onglets = await chrome.tabs.query({});
+  const oui = await Promise.all(onglets.map((t) => Promise.race([chrome.tabs.sendMessage(t.id, { type: 'tradovate' }).catch(() => null), new Promise((x) => setTimeout(x, 800))])));
+  return onglets.filter((t, i) => oui[i] && oui[i].tradovate)
+    .sort((a, b) => (b.windowId === fenetre) - (a.windowId === fenetre) || (b.lastAccessed || 0) - (a.lastAccessed || 0))[0] || null;
+}
+
 chrome.runtime.onMessage.addListener((m, de, repondre) => {
   (async () => {
     const onglet = de.tab && de.tab.id;
@@ -10,13 +19,24 @@ chrome.runtime.onMessage.addListener((m, de, repondre) => {
     // Une nouvelle version est dans le dossier : l extension la relit toute seule, sans passer par chrome://extensions
     if (m.type === 'recharger') { setTimeout(() => chrome.runtime.reload(), 200); return { ok: true }; }
     if (m.type === 'ouvrir') {
-      const tv = await chrome.tabs.create({ url: 'https://trader.tradovate.com/welcome', openerTabId: onglet });
+      const la = await dejaOuvert(de.tab.windowId);
+      const tv = la || await chrome.tabs.create({ url: 'https://trader.tradovate.com/welcome', openerTabId: onglet });
       await chrome.storage.session.set({ d: { journal: onglet, tv: tv.id, t: Date.now() } });
+      if (la) {
+        await chrome.tabs.sendMessage(la.id, { type: 'panneau' });
+        await chrome.tabs.update(la.id, { active: true });
+        await chrome.windows.update(la.windowId, { focused: true }).catch(() => {});
+      }
       return { ok: true };
     }
     const d = await demande();
     if (!d || d.tv !== onglet) return { demande: false };
     if (m.type === 'demande') return { demande: true };
+    if (m.type === 'autre') { // « Ouvrir un autre Tradovate » : la demande suit dans un nouvel onglet
+      const tv = await chrome.tabs.create({ url: 'https://trader.tradovate.com/welcome', openerTabId: onglet });
+      await chrome.storage.session.set({ d: { ...d, tv: tv.id, t: Date.now() } });
+      return { ok: true };
+    }
     if (m.type === 'annuler') { await chrome.storage.session.remove('d'); return { ok: true }; }
     if (m.type === 'trades') {
       // Le journal doit avoir reçu avant qu on oublie la demande.

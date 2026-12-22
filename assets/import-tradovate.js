@@ -53,11 +53,11 @@
   }
   const cadre = (html, boutons) => { boite.innerHTML = '<h3>Import Tradovate</h3><div aria-live="polite">' + html + '</div><div class="itv-b">' + boutons + '</div>'; };
   const FERMER = '<button type="button" data-itv-fermer>Fermer</button>';
-  const attente = () => cadre('<p>Tradovate est ouvert dans un autre onglet.</p><p class="petit">Connecte-toi, choisis la période et autorise la lecture. Garde cet onglet ouvert, tes trades arriveront ici.</p>', FERMER);
+  const attente = () => cadre('<p>Tradovate est ouvert dans un autre onglet.</p><p class="petit">Connecte-toi si besoin, choisis la période et autorise l’import. Garde cet onglet ouvert, tes trades arriveront ici.</p>', FERMER);
 
   async function ouvrir() {
     montrer(); recu = null;
-    if (await presente()) cadre('<p>Tradovate va s’ouvrir. Tu te connectes, tu choisis la période, et tu autorises la lecture de tes trades.</p><p class="petit">Les nouveaux trades s’ajouteront tout seuls à ton journal. Ceux qui y sont déjà ne seront pas ajoutés deux fois.</p>', FERMER + '<button type="button" class="or" data-itv-ouvrir>Ouvrir Tradovate</button>');
+    if (await presente()) cadre('<p>Tradovate s’ouvre, ou revient devant s’il est déjà ouvert. Tu choisis la période et tu autorises l’import de tes trades.</p><p class="petit">Les nouveaux trades s’ajouteront tout seuls à ton journal. Ceux qui y sont déjà ne seront pas ajoutés deux fois.</p>', FERMER + '<button type="button" class="or" data-itv-ouvrir>Ouvrir Tradovate</button>');
     else cadre(matchMedia('(pointer:coarse)').matches ? '<p>L’import Tradovate se fait sur ordinateur, avec Chrome.</p>' : '<p>L’extension « Journal Trader 360 » ne répond pas.</p><p class="petit">Tu viens de l’installer ou de la mettre à jour ? Recharge simplement cette page. Sinon, elle s’installe une seule fois, dans Chrome sur ordinateur.</p>', FERMER + '<button type="button" class="or" data-itv-recharger>Recharger la page</button>');
   }
 
