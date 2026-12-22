@@ -1120,6 +1120,13 @@
         .cpt-action > button { flex: 1 1 auto; }
         .cpt-action .info-icon.cpt-i .tooltip { top: auto; bottom: 100%; margin: 0 0 6px; }
         .fee-grid.fee-quatre { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; max-width: none; margin-top: 8px; }
+        /* Actifs ajoutés : même taille que ES, MES, NQ, MNQ, ils passent à la ligne en dessous (Manu 22/12) */
+        .fee-ajoutes { margin-top: 10px !important; }
+        .fee-ajoutes:empty { display: none !important; }
+        .fee-extra-row { position: relative; }
+        .modal-content .fee-ajoutes .fee-extra-sym { width: 100% !important; min-width: 0; height: 28px !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-bottom: 1px dashed rgba(212,175,55,0.55) !important; border-radius: 0 !important; box-shadow: none !important; font-size: 13px !important; font-weight: 600; text-transform: uppercase; }
+        .fee-extra-sym::placeholder { text-transform: none; font-weight: 400; }
+        .fee-extra-x { position: absolute; top: -7px; right: -6px; width: 18px; height: 18px; padding: 0; line-height: 16px; font-size: 10px; border-radius: 50%; border: 1px solid rgba(239,68,68,0.5); background: #2a1118; color: #ef4444; cursor: pointer; }
         .opt-titre { font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--accent); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(212,175,55,0.25); }
         .opt-ligne { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 14px; }
         .opt-ligne > div, .opt-deux > div { min-width: 0; }
@@ -1130,6 +1137,7 @@
             .fee-grid.fee-quatre { column-gap: 8px !important; }
             .fee-grid.fee-quatre > div { grid-template-columns: minmax(0, 1fr); gap: 3px !important; }
             .fee-grid.fee-quatre > div > label { text-align: center; }
+            .modal-content .fee-ajoutes .fee-extra-sym { height: 20px !important; text-align: center; }
             .opt-ligne { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
             .cpt-actions { flex-direction: column; gap: 10px; }
         }
@@ -3337,10 +3345,9 @@ console.log('[OK] Fonctions modales exposées globalement');
         if (!box) return;
         var row = document.createElement('div');
         row.className = 'fee-extra-row';
-        row.style.display = 'contents';
-        row.innerHTML = '<input type="text" class="fee-extra-sym" placeholder="Symbole (ex. CL)" style="text-transform: uppercase;">'
-            + '<input type="number" class="fee-extra-val" min="0" step="any" placeholder="0.00" style="text-align: right;">'
-            + '<button type="button" title="Retirer" style="background: transparent; border: none; color: #ef4444; cursor: pointer; font-size: 16px;">✕</button>';
+        row.innerHTML = '<input type="text" class="fee-extra-sym" placeholder="Actif" maxlength="6" aria-label="Symbole de l\'actif" autocomplete="off" spellcheck="false">'
+            + '<input type="number" class="fee-extra-val" min="0" step="any" placeholder="0.00">'
+            + '<button type="button" class="fee-extra-x" title="Retirer cet actif" aria-label="Retirer cet actif">✕</button>';
         row.querySelector('.fee-extra-sym').value = sym || '';
         row.querySelector('.fee-extra-val').value = (val !== undefined && val !== null) ? val : '';
         row.querySelector('button').onclick = function () { row.remove(); };
@@ -6535,7 +6542,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">NQ</label><input type="number" id="accFeeNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MNQ</label><input type="number" id="accFeeMNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                     </div>
-                    <div id="accFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
+                    <div id="accFeeExtra" class="fee-grid fee-quatre fee-ajoutes"></div>
                 </div>
 
                 <div class="form-group">
@@ -6622,7 +6629,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">NQ</label><input type="number" id="editAccFeeNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MNQ</label><input type="number" id="editAccFeeMNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                     </div>
-                    <div id="editAccFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
+                    <div id="editAccFeeExtra" class="fee-grid fee-quatre fee-ajoutes"></div>
                     <div id="editFeePeriodPanel" style="display: none; margin-top: 10px; padding: 10px; border: 1px dashed rgba(212,175,55,0.45); border-radius: 8px;">
                         <div style="font-size: 12px; margin-bottom: 6px;">Les frais ci-dessus restent valables jusqu'à la veille de cette date. Nouveaux frais à partir du
                             <input type="date" id="editFeePeriodFrom" style="padding: 2px 4px; font-size: 12px;"></div>
