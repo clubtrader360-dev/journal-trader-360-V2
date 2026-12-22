@@ -1075,10 +1075,9 @@
         .account-info { flex: 1; min-width: 0; }
         .account-name { font-weight: 600; font-size: 14px; color: var(--sidebar-text); }
         .account-size { font-size: 12px; color: var(--sidebar-text-muted); }
-        /* Compte (Manu 11/12) : nom + crayon tout à droite, puis type en pastille et solde */
+        /* Compte (Manu 22/12) : nom + crayon tout à droite, puis solde et type en pastille juste à droite */
         .acc-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .acc-row1 .account-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .acc-row1 .acc-type { flex-shrink: 0; }
         .acc-row1 .account-edit-btn { margin-left: auto; }
         .acc-row1 .account-edit-btn { flex-shrink: 0; padding: 4px 6px; font-size: 12px; margin-right: -14px; }
         .acc-row2 { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
@@ -2524,7 +2523,7 @@
 <script src="/assets/coach-view.js"></script>
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261222a"></script>
-<script src="/supabase-trades.js?v=20261222q"></script>
+<script src="/supabase-trades.js?v=20261222r"></script>
 <script src="/supabase-journal.js"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js?v=20261220a"></script>
@@ -2552,7 +2551,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=368"></script>
+<script src="/assets/appli-trader360.js?v=369"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=10" defer></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
@@ -11056,11 +11055,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <div class="account-info" style="flex: 1; min-width: 0;">
                                 <div class="acc-row1">
                                     <div class="account-name">${window.escapeHtml(account.name)}</div>
-                                    <span class="acc-type">${window.escapeHtml(account.type)}</span>
                                     <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier"><i class="fas fa-pen"></i></button>
                                 </div>
                                 <div class="acc-row2">
                                     <span class="acc-bal">${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</span>
+                                    <span class="acc-type">${window.escapeHtml(account.type)}</span>
                                 </div>
                             </div>
                 </div>
