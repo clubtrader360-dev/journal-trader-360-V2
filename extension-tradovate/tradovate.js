@@ -3,7 +3,7 @@
    Si Tradovate était déjà ouvert, le panneau vient sur cet onglet, sans le recharger. */
 (() => {
   'use strict';
-  let ouvert = null;
+  let ouvert = null; let rouvrir = null; // la fenêtre en cours, et de quoi la remettre en grand
   chrome.runtime.onMessage.addListener((m, de, repondre) => {
     if (m && m.type === 'tradovate') repondre({ tradovate: true });
     if (m && m.type === 'panneau') { repondre({ ok: true }); panneau(); }
@@ -11,6 +11,7 @@
   async function panneau() {
   const r = await chrome.runtime.sendMessage({ type: 'demande' }).catch(() => null);
   if (!r || !r.demande) return;
+  if (ouvert && ouvert.isConnected && rouvrir) { rouvrir(); return; } // déjà là : on la remet en grand, sans perdre les choix
   if (ouvert) ouvert.remove();
 
   const hote = document.createElement('div'); ouvert = hote;
@@ -43,6 +44,7 @@
   // Réduite (Manu 22/12) : juste le logo Trader 360 dans le coin, un clic la rouvre
   const tout = o.getElementById('tout');
   const reduire = (oui) => { tout.classList.toggle('petite', oui); if (!oui) taille(); };
+  rouvrir = () => reduire(false);
   const reduite = () => tout.classList.contains('petite');
   o.querySelector('.red').addEventListener('click', () => { reduire(true); o.querySelector('.mini').focus({ preventScroll: true }); });
   o.querySelector('.mini').addEventListener('click', () => { reduire(false); o.querySelector('.red').focus({ preventScroll: true }); });
@@ -83,9 +85,10 @@
     try {
       const comptes = await T360Lecture.lire(periode, noms, (n) => { etat.textContent = 'Lecture du compte ' + n + '…'; });
       const env = await chrome.runtime.sendMessage({ type: 'trades', periode, comptes }).catch(() => null);
-      if (!env || !env.ok) throw new Error('l’onglet de ton journal a été fermé. Rouvre-le et recommence depuis le bouton Import Tradovate');
+      if (!env || !env.ok) throw new Error('ton journal n’a pas répondu. Recommence');
+      rouvrir = null;
       if (reduite()) { hote.remove(); return; }
-      c.replaceChildren(p('C’est envoyé, tes trades arrivent dans ton journal.'), barre(bouton('Fermer', '', () => hote.remove())));
+      c.replaceChildren(p(env.attente ? 'Tes trades sont lus. Ton journal vient de s’ouvrir : connecte-toi, ils s’ajouteront tout seuls.' : 'C’est envoyé, tes trades arrivent dans ton journal.'), barre(bouton('Fermer', '', () => hote.remove())));
     } catch (e) {
       reduire(false);
       choix((e.compteChange ? '' : 'La lecture n’a pas marché : ') + e.message + (e.compteChange ? '' : '.'));
