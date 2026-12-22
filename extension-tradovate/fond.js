@@ -1,6 +1,6 @@
 /* Le relais entre l onglet du journal et l onglet Tradovate. Il ne lit rien et n appelle aucun serveur.
    Une demande vient toujours du journal, vaut pour UN onglet Tradovate ouvert par l extension, et expire. */
-const DUREE = 30 * 60 * 1000;
+const DUREE = 12 * 60 * 60 * 1000; // la fenêtre peut rester réduite toute la journée
 const demande = async () => { const { d } = await chrome.storage.session.get('d'); return d && Date.now() - d.t < DUREE ? d : null; };
 
 // Tradovate déjà ouvert ? On demande à chaque onglet, seuls ceux de Tradovate répondent (aucune permission de plus).

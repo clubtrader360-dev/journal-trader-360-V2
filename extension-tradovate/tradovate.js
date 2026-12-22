@@ -18,23 +18,34 @@
   const o = hote.attachShadow({ mode: 'closed' });
   o.innerHTML = `<style>
     *{box-sizing:border-box}
-    section{width:340px;background:#000B25;color:#f2f2f2;border:1px solid rgba(212,175,55,.55);border-radius:16px;padding:20px;font:15px/1.5 Inter,system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+    section{width:340px;background:radial-gradient(120% 60% at 50% 0,#1d1810,#0c0c0d 70%);color:#f2f2f2;border:1px solid rgba(212,175,55,.55);position:relative;border-radius:16px;padding:20px;font:15px/1.5 Inter,system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.45)}
     h2{margin:0 0 4px;font-size:17px;font-weight:700;color:#d4af37}
-    p{margin:8px 0}.petit{font-size:13px;color:#b9c0cf}.err{color:#ffb4b4}
-    fieldset{border:0;margin:14px 0 0;padding:0}legend{padding:0;font-size:13px;color:#b9c0cf;margin-bottom:6px}
-    select{width:100%;min-height:42px;border-radius:10px;border:1px solid #3a4560;background:#0b1936;color:#f2f2f2;padding:0 10px;font:inherit}
+    p{margin:8px 0}.petit{font-size:13px;color:#bdbab3}.err{color:#ffb4b4}
+    fieldset{border:0;margin:14px 0 0;padding:0}legend{padding:0;font-size:13px;color:#bdbab3;margin-bottom:6px}
+    select{width:100%;min-height:42px;border-radius:10px;border:1px solid #45413a;background:#1b1b1d;color:#f2f2f2;padding:0 10px;font:inherit}
     label{display:flex;gap:10px;align-items:center;min-height:36px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
     input{width:18px;height:18px;accent-color:#d4af37;margin:0}
     .b{display:flex;gap:10px;margin-top:16px}.b+.b{margin-top:10px}
-    button{flex:1;min-height:44px;border-radius:10px;border:1px solid #3a4560;background:transparent;color:#f2f2f2;font:inherit;font-weight:600;cursor:pointer}
+    button{flex:1;min-height:44px;border-radius:10px;border:1px solid #45413a;background:transparent;color:#f2f2f2;font:inherit;font-weight:600;cursor:pointer}
     button.or{background:#d4af37;border-color:#d4af37;color:#14110a;flex:1.6}
+    button.red{position:absolute;top:12px;right:12px;width:36px;min-height:36px;flex:none;border:0;font-size:22px;line-height:1;color:#b9b9bd}
+    button.red:hover{color:#d4af37}
+    button.mini{display:none;width:52px;height:52px;min-height:0;padding:0;border:1px solid rgba(212,175,55,.55);border-radius:14px;overflow:hidden;opacity:.75;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:opacity .2s}
+    button.mini:hover,button.mini:focus-visible{opacity:1}button.mini img{display:block;width:100%;height:100%}
+    .petite section{display:none}.petite button.mini{display:block}
     button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f0d27a;outline-offset:2px}
-  </style><section role="region" aria-label="Journal Trader 360"><h2>Journal Trader 360</h2><div id="c" aria-live="polite"></div></section>`;
+  </style><div id="tout"><section role="region" aria-label="Journal Trader 360"><h2>Journal Trader 360</h2><button type="button" class="red" title="Réduire" aria-label="Réduire la fenêtre Journal Trader 360">–</button><div id="c" aria-live="polite"></div></section><button type="button" class="mini" title="Journal Trader 360" aria-label="Rouvrir la fenêtre Journal Trader 360"><img alt="" src="${chrome.runtime.getURL('icone-128.png')}"></button></div>`;
   const c = o.getElementById('c');
   document.documentElement.appendChild(hote);
   // Deux fois plus grand (Manu 22/12), réduit seulement si l'écran est trop petit pour tout montrer
   const cadre = o.querySelector('section');
-  const taille = () => { cadre.style.zoom = 1; cadre.style.zoom = Math.max(1, Math.min(2, (innerHeight - 40) / cadre.offsetHeight, (innerWidth - 40) / 340)); };
+  const taille = () => { if (!cadre.offsetHeight) return; cadre.style.zoom = 1; cadre.style.zoom = Math.max(1, Math.min(2, (innerHeight - 40) / cadre.offsetHeight, (innerWidth - 40) / 340)); };
+  // Réduite (Manu 22/12) : juste le logo Trader 360 dans le coin, un clic la rouvre
+  const tout = o.getElementById('tout');
+  const reduire = (oui) => { tout.classList.toggle('petite', oui); if (!oui) taille(); };
+  const reduite = () => tout.classList.contains('petite');
+  o.querySelector('.red').addEventListener('click', () => { reduire(true); o.querySelector('.mini').focus({ preventScroll: true }); });
+  o.querySelector('.mini').addEventListener('click', () => { reduire(false); o.querySelector('.red').focus({ preventScroll: true }); });
   new MutationObserver(taille).observe(c, { childList: true, subtree: true, characterData: true });
   addEventListener('resize', taille); taille();
   const attendre = (ms) => new Promise((x) => setTimeout(x, ms));
@@ -73,8 +84,10 @@
       const comptes = await T360Lecture.lire(periode, noms, (n) => { etat.textContent = 'Lecture du compte ' + n + '…'; });
       const env = await chrome.runtime.sendMessage({ type: 'trades', periode, comptes }).catch(() => null);
       if (!env || !env.ok) throw new Error('l’onglet de ton journal a été fermé. Rouvre-le et recommence depuis le bouton Import Tradovate');
+      if (reduite()) { hote.remove(); return; }
       c.replaceChildren(p('C’est envoyé, tes trades arrivent dans ton journal.'), barre(bouton('Fermer', '', () => hote.remove())));
     } catch (e) {
+      reduire(false);
       choix((e.compteChange ? '' : 'La lecture n’a pas marché : ') + e.message + (e.compteChange ? '' : '.'));
     }
   }
