@@ -31,7 +31,7 @@
     button.or{background:#d4af37;border-color:#d4af37;color:#14110a;flex:1.6}
     button.red{position:absolute;top:12px;right:12px;width:36px;min-height:36px;flex:none;border:0;font-size:22px;line-height:1;color:#b9b9bd}
     button.red:hover{color:#d4af37}
-    button.mini{display:none;width:52px;height:52px;min-height:0;padding:0;border:1px solid rgba(212,175,55,.55);border-radius:14px;overflow:hidden;opacity:.75;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:opacity .2s}
+    button.mini{display:none;width:52px;height:52px;min-height:0;padding:0;border:0;border-radius:8px;background:transparent;opacity:.8;transition:opacity .2s}
     button.mini:hover,button.mini:focus-visible{opacity:1}button.mini img{display:block;width:100%;height:100%}
     .petite section{display:none}.petite button.mini{display:block}
     button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f0d27a;outline-offset:2px}
