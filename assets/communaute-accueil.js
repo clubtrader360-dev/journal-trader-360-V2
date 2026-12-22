@@ -174,6 +174,9 @@
       prendre('aVenir', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').gt('fin', new Date().toISOString()).order('debut').limit(40)));
       prendre('coachingsAVenir', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').eq('type', 'coaching').gt('debut', new Date().toISOString()).order('debut').limit(3)));
       prendre('resas', sur(c.from('coaching_reservations').select('creneau_id, user_id, nom, created_at, annule_le').gte('created_at', new Date(Date.now() - 21 * 86400000).toISOString()).order('created_at').limit(500)));
+      // 22/12 (Manu) : question du jour. Déposée chaque matin de bourse dans le Café par la base (source « question »),
+      // sans notification. Les réponses sont des réponses à ce message : un seul fil par jour.
+      prendre('questionJour', sur(c.from('communaute_messages').select('id, contenu, created_at').eq('salon_id', 'cafe').eq('source', 'question').eq('supprime', false).gte('created_at', il(1)).order('created_at', { ascending: false }).limit(1)));
       prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(8)));
       prendre('recents', sur(c.from('communaute_messages').select('salon_id, auteur_nom, contenu, created_at').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(80)));
     }
@@ -190,8 +193,9 @@
     const suite = [];
     const qs = t.questions || [];
     const seance = (t.seance || [])[0] || null;
-    const parents = qs.map((q) => q.id).concat(seance ? [seance.id] : []);
-    if (parents.length) suite.push(sur(c.from('communaute_messages').select('parent_id, auteur_nom, auteur_role, created_at, contenu').in('parent_id', parents).eq('supprime', false).order('created_at', { ascending: true })).then((v) => { t.reponses = v || []; }));
+    const qj = (t.questionJour || [])[0] || null;
+    const parents = qs.map((q) => q.id).concat(seance ? [seance.id] : []).concat(qj ? [qj.id] : []);
+    if (parents.length) suite.push(sur(c.from('communaute_messages').select('parent_id, user_id, auteur_nom, auteur_role, created_at, contenu').in('parent_id', parents).eq('supprime', false).order('created_at', { ascending: true })).then((v) => { t.reponses = v || []; }));
     const comptes = t.comptes || [];
     if (comptes.length) suite.push(sur(c.from('trades').select('account_id, pnl').eq('user_id', moi).in('account_id', comptes.map((x) => x.id)).limit(10000)).then((v) => { t.tradesComptes = v || []; }));
     await Promise.all(suite.map((x) => limite(x).catch(() => null)));
@@ -303,7 +307,7 @@
     const derniersTrades = trades.slice(0, 3).map((x) => ({ quand: x.trade_date + (x.entry_time ? String(x.entry_time).slice(11, 16) : ''), html: `
       <div class="ac-row"><div class="ac-x"><div class="ac-t">${esc([x.symbol || x.instrument, sens(x), x.entry_time ? String(x.entry_time).slice(11, 16).replace(':', 'h') : capital(new Date(x.trade_date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }))].filter(Boolean).join(' · '))}</div>
         <div class="ac-s">${esc(x.setup || (x.notes ? String(x.notes).slice(0, 70) : '') || 'Sans setup noté')}</div></div>
-        ${x.is_methode ? '<span class="ac-tag ac-tag--meth">Méthode</span>' : x.is_hors_methode ? '<span class="ac-tag">Hors méthode</span>' : ''}${resultat(x)}</div>` }));
+        ${x.is_methode ? '<span class="ac-tag ac-tag--meth">Méthode</span>' : x.is_hors_methode ? '<span class="ac-tag">Hors méthode</span>' : ''}${resultat(x)}<button type="button" class="ac-tr-part" data-cm-aller="positions" data-ac-trade="${esc(x.id)}" aria-label="Partager ce trade" title="Partager ce trade">${I.partage}</button></div>` }));
     journal.filter((j) => j.no_trade).slice(0, 3).forEach((j) => derniersTrades.push({ quand: j.entry_date + '99', html: `
       <div class="ac-row"><div class="ac-x"><div class="ac-t">${esc(capital(new Date(j.entry_date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })))}</div>
         <div class="ac-s">${esc(j.content ? String(j.content).replace(/<[^>]+>/g, ' ').trim().slice(0, 70) : 'Journée sans trade')}</div></div>
@@ -488,11 +492,28 @@
         </div>
       </div>`;
 
+    /* QUESTION DU JOUR (Manu, 22/12) : seulement celle d aujourd hui, sinon pas de bloc. Avant le 4 janvier,
+       la préversion montre un exemple qui n envoie rien. */
+    const carteQuestionJour = (() => {
+      const reelle = (t.questionJour || []).find((q) => jourParis(new Date(q.created_at)) === auj);
+      const essai = !reelle && typeof location !== 'undefined' && /-git-preview-/.test(location.hostname);
+      if (!reelle && !essai) return '';
+      const q = reelle || { id: '', contenu: 'Quelle est ta règle numéro un avant de prendre un trade ?' };
+      const r = reelle ? repsDe(q.id) : [];
+      const mienne = r.find((x) => x.user_id === S.moi);
+      return `<section class="ac-card ac-qj" aria-label="Question du jour" data-ac-qj="${esc(q.id)}">
+        <div class="ac-ch"><h2>Question du jour</h2>${reelle ? `<button type="button" class="ac-lien" data-cm-aller="cafe" data-cm-cible="${esc(q.id)}">${r.length ? `${r.length} réponse${r.length > 1 ? 's' : ''}` : 'Voir au Café'}</button>` : '<span class="ac-quiet">Exemple, préversion</span>'}</div>
+        <div class="ac-in"><p class="ac-qj__q">${esc(q.contenu)}</p>
+          ${mienne ? `<p class="ac-quiet">Ta réponse est au Café.</p>` : `<textarea class="ac-q__txt" data-ac-qj-txt rows="2" maxlength="1000" placeholder="Ta réponse" aria-label="Ta réponse à la question du jour"></textarea>
+          <div class="ac-q__bas"><span class="ac-quiet" data-ac-qj-etat role="status">Visible par tous au Café.</span><button type="button" class="ac-btn-l" data-ac-qj-envoyer>Répondre</button></div>`}
+        </div></section>`;
+    })();
+
     const carteTrades = `
       <div class="ac-card">
         <div class="ac-ch"><h2>Tes derniers trades</h2><button type="button" class="ac-lien" data-cm-quitter-vers="journal">Ouvrir le journal</button></div>
         ${derniersTrades.length ? derniersTrades.slice(0, 3).map((x) => x.html).join('') : '<div class="ac-row ac-row--vide"><div class="ac-x"><div class="ac-t">Aucun trade ces dernières semaines.</div><div class="ac-s">Ajoute tes trades ou coche « No trade » dans ton journal.</div></div></div>'}
-        <div class="ac-foot"><span class="ac-quiet">Montre un trade au groupe, avec la capture et les stats</span><button type="button" class="ac-btn-l" data-cm-aller="positions">${I.partage}Partager dans un salon</button></div>
+        <div class="ac-foot"><span class="ac-quiet">Fais corriger un trade par un coach, sans montant affiché</span><button type="button" class="ac-btn-l" data-cm-aller="positions">${I.partage}Partager dans un salon</button></div>
       </div>`;
 
     if (!enCours && prochain && prochain.planning && prochain.etat === 'direct') enCours = true;
@@ -779,6 +800,7 @@
     const blocs = accompagne ? {
       annonce: { titre: 'Annonce importante', html: carteAnnonce },
       kpis: { titre: 'Mes chiffres', html: kpis },
+      question: { titre: 'Question du jour', html: carteQuestionJour },
       live: { titre: 'Prochain live', html: carteLive },
       eco: { titre: 'À surveiller aujourd’hui', html: carteEco },
       codes: { titre: 'Codes promo prop firms', html: carteCodes },
@@ -868,8 +890,8 @@
     // « À surveiller aujourd hui » à gauche, brief puis codes promo à droite, le planning en pleine largeur dessous.
     // v5 : les dispositions enregistrées avant (v4) sont ignorées, tout le monde repart de celle-ci.
     v: 5,
-    ordre: ['annonce', 'kpis', 'live', 'eco', 'brief', 'codes', 'formation', 'planning', 'seance', 'coaching', 'salons', 'questions', 'trades'],
-    col: { annonce: 'large', kpis: 'large', live: 'g', eco: 'g', brief: 'd', codes: 'd', formation: 'g', planning: 'large', seance: 'g', coaching: 'd', salons: 'g', questions: 'g', trades: 'd' },
+    ordre: ['annonce', 'kpis', 'question', 'live', 'eco', 'brief', 'codes', 'formation', 'planning', 'seance', 'coaching', 'salons', 'questions', 'trades'],
+    col: { annonce: 'large', kpis: 'large', question: 'large', live: 'g', eco: 'g', brief: 'd', codes: 'd', formation: 'g', planning: 'large', seance: 'g', coaching: 'd', salons: 'g', questions: 'g', trades: 'd' },
     masques: [],
   };
   let _dispo = null;
@@ -1277,6 +1299,18 @@
     }));
     /* 14/12 13h53 (Manu) : toucher la pièce 20 % copie le lien ET propose de le partager (SMS, e-mail,
        Instagram ; « Autres » ouvre le partage du téléphone quand il existe). Le message est [À VALIDER] par Manu. */
+    // 22/12 : le trade touché est déjà choisi à l arrivée dans « Positions à corriger ».
+    centre.querySelectorAll('[data-ac-trade]').forEach((b) => b.addEventListener('click', () => { ctx.S.tradeAPartager = b.dataset.acTrade; }));
+    const qjGo = centre.querySelector('[data-ac-qj-envoyer]');
+    if (qjGo) qjGo.addEventListener('click', async () => {
+      const bloc = qjGo.closest('[data-ac-qj]'), txt = bloc.querySelector('[data-ac-qj-txt]'), etat = bloc.querySelector('[data-ac-qj-etat]');
+      const contenu = txt.value.trim(); if (!contenu) { txt.focus(); return; }
+      if (!bloc.dataset.acQj) { etat.textContent = 'Exemple : rien n’est envoyé dans la préversion.'; return; }
+      qjGo.disabled = true;
+      const { error } = await window.supabaseClient.from('communaute_messages').insert({ salon_id: 'cafe', parent_id: bloc.dataset.acQj, contenu });
+      if (error) { qjGo.disabled = false; etat.textContent = 'Réponse non envoyée. Vérifie ta connexion et réessaie.'; return; }
+      afficher(centre, ctx);
+    });
     centre.querySelectorAll('[data-ac-partager]').forEach((b) => b.addEventListener('click', async (ev) => {
       ev.stopPropagation();
       const lien = b.dataset.acPartager;

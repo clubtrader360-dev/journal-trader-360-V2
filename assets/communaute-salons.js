@@ -1043,6 +1043,8 @@
     // Positions : choisir un trade du journal, l envoyer avec la question
     const soum = centre.querySelector('[data-cs-soumettre]');
     if (soum) soum.addEventListener('click', () => ouvrirPicker(centre, o));
+    // 22/12 (Manu) : arrivé depuis « Partager » sur un trade de l Accueil, ce trade est déjà coché.
+    if (soum && S.tradeAPartager) { const id = S.tradeAPartager; S.tradeAPartager = null; ouvrirPicker(centre, o, id); }
 
     // Succès : ouvrir le composer
     const ps = centre.querySelector('[data-cs-partager-succes]');
@@ -1119,7 +1121,7 @@
   }
 
   /** Le choix d une position : les trades des 30 derniers jours du journal du membre. */
-  async function ouvrirPicker(centre, o) {
+  async function ouvrirPicker(centre, o, choisi) {
     const { esc, sb, S } = o;
     const box = centre.querySelector('[data-cs-picker]'); if (!box) return;
     box.hidden = false;
@@ -1141,11 +1143,12 @@
     });
     const liste = trades || [];
     box.innerHTML = `<section class="cs-picker"><div class="cs-picker__h"><b>Quelle position veux-tu faire corriger ?</b><button type="button" data-cs-picker-fermer aria-label="Fermer">✕</button></div>
-      ${liste.length ? `<div class="cs-picker__l">${liste.map((t, i) => { const p = piece(t); return `<label class="cs-picker__t"><input type="radio" name="cs-trade" value="${i}">
+      ${liste.length ? `<div class="cs-picker__l">${liste.map((t, i) => { const p = piece(t); return `<label class="cs-picker__t"><input type="radio" name="cs-trade" value="${i}" ${choisi && String(t.id) === String(choisi) ? 'checked' : ''}>
         <span><b>${esc([p.symbole, p.sens, p.heure].filter(Boolean).join(' · '))}</b> <span class="cs-sourd">${esc(p.date)}</span></span>
         ${p.methode ? '<span class="cs-tag cs-tag--meth">Méthode</span>' : p.hors_methode ? '<span class="cs-tag">Hors méthode</span>' : ''}${p.r != null ? pastilleR(p.r) : ''}</label>`; }).join('')}</div>
         <textarea data-cs-picker-q rows="2" maxlength="4000" placeholder="Ta question au coach : « Entrée trop tôt ? », « Stop au bon endroit ? »…"></textarea>
-        <div class="cs-picker__p"><span class="cs-sourd">Le coach voit l’instantané du trade (sans montant en dollars).</span><button type="button" class="cs-btn-g" data-cs-picker-envoyer>Envoyer au coach</button></div>
+        <label class="cs-picker__photo">Ajouter une capture<input type="file" accept="image/*" data-cs-picker-photo></label>
+        <div class="cs-picker__p"><span class="cs-sourd">Visible par le groupe, résultat en R, sans montant en dollars.${liste.some((t) => !risque(t.account_id)) ? ' Pour afficher le R, renseigne le risque par trade de ton compte.' : ''}</span><button type="button" class="cs-btn-g" data-cs-picker-envoyer>Envoyer au coach</button></div>
         <p class="cm-composer__erreur" data-cs-picker-err hidden></p>`
         : '<p class="cm-vide">Aucun trade dans ton journal sur les 30 derniers jours.</p>'}</section>`;
     box.querySelector('[data-cs-picker-fermer]').addEventListener('click', () => { box.hidden = true; box.innerHTML = ''; });
@@ -1157,7 +1160,13 @@
       const q = box.querySelector('[data-cs-picker-q]').value.trim();
       if (!q) { err.textContent = 'Écris ta question en une phrase.'; err.hidden = false; return; }
       env.disabled = true;
-      const { error: e } = await c.from('communaute_messages').insert({ salon_id: 'positions', contenu: q, piece: piece(liste[+sel.value]) });
+      const p = piece(liste[+sel.value]);
+      const photo = box.querySelector('[data-cs-picker-photo]').files[0];
+      if (photo) {
+        try { p.images = await o.deposerPhotos([photo]); p.app = true; if (!p.images.length) throw new Error('vide'); }
+        catch (x) { env.disabled = false; err.textContent = 'La capture n’a pas pu être envoyée. Réessaie, ou retire-la.'; err.hidden = false; return; }
+      }
+      const { error: e } = await c.from('communaute_messages').insert({ salon_id: 'positions', contenu: q, piece: p });
       env.disabled = false;
       if (e) { err.textContent = 'Non envoyé : ' + e.message; err.hidden = false; return; }
       o.recharger();

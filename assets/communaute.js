@@ -679,7 +679,7 @@ try {
   function outils() {
     return { S, esc, texte, quand, initiales, sb, htmlMessage, dansOnglet, resolu, ongletsDe,
       recharger: async () => { await chargerSalon(S.vue); rendreSalon(); },
-      aller, quitterVers: (c) => quitterVers(c), rendreSalon };
+      aller, quitterVers: (c) => quitterVers(c), rendreSalon, deposerPhotos: (f) => televerserPhotos(f, 4) };
   }
 
   function rendreSalon() {

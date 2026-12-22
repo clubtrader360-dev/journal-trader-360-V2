@@ -4212,3 +4212,11 @@ html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-st] .ac-st__rond,
 /* 21/12 11h50 (Manu) : le stylo à la place du + sur la Checklist. */
 html.t360-appli #communauteApp .ac-st__plus svg { width: 14px; height: 14px; fill: none; stroke: #1a1306; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 html.t360-appli #communauteApp .ac-st__plus { display: grid !important; place-items: center; font-size: 0 !important; }
+
+/* 22/12 (Manu) : question du jour et partage d un trade depuis l Accueil. */
+#communauteApp .ac-qj__q { margin: 0 0 12px; font-size: 18px; line-height: 1.4; font-weight: 600; }
+#communauteApp .ac-qj .ac-q__txt { width: 100%; box-sizing: border-box; }
+#communauteApp .ac-tr-part { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -8px -10px -8px 0; border: 0; background: none; color: var(--ac-or-texte); cursor: pointer; }
+#communauteApp .ac-tr-part svg { width: 18px; height: 18px; }
+#communauteApp .cs-picker__photo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; }
+#communauteApp .cs-picker__photo input { max-width: 100%; font-size: 13px; color: inherit; }
