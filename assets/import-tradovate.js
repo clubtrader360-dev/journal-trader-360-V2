@@ -1,7 +1,8 @@
 /* IMPORT TRADOVATE (Manu, 22/12/2026), essai : un bouton à côté de l import CSV, dans le Journal des trades.
    Il n apparaît que si le serveur répond « disponible » (aujourd hui : le compte de Manu seulement).
    Il ouvre l extension Chrome « Journal Trader 360 » ; le membre se connecte à Tradovate, choisit la période et
-   autorise. Les trades reviennent ici en APERÇU : rien n est écrit avant le bouton « Ajouter ». */
+   autorise. Cette autorisation suffit (Manu 22/12) : les trades nouveaux s ajoutent tout seuls quand chaque compte est
+   reconnu par son numéro. Seul un compte non reconnu fait poser la question « dans quel compte ? ». */
 (function () {
   'use strict';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -56,13 +57,26 @@
 
   async function ouvrir() {
     montrer(); recu = null;
-    if (await presente()) cadre('<p>Tradovate va s’ouvrir. Tu te connectes, tu choisis la période, et tu autorises la lecture de tes trades.</p><p class="petit">Rien ne sera ajouté à ton journal avant ta validation.</p>', FERMER + '<button type="button" class="or" data-itv-ouvrir>Ouvrir Tradovate</button>');
+    if (await presente()) cadre('<p>Tradovate va s’ouvrir. Tu te connectes, tu choisis la période, et tu autorises la lecture de tes trades.</p><p class="petit">Les nouveaux trades s’ajouteront tout seuls à ton journal. Ceux qui y sont déjà ne seront pas ajoutés deux fois.</p>', FERMER + '<button type="button" class="or" data-itv-ouvrir>Ouvrir Tradovate</button>');
     else cadre(matchMedia('(pointer:coarse)').matches ? '<p>L’import Tradovate se fait sur ordinateur, avec Chrome.</p>' : '<p>L’extension « Journal Trader 360 » ne répond pas.</p><p class="petit">Tu viens de l’installer ou de la mettre à jour ? Recharge simplement cette page. Sinon, elle s’installe une seule fois, dans Chrome sur ordinateur.</p>', FERMER + '<button type="button" class="or" data-itv-recharger>Recharger la page</button>');
   }
 
   function ligne(t) {
     return '<tr><td>' + esc(t.trade_date.slice(8, 10) + '/' + t.trade_date.slice(5, 7) + ' ' + t.entry_time.slice(11, 16)) + '</td><td>' + esc(t.quantity + ' ' + t.instrument + ' ' + t.type) + '</td><td>' + esc(t.entry_price) + '</td><td>' + esc(t.exit_price) + '</td><td>' + (t.manual_pnl == null ? '' : dollars(t.manual_pnl)) + '</td></tr>';
   }
+  // Un compte est sûr quand son numéro est sur la fiche du journal, ou qu il a déjà été importé
+  const sur = (c) => (c.raison === 'numero' || c.raison === 'deja_importe') && c.compte_journal;
+  function bilan(d, ajoutes) {
+    const nomDe = (id) => (d.comptes_journal.find((j) => j.id === id) || {}).nom || '';
+    return '<p><b>' + (ajoutes ? pl(ajoutes, 'trade') + (ajoutes > 1 ? ' ajoutés' : ' ajouté') + ' à ton journal.' : 'Ton journal est à jour, rien à ajouter.') + '</b></p>'
+      + d.comptes.map((c) => { const la = c.deja + c.deja_saisis;
+        return '<article><h4>' + esc(c.compte_journal ? nomDe(c.compte_journal) : c.nom) + '</h4><p>' + (c.neufs.length ? pl(c.neufs.length, 'nouveau trade').replace('nouveau trades', 'nouveaux trades') : 'Aucun nouveau trade') + (la ? ', ' + la + ' déjà dans ton journal' : '') + '.</p>'
+          + (c.neufs.length && c.frais_reels ? '<p class="petit">Frais réels ' + argent(c.total_frais) + ', résultat net <b>' + dollars(c.total_net) + '</b>.</p>' : '')
+          + alertes(c) + '</article>'; }).join('');
+  }
+  const alertes = (c) => (c.a_verifier.length ? '<p class="err">' + pl(c.a_verifier.length, 'trade') + ' ressemble' + (c.a_verifier.length > 1 ? 'nt' : '') + ' à un trade déjà noté, avec une différence. Pas ajouté' + (c.a_verifier.length > 1 ? 's' : '') + ', à vérifier.</p><table>' + c.a_verifier.map(ligne).join('') + '</table>' : '')
+    + (c.ouverts.length ? '<p class="err">' + esc(c.ouverts.join(', ')) + ' : une position chevauche cette période. Recommence position fermée, ou sur une période plus longue.</p>' : '')
+    + c.ecarts.map((e) => '<p class="err">' + esc(e.contrat) + ' : le résultat ne tombe pas juste avec Tradovate. Rien n’est importé pour ce contrat.</p>').join('');
   async function apercu(confirmer) {
     if (!recu || occupe) return;
     occupe = true;
@@ -73,6 +87,16 @@
         recu = null;
         cadre('<p><b>' + pl(d.ajoutes, 'trade') + (d.ajoutes > 1 ? ' ajoutés' : ' ajouté') + '</b> à ton journal.</p>', FERMER);
         if (typeof window.refreshAllModules === 'function') window.refreshAllModules();
+        return;
+      }
+      const nouveaux = d.comptes.filter((c) => c.neufs.length);
+      const cibles = nouveaux.map((c) => c.compte_journal);
+      if (!Object.keys(liens).length && nouveaux.every(sur) && new Set(cibles).size === cibles.length) {
+        let n = 0;
+        if (nouveaux.length) n = (await api('tv-import', { comptes: recu, liens: Object.fromEntries(nouveaux.map((c) => [c.nom, c.compte_journal])), confirmer: true })).ajoutes;
+        recu = null;
+        cadre(bilan(d, n), FERMER);
+        if (n && typeof window.refreshAllModules === 'function') window.refreshAllModules();
         return;
       }
       let total = 0; let manque = false;

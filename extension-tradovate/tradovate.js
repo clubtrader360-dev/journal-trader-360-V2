@@ -49,8 +49,8 @@
     const cpt = document.createElement('fieldset'); cpt.innerHTML = '<legend>Comptes à lire</legend>';
     for (const x of T360Lecture.comptes()) { const l = document.createElement('label'); const i = document.createElement('input'); i.type = 'checkbox'; i.value = x.nom; i.checked = true; l.append(i, x.nom); cpt.append(l); }
     const e = p(erreur || '', 'err'); e.setAttribute('role', 'alert');
-    c.replaceChildren(per, cpt, p('Trader 360 lit seulement tes trades et leurs frais sur cette période. Aucun ordre ne sera passé. Fais-le de préférence sans position ouverte.', 'petit'), e,
-      barre(bouton('Annuler', '', arreter), bouton('Autoriser la lecture', 'or', () => {
+    c.replaceChildren(per, cpt, p('Trader 360 lit seulement tes trades et leurs frais sur cette période, et ajoute les nouveaux à ton journal. Aucun ordre ne sera passé. Fais-le de préférence sans position ouverte.', 'petit'), e,
+      barre(bouton('Annuler', '', arreter), bouton('Autoriser l’import', 'or', () => {
         const noms = [...cpt.querySelectorAll('input:checked')].map((i) => i.value);
         if (!noms.length) { e.textContent = 'Coche au moins un compte.'; return; }
         lire(s.value, noms);
@@ -64,7 +64,7 @@
       const comptes = await T360Lecture.lire(periode, noms, (n) => { etat.textContent = 'Lecture du compte ' + n + '…'; });
       const env = await chrome.runtime.sendMessage({ type: 'trades', periode, comptes }).catch(() => null);
       if (!env || !env.ok) throw new Error('l’onglet de ton journal a été fermé. Rouvre-le et recommence depuis le bouton Import Tradovate');
-      c.replaceChildren(p('C’est envoyé. Vérifie et valide dans ton journal.'), barre(bouton('Fermer', '', () => hote.remove())));
+      c.replaceChildren(p('C’est envoyé, tes trades arrivent dans ton journal.'), barre(bouton('Fermer', '', () => hote.remove())));
     } catch (e) {
       choix((e.compteChange ? '' : 'La lecture n’a pas marché : ') + e.message + (e.compteChange ? '' : '.'));
     }
