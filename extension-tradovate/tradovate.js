@@ -1,11 +1,12 @@
-/* Côté Tradovate : rien tant que le journal n a pas ouvert cet onglet. Ensuite, un panneau demande au membre
+/* Côté Tradovate et TopstepX (même fenêtre, la lecture propre à chacun est dans T360Lecture) : rien tant que le journal n a pas ouvert cet onglet. Ensuite, un panneau demande au membre
    de se connecter lui-même, de choisir la période et les comptes, puis d AUTORISER la lecture.
    Si Tradovate était déjà ouvert, le panneau vient sur cet onglet, sans le recharger. */
 (() => {
   'use strict';
+  const P = T360Lecture;
   let ouvert = null; let rouvrir = null; // la fenêtre en cours, et de quoi la remettre en grand
   chrome.runtime.onMessage.addListener((m, de, repondre) => {
-    if (m && m.type === 'tradovate') repondre({ tradovate: true });
+    if (m && m.type === P.cle) repondre({ [P.cle]: true, page: !P.surPage || P.surPage() });
     if (m && m.type === 'panneau') { repondre({ ok: true }); panneau(); }
   });
   async function panneau() {
@@ -73,25 +74,30 @@
   const arreter = () => { chrome.runtime.sendMessage({ type: 'annuler' }).catch(() => {}); hote.remove(); };
 
   async function connexion() {
-    c.replaceChildren(p('Connecte-toi à Tradovate comme d’habitude.'), p('Ton identifiant et ton mot de passe restent entre toi et Tradovate, Trader 360 ne les voit pas.', 'petit'), barre(bouton('Annuler', '', arreter)));
-    while (hote.isConnected && !T360Lecture.compteActif()) await attendre(800);
-    if (hote.isConnected) choix();
+    c.replaceChildren(p('Connecte-toi à ' + P.nom + ' comme d’habitude.'), p('Ton identifiant et ton mot de passe restent entre toi et ' + P.nom + ', Trader 360 ne les voit pas.', 'petit'), barre(bouton('Annuler', '', arreter)));
+    while (hote.isConnected && !P.compteActif()) await attendre(800);
+    if (!hote.isConnected) return;
+    if (P.surPage && !P.surPage()) { location.assign(P.page); return; } // onglet ouvert par l extension : retour sur la page Performance après la connexion
+    choix();
   }
 
-  function choix(erreur) {
+  async function choix(erreur) {
+    let liste;
+    try { if (P.surPage) c.replaceChildren(p('Lecture de tes comptes…')); liste = await P.comptes(); }
+    catch (x) { c.replaceChildren(p('La liste des comptes n’a pas pu être lue : ' + x.message + '.', 'err'), barre(bouton('Annuler', '', arreter), bouton('Réessayer', 'or', () => choix()))); return; }
     const per = document.createElement('fieldset'); per.innerHTML = '<legend>Période à importer</legend>';
     const s = document.createElement('select'); s.setAttribute('aria-label', 'Période à importer');
-    for (const [v, t] of [['Today', 'Aujourd’hui'], ['Yesterday', 'Hier'], ['This week', 'Cette semaine'], ['Last week', 'La semaine dernière'], ['This month', 'Ce mois-ci'], ['Last month', 'Le mois dernier']]) s.add(new Option(t, v));
+    for (const [v, t] of P.choix) s.add(new Option(t, v));
     per.append(s);
     const cpt = document.createElement('fieldset'); cpt.innerHTML = '<legend>Comptes à lire</legend>';
-    for (const x of T360Lecture.comptes()) { const l = document.createElement('label'); const i = document.createElement('input'); i.type = 'checkbox'; i.value = x.nom; i.checked = true; l.append(i, x.nom); cpt.append(l); }
+    for (const x of liste) { const l = document.createElement('label'); const i = document.createElement('input'); i.type = 'checkbox'; i.value = x.nom; i.checked = true; l.append(i, x.libelle || x.nom); if (x.libelle) l.title = x.nom; cpt.append(l); }
     const e = p(erreur || '', 'err'); e.setAttribute('role', 'alert');
     c.replaceChildren(per, cpt, p('Trader 360 lit seulement tes trades et leurs frais sur cette période, et ajoute les nouveaux à ton journal. Aucun ordre ne sera passé. Fais-le de préférence sans position ouverte.', 'petit'), e,
       barre(bouton('Annuler', '', arreter), bouton('Autoriser l’import', 'or', () => {
         const noms = [...cpt.querySelectorAll('input:checked')].map((i) => i.value);
         if (!noms.length) { e.textContent = 'Coche au moins un compte.'; return; }
         lire(s.value, noms);
-      })), barre(bouton('Ouvrir un autre Tradovate', '', autre)));
+      })), ...(P.autre ? [barre(bouton('Ouvrir un autre Tradovate', '', autre))] : []));
   }
 
   async function lire(periode, noms) {
@@ -100,9 +106,9 @@
       return;
     }
     const etat = p('Lecture en cours…');
-    c.replaceChildren(etat, p('Ne touche à rien pendant quelques secondes, la fenêtre des rapports s’ouvre et se referme toute seule.', 'petit'));
+    c.replaceChildren(etat, p('Ne touche à rien pendant quelques secondes. ' + P.attente, 'petit'));
     try {
-      const comptes = await T360Lecture.lire(periode, noms, (n) => { etat.textContent = 'Lecture du compte ' + n + '…'; });
+      const comptes = await P.lire(periode, noms, (n) => { etat.textContent = 'Lecture du compte ' + n + '…'; });
       const env = await chrome.runtime.sendMessage({ type: 'trades', periode, comptes }).catch(() => null);
       if (!env || !env.ok) throw new Error('ton journal n’a pas répondu. Recommence');
       rouvrir = null;
@@ -120,7 +126,7 @@
       choix((e.compteChange ? '' : 'La lecture n’a pas marché : ') + e.message + (e.compteChange ? '' : '.'));
     }
   }
-  if (T360Lecture.compteActif()) choix(); else connexion();
+  if (P.compteActif() && (!P.surPage || P.surPage())) choix(); else connexion();
   }
   panneau();
 })();

@@ -500,7 +500,7 @@ const ESSAI_CROSSTRADE = '8385d4c3-904f-4a0f-a620-3de0a708c642';
 const essaiCrossTrade = (user_id) => user_id === ESSAI_CROSSTRADE && !!process.env.CROSSTRADE_TOKEN;
 
 async function handleCrossTrade(req, res, user_id) {
-  if (!essaiCrossTrade(user_id)) throw httpError(403, 'Import Tradovate pas encore ouvert');
+  if (!essaiCrossTrade(user_id)) throw httpError(403, 'Import pas encore ouvert');
   const { liens } = (await readJson(req)) || {};
   const sb = getServiceClient();
   const depuis = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);
@@ -574,7 +574,7 @@ async function estCoach(user_id) {
 }
 
 async function handleExtension(req, res, user_id) {
-  if (!(await estCoach(user_id))) throw httpError(403, 'Import Tradovate pas encore ouvert');
+  if (!(await estCoach(user_id))) throw httpError(403, 'Import pas encore ouvert');
   const corps = (await readJson(req)) || {};
   let lus;
   try { lus = verifier(corps.comptes); } catch (e) { throw httpError(400, e.message); }

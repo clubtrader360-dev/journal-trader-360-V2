@@ -1,6 +1,6 @@
 /* IMPORT TRADOVATE (Manu, 22/12/2026) : un bouton à côté de l import CSV, dans le Journal des trades.
    Il n apparaît que si le serveur répond « disponible » (aujourd hui : les coachs seulement, Manu 22/12).
-   Il ouvre l extension Chrome « Journal Trader 360 » ; le membre se connecte à Tradovate, choisit la période et
+   Il ouvre l extension Chrome « Journal Trader 360 » ; le membre se connecte à Tradovate ou à TopstepX, choisit la période et
    autorise. Cette autorisation suffit (Manu 22/12) : les trades nouveaux s ajoutent tout seuls quand chaque compte est
    reconnu par son numéro. Seul un compte non reconnu fait poser la question « dans quel compte ? ». */
 (function () {
@@ -18,20 +18,21 @@
   const pl = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
   const dollars = (n) => (n < 0 ? '−' : '+') + Math.abs(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
   const argent = (n) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
-  let boite = null; let recu = null; let liens = {}; let occupe = false; let fait = '';
+  let boite = null; let P = 'Tradovate'; // la plateforme en cours : Tradovate ou TopstepX
+  let version = ''; let recu = null; let liens = {}; let occupe = false; let fait = '';
 
   // ── Le dialogue avec l extension
-  const dire = (type) => window.postMessage({ source: 't360-journal', type }, location.origin);
+  const dire = (type, plus) => window.postMessage({ source: 't360-journal', type, ...plus }, location.origin);
   const presente = () => new Promise((ok) => {
-    const f = (e) => { if (e.source === window && e.data && e.data.source === 't360-extension' && e.data.type === 'present') { fin(true); } };
+    const f = (e) => { if (e.source === window && e.data && e.data.source === 't360-extension' && e.data.type === 'present') { version = String(e.data.version || ''); fin(true); } };
     const t = setTimeout(() => fin(false), 700);
     const fin = (v) => { clearTimeout(t); window.removeEventListener('message', f); ok(v); };
     window.addEventListener('message', f); dire('presence');
   });
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.origin !== location.origin || !e.data || e.data.source !== 't360-extension') return;
-    if (e.data.type === 'ouvert' && !e.data.ok) cadre('<p class="err">Tradovate n’a pas pu s’ouvrir. Recharge la page et recommence.</p>', FERMER);
-    if (e.data.type === 'trades') { recu = e.data.comptes; liens = {}; fait = ''; montrer(); apercu(); }
+    if (e.data.type === 'ouvert' && !e.data.ok) cadre('<p class="err">' + P + ' n’a pas pu s’ouvrir. Recharge la page et recommence.</p>', FERMER);
+    if (e.data.type === 'trades') { recu = e.data.comptes; P = recu.some((c) => c.plateforme === 'topstepx') ? 'TopstepX' : 'Tradovate'; liens = {}; fait = ''; montrer(); apercu(); }
   });
 
   function montrer() {
@@ -44,21 +45,25 @@
       boite.addEventListener('click', (e) => {
         if (e.target.closest('[data-itv-fermer]')) boite.close();
         else if (e.target.closest('[data-itv-recharger]')) location.reload();
-        else if (e.target.closest('[data-itv-ouvrir]')) { dire('ouvrir'); attente(); }
+        else if (e.target.closest('[data-itv-ouvrir]')) { P = e.target.closest('[data-itv-ouvrir]').dataset.itvOuvrir; dire('ouvrir', { plateforme: P.toLowerCase() }); attente(); }
         else if (e.target.closest('[data-itv-ajouter]')) apercu(true);
       });
       boite.addEventListener('change', (e) => { const s = e.target.closest('select[data-tv]'); if (!s) return; if (s.value) liens[s.dataset.tv] = Number(s.value); else liens[s.dataset.tv] = 0; apercu(); });
     }
     if (!boite.open) boite.showModal();
   }
-  const cadre = (html, boutons) => { boite.innerHTML = '<h3>Import Tradovate</h3><div aria-live="polite">' + html + '</div><div class="itv-b">' + boutons + '</div>'; };
+  const cadre = (html, boutons) => { boite.innerHTML = '<h3>' + (P ? 'Import ' + P : 'Importer mes trades') + '</h3><div aria-live="polite">' + html + '</div><div class="itv-b">' + boutons + '</div>'; };
   const FERMER = '<button type="button" data-itv-fermer>Fermer</button>';
-  const attente = () => cadre('<p>Tradovate est ouvert dans un autre onglet.</p><p class="petit">Connecte-toi si besoin, choisis la période et autorise l’import. Garde cet onglet ouvert, tes trades arriveront ici.</p>', FERMER);
+  const attente = () => cadre('<p>' + P + ' est ouvert dans un autre onglet.</p><p class="petit">Connecte-toi si besoin, choisis la période et autorise l’import. Garde cet onglet ouvert, tes trades arriveront ici.</p>', FERMER);
 
   async function ouvrir() {
-    montrer(); recu = null;
-    if (await presente()) cadre('<p>Tradovate s’ouvre, ou revient devant s’il est déjà ouvert. Tu choisis la période et tu autorises l’import de tes trades.</p><p class="petit">Les nouveaux trades s’ajouteront tout seuls à ton journal. Ceux qui y sont déjà ne seront pas ajoutés deux fois.</p>', FERMER + '<button type="button" class="or" data-itv-ouvrir>Ouvrir Tradovate</button>');
-    else cadre(matchMedia('(pointer:coarse)').matches ? '<p>L’import Tradovate se fait sur ordinateur, avec Chrome.</p>' : '<p>L’extension « Journal Trader 360 » ne répond pas.</p><p class="petit">Tu viens de l’installer ou de la mettre à jour ? Recharge simplement cette page. Sinon, elle s’installe une seule fois, dans Chrome sur ordinateur.</p>', FERMER + '<button type="button" class="or" data-itv-recharger>Recharger la page</button>');
+    montrer(); recu = null; P = 'Tradovate';
+    const la = await presente();
+    if (la && (([x, y]) => x > 0 || y >= 13)(version.split('.').map(Number))) { // l extension sait aussi lire TopstepX (0.13.0)
+      P = ''; const b = (nom) => '<button type="button" class="or" data-itv-ouvrir="' + nom + '">' + nom + '</button>';
+      cadre('<p>Où sont tes trades ? La plateforme s’ouvre, tu choisis la période et tu autorises l’import.</p><p class="petit">Les nouveaux trades s’ajouteront tout seuls à ton journal. Ceux qui y sont déjà ne seront pas ajoutés deux fois.</p>', b('Tradovate') + b('TopstepX') + FERMER);
+    } else if (la) cadre('<p>Tradovate s’ouvre, ou revient devant s’il est déjà ouvert. Tu choisis la période et tu autorises l’import de tes trades.</p><p class="petit">Les nouveaux trades s’ajouteront tout seuls à ton journal. Ceux qui y sont déjà ne seront pas ajoutés deux fois.</p>', FERMER + '<button type="button" class="or" data-itv-ouvrir="Tradovate">Ouvrir Tradovate</button>');
+    else cadre(matchMedia('(pointer:coarse)').matches ? '<p>L’import se fait sur ordinateur, avec Chrome.</p>' : '<p>L’extension « Journal Trader 360 » ne répond pas.</p><p class="petit">Tu viens de l’installer ou de la mettre à jour ? Recharge simplement cette page. Sinon, elle s’installe une seule fois, dans Chrome sur ordinateur.</p>', FERMER + '<button type="button" class="or" data-itv-recharger>Recharger la page</button>');
   }
 
   function ligne(t) {
@@ -76,7 +81,7 @@
   }
   const alertes = (c) => (c.a_verifier.length ? '<p class="err">' + pl(c.a_verifier.length, 'trade') + ' ressemble' + (c.a_verifier.length > 1 ? 'nt' : '') + ' à un trade déjà noté, avec une différence. Pas ajouté' + (c.a_verifier.length > 1 ? 's' : '') + ', à vérifier.</p><table>' + c.a_verifier.map(ligne).join('') + '</table>' : '')
     + (c.ouverts.length ? '<p class="err">' + esc(c.ouverts.join(', ')) + ' : une position chevauche cette période. Recommence position fermée, ou sur une période plus longue.</p>' : '')
-    + c.ecarts.map((e) => '<p class="err">' + esc(e.contrat) + ' : le résultat ne tombe pas juste avec Tradovate. Rien n’est importé pour ce contrat.</p>').join('');
+    + c.ecarts.map((e) => '<p class="err">' + esc(e.contrat) + ' : le résultat ne tombe pas juste avec ' + P + '. Rien n’est importé pour ce contrat.</p>').join('');
   async function apercu(confirmer) {
     if (!recu || occupe) return;
     occupe = true;
@@ -114,15 +119,15 @@
           + (c.neufs.length && !ignore ? '<details' + (c.neufs.length <= 6 ? ' open' : '') + '><summary>Voir les trades</summary><table>' + c.neufs.map(ligne).join('') + '</table></details>' : '')
           + (c.a_verifier.length && !ignore ? '<p class="err">' + pl(c.a_verifier.length, 'trade') + ' ressemble' + (c.a_verifier.length > 1 ? 'nt' : '') + ' à un trade déjà noté, avec une différence. Pas ajouté' + (c.a_verifier.length > 1 ? 's' : '') + ', à vérifier.</p><table>' + c.a_verifier.map(ligne).join('') + '</table>' : '')
           + (c.ouverts.length ? '<p class="err">' + esc(c.ouverts.join(', ')) + ' : une position chevauche cette période. Recommence position fermée, ou sur une période plus longue.</p>' : '')
-          + (c.frais_reels && c.neufs.length && !ignore ? '<p class="petit">Frais réels relevés dans Tradovate : ' + argent(c.total_frais) + '. Résultat net : <b>' + dollars(c.total_net) + '</b>.</p>' : '')
-          + c.ecarts.map((e) => '<p class="err">' + esc(e.contrat) + ' : le résultat ne tombe pas juste avec Tradovate. Rien n’est importé pour ce contrat.</p>').join('')
-          + (!ignore ? c.reglages.map((r) => '<p class="petit">Frais ' + esc(r.instrument) + ' sur la fiche du compte : ' + (r.regle === null ? 'aucun' : argent(r.regle)) + ', Tradovate prélève ' + argent(r.reel) + ' par contrat aller-retour.</p>').join('') : '')
-          + (c.frais_differents.length && !ignore ? '<p class="err">' + pl(c.frais_differents.length, 'trade') + ' déjà noté' + (c.frais_differents.length > 1 ? 's ont' : ' a') + ' d’autres frais que Tradovate. Rien n’est modifié.</p>' : '')
+          + (c.frais_reels && c.neufs.length && !ignore ? '<p class="petit">Frais réels relevés dans ' + P + ' : ' + argent(c.total_frais) + '. Résultat net : <b>' + dollars(c.total_net) + '</b>.</p>' : '')
+          + c.ecarts.map((e) => '<p class="err">' + esc(e.contrat) + ' : le résultat ne tombe pas juste avec ' + P + '. Rien n’est importé pour ce contrat.</p>').join('')
+          + (!ignore ? c.reglages.map((r) => '<p class="petit">Frais ' + esc(r.instrument) + ' sur la fiche du compte : ' + (r.regle === null ? 'aucun' : argent(r.regle)) + ', ' + P + ' prélève ' + argent(r.reel) + ' par contrat aller-retour.</p>').join('') : '')
+          + (c.frais_differents.length && !ignore ? '<p class="err">' + pl(c.frais_differents.length, 'trade') + ' déjà noté' + (c.frais_differents.length > 1 ? 's ont' : ' a') + ' d’autres frais que ' + P + '. Rien n’est modifié.</p>' : '')
           + (c.sans_frais && !ignore ? '<p class="petit">Certains frais ne sont pas réglés sur ce compte, ils seront à zéro.</p>' : '') + '</article>';
       }).join('');
       const vals = d.comptes.filter((c) => liens[c.nom] && c.neufs.length).map((c) => liens[c.nom]);
       const double = new Set(vals).size !== vals.length;
-      cadre(fait + h + (double ? '<p class="err" role="alert">Deux comptes Tradovate vont dans le même compte du journal. Choisis-en deux différents.</p>' : '') + (manque && !double ? '<p class="petit">Un compte sans choix ne sera pas importé.</p>' : ''),
+      cadre(fait + h + (double ? '<p class="err" role="alert">Deux comptes ' + P + ' vont dans le même compte du journal. Choisis-en deux différents.</p>' : '') + (manque && !double ? '<p class="petit">Un compte sans choix ne sera pas importé.</p>' : ''),
         FERMER + (total ? '<button type="button" class="or" data-itv-ajouter' + (double ? ' disabled' : '') + '>Ajouter ' + pl(total, 'trade') + '</button>' : ''));
     } catch (e) { cadre('<p class="err">L’import n’a pas marché. ' + esc(e.message) + '</p>', FERMER); } finally { occupe = false; }
   }

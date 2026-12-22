@@ -4,6 +4,9 @@
 const DUREE = 12 * 60 * 60 * 1000; // la fenêtre peut rester réduite toute la journée
 const ATTENTE = 30 * 60 * 1000; // des trades lus attendent que le membre se connecte à son journal, jamais plus
 const TRADOVATE = 'https://trader.tradovate.com/welcome';
+// TopstepX : toujours la page Performance, jamais l onglet où le membre trade
+const TOPSTEPX = 'https://topstepx.com/stats';
+const ADRESSES = { tradovate: TRADOVATE, topstepx: TOPSTEPX };
 // Le vrai journal. La dernière adresse où l import était prêt passe devant (voir adresse()).
 const JOURNAL = 'https://www.journaltrader360.fr';
 const session = chrome.storage.session;
@@ -24,13 +27,22 @@ async function devant(onglet) {
 }
 const noter = (journal, tv) => session.set({ d: { journal, tv, t: Date.now() } });
 
-// Ouvre la fenêtre sur Tradovate : l onglet déjà ouvert d abord, sinon un nouveau
-async function ouvrirTradovate(journal, onglet) {
-  const la = await trouver('tradovate', onglet.windowId);
-  if (!la) { const tv = await chrome.tabs.create({ url: TRADOVATE, openerTabId: onglet.id }); await noter(journal, tv.id); return; }
+// Ouvre la fenêtre sur la plateforme : l onglet déjà ouvert d abord, sinon un nouveau
+async function ouvrirPlateforme(cle, journal, onglet) {
+  await chrome.storage.local.set({ plateforme: cle });
+  const la = await trouver(cle, onglet.windowId, (r) => r.page !== false);
+  if (!la) { const tv = await chrome.tabs.create({ url: ADRESSES[cle], openerTabId: onglet.id }); await noter(journal, tv.id); return; }
   await noter(journal, la.id);
   await chrome.tabs.sendMessage(la.id, { type: 'panneau' });
   await devant(la.id);
+}
+
+// Clic hors des plateformes : celle qui est ouverte (la dernière utilisée si les deux le sont), sinon celle de la fois d avant
+async function laquelle(fenetre) {
+  const [t, x] = [await trouver('tradovate', fenetre), await trouver('topstepx', fenetre)];
+  if (t && x) return (x.lastAccessed || 0) > (t.lastAccessed || 0) ? 'topstepx' : 'tradovate';
+  if (t || x) return x ? 'topstepx' : 'tradovate';
+  return (await chrome.storage.local.get('plateforme')).plateforme === 'topstepx' ? 'topstepx' : 'tradovate';
 }
 
 // La page de l extension dans Chrome, là où le membre rend l accès au journal
@@ -39,15 +51,16 @@ const reglages = (onglet) => chrome.tabs.create({ url: 'chrome://extensions/?id=
 // Clic sur l icône de l extension
 async function clic(onglet) {
   const qui = async (type) => { const r = await chrome.tabs.sendMessage(onglet.id, { type }).catch(() => null); return !!(r && r[type]); };
-  if (await qui('tradovate')) { await noter(null, onglet.id); await chrome.tabs.sendMessage(onglet.id, { type: 'panneau' }); return; }
-  if (await qui('journal')) return ouvrirTradovate(onglet.id, onglet);
+  if (await qui('topstepx') || (onglet.url && new URL(onglet.url).hostname === 'topstepx.com')) return ouvrirPlateforme('topstepx', null, onglet);
+  if (await qui('tradovate')) { await chrome.storage.local.set({ plateforme: 'tradovate' }); await noter(null, onglet.id); await chrome.tabs.sendMessage(onglet.id, { type: 'panneau' }); return; }
+  if (await qui('journal')) return ouvrirPlateforme(await laquelle(onglet.windowId), onglet.id, onglet);
   // Tradovate ouvert avant une mise à jour de l extension : le clic donne le droit de s y installer, sans recharger la page
   if (onglet.url && new URL(onglet.url).origin === new URL(TRADOVATE).origin) {
     await noter(null, onglet.id);
     await chrome.scripting.executeScript({ target: { tabId: onglet.id }, files: ['lecture.js', 'tradovate.js'] });
     return;
   }
-  return ouvrirTradovate(null, onglet);
+  return ouvrirPlateforme(await laquelle(onglet.windowId), null, onglet);
 }
 chrome.action.onClicked.addListener((t) => { clic(t).catch((e) => console.warn('[JOURNAL TRADER 360]', e.message)); });
 
@@ -78,7 +91,7 @@ chrome.runtime.onMessage.addListener((m, de, repondre) => {
     // Une nouvelle version est dans le dossier : l extension la relit toute seule, sans passer par chrome://extensions
     if (m.type === 'recharger') { setTimeout(() => chrome.runtime.reload(), 200); return { ok: true }; }
     if (m.type === 'reglages') { await reglages(onglet); return { ok: true }; }
-    if (m.type === 'ouvrir') { await ouvrirTradovate(onglet, de.tab); return { ok: true }; }
+    if (m.type === 'ouvrir') { await ouvrirPlateforme(m.plateforme === 'topstepx' ? 'topstepx' : 'tradovate', onglet, de.tab); return { ok: true }; }
     if (m.type === 'pret') { // le journal est ouvert et le membre connecté
       await chrome.storage.local.set({ adresse: m.origine });
       const { attente } = await session.get('attente');

@@ -2551,9 +2551,9 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=371"></script>
+<script src="/assets/appli-trader360.js?v=372"></script>
 <script src="/supabase-tradovate.js"></script>
-<script src="/assets/import-tradovate.js?v=11" defer></script>
+<script src="/assets/import-tradovate.js?v=12" defer></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
 <script>
@@ -3474,7 +3474,7 @@ console.log('[OK] Fonctions modales exposées globalement');
         const list = (window.trades || []).filter(t => String(t.accountId) === String(accountId));
         let n = 0;
         for (const t of list) {
-            if (t.frais_reels) continue; // 22/12 (Manu) : les vrais frais de Tradovate ne sont jamais remplacés par un réglage
+            if (t.frais_reels) continue; // 22/12 (Manu) : les vrais frais de Tradovate ou TopstepX ne sont jamais remplacés par un réglage
             const sym = String(t.symbol || '').toUpperCase();
             const q = parseFloat(t.quantity) || 1;
             // Règle de Manu (11/12) : les frais réglés sur le compte valent pour TOUS ses trades,
@@ -14265,7 +14265,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             is_break_even: trade.is_break_even || false,  // ✅ AJOUT: Indicateur Break-Even manuel
                             is_methode: trade.is_methode || false,  // ✅ AJOUT: Trade méthode
                             is_hors_methode: trade.is_hors_methode || false,  // ✅ AJOUT: Trade hors méthode
-                            frais_reels: String(trade.external_id || '').startsWith('tv:')  // 22/12 : frais relevés dans Tradovate
+                            frais_reels: /^t[vx]:/.test(trade.external_id || '')  // 22/12 : frais relevés dans Tradovate ou TopstepX
                         };
                     });
                     
