@@ -571,6 +571,7 @@ async function ouvrirAccesAcheteur(sb, k, coach, origine) {
     try {
       const id = await envoyerMail({ to: email, sujet, html, attachments });
       await journaliserMail(sb, { user_id: uid, email, type: 'premiere_connexion', sujet, fournisseur_id: id, envoye_par: coach.email });
+      await copierMailAcces({ to: email, sujet, html, attachments, lien, id });
     } catch (er) {
       await journaliserMail(sb, { user_id: uid, email, type: 'premiere_connexion', sujet, envoye_par: coach.email, erreur: er.message });
       throw er;
@@ -1171,6 +1172,28 @@ async function journaliserMail(sb, { user_id, email, type, sujet, fournisseur_id
   if (error) console.error('[MEMBRES] ⚠️ mail non journalise :', error.message);
 }
 
+/**
+ * ── LA COPIE POUR PREUVE DES MAILS D ACCÈS (Manu, 22/12/2026) ─────────────
+ * Chaque mail d accès parti est recopié dans la boîte Trader 360, libellé « Copie cachée ».
+ * ⛔ PAS UN VRAI `bcc` : ce mail porte un lien à usage unique qui choisit le mot de passe de
+ * l élève. Une copie cachée exacte rangerait des liens de connexion valables dans la boîte de
+ * l équipe, et un clic dessus prendrait la place de l élève. La copie est donc le même mail,
+ * lien retiré, avec en tête le destinataire, la date et la référence d envoi Resend.
+ * ⚠️ Jamais bloquante : une copie qui échoue est dite dans les journaux, l élève a son mail.
+ * L adresse en « +copiecachee » arrive dans la même boîte et sert de repère au tri.
+ */
+const COPIE_ACCES = process.env.MAIL_COPIE_ACCES || 'clubtrader360+copiecachee@gmail.com';
+async function copierMailAcces({ to, sujet, html, attachments, lien, id }) {
+  try {
+    const quand = new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'medium' });
+    const sansLien = html.split(texte(lien)).join('#').split(lien).join('#');
+    if (sansLien === html) throw new Error('lien personnel introuvable dans le mail : copie non envoyée');
+    const bandeau = `<div style="max-width:560px;margin:0 auto;padding:16px 20px;background:#fff;color:#111;font-size:14px;line-height:1.6"><b>Copie pour preuve</b><br>Destinataire : ${texte(to)}<br>Envoyé le : ${texte(quand)} (heure de Paris)<br>Référence d'envoi Resend : ${texte(id)}<br>Le lien personnel de l'élève est retiré de cette copie.</div>`;
+    const corps = sansLien.replace(/(<body[^>]*>)/, `$1${bandeau}`);
+    await envoyerMail({ to: COPIE_ACCES, sujet: `Copie cachée · ${to} · ${sujet}`, html: corps, attachments });
+  } catch (e) { console.error(`[MEMBRES] ⚠️ copie du mail d accès non envoyée (${to}) :`, e.message); }
+}
+
 async function lienDeConnexion(sb, email, origine) {
   const { data, error } = await sb.auth.admin.generateLink({
     type: 'recovery',
@@ -1243,6 +1266,7 @@ async function creer(sb, corps, coach, origine) {
     try {
       mail = await envoyerMail({ to: email, sujet, html, attachments });
       await journaliserMail(sb, { user_id: uid, email, type: 'premiere_connexion', sujet, fournisseur_id: mail, envoye_par: coach.email });
+      await copierMailAcces({ to: email, sujet, html, attachments, lien, id: mail });
     } catch (e) {
       await journaliserMail(sb, { user_id: uid, email, type: 'premiere_connexion', sujet, envoye_par: coach.email, erreur: e.message });
       throw e;
@@ -1335,6 +1359,7 @@ async function renvoyerMail(sb, corps, coach, origine) {
   try {
     id = await envoyerMail({ to: email, sujet, html, attachments });
     await journaliserMail(sb, { user_id: cible, email, type: 'premiere_connexion', sujet, fournisseur_id: id, envoye_par: coach.email });
+    await copierMailAcces({ to: email, sujet, html, attachments, lien, id });
   } catch (e) {
     await journaliserMail(sb, { user_id: cible, email, type: 'premiere_connexion', sujet, envoye_par: coach.email, erreur: e.message });
     throw e;
