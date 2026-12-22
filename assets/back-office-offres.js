@@ -74,6 +74,8 @@
   /** L'état des accès d'une commande payée, sous son statut. */
   function etatAcces(c) {
     if (!['payee', 'en_cours'].includes(c.statut)) return '';
+    if (c.acces_coupes_le) return `<br><small class="bo-erreur">impayé : tous les accès coupés le ${txt(dateFr(c.acces_coupes_le, true))}</small>`;
+    if (c.coupure_retenue) return `<br><small class="bo-erreur" title="${txt(c.coupure_retenue)}">impayé : coupure à décider</small>`;
     if (c.acces_ouverts_le) return `<br><small class="of-pale">accès ouverts le ${txt(dateFr(c.acces_ouverts_le, true))}</small>`;
     if (c.acces_erreur) return `<br><small class="bo-erreur" title="${txt(c.acces_erreur)}">accès NON ouverts</small>`;
     return '';

@@ -714,6 +714,7 @@
           ${niv.cle ? `<span class="am-statut am-statut--ok">${txt(NIVEAUX[niv.cle] || niv.cle)}</span>` : ''}
           ${lb.actif === false ? '<span class="am-statut am-statut--non">Inactif LearnyBox</span>' : ''}
         </div>
+        ${f.acces && f.acces.suspension ? `<div class="am-fiche__signalements"><p><span class="am-statut am-statut--non">Impayé</span> Tous les accès sont coupés, commande ${txt(f.acces.suspension.commande || '')}. <small>${txt(dateFr(f.acces.suspension.le))}</small></p></div>` : ''}
         ${(f.signalements || []).length ? `<div class="am-fiche__signalements">${f.signalements.map((x) => { const [t, c] = SIGNAUX[x.type] || [x.type, 'attend']; return `<p><span class="am-statut am-statut--${c}">${t}${x.montant ? ` · ${txt(Number(x.montant).toLocaleString('fr-FR'))} €` : ''}</span> ${txt(x.note || '')}${x.reference_email ? ` <em>(${txt(x.reference_email)})</em>` : ''}${x.depuis ? ` <small>${txt(dateFr(x.depuis))}</small>` : ''}</p>`; }).join('')}</div>` : ''}
         <p class="am-fiche__actif ${d.absent ? 'am-absent' : ''}">${derniere ? `Actif ${txt(d.t)}` : 'Jamais venu'}</p>
         <div class="am-fiche__actions">

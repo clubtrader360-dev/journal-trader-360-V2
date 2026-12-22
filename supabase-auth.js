@@ -68,6 +68,11 @@ try {
 
             if (error) {
                 console.error('[ERROR] Erreur auth:', error.message);
+                // Compte bloqué (impayé, 22/12) : dire la vraie raison, pas « mot de passe incorrect ».
+                if (error.code === 'user_banned' || /banned/i.test(error.message || '')) {
+                    alert('Tes accès sont suspendus. Si un paiement est en retard, règle-le avec le lien reçu par e-mail : tout revient automatiquement. Une question ? contact@trader360.fr');
+                    return;
+                }
                 alert('Email ou mot de passe incorrect');
                 return;
             }

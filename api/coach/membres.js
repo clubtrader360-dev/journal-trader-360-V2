@@ -288,6 +288,9 @@ async function droits(sb, corps, coach) {
     champs.journal_demande_le = null;
   }
   if (Object.keys(champs).length === 1) throw httpError(400, 'rien a changer');
+  // Un coach qui rouvre un membre suspendu pour impayé lève TOUTE la suspension : sinon la
+  // formation serait cochée « ouverte » et la connexion resterait refusée.
+  if (champs.formation_actif === true || champs.journal_actif === true) await leverSuspension(sb, cible);
   // ⛔ `upsert` et pas `update` : un compte sans ligne (ancien, d avant le
   // declencheur) en recoit une ici plutot que de rester sans droits en silence.
   const { error } = await sb.from('acces_membre')
@@ -561,6 +564,82 @@ function cleBackofficeOk(req) {
   return attendu.length > 0 && fourni.length === attendu.length && crypto.timingSafeEqual(fourni, attendu);
 }
 
+/** Le compte d'une adresse, ou null. ⛔ Une liste illisible LÈVE : « introuvable » serait faux. */
+async function compteParEmail(sb, email) {
+  for (let page = 1; page <= 10; page += 1) {
+    const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 200 });
+    if (error) throw httpError(500, `liste des comptes illisible : ${error.message}`);
+    const u = (data?.users || []).find((x) => String(x.email || '').toLowerCase() === email);
+    if (u) return u;
+    if (!data?.users || data.users.length < 200) return null;
+  }
+  return null;
+}
+
+/**
+ * ── L'IMPAYÉ : TOUS LES ACCÈS COUPÉS, PUIS RENDUS (Manu, 22/12/2026) ────────
+ * Appelé par le SITE, serveur à serveur, avec BACKOFFICE_CLE : lui seul connaît Stripe et le
+ * délai de 8 jours. Trois verrous, parce qu'aucun ne couvre tout à lui seul :
+ *   - les droits (formation, journal, communauté) : refus immédiat par les règles de la base ;
+ *   - `users.status = revoked` : replays, salle live, brief et rapport ;
+ *   - le compte bloqué dans Auth : plus aucune connexion, y compris à Bourse 360.
+ * L'état d'avant est gardé dans `acces_membre.suspension` et rendu tel quel. Rien n'est effacé.
+ * ⛔ RETENU, jamais coupé tout seul : un coach, et un compte plus ancien que la commande. Cette
+ * personne a pu payer une formation à vie avant ; c'est à Manu et Nadir de décider.
+ * Rejouable : l'état d'avant n'est écrit qu'une fois, une coupure interrompue reprend sans le perdre.
+ */
+const COLONNE_ABSENTE = ['42703', 'PGRST204'];
+async function lireSuspension(sb, uid) {
+  const { data, error } = await sb.from('acces_membre').select('formation_actif, journal_actif, communaute_actif, journal_retire_le, suspension').eq('user_id', uid).maybeSingle();
+  if (error) throw Object.assign(httpError(500, `droits illisibles : ${error.message}`), { code: error.code });
+  return data;
+}
+async function bloquerConnexion(sb, uid, duree) {
+  const { error } = await sb.auth.admin.updateUserById(uid, { ban_duration: duree });
+  if (error) throw httpError(500, `connexion non modifiée : ${error.message}`);
+}
+async function ecrire(requete, quoi) {
+  const { error } = await requete;
+  if (error) throw httpError(500, `${quoi} : ${error.message}`);
+}
+async function leverSuspension(sb, uid) {
+  let a;
+  // Avant la migration, personne n'est suspendu : les droits se règlent comme avant.
+  try { a = await lireSuspension(sb, uid); } catch (e) { if (COLONNE_ABSENTE.includes(e.code)) return false; throw e; }
+  const av = a?.suspension;
+  if (!av) return false;
+  await bloquerConnexion(sb, uid, 'none');
+  await ecrire(sb.from('users').update({ status: av.statut || 'active' }).eq('uuid', uid), 'statut non rendu');
+  // `suspension: null` part EN DERNIER, avec les droits : interrompu avant, tout se rejoue.
+  await ecrire(sb.from('acces_membre').update({ formation_actif: !!av.formation, journal_actif: !!av.journal, communaute_actif: !!av.communaute, journal_retire_le: av.journal_retire_le || null, suspension: null, updated_at: new Date().toISOString() }).eq('user_id', uid), 'droits non rendus');
+  console.log(`[IMPAYES] ✅ accès rendus à ${uid}`);
+  return true;
+}
+async function accesImpaye(sb, corps) {
+  const id = Number(corps.id);
+  if (!Number.isInteger(id)) throw httpError(400, 'id attendu');
+  if (!['couper', 'retablir'].includes(corps.etat)) throw httpError(400, 'etat : couper ou retablir');
+  // ⛔ La commande est RELUE chez le site, comme pour un paiement.
+  const k = await appelSite('commande', { id }, COACH_STRIPE);
+  const u = await compteParEmail(sb, String(k?.email || '').trim().toLowerCase());
+  if (corps.etat === 'retablir') return { rendu: u ? await leverSuspension(sb, u.id) : false };
+  if (!k?.acces_coupes_le) throw httpError(409, 'commande non marquée en coupure');
+  if (!u) return { retenu: 'aucun compte trouvé avec cette adresse' };
+  const { data: p, error } = await sb.from('users').select('role, status').eq('uuid', u.id).maybeSingle();
+  if (error) throw httpError(500, `profil illisible : ${error.message}`);
+  if (p && p.role !== 'student') return { retenu: 'ce compte est celui d\'un coach' };
+  if (Date.parse(k.created_at) - Date.parse(u.created_at) > 86400000) return { retenu: 'ce compte existait avant la commande : cette personne a peut-être déjà payé une formation' };
+  const a = await lireSuspension(sb, u.id);
+  if (!a) return { retenu: 'aucun droit enregistré pour ce compte' };
+  const maintenant = new Date().toISOString();
+  const suspension = a.suspension || { commande: k.reference, le: maintenant, statut: p?.status || 'active', formation: a.formation_actif, journal: a.journal_actif, communaute: a.communaute_actif, journal_retire_le: a.journal_retire_le };
+  await ecrire(sb.from('acces_membre').update({ suspension, formation_actif: false, journal_actif: false, communaute_actif: false, journal_retire_le: maintenant, journal_demande_le: null, updated_at: maintenant }).eq('user_id', u.id), 'droits non coupés');
+  await ecrire(sb.from('users').update({ status: 'revoked' }).eq('uuid', u.id), 'statut non coupé');
+  await bloquerConnexion(sb, u.id, '876000h');
+  console.log(`[IMPAYES] ⛔ tous les accès coupés pour ${u.id} (commande ${k.reference})`);
+  return { coupe: true };
+}
+
 /**
  * OUVRIR LES ACCÈS D'UN ACHETEUR (virement reçu aujourd'hui, paiement Stripe confirmé demain).
  *   - offre de type « formation » seulement : un présentiel ne crée pas de compte ;
@@ -585,15 +664,9 @@ async function ouvrirAccesAcheteur(sb, k, coach, origine) {
   } catch (e) {
     if (e?.statusCode !== 409 && e?.status !== 409) throw e;
     // Le compte existe : on le retrouve, on rouvre ses droits, on renvoie le mail d'accès.
-    let uid = null;
-    for (let page = 1; page <= 10 && !uid; page += 1) {
-      const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 200 });
-      if (error) throw httpError(500, `liste des comptes illisible : ${error.message}`);
-      const u = (data?.users || []).find((x) => String(x.email || '').toLowerCase() === email);
-      if (u) uid = u.id;
-      if (!data?.users || data.users.length < 200) break;
-    }
+    const uid = (await compteParEmail(sb, email))?.id;
     if (!uid) throw httpError(500, 'compte annoncé existant mais introuvable');
+    await leverSuspension(sb, uid);
     const { error: accErr } = await sb.from('acces_membre').upsert({ user_id: uid, formation_actif: true, journal_actif: true, communaute_actif: true, journal_retire_le: null, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
     if (accErr) throw httpError(500, `droits non écrits : ${accErr.message}`);
     const lien = await lienDeConnexion(sb, email, origine);
@@ -1850,6 +1923,17 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, action: 'commande_payee', resultat: r });
       } catch (e) {
         console.error('[OFFRES] commande_payee :', e.message);
+        return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
+      }
+    }
+    if (c0.action === 'acces_impaye') {
+      if (!cleBackofficeOk(req)) return res.status(401).json({ ok: false, motif: 'clé absente ou fausse' });
+      try {
+        const r = await accesImpaye(getServiceClient(), c0);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, action: 'acces_impaye', resultat: r });
+      } catch (e) {
+        console.error('[IMPAYES] acces_impaye :', e.message);
         return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
       }
     }

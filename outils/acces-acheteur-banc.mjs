@@ -3,6 +3,7 @@
  * est appelée, avec un coach authentifié ; seuls les services externes sont doublés :
  *   - Supabase (auth et PostgREST), aux formes que lit supabase-js ;
  *   - le site (`/api/offres` : virement_recu, commande, acces_resultat) ;
+ *   - l'impayé (22/12) : coupure totale puis retour à l'identique, et ce qui n'est jamais coupé ;
  *   - Resend (mail d'accès) et Brevo (liste MEMBRES T360).
  * Cas : nouvel élève, ancien élève qui rachète, présentiel, mail qui échoue puis
  * « Réessayer », commande annulée. Usage : node outils/acces-acheteur-banc.mjs
@@ -11,7 +12,7 @@ process.env.SUPABASE_URL = 'https://journal.test'; process.env.SUPABASE_SERVICE_
 process.env.RESEND_API_KEY = 're_test'; process.env.BREVO_API_KEY = 'brevo'; process.env.BACKOFFICE_CLE = 'cle-bo'; process.env.SITE_URL = 'https://site.test';
 let ko = 0; const dire = (ok, m, v) => { console.log((ok ? 'ok  ' : '⛔  ') + m + (v !== undefined ? '  ' + JSON.stringify(v).slice(0, 220) : '')); if (!ok) ko++; };
 
-const E = { comptes: [{ id: 'coach-1', email: 'coach@trader360.fr' }, { id: 'ancien-1', email: 'ancien@exemple.fr' }], users: [], acces: [], mails: [], resend: [], brevo: [], site: [], resendEnPanne: false };
+const E = { comptes: [{ id: 'coach-1', email: 'coach@trader360.fr' }, { id: 'ancien-1', email: 'ancien@exemple.fr' }], users: [], acces: [], mails: [], resend: [], brevo: [], site: [], resendEnPanne: false, statuts: {}, sansColonne: false, authEnPanne: false };
 const COMMANDES = {
   1: { id: 1, reference: 'T360-2026-0101', email: 'Nouveau@Exemple.fr', prenom: 'Nouvel', nom: 'Élève', statut: 'attente_virement', mode: 'virement', offre: { id: 1, type: 'formation', formation_cle: 'trader360' } },
   2: { id: 2, reference: 'T360-2026-0102', email: 'ancien@exemple.fr', prenom: 'Ancien', nom: 'Élève', statut: 'attente_virement', mode: 'virement', offre: { id: 1, type: 'formation', formation_cle: 'trader360' } },
@@ -40,11 +41,23 @@ globalThis.fetch = async (entree, o = {}) => {
   if (p === '/auth/v1/user') return json(200, { id: 'coach-1', email: 'coach@trader360.fr', aud: 'authenticated' });
   if (p === '/auth/v1/admin/users' && m === 'POST') {
     if (E.comptes.some((c) => c.email === corps.email)) return json(422, { code: 'email_exists', msg: 'A user with this email address has already been registered' });
-    const c = { id: `uid-${E.comptes.length + 1}`, email: corps.email, user_metadata: corps.user_metadata }; E.comptes.push(c); return json(200, c);
+    const c = { id: `11111111-1111-4111-8111-${String(E.comptes.length + 1).padStart(12, "0")}`, email: corps.email, user_metadata: corps.user_metadata, created_at: '2026-10-22T10:00:00Z' }; E.comptes.push(c); return json(200, c);
   }
   if (p === '/auth/v1/admin/users' && m === 'GET') return json(200, { users: E.comptes, aud: 'authenticated' });
   if (p === '/auth/v1/admin/generate_link') { const c = E.comptes.find((x) => x.email === corps.email); return json(200, { action_link: `https://journal.test/verify?t=${c.id}`, email_otp: '', hashed_token: 'h', redirect_to: corps.redirect_to || '', verification_type: 'recovery', ...c }); }
+  const mu = p.match(/^\/auth\/v1\/admin\/users\/(.+)$/);
+  if (mu && m === 'PUT') { if (E.authEnPanne) return json(500, { msg: 'panne' }); const c = E.comptes.find((x) => x.id === mu[1]); if (!c) return json(404, { msg: 'User not found' }); if (corps.ban_duration) { if (!/^(none|\d+h)$/.test(corps.ban_duration)) return json(400, { msg: 'invalid format for ban duration' }); c.bloque = corps.ban_duration !== 'none'; } return json(200, c); }
   const table = p.replace('/rest/v1/', '');
+  const eg = (c) => (u.searchParams.get(c) || '').replace(/^eq\./, '');
+  if (table === 'acces_membre' && ['GET', 'PATCH'].includes(m)) {
+    // ⛔ Avant la migration, PostgREST refuse la colonne : le double aussi.
+    if (E.sansColonne && /suspension/.test(u.search + (o.body || ''))) return json(400, { code: '42703', message: 'column acces_membre.suspension does not exist' });
+    const l = E.acces.filter((x) => x.user_id === eg('user_id'));
+    if (m === 'PATCH') { l.forEach((x) => Object.assign(x, corps)); return new Response(null, { status: 204 }); }
+    return json(200, l.map((x) => ({ communaute_actif: false, journal_retire_le: null, suspension: null, ...x })));
+  }
+  if (table === 'users' && m === 'PATCH') { E.statuts[eg('uuid')] = corps.status; return new Response(null, { status: 204 }); }
+  if (table === 'users' && m === 'GET' && eg('uuid') && eg('uuid') !== 'coach-1') return json(200, { role: 'student', status: E.statuts[eg('uuid')] || 'active' });
   if (table === 'users' && m === 'GET') return json(200, { role: 'coach', status: 'active' });
   if (table === 'users' && m === 'POST') { E.users.push(corps); return json(201); }
   if (table === 'acces_membre' && m === 'POST') { const l = Array.isArray(corps) ? corps[0] : corps; E.acces = E.acces.filter((x) => x.user_id !== l.user_id); E.acces.push(l); return json(201); }
@@ -134,6 +147,31 @@ r = await appelSite({ action: 'commande_payee', id: 7 });
 dire(r.statut === 409 && !E.comptes.some((c) => c.email === 'pasencore@exemple.fr'), 'commande pas encore payée : 409, aucun compte');
 r = await appelSite({ action: 'commande_payee', id: 'x' });
 dire(r.statut === 400, 'id illisible : 400');
+
+console.log('— impayé : tout couper, puis tout rendre');
+COMMANDES[6].created_at = '2026-10-22T09:59:00Z';
+const droits6 = () => E.acces.find((a) => a.user_id === c6.id);
+const avant6 = { ...droits6() };
+r = await appelSite({ action: 'acces_impaye', id: 6, etat: 'couper' }, null); dire(r.statut === 401 && !c6.bloque, 'sans clé : 401');
+r = await appelSite({ action: 'acces_impaye', id: 6, etat: 'couper' }); dire(r.statut === 409 && !c6.bloque, 'commande non marquée chez le site : refusé');
+COMMANDES[6].acces_coupes_le = '2026-12-01T04:00:00Z';
+E.authEnPanne = true; r = await appelSite({ action: 'acces_impaye', id: 6, etat: 'couper' }); E.authEnPanne = false;
+dire(r.statut === 500 && droits6().suspension.formation === true, 'coupure interrompue : dite en erreur, état d avant gardé');
+r = await appelSite({ action: 'acces_impaye', id: 6, etat: 'couper' });
+const d6 = droits6();
+dire(r.d.resultat?.coupe && !d6.formation_actif && !d6.journal_actif && !d6.communaute_actif && E.statuts[c6.id] === 'revoked' && c6.bloque, 'formation, journal, communauté, replays, lives et connexion : tout est coupé', d6);
+dire(d6.suspension.formation === true && d6.suspension.journal === true && d6.suspension.statut === "active", 'état d avant intact malgré les deux passages', d6.suspension);
+r = await appelSite({ action: 'acces_impaye', id: 6, etat: 'retablir' });
+dire(r.d.resultat?.rendu && droits6().formation_actif && droits6().journal_actif && droits6().communaute_actif === !!avant6.communaute_actif && !droits6().journal_retire_le && droits6().suspension === null && E.statuts[c6.id] === 'active' && !c6.bloque, 'règlement : tout revient comme avant', droits6());
+r = await appelSite({ action: 'acces_impaye', id: 6, etat: 'retablir' }); dire(r.statut === 200 && r.d.resultat.rendu === false, 'rétablir deux fois : sans effet');
+await appelSite({ action: 'acces_impaye', id: 6, etat: 'couper' });
+r = await appel({ action: 'droits', user_id: c6.id, formation: true });
+dire(r.statut === 200 && !c6.bloque && E.statuts[c6.id] === 'active', 'un coach rouvre à la main : la suspension entière est levée');
+COMMANDES[2].acces_coupes_le = 'x'; COMMANDES[2].created_at = '2026-12-01T00:00:00Z'; E.comptes.find((c) => c.id === 'ancien-1').created_at = '2025-01-01T00:00:00Z';
+r = await appelSite({ action: 'acces_impaye', id: 2, etat: 'couper' });
+dire(/existait avant/.test(r.d.resultat?.retenu || '') && !E.comptes.find((c) => c.id === 'ancien-1').bloque, 'ancien élève : jamais coupé tout seul', r.d.resultat);
+E.sansColonne = true; r = await appel({ action: 'droits', user_id: c6.id, formation: true }); E.sansColonne = false;
+dire(r.statut === 200, 'migration absente : le coach règle les droits comme avant');
 
 console.log('— garde');
 const req = { method: 'POST', headers: { host: 'x' }, body: { action: 'offres', sous_action: 'virement_recu', id: 1 }, query: {} };
