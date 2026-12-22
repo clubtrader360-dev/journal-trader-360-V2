@@ -499,7 +499,7 @@ async function estCoach(user_id) {
 }
 
 async function handleExtension(req, res, user_id) {
-  if (!(await estCoach(user_id))) throw httpError(403, 'Import Tradovate pas encore ouvert');
+  if (!(await estCoach(user_id))) throw httpError(403, 'Import pas encore ouvert');
   const corps = (await readJson(req)) || {};
   let lus;
   try { lus = verifier(corps.comptes); } catch (e) { throw httpError(400, e.message); }

@@ -120,5 +120,9 @@ var T360Lecture = (() => {
     if (apres !== depart) { const e = new Error('Le compte affiché dans Tradovate est passé de ' + depart + ' à ' + apres + '. Remets le bon compte avant de trader.'); e.compteChange = true; throw e; }
     return tout;
   }
-  return { PERIODES, comptes, compteActif, lire, enIso };
+  return {
+    PERIODES, comptes, compteActif, lire, enIso, cle: 'tradovate', nom: 'Tradovate',
+    choix: [['Today', 'Aujourd’hui'], ['Yesterday', 'Hier'], ['This week', 'Cette semaine'], ['Last week', 'La semaine dernière'], ['This month', 'Ce mois-ci'], ['Last month', 'Le mois dernier']],
+    attente: 'La fenêtre des rapports s’ouvre et se referme toute seule.', autre: true,
+  };
 })();
