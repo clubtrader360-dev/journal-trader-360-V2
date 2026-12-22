@@ -42,6 +42,7 @@
       document.body.appendChild(boite);
       boite.addEventListener('click', (e) => {
         if (e.target.closest('[data-itv-fermer]')) boite.close();
+        else if (e.target.closest('[data-itv-recharger]')) location.reload();
         else if (e.target.closest('[data-itv-ouvrir]')) { dire('ouvrir'); attente(); }
         else if (e.target.closest('[data-itv-ajouter]')) apercu(true);
       });
@@ -56,7 +57,7 @@
   async function ouvrir() {
     montrer(); recu = null;
     if (await presente()) cadre('<p>Tradovate va s’ouvrir. Tu te connectes, tu choisis la période, et tu autorises la lecture de tes trades.</p><p class="petit">Rien ne sera ajouté à ton journal avant ta validation.</p>', FERMER + '<button type="button" class="or" data-itv-ouvrir>Ouvrir Tradovate</button>');
-    else cadre(matchMedia('(pointer:coarse)').matches ? '<p>L’import Tradovate se fait sur ordinateur, avec Chrome.</p>' : '<p>Il manque l’extension « Journal Trader 360 » dans ce navigateur.</p><p class="petit">Elle s’installe une seule fois, dans Chrome sur ordinateur. Recharge ensuite cette page.</p>', FERMER);
+    else cadre(matchMedia('(pointer:coarse)').matches ? '<p>L’import Tradovate se fait sur ordinateur, avec Chrome.</p>' : '<p>L’extension « Journal Trader 360 » ne répond pas.</p><p class="petit">Tu viens de l’installer ou de la mettre à jour ? Recharge simplement cette page. Sinon, elle s’installe une seule fois, dans Chrome sur ordinateur.</p>', FERMER + '<button type="button" class="or" data-itv-recharger>Recharger la page</button>');
   }
 
   function ligne(t) {
@@ -100,18 +101,20 @@
     } catch (e) { cadre('<p class="err">L’import n’a pas marché. ' + esc(e.message) + '</p>', FERMER); } finally { occupe = false; }
   }
 
+  // On attend la connexion du membre aussi longtemps qu il faut (avant, le bouton abandonnait après 60 secondes)
   let essais = 0;
   const t = setInterval(async () => {
-    essais += 1;
     const csv = document.querySelector('button[onclick="showImportCSVModal()"]');
-    if (essais > 60 || document.getElementById('itvBouton')) { clearInterval(t); return; }
-    if (!csv || !window.currentUser || !window.supabaseClient) return;
-    clearInterval(t);
+    if (document.getElementById('itvBouton')) { clearInterval(t); return; }
+    if (!csv || !window.currentUser || !window.supabaseClient || occupe) return;
+    occupe = true;
     try {
-      if (!(await api('tv-etat')).disponible) return;
+      if (!(await api('tv-etat')).disponible) { clearInterval(t); return; }
+      clearInterval(t);
       const b = document.createElement('button');
-      b.type = 'button'; b.id = 'itvBouton'; b.className = csv.className; b.textContent = 'Import Tradovate'; b.addEventListener('click', ouvrir);
+      b.type = 'button'; b.id = 'itvBouton'; b.className = csv.className; b.innerHTML = '<i class="fas fa-arrows-rotate mr-2"></i>Import Tradovate';
+      b.style.cssText = 'background:#056DFF;border-color:#056DFF;color:#fff'; /* bleu de Tradovate (Manu 22/12), sans leur logo */ b.addEventListener('click', ouvrir);
       csv.insertAdjacentElement('afterend', b);
-    } catch (e) { console.warn('[IMPORT TRADOVATE]', e.message); }
+    } catch (e) { console.warn('[IMPORT TRADOVATE]', e.message); essais += 1; if (essais > 5) clearInterval(t); } finally { occupe = false; }
   }, 1000);
 })();
