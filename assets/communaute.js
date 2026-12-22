@@ -1218,6 +1218,8 @@ try {
 
   /** Va vers un espace de l application (journal, formation, live, espace coach). */
   function quitterVers(cible) {
+    // ⛔ 22/12 17h52 (Manu) : l espace coach n est QUE pour les coachs (Manu, Nadir, compte club), quoi qu il arrive.
+    if (cible === 'coach' && !S.coach && !['coach', 'admin'].includes((window.currentUser || {}).role)) return;
     // 18/12 19h36 (Manu) : checklist ouverte depuis l Accueil = retour à l Accueil une fois validée (voir validateChecklist).
     try {
       const a = document.getElementById('communauteApp');
