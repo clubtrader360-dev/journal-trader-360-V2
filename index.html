@@ -1103,17 +1103,30 @@
         /* 22/12 (Manu) : fiche de compte sur deux colonnes */
         .cpt-deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; }
         .cpt-deux > .form-group { min-width: 0; }
-        .cpt-aide { display: block; opacity: 0.7; font-size: 12.5px; line-height: 1.35; }
-        .cpt-deux > .cpt-aide { grid-column: 1 / -1; margin: -14px 0 18px; }
+        /* « i » d'explication : la bulle part du titre du champ, elle ne sort jamais de la fenêtre */
+        .cpt-titre { position: relative; }
+        .cpt-titre .info-icon.cpt-i { position: static; font-size: 13px; opacity: 0.75; outline: none; }
+        .cpt-titre .info-icon.cpt-i:hover, .cpt-titre .info-icon.cpt-i:focus { opacity: 1; color: var(--accent) !important; }
+        .cpt-titre .info-icon.cpt-i .tooltip { left: 0; transform: none; margin-top: 4px; width: 280px; max-width: 100% !important; box-sizing: border-box; }
+        .cpt-titre .info-icon.cpt-i .tooltip::after { display: none; }
+        .cpt-titre .info-icon.cpt-i:focus .tooltip { display: block; }
+        /* Boutons du bas (Manu 22/12) : Enregistrer sur léger fond or, les trois autres sur léger fond rouge */
+        #editAccountModal .modal-content .acc-ok-btn { background: rgba(212,175,55,0.16) !important; color: var(--color-gold, #d4af37) !important; border-color: rgba(212,175,55,0.55) !important; }
+        #editAccountModal .modal-content .acc-ok-btn:hover { background: rgba(212,175,55,0.26) !important; }
+        #editAccountModal .modal-content .acc-danger-btn { background: rgba(239,68,68,0.12) !important; color: #ef4444 !important; border-color: rgba(239,68,68,0.4) !important; }
+        #editAccountModal .modal-content .acc-danger-btn:hover { background: rgba(239,68,68,0.2) !important; }
+        .cpt-action { display: flex; align-items: center; gap: 8px; }
+        .cpt-action > button { flex: 1 1 auto; }
+        .cpt-action .info-icon.cpt-i .tooltip { top: auto; bottom: 100%; margin: 0 0 6px; }
         .cpt-moitie { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; align-items: center; }
-        .fee-ligne { display: grid; grid-template-columns: 236px auto minmax(0, 1fr); column-gap: 14px; align-items: center; margin-top: 8px; }
+        .fee-ligne { display: grid; grid-template-columns: minmax(0, 260px) auto; justify-content: start; column-gap: 20px; align-items: center; margin-top: 8px; }
         .fee-grid.fee-quatre { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin: 0; }
         .fee-ajout { white-space: nowrap; }
-        .fee-ligne > .cpt-aide { font-size: 12px; }
         @media (max-width: 640px) {
             .cpt-deux.cpt-large { grid-template-columns: minmax(0, 1fr); }
             .fee-ligne { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
             .fee-ajout { justify-self: start; }
+            .cpt-actions { flex-direction: column; gap: 10px; }
         }
         .acc-danger-btn { background: rgba(239,68,68,0.12) !important; color: #ef4444 !important; border-color: rgba(239,68,68,0.35) !important; }
         .acc-danger-btn:hover { background: rgba(239,68,68,0.2) !important; }
@@ -2506,7 +2519,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=334"></script>
+<script src="/assets/appli-trader360.js?v=336"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -6476,10 +6489,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="text" id="accountName" placeholder="Ex: Compte 100K" required>
                 </div>
                 <div class="form-group">
-                    <label>Numéro du compte</label>
+                    <label class="cpt-titre">Numéro du compte * <i class="fas fa-info-circle info-icon cpt-i" tabindex="0" onclick="event.preventDefault()"><span class="tooltip">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</span></i></label>
                     <input type="text" id="accountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" required autocomplete="off" autocapitalize="off" spellcheck="false">
                 </div>
-                <small class="cpt-aide">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
                 </div>
                 <div class="cpt-deux">
                 <div class="form-group">
@@ -6511,7 +6523,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </select>
                 </div>
                 <div class="form-group">
-                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="accFeePen" onclick="window.unlockFees('accFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button> <a id="accFeeLink" href="#" target="_blank" rel="noopener noreferrer" style="display: none; font-size: 12px; font-weight: 400; color: #d4af37; text-decoration: underline;">(lien officiel)</a></label>
+                    <label class="cpt-titre" style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <i class="fas fa-info-circle info-icon cpt-i" tabindex="0" onclick="event.preventDefault()"><span class="tooltip">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</span></i> <button type="button" id="accFeePen" onclick="window.unlockFees('accFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button> <a id="accFeeLink" href="#" target="_blank" rel="noopener noreferrer" style="display: none; font-size: 12px; font-weight: 400; color: #d4af37; text-decoration: underline;">(lien officiel)</a></label>
                     <div class="fee-ligne">
                     <div class="fee-grid fee-quatre">
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">ES</label><input type="number" id="accFeeES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
@@ -6520,21 +6532,19 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MNQ</label><input type="number" id="accFeeMNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                     </div>
                         <button type="button" class="fee-ajout" onclick="window.addFeeAsset('accFee')" style="padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
-                        <small class="cpt-aide">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
                     </div>
                     <div id="accFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
                 </div>
 
                 <div class="form-group">
-                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">optionnel, pour les filtres Performance RR</span></label>
+                    <label class="cpt-titre"><span style="font-weight: 400; opacity: 0.7;">Optionnel -</span> Risque par trade ($) <i class="fas fa-info-circle info-icon cpt-i" tabindex="0" onclick="event.preventDefault()"><span class="tooltip">Sert aux filtres Performance RR. Indépendant de la taille du compte. Ex : compte 150K avec R = 1000$. Laisser vide = pas de calcul RR.</span></i></label>
                     <div class="cpt-moitie">
                     <input type="number" id="riskPerTrade" min="1" step="any" placeholder="Ex: 500">
-                    <small class="cpt-aide">Indépendant de la taille du compte. Ex : compte 150K avec R = 1000$.</small>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label>Solde au démarrage du suivi <span style="font-weight: 400; opacity: 0.7;">optionnel</span></label>
+                    <label class="cpt-titre"><span style="font-weight: 400; opacity: 0.7;">Optionnel -</span> Solde au démarrage du <b style="white-space: nowrap; font-weight: inherit;">suivi <i class="fas fa-info-circle info-icon cpt-i" tabindex="0" onclick="event.preventDefault()"><span class="tooltip">Pour un compte déjà entamé sans tout l'historique. L'écart avec la taille du compte compte dans le Net P&L total, mais dans aucune autre statistique. Avec une date, les trades notés avant ce jour ne sont pas comptés deux fois.</span></i></b></label>
                     <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px;">
                         <div style="min-width: 0;">
                             <label for="accountStartDate" style="font-size: 13px; opacity: 0.8;">À partir du</label>
@@ -6545,7 +6555,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             <input type="number" id="accountStartBalance" step="any" placeholder="Ex: 152000" style="width: 100%; min-width: 0; height: 46px; box-sizing: border-box;">
                         </div>
                     </div>
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Pour un compte déjà entamé sans tout l'historique. L'écart avec la taille du compte compte dans le Net P&L total, mais dans aucune autre statistique. Avec une date, les trades notés avant ce jour ne sont pas comptés deux fois.</small>
                 </div>
 
                 <div class="flex gap-4 mt-6">
@@ -6571,10 +6580,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="text" id="editAccountName" placeholder="Ex: Compte 100K" required>
                 </div>
                 <div class="form-group">
-                    <label>Numéro du compte</label>
+                    <label class="cpt-titre">Numéro du compte * <i class="fas fa-info-circle info-icon cpt-i" tabindex="0" onclick="event.preventDefault()"><span class="tooltip">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</span></i></label>
                     <input type="text" id="editAccountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" required autocomplete="off" autocapitalize="off" spellcheck="false">
                 </div>
-                <small class="cpt-aide">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
                 </div>
                 <div class="cpt-deux">
                 <div class="form-group">
@@ -6602,7 +6610,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                 </div>
                 <div class="form-group">
-                    <label style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <button type="button" id="editAccFeePen" onclick="window.unlockFees('editAccFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button> <button type="button" id="editAccFeeGear" onclick="window.toggleFeePeriodPanel()" title="Nouveaux frais à partir d'une date" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-cog"></i></button> <a id="editAccFeeLink" href="#" target="_blank" rel="noopener noreferrer" style="display: none; font-size: 12px; font-weight: 400; color: #d4af37; text-decoration: underline;">(lien officiel)</a></label>
+                    <label class="cpt-titre" style="display:flex; align-items:center; gap:8px;">Frais par défaut de la prop firm ($ par contrat, aller-retour) <i class="fas fa-info-circle info-icon cpt-i" tabindex="0" onclick="event.preventDefault()"><span class="tooltip">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</span></i> <button type="button" id="editAccFeePen" onclick="window.unlockFees('editAccFee')" title="Corriger les frais" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-pen"></i></button> <button type="button" id="editAccFeeGear" onclick="window.toggleFeePeriodPanel()" title="Nouveaux frais à partir d'une date" style="background:transparent; border:none; color:#d4af37; cursor:pointer; font-size:14px;"><i class="fas fa-cog"></i></button> <a id="editAccFeeLink" href="#" target="_blank" rel="noopener noreferrer" style="display: none; font-size: 12px; font-weight: 400; color: #d4af37; text-decoration: underline;">(lien officiel)</a></label>
                     <div class="fee-ligne">
                     <div class="fee-grid fee-quatre">
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">ES</label><input type="number" id="editAccFeeES" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
@@ -6611,7 +6619,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <div style="display: flex; align-items: center; gap: 6px;"><label style="font-size: 12px; opacity: 0.8; min-width: 30px; margin: 0;">MNQ</label><input type="number" id="editAccFeeMNQ" min="0" step="any" placeholder="0.00" style="width: 64px; padding: 4px 6px; font-size: 13px; text-align: right;"></div>
                     </div>
                         <button type="button" class="fee-ajout" onclick="window.addFeeAsset('editAccFee')" style="padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
-                        <small class="cpt-aide">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
                     </div>
                     <div id="editAccFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
                     <div id="editFeePeriodPanel" style="display: none; margin-top: 10px; padding: 10px; border: 1px dashed rgba(212,175,55,0.45); border-radius: 8px;">
@@ -6630,15 +6637,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
 
                 <div class="form-group">
-                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">optionnel, pour les filtres Performance RR</span></label>
+                    <label class="cpt-titre"><span style="font-weight: 400; opacity: 0.7;">Optionnel -</span> Risque par trade ($) <i class="fas fa-info-circle info-icon cpt-i" tabindex="0" onclick="event.preventDefault()"><span class="tooltip">Sert aux filtres Performance RR. Indépendant de la taille du compte. Ex : compte 150K avec R = 1000$. Laisser vide = pas de calcul RR.</span></i></label>
                     <div class="cpt-moitie">
                     <input type="number" id="editRiskPerTrade" min="1" step="any" placeholder="Ex: 500">
-                    <small class="cpt-aide">Indépendant de la taille du compte. Laisser vide = pas de calcul RR.</small>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label>Solde au démarrage du suivi <span style="font-weight: 400; opacity: 0.7;">optionnel</span></label>
+                    <label class="cpt-titre"><span style="font-weight: 400; opacity: 0.7;">Optionnel -</span> Solde au démarrage du <b style="white-space: nowrap; font-weight: inherit;">suivi <i class="fas fa-info-circle info-icon cpt-i" tabindex="0" onclick="event.preventDefault()"><span class="tooltip">Pour un compte déjà entamé sans tout l'historique. L'écart avec la taille du compte compte dans le Net P&L total, mais dans aucune autre statistique. Avec une date, les trades notés avant ce jour ne sont pas comptés deux fois.</span></i></b></label>
                     <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px;">
                         <div style="min-width: 0;">
                             <label for="editAccountStartDate" style="font-size: 13px; opacity: 0.8;">À partir du</label>
@@ -6649,20 +6655,25 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             <input type="number" id="editAccountStartBalance" step="any" placeholder="Ex: 152000" style="width: 100%; min-width: 0; height: 46px; box-sizing: border-box;">
                         </div>
                     </div>
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Pour un compte déjà entamé sans tout l'historique. L'écart avec la taille du compte compte dans le Net P&L total, mais dans aucune autre statistique. Avec une date, les trades notés avant ce jour ne sont pas comptés deux fois.</small>
                 </div>
 
                 <div class="flex gap-4 mt-6">
-                    <button type="button" onclick="saveAccountEdit()" class="trader-btn-secondary flex-1">Enregistrer</button>
-                    <button type="button" onclick="closeModal('editAccountModal')" class="trader-btn-secondary flex-1">Annuler</button>
+                    <button type="button" onclick="saveAccountEdit()" class="trader-btn-secondary flex-1 acc-ok-btn">Enregistrer</button>
+                    <button type="button" onclick="closeModal('editAccountModal')" class="trader-btn-secondary flex-1 acc-danger-btn">Annuler</button>
                 </div>
-                <div class="flex gap-4 mt-3">
+                <div class="flex gap-4 mt-3 cpt-actions">
+                    <div class="cpt-titre cpt-action flex-1">
                     <button type="button" onclick="window.deactivateAccountFromEdit()" class="trader-btn-secondary flex-1 acc-danger-btn">
                         <i class="fas fa-arrow-trend-down" style="margin-right: 6px;"></i>Désactiver ce compte
                     </button>
+                        <i class="fas fa-info-circle info-icon cpt-i" tabindex="0" onclick="event.preventDefault()"><span class="tooltip">À utiliser quand le compte n'est plus actif ou qu'il est cramé. Il passe dans « Comptes désactivés » et tous ses trades sont gardés.</span></i>
+                    </div>
+                    <div class="cpt-titre cpt-action flex-1">
                     <button type="button" onclick="window.deleteAccountFromEdit()" class="trader-btn-secondary flex-1 acc-danger-btn">
                         <i class="fas fa-trash" style="margin-right: 6px;"></i>Supprimer ce compte
                     </button>
+                        <i class="fas fa-info-circle info-icon cpt-i" tabindex="0" onclick="event.preventDefault()"><span class="tooltip">À utiliser seulement pour un compte qui n'a pas servi, ou dont tu ne veux garder aucune donnée. Le compte et tous ses trades sont effacés définitivement.</span></i>
+                    </div>
                 </div>
             </form>
         </div>
