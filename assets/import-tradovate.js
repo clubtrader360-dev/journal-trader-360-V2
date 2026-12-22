@@ -150,7 +150,6 @@
       clearInterval(t);
       // Dans le Journal des trades, et en rond à côté du pignon du calendrier (Manu 22/12 19h15)
       const pignon = document.querySelector('button.cal-tete__ico[onclick="toggleCalendarSettings()"]');
-      let apresRond = pignon;
       for (const nom of Object.keys(PLATEFORMES)) {
         const suite = nom === 'Tradovate' ? '' : nom;
         const b = document.createElement('button');
@@ -161,7 +160,7 @@
         const r = document.createElement('button');
         r.type = 'button'; r.id = 'itvRond' + suite; r.className = 'cal-tete__ico'; r.title = 'Import ' + nom; r.setAttribute('aria-label', 'Import ' + nom);
         r.style.cssText = 'padding:0;overflow:hidden'; r.innerHTML = LOGO(nom, 'width:100%;height:100%;display:block');
-        r.addEventListener('click', () => ouvrir(nom)); apresRond.insertAdjacentElement('afterend', r); apresRond = r;
+        r.addEventListener('click', () => ouvrir(nom)); pignon.insertAdjacentElement('afterend', r); // même ordre au calendrier : TopstepX puis Tradovate (Manu 23/12 0h05)
       }
       dire('pret'); // l extension sait que le journal est prêt, et remet les trades lus en attente
     } catch (e) { console.warn('[IMPORT TRADOVATE]', e.message); essais += 1; if (essais > 5) clearInterval(t); } finally { occupe = false; }
