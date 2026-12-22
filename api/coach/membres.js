@@ -69,6 +69,32 @@ function origineDe(req) {
 }
 
 /* ══ LISTER ════════════════════════════════════════════════════════════════ */
+/**
+ * Dernier jour noté par membre (Manu, 22/12 : filtre « À relancer »). Mêmes règles que la série de
+ * l Accueil : une note, « pas de trade », ou un trade. 120 jours, lus page par page (l API rend 1 000
+ * lignes au plus). ⛔ En cas d erreur : null, jamais une carte partielle qui ferait relancer à tort.
+ */
+async function derniersJournaux(sb) {
+  const depuis = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
+  const demain = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const carte = new Map();
+  const lire = async (table, champs, jour, garde) => {
+    for (let de = 0; ; de += 1000) {
+      const { data, error } = await sb.from(table).select(champs).gte(jour, depuis).lte(jour, demain).order('id').range(de, de + 999);
+      if (error) throw new Error(`${table} : ${error.message}`);
+      for (const x of data || []) if (garde(x) && x[jour] > (carte.get(x.user_id) || '')) carte.set(x.user_id, x[jour]);
+      if (!data || data.length < 1000) return;
+    }
+  };
+  try {
+    await Promise.all([
+      lire('journal_entries', 'user_id, entry_date, no_trade, content', 'entry_date', (x) => x.no_trade || (x.content && String(x.content).trim())),
+      lire('trades', 'user_id, trade_date', 'trade_date', () => true),
+    ]);
+    return carte;
+  } catch (e) { console.warn('[MEMBRES] dernier journal illisible :', e.message); return null; }
+}
+
 async function lister(sb) {
   // ⚠️ Tous les comptes, y compris les quatorze sans ligne dans public.users.
   const comptes = [];
@@ -123,6 +149,8 @@ async function lister(sb) {
   const signalements = new Map();
   for (const x of sig.data || []) { const k = String(x.email || '').toLowerCase(); if (!signalements.has(k)) signalements.set(k, []); signalements.get(k).push(x); }
 
+  const dernierJournal = await derniersJournaux(sb);
+
   const membres = comptes.map((c) => {
     const p = parUuid.get(c.id);
     const a = parAcces.get(c.id);
@@ -138,6 +166,8 @@ async function lister(sb) {
       cree_le: c.created_at,
       derniere_connexion: c.last_sign_in_at || null,
       derniere_activite: derniere,
+      // null = rien sur 120 jours ; absent = lecture impossible (l écran ne conclut alors rien).
+      ...(dernierJournal ? { dernier_journal: dernierJournal.get(c.id) || null } : {}),
       formation: !!(a && a.formation_actif),
       journal: !!(a && a.journal_actif),
       communaute: !a || a.communaute_actif !== false,

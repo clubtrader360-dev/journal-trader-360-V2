@@ -119,6 +119,23 @@
     return { t: "aujourd'hui", absent: false };
   }
 
+  /**
+   * À RELANCER (Manu, 22/12, audit de l espace membre) : journal ouvert, rien de noté depuis plus de
+   * 7 jours. ⛔ Les 🔴 du tableur (« Inactif : aucune relance ») n y entrent jamais. Les plus récemment
+   * actifs d abord : ce sont ceux qu un message ramène le plus facilement. `dernier_journal` = null
+   * veut dire « rien sur 120 jours » ; undefined = lecture impossible, on ne conclut rien.
+   */
+  const JOURS_RELANCE = 7;
+  const jourParis = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const joursSansJournal = (m) => (m.dernier_journal ? Math.round((Date.parse(jourParis()) - Date.parse(m.dernier_journal)) / 86400000) : null);
+  function aRelancer(m) {
+    if (m.role !== 'student' || !m.user_id || !m.journal || m.dernier_journal === undefined) return false;
+    if (m.tableur && m.tableur.couleur === 'rouge') return false;
+    if (m.cree_le && Date.now() - Date.parse(m.cree_le) < JOURS_RELANCE * 86400000) return false;
+    const j = joursSansJournal(m);
+    return j === null || j > JOURS_RELANCE;
+  }
+
   function niveauEffectif(m) {
     if (m.niveau_coach) return { cle: m.niveau_coach, source: 'coach' };
     if (m.niveau_learnybox) return { cle: m.niveau_learnybox, source: 'learnybox' };
@@ -144,6 +161,7 @@
       if (_filtre === 'sans_journal' && m.journal) return false;
       if (_filtre === 'sans_formation' && m.formation) return false;
       if (_filtre === 'demandes' && !m.journal_demande_le) return false;
+      if (_filtre === 'a_relancer') return aRelancer(m);
       if (_filtre === 'absents' && !depuis(m.derniere_activite).absent) return false;
       return true;
     });
@@ -171,6 +189,7 @@
     ['xp', 'XP'], ['quiz', 'Quiz'], ['visite', 'Dernière visite'],
   ];
   function trier(liste) {
+    if (_filtre === 'a_relancer') return liste.slice().sort((a, b) => String(b.dernier_journal || '').localeCompare(String(a.dernier_journal || '')) || CLES_TRI.nom(a).localeCompare(CLES_TRI.nom(b), 'fr'));
     const f = CLES_TRI[_tri.cle] || CLES_TRI.nom;
     const nomDe = CLES_TRI.nom;
     const tries = liste.slice().sort((a, b) => {
@@ -265,6 +284,7 @@
         ${eleve ? (m.statut === 'active' || m.statut === 'approved' ? '' : `<small class="am-statut am-statut--${st.c}" title="État du compte">${txt(st.t)}</small>`) : `<small class="am-statut am-statut--${st.c}">${txt(st.t)} · coach</small>`}
         ${m.learnybox_actif === false ? '<small class="am-statut am-statut--non am-signal" title="Désactivé dans LearnyBox : formation et journal fermés à l import. Les cases ci-contre les rouvrent.">Désactivé LearnyBox</small>' : ''}
         ${pastillesSignalement(m.signalements)}
+        ${_filtre === 'a_relancer' ? `<small class="am-demande">${m.dernier_journal ? `Journal vide depuis ${joursSansJournal(m)} jours` : 'Rien depuis 4 mois'}</small>` : ''}
       </td>
       <td class="am-statut-tableur">${pastilleTableur(m)}</td>
       <td class="am-niveau">

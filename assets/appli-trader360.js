@@ -288,6 +288,9 @@
     { cle: 'live_am', titre: 'Live de l’après-midi', aide: 'Quand la séance de l’après-midi commence' },
     { cle: 'mention', titre: 'Mentions', aide: 'Quand quelqu’un écrit @ton prénom dans le chat du live' },
     // 12/12 (Manu) : Brief et Replays retirés (pas d envoi). Planning le dimanche à 20h, Coaching au début du coaching.
+    // 22/12 (Manu, audit de l espace membre) : Replays remis, cette fois avec un vrai envoi, et rappel du journal à 20h30.
+    { cle: 'journal', titre: 'Rappel du journal', aide: 'À 20h30 les jours de bourse, si ta séance du jour n’est pas encore notée' },
+    { cle: 'replay', titre: 'Replays', aide: 'Quand le replay d’un live est en ligne' },
     { cle: 'planning', titre: 'Planning de la semaine', aide: 'Le dimanche soir, quand le planning de la semaine est publié' },
     { cle: 'coaching', titre: 'Coaching', aide: 'Quand le coaching commence' },
     { cle: 'communaute', titre: 'Messages de la communauté', aide: 'Nouvelles publications, mentions et réponses (réglable salon par salon avec la cloche du salon)' },
@@ -522,7 +525,7 @@
       }
     } else if (o === 'live') { ouvrirLive(); marquerVues(estLive); }
     else if (o === 'notifs') { rendreNotifs(); }
-    else if (o === 'communaute' && commu()) { try { commu().ouvrir('cafe'); } catch {} } // 13/12 (Manu) : l'onglet Communauté ouvre le salon de discussion (Café)
+    else if (o === 'communaute' && commu()) { try { commu().ouvrir(E.salonVoulu || 'cafe'); } catch {} E.salonVoulu = ''; } // 13/12 (Manu) : l'onglet Communauté ouvre le salon de discussion (Café)
     else if (o === 'accueil') { if (commu()) { try { commu().ouvrir('accueil'); } catch {} veillerAccueil(); } else aller('formation'); }
   }
   /* 13/12 21h41 (Manu) : toucher une notification (dans la liste ou sur l'écran verrouillé) ouvre ce
@@ -531,12 +534,15 @@
   function destination(type, url, titre) {
     let o = ''; try { o = new URL(url || '', location.origin).searchParams.get('onglet') || ''; } catch {}
     if (type === 'planning' || (!type && /planning/i.test(titre || ''))) return { onglet: 'accueil', ancre: '.ac-planning-sem' };
+    if (type === 'journal') return { onglet: 'journal' };
+    if (type === 'replay') return { onglet: 'communaute', salon: 'resultats' };
     if (type === 'communaute') return { onglet: 'communaute' };
     if (/^(live_matin|live_am|coaching|mention)$/.test(type || '') || o === 'live') return { onglet: 'live' };
     return o ? { onglet: o } : null;
   }
   function ouvrirNotif(type, url, titre) {
     const d = destination(type, url, titre); if (!d) return;
+    E.salonVoulu = d.salon || '';
     aller(d.onglet);
     if (!d.ancre) return;
     // L'Accueil se dessine (et se redessine) après le chargement de ses données : on descend sur le bloc
@@ -885,7 +891,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '326'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '327'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }

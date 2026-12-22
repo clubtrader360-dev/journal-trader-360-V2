@@ -114,6 +114,8 @@ export default async function handler(req, res) {
 
     // 7. Notification Discord (silencieuse si webhook absent)
     await notifyDiscord(toInsert);
+    // 22/12 (Manu, audit de l espace membre) : notification dans l appli. La salle envoie, une seule fois par replay.
+    await notifierAppli();
 
     console.log('[REPLAYS-SYNC] ✅ Ajoutés:', toInsert.length);
     return res.status(200).json({
@@ -167,6 +169,15 @@ function pickLargestThumbnail(sizes) {
 function toParisDate(isoDateTime) {
   const d = isoDateTime ? new Date(isoDateTime) : new Date();
   return d.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+}
+
+async function notifierAppli() {
+  const salle = String(process.env.T360_SALLE_URL || 'https://t360-live-test.vercel.app').replace(/\/+$/, '');
+  try {
+    const r = await fetch(salle + '/api/journal-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quoi: 'replay' }), signal: AbortSignal.timeout(15000) });
+    const d = await r.json().catch(() => ({}));
+    console.log('[REPLAYS-SYNC] Notification appli :', r.status, JSON.stringify(d).slice(0, 160));
+  } catch (e) { console.warn('[REPLAYS-SYNC] Notification appli impossible :', e?.message || e); }
 }
 
 async function notifyDiscord(addedVideos) {
