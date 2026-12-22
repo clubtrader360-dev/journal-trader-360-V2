@@ -270,6 +270,12 @@ async function loadAccounts() {
       return { data: null, error: 'Invalid initial balance' };
     }
 
+    // 22/12 (Manu) : le numéro est obligatoire pour tout nouveau compte
+    if (!accountData.numero_compte) {
+      alert('❌ Le numéro du compte est obligatoire.');
+      return { data: null, error: 'Account number is required' };
+    }
+
     // ✅ 4) CONSTRUCTION PAYLOAD FINAL
     const payloadFinal = {
       user_id: window.currentUser.uuid,
@@ -338,6 +344,10 @@ async function loadAccounts() {
       console.error('[TRADES] ❌ Erreur : nom du compte vide');
       alert('❌ Erreur : le nom du compte ne peut pas être vide.');
       return { data: null, error: 'Name cannot be empty' };
+    }
+    if (updatedData.numero_compte !== undefined && !updatedData.numero_compte) {
+      alert('❌ Le numéro du compte est obligatoire.');
+      return { data: null, error: 'Account number is required' };
     }
 
     try {
