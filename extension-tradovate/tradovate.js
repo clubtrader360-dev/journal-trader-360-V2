@@ -100,7 +100,15 @@
       const env = await chrome.runtime.sendMessage({ type: 'trades', periode, comptes }).catch(() => null);
       if (!env || !env.ok) throw new Error('ton journal n’a pas répondu. Recommence');
       rouvrir = null;
-      if (reduite()) { hote.remove(); return; }
+      if (reduite() && !env.bloque) { hote.remove(); return; }
+      if (env.bloque) {
+        reduire(false);
+        c.replaceChildren(p('Tes trades sont lus, mais Chrome empêche l’extension d’accéder à ton journal.', 'err'),
+          p('Dans les réglages, partie « Accès aux sites », allume « Autoriser automatiquement l’accès aux sites suivants ». Recharge ensuite ton journal, tes trades s’ajouteront tout seuls.'),
+          barre(bouton('Fermer', '', () => hote.remove()), bouton('Ouvrir les réglages', 'or', () => { chrome.runtime.sendMessage({ type: 'reglages' }).catch(() => {}); })));
+        return;
+      }
+      if (hote.isConnected === false) return;
       c.replaceChildren(p(env.attente ? 'Tes trades sont lus. Ton journal vient de s’ouvrir : connecte-toi, ils s’ajouteront tout seuls.' : 'C’est envoyé, tes trades arrivent dans ton journal.'), barre(bouton('Fermer', '', () => hote.remove())));
     } catch (e) {
       reduire(false);

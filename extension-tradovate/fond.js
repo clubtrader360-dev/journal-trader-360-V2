@@ -33,6 +33,9 @@ async function ouvrirTradovate(journal, onglet) {
   await devant(la.id);
 }
 
+// La page de l extension dans Chrome, là où le membre rend l accès au journal
+const reglages = (onglet) => chrome.tabs.create({ url: 'chrome://extensions/?id=' + chrome.runtime.id, openerTabId: onglet });
+
 // Clic sur l icône de l extension
 async function clic(onglet) {
   const qui = async (type) => { const r = await chrome.tabs.sendMessage(onglet.id, { type }).catch(() => null); return !!(r && r[type]); };
@@ -60,7 +63,12 @@ async function remettre(d, m) {
   const la = await trouver('journal', null, (r) => r.origine === ou);
   if (la) await devant(la.id); else await chrome.tabs.create({ url: ou + '/journal/tradelog' });
   await session.remove('d');
-  return { ok: true, attente: true };
+  // Chrome peut refuser à l extension l accès au journal (« Accès aux sites » éteint) : personne ne répond, on le dit au membre
+  for (let i = 0; i < 10; i++) {
+    await new Promise((x) => setTimeout(x, 1500));
+    if (await trouver('journal', null, (r) => r.origine === ou)) return { ok: true, attente: true };
+  }
+  return { ok: true, bloque: true };
 }
 
 chrome.runtime.onMessage.addListener((m, de, repondre) => {
@@ -69,6 +77,7 @@ chrome.runtime.onMessage.addListener((m, de, repondre) => {
     if (!onglet || !m) return null;
     // Une nouvelle version est dans le dossier : l extension la relit toute seule, sans passer par chrome://extensions
     if (m.type === 'recharger') { setTimeout(() => chrome.runtime.reload(), 200); return { ok: true }; }
+    if (m.type === 'reglages') { await reglages(onglet); return { ok: true }; }
     if (m.type === 'ouvrir') { await ouvrirTradovate(onglet, de.tab); return { ok: true }; }
     if (m.type === 'pret') { // le journal est ouvert et le membre connecté
       await chrome.storage.local.set({ adresse: m.origine });
