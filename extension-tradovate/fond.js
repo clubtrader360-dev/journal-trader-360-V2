@@ -7,6 +7,8 @@ chrome.runtime.onMessage.addListener((m, de, repondre) => {
   (async () => {
     const onglet = de.tab && de.tab.id;
     if (!onglet || !m) return null;
+    // Une nouvelle version est dans le dossier : l extension la relit toute seule, sans passer par chrome://extensions
+    if (m.type === 'recharger') { setTimeout(() => chrome.runtime.reload(), 200); return { ok: true }; }
     if (m.type === 'ouvrir') {
       const tv = await chrome.tabs.create({ url: 'https://trader.tradovate.com/welcome', openerTabId: onglet });
       await chrome.storage.session.set({ d: { journal: onglet, tv: tv.id, t: Date.now() } });

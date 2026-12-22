@@ -5,6 +5,7 @@
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.origin !== location.origin || !e.data || e.data.source !== 't360-journal') return;
     if (e.data.type === 'presence') dire({ type: 'present', version: chrome.runtime.getManifest().version });
+    if (e.data.type === 'recharger') chrome.runtime.sendMessage({ type: 'recharger' }).catch(() => {});
     if (e.data.type === 'ouvrir') chrome.runtime.sendMessage({ type: 'ouvrir' }).then((r) => dire({ type: 'ouvert', ok: !!(r && r.ok) }), () => dire({ type: 'ouvert', ok: false }));
   });
   chrome.runtime.onMessage.addListener((m, de, repondre) => {
