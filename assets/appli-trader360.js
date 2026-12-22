@@ -93,6 +93,9 @@
   #t360Bandeau .t360-bd-bo{grid-column:6;justify-self:start}
   #t360Bandeau > span{grid-column:6}
   #t360Bandeau .t360-bd-cert{grid-column:2;justify-self:end}
+  #t360Bandeau .t360-bd-adm{grid-column:2;justify-self:end;position:relative}
+  #t360Bandeau .t360-bd-adm svg{width:22px;height:22px}
+  #t360Bandeau .t360-bd-nb{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ef4444;color:#fff;font:700 10.5px/17px Inter,sans-serif;font-style:normal;text-align:center}
   #t360Bandeau .t360-bd-b.t360-bd-cert,#t360Bandeau .t360-bd-b.t360-bd-cert.est-certifie{background:none!important;border:0!important;box-shadow:none!important}
   #t360Bandeau .t360-bd-cert svg{width:31px;height:31px;overflow:visible}
   #t360Bandeau .t360-bd-cert .c-ext,#t360Bandeau .t360-bd-cert .c-int,#t360CertPop .cp-badge .c-ext,#t360CertPop .cp-badge .c-int{fill:none;stroke:rgba(255,255,255,.45);stroke-width:3.4;stroke-linejoin:round}
@@ -408,11 +411,21 @@
     // 21/12 11h20 (Manu) : le Back-office des coachs apparaît dès que le rôle est connu (il ne l est pas toujours à la construction).
     const BO_HTML = '<button type="button" class="t360-bd-b t360-bd-bo" aria-label="Back-office"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.4" width="18" height="17.2" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6.6" y="12.4" width="2.6" height="5" rx="1.1" fill="currentColor"/><rect x="10.7" y="9.6" width="2.6" height="7.8" rx="1.1" fill="currentColor"/><rect x="14.8" y="6.8" width="2.6" height="10.6" rx="1.1" fill="currentColor"/></svg></button>';
     const majBandeauCoach = () => {
-      const place = bd.querySelector('.t360-bd-place'); if (!place || !estCoach()) return;
+      if (!estCoach()) return;
+      // 22/12 8h36 (Manu) : pour les coachs (Manu, Nadir), le travailleur (panneau Admin : CEO, replays,
+      // rapports, brief) prend la place du badge de certification, avec son compteur.
+      const cert = bd.querySelector('.t360-bd-cert');
+      if (cert) {
+        const a = document.createElement('button'); a.type = 'button'; a.className = 't360-bd-b t360-bd-adm'; a.setAttribute('aria-label', 'Admin');
+        a.innerHTML = ICONE_ADMIN + '<i class="t360-bd-nb" data-ac-admin-nb hidden></i>';
+        a.addEventListener('click', ouvrirAdmin); cert.replaceWith(a);
+        try { poserBoutonAdmin(); majAdmin(); } catch {}
+      }
+      const place = bd.querySelector('.t360-bd-place'); if (!place) return;
       place.outerHTML = BO_HTML;
       const b2 = bd.querySelector('.t360-bd-bo'); if (b2) b2.addEventListener('click', () => { try { window.Communaute.quitterVers('coach'); } catch {} });
     };
-    majBandeauCoach(); let essaisBo = 0; const tBo = setInterval(() => { majBandeauCoach(); if (!bd.querySelector('.t360-bd-place') || ++essaisBo > 60) clearInterval(tBo); }, 1000);
+    majBandeauCoach(); let essaisBo = 0; const tBo = setInterval(() => { majBandeauCoach(); if ((!bd.querySelector('.t360-bd-place') && !(estCoach() && bd.querySelector('.t360-bd-cert'))) || ++essaisBo > 60) clearInterval(tBo); }, 1000);
     let dernierY = new WeakMap();
     document.addEventListener('scroll', (e) => {
       if (!document.documentElement.classList.contains('t360-avec-bandeau')) return;
