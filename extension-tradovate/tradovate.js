@@ -38,9 +38,9 @@
   </style><div id="tout"><section role="region" aria-label="Journal Trader 360"><h2>Journal Trader 360</h2><button type="button" class="red" title="Réduire" aria-label="Réduire la fenêtre Journal Trader 360">–</button><div id="c" aria-live="polite"></div></section><button type="button" class="mini" title="Journal Trader 360" aria-label="Rouvrir la fenêtre Journal Trader 360"><img alt="" src="${chrome.runtime.getURL('icone-128.png')}"></button></div>`;
   const c = o.getElementById('c');
   document.documentElement.appendChild(hote);
-  // Deux fois plus grand (Manu 22/12), réduit seulement si l'écran est trop petit pour tout montrer
+  // La taille suit l'écran (Manu 22/12) : double sur son grand écran de 3440 px, normale sur un ordinateur portable
   const cadre = o.querySelector('section');
-  const taille = () => { if (!cadre.offsetHeight) return; cadre.style.zoom = 1; cadre.style.zoom = Math.max(1, Math.min(2, (innerHeight - 40) / cadre.offsetHeight, (innerWidth - 40) / 340)); };
+  const taille = () => { if (!cadre.offsetHeight) return; cadre.style.zoom = 1; cadre.style.zoom = Math.max(1, Math.min(2, innerWidth / 1720, (innerHeight - 40) / cadre.offsetHeight)); };
   // Réduite (Manu 22/12) : juste le logo Trader 360 dans le coin, un clic la rouvre
   const tout = o.getElementById('tout');
   const reduire = (oui) => { tout.classList.toggle('petite', oui); if (!oui) taille(); };
