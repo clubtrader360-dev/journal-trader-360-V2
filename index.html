@@ -2463,7 +2463,7 @@
 <script src="/assets/coach-view.js"></script>
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261216b"></script>
-<script src="/supabase-trades.js?v=20261222n"></script>
+<script src="/supabase-trades.js?v=20261222o"></script>
 <script src="/supabase-journal.js"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js?v=20261220a"></script>
@@ -2491,7 +2491,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=329"></script>
+<script src="/assets/appli-trader360.js?v=331"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=3" defer></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
@@ -2531,8 +2531,7 @@ function showAddAccountModal() {
                 prop_firm: (document.getElementById('accountPropFirm') || {}).value || null,
                 default_fees: window.readDefaultFees('accFee'),
                 start_balance: (function () { var v = document.getElementById('accountStartBalance')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
-                initial_balance: parseFloat(sizeInput.value),
-                numero_compte: window.lireNumeroCompte('accountNumero')
+                initial_balance: parseFloat(sizeInput.value)
             };
 
             console.log('[UI] Données formulaire extraites:', accountData);
@@ -2542,7 +2541,8 @@ function showAddAccountModal() {
             return;
         }
 
-            if (accountData.numero_compte === false) return;
+            accountData.numero_compte = window.lireNumeroCompte('accountNumero');
+            if (!accountData.numero_compte) return;
 
             // ✅ 2) APPEL MODULE BACKEND AVEC PARAMÈTRES EXPLICITES
             if (!window.addAccount) {
@@ -3260,12 +3260,14 @@ console.log('[OK] Fonctions modales exposées globalement');
         var el = document.getElementById(prefix + 'ES');
         if (el) el.focus();
     };
-    // 22/12 (Manu) : le vrai numéro du compte, facultatif. null = vide, false = mal écrit (message déjà affiché).
+    // 22/12 (Manu) : le vrai numéro du compte, obligatoire à la création et à la modification. false = vide ou mal écrit (message déjà affiché).
     window.lireNumeroCompte = function (id) {
         var v = String((document.getElementById(id) || {}).value || '').replace(/\s+/g, '');
-        if (!v) return null;
         if (/^[A-Za-z0-9][A-Za-z0-9_.#-]{2,59}$/.test(v)) return v;
-        alert('❌ Ce numéro de compte ne semble pas correct. Copie-le tel qu\'il est affiché dans ta plateforme, ou laisse la case vide.');
+        alert(v ? '❌ Ce numéro de compte ne semble pas correct. Copie-le tel qu\'il est affiché dans ta plateforme.'
+            : '❌ Renseigne le numéro du compte. Copie-le tel qu\'il est affiché dans ta plateforme (Tradovate, TopstepX…).');
+        var champ = document.getElementById(id);
+        if (champ) champ.focus();
         return false;
     };
     window.applyFirmDefaultFees = function (firm, prefix) {
@@ -3423,8 +3425,7 @@ console.log('[OK] Fonctions modales exposées globalement');
             default_fees: window.readDefaultFees('accFee'),
             start_balance: (function () { var v = document.getElementById('accountStartBalance')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
             initial_balance: parseFloat(sizeInput.value),
-            risk_per_trade: riskInput && riskInput.value !== '' ? (parseFloat(riskInput.value) || null) : null,
-            numero_compte: window.lireNumeroCompte('accountNumero')
+            risk_per_trade: riskInput && riskInput.value !== '' ? (parseFloat(riskInput.value) || null) : null
         };
 
         console.log('[UI] Données formulaire extraites:', accountData);
@@ -3434,7 +3435,8 @@ console.log('[OK] Fonctions modales exposées globalement');
             return;
         }
 
-        if (accountData.numero_compte === false) return;
+        accountData.numero_compte = window.lireNumeroCompte('accountNumero');
+        if (!accountData.numero_compte) return;
 
         // ✅ 2) APPEL MODULE BACKEND
         if (!window.addAccount) {
@@ -6434,8 +6436,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="text" id="accountName" placeholder="Ex: Compte 100K" required>
                 </div>
                 <div class="form-group">
-                    <label>Numéro du compte <span style="font-weight: 400; opacity: 0.7;">optionnel</span></label>
-                    <input type="text" id="accountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false">
+                    <label>Numéro du compte <span style="font-weight: 400; opacity: 0.7;">obligatoire</span></label>
+                    <input type="text" id="accountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" required autocomplete="off" autocapitalize="off" spellcheck="false">
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
                 </div>
                 <div class="form-group">
@@ -6512,8 +6514,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="text" id="editAccountName" placeholder="Ex: Compte 100K" required>
                 </div>
                 <div class="form-group">
-                    <label>Numéro du compte <span style="font-weight: 400; opacity: 0.7;">optionnel</span></label>
-                    <input type="text" id="editAccountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false">
+                    <label>Numéro du compte <span style="font-weight: 400; opacity: 0.7;">obligatoire</span></label>
+                    <input type="text" id="editAccountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" required autocomplete="off" autocapitalize="off" spellcheck="false">
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
                 </div>
                 <div class="form-group">
@@ -11184,7 +11186,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             }
             
             const numeroCompte = window.lireNumeroCompte('editAccountNumero');
-            if (numeroCompte === false) return;
+            if (!numeroCompte) return;
             console.log('[EDIT] Sauvegarde des modifications:', { accountId, newName, newType });
             
             // Vérifier que window.updateAccount existe
