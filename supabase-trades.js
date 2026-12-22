@@ -34,7 +34,7 @@ async function loadAccounts() {
     try {
         const { data, error } = await supabase
             .from('accounts')
-            .select('id, name, type, initial_balance, current_balance, active, risk_per_trade, prop_firm, default_fees, start_balance')
+            .select('id, name, type, initial_balance, current_balance, active, risk_per_trade, prop_firm, default_fees, start_balance, numero_compte')
             .eq('user_id', window.currentUser.uuid)
             .order('created_at', { ascending: false });
         
@@ -250,7 +250,8 @@ async function loadAccounts() {
         prop_firm: (document.getElementById('accountPropFirm') || {}).value || null,
         default_fees: (window.readDefaultFees ? window.readDefaultFees('accFee') : null),
         start_balance: (function () { var v = document.getElementById('accountStartBalance')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
-        risk_per_trade: riskInput && riskInput.value !== '' ? (parseFloat(riskInput.value) || null) : null
+        risk_per_trade: riskInput && riskInput.value !== '' ? (parseFloat(riskInput.value) || null) : null,
+        numero_compte: (window.lireNumeroCompte && window.lireNumeroCompte('accountNumero')) || null
       };
 
       console.log('[TRADES] Données extraites du DOM:', accountData);
@@ -279,6 +280,7 @@ async function loadAccounts() {
       prop_firm: accountData.prop_firm || null,
       default_fees: accountData.default_fees || null,
       start_balance: (accountData.start_balance !== undefined && accountData.start_balance !== null) ? accountData.start_balance : null,
+      numero_compte: accountData.numero_compte || null,
       risk_per_trade: (accountData.risk_per_trade !== undefined && accountData.risk_per_trade !== null && !isNaN(accountData.risk_per_trade)) ? parseFloat(accountData.risk_per_trade) : null
     };
 
@@ -292,12 +294,12 @@ async function loadAccounts() {
       const { data, error } = await supabase
         .from('accounts')
         .insert([payloadFinal])
-        .select('id, name, type, initial_balance, current_balance, active, risk_per_trade, prop_firm, default_fees, start_balance')
+        .select('id, name, type, initial_balance, current_balance, active, risk_per_trade, prop_firm, default_fees, start_balance, numero_compte')
         .single();
 
       if (error) {
         console.error('[TRADES] ❌ Erreur insertion Supabase:', error);
-        alert(`❌ Erreur lors de la création du compte : ${error.message}`);
+        alert(error.code === '23505' ? '❌ Ce numéro est déjà utilisé par un autre de tes comptes.' : `❌ Erreur lors de la création du compte : ${error.message}`);
         return { data: null, error };
       }
 
@@ -350,7 +352,7 @@ async function loadAccounts() {
 
       if (error) {
         console.error('[TRADES] ❌ Erreur mise à jour compte:', error);
-        alert(`❌ Erreur : ${error.message}`);
+        alert(error.code === '23505' ? '❌ Ce numéro est déjà utilisé par un autre de tes comptes.' : `❌ Erreur : ${error.message}`);
         return { data: null, error };
       }
 
