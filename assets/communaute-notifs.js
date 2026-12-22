@@ -120,7 +120,7 @@
     if (N.canal || !sb()) return;
     N.canal = sb().channel('notifs-' + N.moi)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'communaute_notifications', filter: `user_id=eq.${N.moi}` }, (p) => {
-        if (p.new && !N.liste.some((x) => x.id === p.new.id)) { N.liste.unshift(p.new); majPastille(); if (N.ouvert) dessiner(); }
+        if (p.new && !N.liste.some((x) => x.id === p.new.id)) { N.liste = N.liste.filter((x) => !p.new.message_id || x.message_id !== p.new.message_id); N.liste.unshift(p.new); majPastille(); if (N.ouvert) dessiner(); }
       }).subscribe();
   }
 
@@ -140,7 +140,8 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && N.ouvert) fermer(); });
 
   /* ── « @ » dans un message : les noms qui correspondent ── */
-  const SAISIES = 'textarea[data-cm-saisie], textarea[data-cs-question]';
+  // 22/12 (Manu) : aussi dans le champ « Modifier », pour citer après coup.
+  const SAISIES = 'textarea[data-cm-saisie], textarea[data-cs-question], textarea[data-cm-edition]';
   const M = { champ: null, debut: 0, choix: [], i: 0, el: null };
   async function annuaire() {
     if (N.annuaire) return N.annuaire;
