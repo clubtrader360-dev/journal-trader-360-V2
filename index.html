@@ -2463,7 +2463,7 @@
 <script src="/assets/coach-view.js"></script>
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261216b"></script>
-<script src="/supabase-trades.js?v=20261222o"></script>
+<script src="/supabase-trades.js?v=20261222p"></script>
 <script src="/supabase-journal.js"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js?v=20261220a"></script>
@@ -2542,6 +2542,8 @@ function showAddAccountModal() {
 
             accountData.numero_compte = window.lireNumeroCompte('accountNumero');
             if (!accountData.numero_compte) return;
+            accountData.start_date = window.lireDateDepart('accountStartDate', 'accountStartBalance');
+            if (accountData.start_date === false) return;
 
             // ✅ 2) APPEL MODULE BACKEND AVEC PARAMÈTRES EXPLICITES
             if (!window.addAccount) {
@@ -2569,7 +2571,7 @@ function showAddAccountModal() {
             }
 
             nameInput.value = '';
-            sizeInput.value = ''; { const nc = document.getElementById('accountNumero'); if (nc) nc.value = ''; }
+            sizeInput.value = ''; ['accountNumero', 'accountStartDate', 'accountStartBalance'].forEach(i => { const c = document.getElementById(i); if (c) c.value = ''; });
             typeSelect.value = 'demo';
 
             console.log('[UI] ✅ Formulaire réinitialisé');
@@ -3260,6 +3262,15 @@ console.log('[OK] Fonctions modales exposées globalement');
         if (el) el.focus();
     };
     // 22/12 (Manu) : le vrai numéro du compte, obligatoire à la création et à la modification. false = vide ou mal écrit (message déjà affiché).
+    // 22/12 (Manu) : date du solde de démarrage, facultative. null = vide, false = refusée (message déjà affiché).
+    window.lireDateDepart = function (id, idSolde) {
+        var v = String((document.getElementById(id) || {}).value || '');
+        if (!v) return null;
+        if ((document.getElementById(idSolde) || {}).value === '') { alert('❌ Indique aussi le montant du solde à cette date.'); return false; }
+        var n = new Date(), auj = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+        if (v > auj || v < '2000-01-01') { alert('❌ Vérifie la date du solde de démarrage. Elle ne peut pas être dans le futur.'); return false; }
+        return v;
+    };
     window.lireNumeroCompte = function (id) {
         var v = String((document.getElementById(id) || {}).value || '').replace(/\s+/g, '');
         if (/^[A-Za-z0-9][A-Za-z0-9_.#-]{2,59}$/.test(v)) return v;
@@ -3435,6 +3446,8 @@ console.log('[OK] Fonctions modales exposées globalement');
 
         accountData.numero_compte = window.lireNumeroCompte('accountNumero');
         if (!accountData.numero_compte) return;
+        accountData.start_date = window.lireDateDepart('accountStartDate', 'accountStartBalance');
+        if (accountData.start_date === false) return;
 
         // ✅ 2) APPEL MODULE BACKEND
         if (!window.addAccount) {
@@ -3462,7 +3475,7 @@ console.log('[OK] Fonctions modales exposées globalement');
         }
 
         nameInput.value = '';
-        sizeInput.value = ''; { const nc = document.getElementById('accountNumero'); if (nc) nc.value = ''; }
+        sizeInput.value = ''; ['accountNumero', 'accountStartDate', 'accountStartBalance'].forEach(i => { const c = document.getElementById(i); if (c) c.value = ''; });
         typeSelect.value = 'demo';
 
         console.log('[UI] ✅ Formulaire réinitialisé');
@@ -6485,9 +6498,18 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
 
                 <div class="form-group">
-                    <label>Solde au démarrage du suivi ($) <span style="font-weight: 400; opacity: 0.7;">optionnel</span></label>
-                    <input type="number" id="accountStartBalance" step="any" placeholder="Ex: 152000">
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Pour un compte déjà entamé sans tout l'historique. L'écart avec la taille du compte compte dans le Net P&L total, mais dans aucune autre statistique.</small>
+                    <label>Solde au démarrage du suivi <span style="font-weight: 400; opacity: 0.7;">optionnel</span></label>
+                    <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px;">
+                        <div style="min-width: 0;">
+                            <label for="accountStartDate" style="font-size: 13px; opacity: 0.8;">À partir du</label>
+                            <input type="date" id="accountStartDate" style="width: 100%; min-width: 0; height: 46px; box-sizing: border-box;">
+                        </div>
+                        <div style="min-width: 0;">
+                            <label for="accountStartBalance" style="font-size: 13px; opacity: 0.8;">Montant ($)</label>
+                            <input type="number" id="accountStartBalance" step="any" placeholder="Ex: 152000" style="width: 100%; min-width: 0; height: 46px; box-sizing: border-box;">
+                        </div>
+                    </div>
+                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Pour un compte déjà entamé sans tout l'historique. L'écart avec la taille du compte compte dans le Net P&L total, mais dans aucune autre statistique. Avec une date, les trades notés avant ce jour ne sont pas comptés deux fois.</small>
                 </div>
 
                 <div class="flex gap-4 mt-6">
@@ -6572,9 +6594,18 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
 
                 <div class="form-group">
-                    <label>Solde au démarrage du suivi ($) <span style="font-weight: 400; opacity: 0.7;">optionnel</span></label>
-                    <input type="number" id="editAccountStartBalance" step="any" placeholder="Ex: 152000">
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Pour un compte déjà entamé sans tout l'historique. L'écart avec la taille du compte compte dans le Net P&L total, mais dans aucune autre statistique.</small>
+                    <label>Solde au démarrage du suivi <span style="font-weight: 400; opacity: 0.7;">optionnel</span></label>
+                    <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px;">
+                        <div style="min-width: 0;">
+                            <label for="editAccountStartDate" style="font-size: 13px; opacity: 0.8;">À partir du</label>
+                            <input type="date" id="editAccountStartDate" style="width: 100%; min-width: 0; height: 46px; box-sizing: border-box;">
+                        </div>
+                        <div style="min-width: 0;">
+                            <label for="editAccountStartBalance" style="font-size: 13px; opacity: 0.8;">Montant ($)</label>
+                            <input type="number" id="editAccountStartBalance" step="any" placeholder="Ex: 152000" style="width: 100%; min-width: 0; height: 46px; box-sizing: border-box;">
+                        </div>
+                    </div>
+                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Pour un compte déjà entamé sans tout l'historique. L'écart avec la taille du compte compte dans le Net P&L total, mais dans aucune autre statistique. Avec une date, les trades notés avant ce jour ne sont pas comptés deux fois.</small>
                 </div>
 
                 <div class="flex gap-4 mt-6">
@@ -10816,7 +10847,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
         function setCurrentDate() {
             const today = new Date().toISOString().split('T')[0];
-            const dateInputs = document.querySelectorAll('input[type="date"]:not(#tlDateFrom):not(#tlDateTo)');
+            const dateInputs = document.querySelectorAll('input[type="date"]:not(#tlDateFrom):not(#tlDateTo):not(#accountStartDate):not(#editAccountStartDate)');
             dateInputs.forEach(input => {
                 if (!input.value) input.value = today;
             });
@@ -11146,7 +11177,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             // Remplir les champs de la modal avec les valeurs actuelles
             document.getElementById('editAccountId').value = accountId;
             document.getElementById('editAccountName').value = account.name;
-            { const nc = document.getElementById('editAccountNumero'); if (nc) nc.value = account.numero_compte || ''; }
+            { const nc = document.getElementById('editAccountNumero'); if (nc) nc.value = account.numero_compte || ''; const sd = document.getElementById('editAccountStartDate'); if (sd) sd.value = account.start_date || ''; }
             document.getElementById('editAccountType').value = account.type;
             const editPF = document.getElementById('editAccountPropFirm');
             if (editPF) editPF.value = account.prop_firm || '';
@@ -11185,6 +11216,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             
             const numeroCompte = window.lireNumeroCompte('editAccountNumero');
             if (!numeroCompte) return;
+            const dateDepart = window.lireDateDepart('editAccountStartDate', 'editAccountStartBalance');
+            if (dateDepart === false) return;
             console.log('[EDIT] Sauvegarde des modifications:', { accountId, newName, newType });
             
             // Vérifier que window.updateAccount existe
@@ -11212,6 +11245,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 default_fees: newFees,
                 start_balance: (function () { var v = document.getElementById('editAccountStartBalance')?.value; return v !== '' && v != null && isFinite(parseFloat(v)) ? parseFloat(v) : null; })(),
                 risk_per_trade: newRisk,
+                start_date: dateDepart,
                 numero_compte: numeroCompte
             });
             
@@ -14270,8 +14304,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // ===== P&L antérieur non détaillé (solde au démarrage du suivi − taille du compte) : Net P&L total uniquement =====
         window.priorPnlTotal = function () {
             const list = window.accounts || [];
+            // Le solde daté contient déjà les trades notés avant ce jour : on les retire pour ne pas les compter deux fois.
+            const affiches = list.some(a => a.start_date) ? getFilteredTrades() : [];
+            const avant = a => a.start_date ? affiches.filter(t => t.accountId === a.id && String(t.date) < a.start_date).reduce((s, t) => s + (parseFloat(t.pnl) || 0), 0) : 0;
             return list.filter(a => a.active === true && a.start_balance !== null && a.start_balance !== undefined && a.start_balance !== '')
-                .reduce((sum, a) => sum + (parseFloat(a.start_balance) - (parseFloat(a.initial_balance) || 0)), 0);
+                .reduce((sum, a) => sum + (parseFloat(a.start_balance) - (parseFloat(a.initial_balance) || 0)) - avant(a), 0);
         };
         window.showNetPnlWithPrior = function (tradesPnl) {
             const prior = window.priorPnlTotal();
