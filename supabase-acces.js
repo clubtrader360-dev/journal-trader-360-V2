@@ -421,6 +421,9 @@
 
   /** Ramene le coach a son espace. ⛔ Ne touche pas aux droits : il n'en a pas. */
   function retourCoach() {
+    // ⛔ 22/12 17h52 (Manu) : garde-fou, jamais l espace coach pour un élève (la base refuse aussi ses données).
+    const vueCoach = !!(window.CoachView && window.CoachView.isActive && window.CoachView.isActive());
+    if (!vueCoach && !['coach', 'admin'].includes((window.currentUser || {}).role)) return;
     sortirDeLaFormation();
     masquerTout();
     montrer('coachApp', true);

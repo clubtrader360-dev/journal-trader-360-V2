@@ -134,7 +134,7 @@
   html.t360-appli #dashboard [data-block-id]{-webkit-touch-callout:none}
   @keyframes t360-remue{from{rotate:-.7deg}to{rotate:.7deg}}
   html.t360-appli #mobileDashEditBtn{display:none!important}
-  html.t360-appli:not(.t360-o-journal) .sidebar-toggle{display:none!important}
+  html.t360-appli:not(.t360-o-journal):not(.t360-o-coach) .sidebar-toggle{display:none!important}
   html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello > *,html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello > * > *,html.t360-appli.t360-avec-bandeau body #communauteApp .ac--v2 .ac-hello > * > * > *{display:none!important;visibility:hidden!important}
   html.t360-appli.t360-avec-bandeau #communauteApp{padding-top:calc(env(safe-area-inset-top,0px) + 52px)!important}
   html.t360-appli.t360-avec-bandeau #communauteApp .ac--v2 .ac-hello{height:0!important;min-height:0!important;padding:0!important;margin:0 0 18px!important;border:0!important;overflow:visible!important}
@@ -489,10 +489,19 @@
   function marquer(o) { document.querySelectorAll('#t360Barre [data-onglet]').forEach((x) => x.classList.toggle('actif', x.dataset.onglet === o));
     // 21/12 11h10 (Manu) : le même bandeau, à la même taille, sur tous les onglets sauf le Live (Accueil compris).
     document.documentElement.classList.toggle('t360-avec-bandeau', !!o && o !== 'live');
-    document.documentElement.classList.toggle('t360-o-journal', o === 'journal'); }
+    document.documentElement.classList.toggle('t360-o-journal', o === 'journal');
+    document.documentElement.classList.toggle('t360-o-coach', o === 'coach'); }
 
   // Onglet Communauté : il apparaît tout seul le jour où la communauté de Nadir est en ligne (window.Communaute).
   const commu = () => window.Communaute && typeof window.Communaute.ouvrir === 'function' ? window.Communaute : null;
+  /* 22/12 (Manu, signalé par Nadir) : le Back-office s ouvrait DERRIÈRE les Notifications ou le panneau Admin,
+     et le menu de l espace coach (qui mène au back-office) restait caché hors de l onglet Journal. */
+  function versCoach() {
+    try { window.T360Notifs && window.T360Notifs.fermer(); } catch {}
+    clearInterval(guetAccueil);
+    ['t360Live', 't360Notifs', 't360Commu', 't360Admin'].forEach((i) => { if ($(i)) $(i).classList.remove('ouvert'); });
+    E.notifsVue = 'liste'; E.onglet = 'coach'; E.section = ''; marquer('coach');
+  }
   function aller(o) {
     try { window.T360Notifs && window.T360Notifs.fermer(); } catch {}
     const surCommu = (x) => x === 'communaute' || x === 'accueil';
@@ -885,12 +894,12 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '355'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '362'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
   // La communauté prévient la barre quand on change d'espace depuis l'Accueil (cartes, liens).
-  window.T360Appli = { badgeIcone, aller, majCompteurs: () => majCompteurs().catch(() => {}), marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; }, ouvrirAdmin, majAdmin: () => { try { majAdmin(); } catch {} }, estCoach };
+  window.T360Appli = { badgeIcone, aller, versCoach, majCompteurs: () => majCompteurs().catch(() => {}), marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; }, ouvrirAdmin, majAdmin: () => { try { majAdmin(); } catch {} }, estCoach };
   function go() { construire(); veiller(); verifierVersion(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
