@@ -18,7 +18,7 @@
   const pl = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
   const dollars = (n) => (n < 0 ? '−' : '+') + Math.abs(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
   const argent = (n) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
-  let boite = null; let recu = null; let liens = {}; let occupe = false;
+  let boite = null; let recu = null; let liens = {}; let occupe = false; let fait = '';
 
   // ── Le dialogue avec l extension
   const dire = (type) => window.postMessage({ source: 't360-journal', type }, location.origin);
@@ -31,7 +31,7 @@
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.origin !== location.origin || !e.data || e.data.source !== 't360-extension') return;
     if (e.data.type === 'ouvert' && !e.data.ok) cadre('<p class="err">Tradovate n’a pas pu s’ouvrir. Recharge la page et recommence.</p>', FERMER);
-    if (e.data.type === 'trades') { recu = e.data.comptes; liens = {}; montrer(); apercu(); }
+    if (e.data.type === 'trades') { recu = e.data.comptes; liens = {}; fait = ''; montrer(); apercu(); }
   });
 
   function montrer() {
@@ -89,15 +89,17 @@
         if (typeof window.refreshAllModules === 'function') window.refreshAllModules();
         return;
       }
+      // Chaque compte reconnu s ajoute tout de suite. Un compte inconnu à côté ne bloque plus les autres (Manu 22/12 20h03).
       const nouveaux = d.comptes.filter((c) => c.neufs.length);
-      const cibles = nouveaux.map((c) => c.compte_journal);
-      if (!Object.keys(liens).length && nouveaux.every(sur) && new Set(cibles).size === cibles.length) {
+      const surs = nouveaux.filter(sur); const cibles = surs.map((c) => c.compte_journal);
+      if (!Object.keys(liens).length && !fait && new Set(cibles).size === cibles.length && (surs.length || !nouveaux.length)) {
         let n = 0;
-        if (nouveaux.length) n = (await api('tv-import', { comptes: recu, liens: Object.fromEntries(nouveaux.map((c) => [c.nom, c.compte_journal])), confirmer: true })).ajoutes;
-        recu = null;
-        cadre(bilan(d, n), FERMER);
+        if (surs.length) n = (await api('tv-import', { comptes: recu, liens: Object.fromEntries(surs.map((c) => [c.nom, c.compte_journal])), confirmer: true })).ajoutes;
         if (n && typeof window.refreshAllModules === 'function') window.refreshAllModules();
-        return;
+        const reste = nouveaux.filter((c) => !surs.includes(c)).map((c) => c.nom);
+        if (!reste.length) { recu = null; cadre(bilan(d, n), FERMER); return; }
+        fait = bilan({ ...d, comptes: d.comptes.filter((c) => !reste.includes(c.nom)) }, n) + '<p><b>Il reste à choisir où ranger ' + (reste.length > 1 ? 'ces comptes' : 'ce compte') + '.</b></p>';
+        recu = recu.filter((c) => reste.includes(c.compte)); d.comptes = d.comptes.filter((c) => reste.includes(c.nom));
       }
       let total = 0; let manque = false;
       const h = d.comptes.map((c) => {
@@ -120,7 +122,7 @@
       }).join('');
       const vals = d.comptes.filter((c) => liens[c.nom] && c.neufs.length).map((c) => liens[c.nom]);
       const double = new Set(vals).size !== vals.length;
-      cadre(h + (double ? '<p class="err" role="alert">Deux comptes Tradovate vont dans le même compte du journal. Choisis-en deux différents.</p>' : '') + (manque && !double ? '<p class="petit">Un compte sans choix ne sera pas importé.</p>' : ''),
+      cadre(fait + h + (double ? '<p class="err" role="alert">Deux comptes Tradovate vont dans le même compte du journal. Choisis-en deux différents.</p>' : '') + (manque && !double ? '<p class="petit">Un compte sans choix ne sera pas importé.</p>' : ''),
         FERMER + (total ? '<button type="button" class="or" data-itv-ajouter' + (double ? ' disabled' : '') + '>Ajouter ' + pl(total, 'trade') + '</button>' : ''));
     } catch (e) { cadre('<p class="err">L’import n’a pas marché. ' + esc(e.message) + '</p>', FERMER); } finally { occupe = false; }
   }

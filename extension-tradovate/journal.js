@@ -13,6 +13,7 @@
   chrome.runtime.onMessage.addListener((m, de, repondre) => {
     if (m && m.type === 'journal') { repondre({ journal: true, pret, origine: location.origin }); return; }
     if (!m || m.type !== 'trades') return;
+    if (!pret) { repondre({ recu: false }); return; } // page sans l import : on ne dit pas « reçu », les trades restent en attente
     dire({ type: 'trades', periode: m.periode, comptes: m.comptes });
     repondre({ recu: true });
   });

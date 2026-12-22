@@ -4,7 +4,8 @@
 const DUREE = 12 * 60 * 60 * 1000; // la fenêtre peut rester réduite toute la journée
 const ATTENTE = 30 * 60 * 1000; // des trades lus attendent que le membre se connecte à son journal, jamais plus
 const TRADOVATE = 'https://trader.tradovate.com/welcome';
-const JOURNAL = 'https://www.journaltrader360.fr';
+// L import n est que sur la version de test : à remettre sur https://www.journaltrader360.fr le jour de la publication
+const JOURNAL = 'https://journal-trader-360-v2-git-preview-trader-360s-projects.vercel.app';
 const session = chrome.storage.session;
 const demande = async () => { const { d } = await session.get('d'); return d && Date.now() - d.t < DUREE ? d : null; };
 const adresse = async () => (await chrome.storage.local.get('adresse')).adresse || JOURNAL;
