@@ -255,15 +255,20 @@
    */
   const ORDRE_NIVEAUX = ['debutant', 'intermediaire', 'confirme'];
   const COURT = { debutant: 'Débutant', intermediaire: 'Intermédiaire', confirme: 'Confirmé' };
+  /** Encore dans les 14 jours : ce niveau est-il fermé ? La levée signée n ouvre que l Intermédiaire. */
+  const dansDelai = (m) => !!m.retractation_fin && new Date(m.retractation_fin) > new Date();
+  const fermeParDelai = (m, k) => dansDelai(m) && (k === 'confirme' || (k === 'intermediaire' && !m.levee_le));
+  const jourOuverture = (m) => new Date(m.retractation_fin).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' });
   function curseurNiveau(m, actif) {
     const niv = niveauEffectif(m);
     const pos = ORDRE_NIVEAUX.indexOf(niv.cle);
     const source = niv.source === 'coach' ? 'posé par le coach' : niv.source === 'learnybox' ? `LearnyBox${m.learnybox_pct != null ? ` · ${m.learnybox_pct} %` : ''}` : 'aucune source';
     return `<div class="am-curseur" role="radiogroup" aria-label="Niveau" data-pos="${pos}" data-source="${txt(niv.source || '')}" ${actif ? '' : 'aria-disabled="true"'}>
         <i class="am-curseur__bille" aria-hidden="true"></i>
-        ${ORDRE_NIVEAUX.map((k) => `<button type="button" role="radio" aria-checked="${niv.cle === k ? 'true' : 'false'}" data-niveau-val="${k}" ${actif ? '' : 'disabled'} title="${COURT[k]}">${COURT[k]}</button>`).join('')}
+        ${ORDRE_NIVEAUX.map((k) => `<button type="button" role="radio" aria-checked="${niv.cle === k ? 'true' : 'false'}" data-niveau-val="${k}" ${actif && !fermeParDelai(m, k) ? '' : 'disabled'} title="${COURT[k]}${fermeParDelai(m, k) ? `, fermé jusqu’au ${txt(jourOuverture(m))}` : ''}">${COURT[k]}</button>`).join('')}
       </div>
-      <small>${source}${actif && niv.source === 'coach' && m.niveau_learnybox ? ` · <button type="button" class="am-lien" data-niveau-val="" title="Rendre le niveau à LearnyBox (${txt(COURT[m.niveau_learnybox] || m.niveau_learnybox)})">rendre à LearnyBox</button>` : ''}</small>`;
+      <small>${source}${actif && niv.source === 'coach' && m.niveau_learnybox ? ` · <button type="button" class="am-lien" data-niveau-val="" title="Rendre le niveau à LearnyBox (${txt(COURT[m.niveau_learnybox] || m.niveau_learnybox)})">rendre à LearnyBox</button>` : ''}</small>
+      ${dansDelai(m) ? `<small class="am-demande">${m.levee_le ? 'Levée signée, Intermédiaire possible' : `14 jours en cours, suite à partir du ${txt(jourOuverture(m))}`}</small>` : ''}`;
   }
 
   function ligne(m) {

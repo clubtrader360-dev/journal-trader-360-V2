@@ -49,6 +49,7 @@ import { retirerMembresDesProspects } from '../_lib/prospects-membres.js';
 import crypto from 'node:crypto';
 import { PARTENAIRES, REMISES_RELEVEES_LE } from '../_lib/partenaires.js';
 import { xpTotal, xpDetail, xpMaximum, parcoursParUtilisateur } from '../_lib/formation-xp.js';
+import { finDelai, refusNiveau, jourLong, TEXTE_LEVEE, EFFETS_LEVEE, VERSION_LEVEE } from '../_lib/delai-retractation.js';
 import { mailResultatQuiz, donneesQuiz } from '../_lib/mail-quiz.js';
 import { MODELES as MODELES_CAMPAGNE, CHAMPS as CHAMPS_CAMPAGNE, manquants as manquantsCampagne, rendreCampagne, EXPEDITEUR_ID, PREFIXE_NOM } from '../_lib/campagnes.js';
 
@@ -150,6 +151,10 @@ async function lister(sb) {
   for (const x of sig.data || []) { const k = String(x.email || '').toLowerCase(); if (!signalements.has(k)) signalements.set(k, []); signalements.get(k).push(x); }
 
   const dernierJournal = await derniersJournaux(sb);
+  // Les membres encore dans leurs 14 jours. Avant la migration, personne : la liste reste lisible.
+  const { data: enDelai, error: eDelai } = await sb.from('acces_membre').select('user_id, retractation_fin, levee_le').gt('retractation_fin', new Date().toISOString());
+  if (eDelai && !COLONNE_ABSENTE.includes(eDelai.code)) throw httpError(500, `lecture impossible : ${eDelai.message}`);
+  const delais = new Map((enDelai || []).map((x) => [x.user_id, x]));
 
   const membres = comptes.map((c) => {
     const p = parUuid.get(c.id);
@@ -174,6 +179,7 @@ async function lister(sb) {
       journal_demande_le: (a && a.journal_demande_le) || null,
       journal_retire_le: (a && a.journal_retire_le) || null,
       niveau_coach: (a && a.niveau) || null,
+      ...(delais.has(c.id) ? { retractation_fin: delais.get(c.id).retractation_fin, levee_le: delais.get(c.id).levee_le || null } : {}),
       niveau_learnybox: (l && l.niveau) || null,
       learnybox_pct: l && l.progression_pct != null ? l.progression_pct : null,
       learnybox_actif: l ? !!l.actif : null,
@@ -306,11 +312,87 @@ async function niveau(sb, corps, coach) {
   if (!UUID.test(cible)) throw httpError(400, 'user_id absent ou mal forme');
   const n = corps.niveau == null || corps.niveau === '' ? null : String(corps.niveau);
   if (n !== null && !NIVEAUX.includes(n)) throw httpError(400, 'niveau doit valoir debutant, intermediaire, confirme ou rien');
+  // ⛔ Pendant les 14 jours, aucun coach n ouvre la suite sans la levee signee par le membre.
+  const refus = refusNiveau(n, await lireDelai(sb, cible));
+  if (refus) throw httpError(409, refus);
   const { error } = await sb.from('acces_membre')
     .upsert({ user_id: cible, niveau: n, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
   if (error) throw httpError(500, `ecriture refusee : ${error.message}`);
   console.log(`[MEMBRES] ✅ niveau ${n} pour ${cible} par ${coach.email}`);
   return { user_id: cible, niveau: n };
+}
+
+/* ══ LES 14 JOURS DE RETRACTATION (Manu, 22/12/2026) ═══════════════════════ */
+/** Le délai d un membre. null : aucun, ou migration pas encore appliquée. ⛔ Toute autre erreur LÈVE. */
+async function lireDelai(sb, uid) {
+  const { data, error } = await sb.from('acces_membre').select('niveau, retractation_fin, retractation_commande, levee_le').eq('user_id', uid).maybeSingle();
+  if (error) { if (COLONNE_ABSENTE.includes(error.code)) return null; throw httpError(500, `délai de rétractation illisible : ${error.message}`); }
+  return data;
+}
+/**
+ * Posé à l ouverture des accès d une commande payante. Rejouable : la même commande ne remet
+ * jamais une levée signée à zéro. Un ancien élève qui a déjà ces niveaux les garde.
+ */
+async function poserDelai(sb, uid, k) {
+  if (k.total != null && Number(k.total) === 0) return null;
+  if (!k.created_at) throw httpError(500, 'date de la commande absente : délai de rétractation non posé');
+  const a = await lireDelai(sb, uid);
+  if (!a || a.retractation_commande === k.reference || ['intermediaire', 'confirme'].includes(a.niveau)) return null;
+  const { data: lb } = await sb.from('formation_niveau_learnybox').select('niveau').ilike('email', String(k.email).trim()).limit(1);
+  if (['intermediaire', 'confirme'].includes(lb?.[0]?.niveau)) return null;
+  const fin = finDelai(k.created_at);
+  await ecrire(sb.from('acces_membre').update({ retractation_fin: fin, retractation_commande: k.reference, levee_le: null }).eq('user_id', uid), 'délai de rétractation non posé');
+  return fin;
+}
+function mailLevee({ prenom, nom, email, commande, le }) {
+  const quand = new Date(le).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'medium' });
+  const logo = logoMail('cid');
+  const p = (t) => `<p style="margin:0 0 14px">${t}</p>`;
+  return { sujet: 'Ta demande d’accès anticipé est confirmée', attachments: logo.attachments, html: `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"></head><body style="margin:0;padding:0;background:#0a0a0d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#f7f6f3">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0d"><tr><td align="center" style="padding:40px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#111318;border:1px solid #1e2128;border-radius:22px">
+<tr><td style="padding:36px 36px 8px;text-align:center">${logo.html}</td></tr>
+<tr><td style="padding:16px 36px 34px;font-size:16px;line-height:1.65;color:#f7f6f3">
+${p(prenom ? `Salut ${texte(prenom)},` : 'Salut,')}
+${p('Tu as signé ta demande pour commencer le niveau intermédiaire avant la fin de tes 14 jours. On vérifie tes quiz, puis on ouvre le niveau.')}
+<div style="margin:0 0 18px;padding:18px 20px;border:1px solid #3a3222;border-radius:14px;color:#d9d7d0">
+${p(`« ${texte(TEXTE_LEVEE.demande)} »`)}${p(`« ${texte(TEXTE_LEVEE.perte)} »`)}
+<p style="margin:0;font-size:14px;color:#bdbcb6">Signé par ${texte(nom)}<br>Compte ${texte(email)}<br>${commande ? `Commande ${texte(commande)}<br>` : ''}Le ${texte(quand)} (heure de Paris)</p></div>
+${p(texte(EFFETS_LEVEE))}
+${p('Garde ce message, il vaut confirmation. Tu n’es pas à l’origine de cette demande ? Écris-nous tout de suite à contact@trader360.fr.')}
+<p style="margin:0">Nadir et Manu</p></td></tr></table>
+<p style="max-width:560px;margin:18px auto 0;font-size:12px;color:#6f6e68;line-height:1.5">Trader 360 · Le trading comporte un risque de perte en capital.</p>
+</td></tr></table></body></html>` };
+}
+/** L action de l ÉLÈVE, sur son propre compte. ⛔ Rien n est levé tant que la confirmation n est pas partie. */
+async function leverRetractation(sb, req, corps) {
+  const auth = req.headers?.authorization || '';
+  const jeton = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!jeton) throw httpError(401, 'jeton manquant');
+  const { data: qui, error } = await sb.auth.getUser(jeton);
+  if (error || !qui?.user?.id) throw httpError(401, 'jeton invalide');
+  const u = qui.user;
+  const nom = String(corps.nom || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (nom.length < 4 || !nom.includes(' ')) throw httpError(400, 'Écris ton prénom et ton nom.');
+  if (corps.demande !== true || corps.perte !== true) throw httpError(400, 'Coche les deux cases pour signer.');
+  if (corps.version !== VERSION_LEVEE) throw httpError(409, 'Le document a changé. Recharge la page, puis relis-le.');
+  const a = await lireDelai(sb, u.id);
+  if (!a?.retractation_fin || new Date(a.retractation_fin) <= new Date()) throw httpError(409, 'Tes 14 jours sont passés, tu n’as rien à signer.');
+  if (a.levee_le) return { levee_le: a.levee_le, deja: true };
+  const le = new Date().toISOString();
+  const { data: preuve, error: e1 } = await sb.from('levees_retractation').insert({ user_id: u.id, email: u.email, nom_signe: nom, commande: a.retractation_commande, texte: { ...TEXTE_LEVEE, effets: EFFETS_LEVEE }, version: VERSION_LEVEE, signe_le: le }).select('id').single();
+  if (e1) throw httpError(500, `signature non enregistrée : ${e1.message}`);
+  const m = mailLevee({ prenom: await prenomDe(sb, u.id, u.email), nom, email: u.email, commande: a.retractation_commande, le });
+  const id = await envoyerMail({ to: u.email, sujet: m.sujet, html: m.html, attachments: m.attachments });
+  await journaliserMail(sb, { user_id: u.id, email: u.email, type: 'levee_retractation', sujet: m.sujet, fournisseur_id: id, envoye_par: 'automatique' });
+  await ecrire(sb.from('levees_retractation').update({ confirme_le: new Date().toISOString(), mail_id: id }).eq('id', preuve.id), 'confirmation non datée');
+  await ecrire(sb.from('acces_membre').update({ levee_le: le }).eq('user_id', u.id), 'levée non enregistrée');
+  // L équipe : à ouvrir à la main, et copie exacte pour preuve. Un échec se dit, sans annuler la signature.
+  const bandeau = `<div style="max-width:560px;margin:0 auto;padding:16px 20px;background:#fff;color:#111;font-size:15px;line-height:1.6"><b>${texte(nom)} (${texte(u.email)}) a signé la levée de rétractation.</b><br>À faire : vérifier ses quiz, puis ouvrir le niveau Intermédiaire dans le back-office.<br>Ci-dessous, la copie de sa confirmation.</div>`;
+  await envoyerMail({ to: BOITE_EQUIPE, sujet: `Contrat, levée de rétractation signée : ${nom}`, html: m.html.replace(/(<body[^>]*>)/, `$1${bandeau}`), attachments: m.attachments })
+    .catch((e) => console.error(`[LEVEE] ⚠️ équipe non prévenue pour ${u.email} : ${e.message}`));
+  console.log(`[LEVEE] ✅ rétractation levée pour ${u.id}, commande ${a.retractation_commande}`);
+  return { levee_le: le };
 }
 
 /* ══ LE MAIL DE PREMIERE CONNEXION ═════════════════════════════════════════ */
@@ -681,6 +763,7 @@ async function ouvrirAccesAcheteur(sb, k, coach, origine) {
     }
     compte = { user_id: uid, email, mail_envoye: true };
   }
+  await poserDelai(sb, compte.user_id, k);
   // La liste Brevo des membres. ⚠️ Non bloquant pour l'élève, mais rapporté.
   let brevoMembres = true;
   const rb = await brevo('/contacts', { method: 'POST', body: { email, listIds: [7], updateEnabled: true, attributes: { PRENOM: k.prenom || '' } } }).catch((e) => ({ status: 0, body: String(e) }));
@@ -1286,6 +1369,8 @@ async function journaliserMail(sb, { user_id, email, type, sujet, fournisseur_id
  * L adresse en « +copiecachee » arrive dans la même boîte et sert de repère au tri.
  */
 const COPIE_ACCES = process.env.MAIL_COPIE_ACCES || 'clubtrader360+copiecachee@gmail.com';
+// L adresse de l équipe vient du réglage MAIL_EQUIPE. Absent : l alerte suit la copie pour preuve.
+const BOITE_EQUIPE = process.env.MAIL_EQUIPE || COPIE_ACCES;
 async function copierMailAcces({ to, sujet, html, attachments, lien, id }) {
   try {
     const quand = new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'long', timeStyle: 'medium' });
@@ -1936,6 +2021,21 @@ export default async function handler(req, res) {
         console.error('[IMPAYES] acces_impaye :', e.message);
         return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
       }
+    }
+    if (c0.action === 'lever_retractation') {
+      try {
+        const r = await leverRetractation(getServiceClient(), req, c0);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, action: 'lever_retractation', resultat: r });
+      } catch (e) {
+        console.error('[LEVEE] lever_retractation :', e.message);
+        return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
+      }
+    }
+    // Le texte à signer, tel que la base le gardera : aucune seconde copie dans l écran.
+    if (c0.action === 'texte_levee') {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json({ ok: true, action: 'texte_levee', resultat: { ...TEXTE_LEVEE, effets: EFFETS_LEVEE, version: VERSION_LEVEE } });
     }
     if (c0.action === 'mon_affiliation') {
       try {

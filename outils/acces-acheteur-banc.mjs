@@ -9,10 +9,10 @@
  * « Réessayer », commande annulée. Usage : node outils/acces-acheteur-banc.mjs
  */
 process.env.SUPABASE_URL = 'https://journal.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
-process.env.RESEND_API_KEY = 're_test'; process.env.BREVO_API_KEY = 'brevo'; process.env.BACKOFFICE_CLE = 'cle-bo'; process.env.SITE_URL = 'https://site.test';
+process.env.MAIL_EQUIPE = 'equipe@exemple.fr'; process.env.RESEND_API_KEY = 're_test'; process.env.BREVO_API_KEY = 'brevo'; process.env.BACKOFFICE_CLE = 'cle-bo'; process.env.SITE_URL = 'https://site.test';
 let ko = 0; const dire = (ok, m, v) => { console.log((ok ? 'ok  ' : '⛔  ') + m + (v !== undefined ? '  ' + JSON.stringify(v).slice(0, 220) : '')); if (!ok) ko++; };
 
-const E = { comptes: [{ id: 'coach-1', email: 'coach@trader360.fr' }, { id: 'ancien-1', email: 'ancien@exemple.fr' }], users: [], acces: [], mails: [], resend: [], brevo: [], site: [], resendEnPanne: false, statuts: {}, sansColonne: false, authEnPanne: false };
+const E = { comptes: [{ id: 'coach-1', email: 'coach@trader360.fr' }, { id: 'ancien-1', email: 'ancien@exemple.fr' }], users: [], acces: [], mails: [], resend: [], brevo: [], site: [], resendEnPanne: false, statuts: {}, sansColonne: false, levees: [], eleve: null, authEnPanne: false };
 const COMMANDES = {
   1: { id: 1, reference: 'T360-2026-0101', email: 'Nouveau@Exemple.fr', prenom: 'Nouvel', nom: 'Élève', statut: 'attente_virement', mode: 'virement', offre: { id: 1, type: 'formation', formation_cle: 'trader360' } },
   2: { id: 2, reference: 'T360-2026-0102', email: 'ancien@exemple.fr', prenom: 'Ancien', nom: 'Élève', statut: 'attente_virement', mode: 'virement', offre: { id: 1, type: 'formation', formation_cle: 'trader360' } },
@@ -22,6 +22,7 @@ const COMMANDES = {
   6: { id: 6, reference: 'T360-2026-0106', email: 'carte3@exemple.fr', prenom: 'Carte', nom: 'Trois', statut: 'en_cours', mode: 'cb3', offre: { id: 1, type: 'formation', formation_cle: 'trader360' } },
   7: { id: 7, reference: 'T360-2026-0107', email: 'pasencore@exemple.fr', prenom: 'Pas', nom: 'Encore', statut: 'attente_paiement', mode: 'cb1', offre: { id: 1, type: 'formation', formation_cle: 'trader360' } },
 };
+for (const k of Object.values(COMMANDES)) k.created_at = '2026-10-22T09:59:00Z';
 const json = (status, corps, h = {}) => new Response(corps === undefined ? '' : JSON.stringify(corps), { status, headers: { 'Content-Type': 'application/json', ...h } });
 globalThis.fetch = async (entree, o = {}) => {
   const u = new URL(typeof entree === 'string' ? entree : entree.url); const m = (o.method || 'GET').toUpperCase();
@@ -38,6 +39,7 @@ globalThis.fetch = async (entree, o = {}) => {
   if (u.host === 'api.brevo.com') { E.brevo.push({ path: u.pathname, corps }); return json(201, { id: 1 }); }
   if (u.host !== 'journal.test') return json(404, {});
   const p = u.pathname;
+  if (p === '/auth/v1/user' && (o.headers?.get?.('authorization') || o.headers?.Authorization || o.headers?.authorization) === 'Bearer jeton-eleve') return json(200, { ...E.comptes.find((x) => x.id === E.eleve), aud: 'authenticated' });
   if (p === '/auth/v1/user') return json(200, { id: 'coach-1', email: 'coach@trader360.fr', aud: 'authenticated' });
   if (p === '/auth/v1/admin/users' && m === 'POST') {
     if (E.comptes.some((c) => c.email === corps.email)) return json(422, { code: 'email_exists', msg: 'A user with this email address has already been registered' });
@@ -51,7 +53,7 @@ globalThis.fetch = async (entree, o = {}) => {
   const eg = (c) => (u.searchParams.get(c) || '').replace(/^eq\./, '');
   if (table === 'acces_membre' && ['GET', 'PATCH'].includes(m)) {
     // ⛔ Avant la migration, PostgREST refuse la colonne : le double aussi.
-    if (E.sansColonne && /suspension/.test(u.search + (o.body || ''))) return json(400, { code: '42703', message: 'column acces_membre.suspension does not exist' });
+    if (E.sansColonne && /suspension|retractation|levee/.test(u.search + (o.body || ''))) return json(400, { code: '42703', message: 'column acces_membre.suspension does not exist' });
     const l = E.acces.filter((x) => x.user_id === eg('user_id'));
     if (m === 'PATCH') { l.forEach((x) => Object.assign(x, corps)); return new Response(null, { status: 204 }); }
     return json(200, l.map((x) => ({ communaute_actif: false, journal_retire_le: null, suspension: null, ...x })));
@@ -60,7 +62,8 @@ globalThis.fetch = async (entree, o = {}) => {
   if (table === 'users' && m === 'GET' && eg('uuid') && eg('uuid') !== 'coach-1') return json(200, { role: 'student', status: E.statuts[eg('uuid')] || 'active' });
   if (table === 'users' && m === 'GET') return json(200, { role: 'coach', status: 'active' });
   if (table === 'users' && m === 'POST') { E.users.push(corps); return json(201); }
-  if (table === 'acces_membre' && m === 'POST') { const l = Array.isArray(corps) ? corps[0] : corps; E.acces = E.acces.filter((x) => x.user_id !== l.user_id); E.acces.push(l); return json(201); }
+  if (table === 'acces_membre' && m === 'POST') { const l = Array.isArray(corps) ? corps[0] : corps; const deja = E.acces.find((x) => x.user_id === l.user_id); if (deja) Object.assign(deja, l); else E.acces.push(l); /* comme PostgREST : l upsert ne touche que les colonnes envoyées */ return json(201); }
+  if (table === 'levees_retractation') { if (m === 'POST') { const l = { id: E.levees.length + 1, ...corps }; E.levees.push(l); return json(201, { id: l.id }); } Object.assign(E.levees.find((x) => String(x.id) === eg('id')), corps); return new Response(null, { status: 204 }); }
   if (table === 'formation_niveau_learnybox') return json(200, []);
   if (table === 'mails_envoyes' && m === 'POST') { E.mails.push(Array.isArray(corps) ? corps[0] : corps); return json(201); }
   return json(404, { message: `table ${table} non doublée` });
@@ -96,7 +99,7 @@ E.acces.push({ user_id: 'ancien-1', formation_actif: false, journal_actif: false
 const avant = E.comptes.length;
 r = await appel({ action: 'offres', sous_action: 'virement_recu', id: 2 });
 dire(r.d.resultat.acces.ok && r.d.resultat.acces.cree === false && E.comptes.length === avant, 'aucun doublon : compte existant retrouvé', r.d.resultat?.acces);
-const accA = E.acces.find((a) => a.user_id === 'ancien-1');
+const accA = E.acces.find((a) => a.user_id === 'ancien-1'); if (accA.retractation_fin) accA.retractation_fin = null;
 dire(accA.formation_actif && accA.journal_actif && accA.journal_retire_le === null, 'droits rouverts (formation et journal)');
 dire(E.resend.some((x) => x.to.includes('ancien@exemple.fr')), 'mail d accès renvoyé');
 
@@ -172,6 +175,39 @@ r = await appelSite({ action: 'acces_impaye', id: 2, etat: 'couper' });
 dire(/existait avant/.test(r.d.resultat?.retenu || '') && !E.comptes.find((c) => c.id === 'ancien-1').bloque, 'ancien élève : jamais coupé tout seul', r.d.resultat);
 E.sansColonne = true; r = await appel({ action: 'droits', user_id: c6.id, formation: true }); E.sansColonne = false;
 dire(r.statut === 200, 'migration absente : le coach règle les droits comme avant');
+
+console.log('— les 14 jours : dates');
+const { dernierJour, finDelai } = await import('../api/_lib/delai-retractation.js');
+dire(dernierJour('2026-12-22T17:00:00Z') === '2027-01-05' && finDelai('2026-12-22T17:00:00Z') === '2027-01-05T23:00:00.000Z', 'commande du 22/12 : dernier jour le 5 janvier, ouverture le 6 à minuit (Paris)');
+dire(dernierJour('2026-12-18T12:00:00Z') === '2027-01-04', 'le délai finirait le vendredi 1er janvier : reporté au lundi 4');
+dire(dernierJour('2027-06-30T22:30:00Z') === '2027-07-15', 'commande à 0 h 30 le 1er juillet à Paris : c est bien le 1er, fin le 15');
+dire(dernierJour('2027-03-15T10:00:00Z') === '2027-03-30' && finDelai('2027-03-15T10:00:00Z') === '2027-03-30T22:00:00.000Z', 'lundi de Pâques (29/03/2027) sauté, heure d été');
+
+console.log('— les 14 jours : niveaux fermés, puis levée signée');
+const signer = async (corps, jeton = 'jeton-eleve') => { let st = 0; let so = null; await handler({ method: 'POST', headers: { host: 'app.journaltrader360.fr', ...(jeton ? { authorization: `Bearer ${jeton}` } : {}) }, body: { action: 'lever_retractation', ...corps }, query: {} }, { setHeader() {}, status(x) { st = x; return this; }, json(d) { so = d; return this; } }); return { statut: st, d: so }; };
+COMMANDES[8] = { ...COMMANDES[6], id: 8, reference: 'T360-2026-0108', email: 'frais@exemple.fr', prenom: 'Frais', nom: 'Arrivé', created_at: new Date().toISOString(), acces: undefined, acces_ouverts_le: undefined, acces_coupes_le: undefined };
+await appelSite({ action: 'commande_payee', id: 8 });
+const c8 = E.comptes.find((c) => c.email === 'frais@exemple.fr'); const a8 = () => E.acces.find((a) => a.user_id === c8.id); E.eleve = c8.id;
+dire(a8().retractation_fin === finDelai(COMMANDES[8].created_at) && a8().retractation_commande === 'T360-2026-0108', 'paiement : le délai est posé avec la date de la commande', a8());
+for (const n of ['intermediaire', 'confirme']) { r = await appel({ action: 'niveau', user_id: c8.id, niveau: n }); dire(r.statut === 409 && !a8().niveau, `coach, ${n} : refusé`, r.d.motif); }
+r = await appel({ action: 'niveau', user_id: c8.id, niveau: 'debutant' }); dire(r.statut === 200, 'débutant : permis');
+const bon = { nom: 'Frais Arrivé', demande: true, perte: true, version: '2026-12-22' };
+r = await signer(bon, null); dire(r.statut === 401, 'signer sans session : 401');
+for (const [c, m] of [[{ ...bon, perte: false }, 'une case non cochée'], [{ ...bon, nom: 'Frais' }, 'nom incomplet'], [{ ...bon, version: 'x' }, 'ancien texte']]) { r = await signer(c); dire(r.statut >= 400 && !E.levees.length && !a8().levee_le, `refusé : ${m}`, r.d.motif); }
+E.resendEnPanne = true; r = await signer(bon); E.resendEnPanne = false;
+dire(r.statut === 502 && !a8().levee_le, 'confirmation non partie : rien n est levé');
+const nR = E.resend.length; r = await signer(bon);
+const pv = E.levees.at(-1); const ma = E.resend.slice(nR);
+dire(r.statut === 200 && a8().levee_le && pv.nom_signe === 'Frais Arrivé' && /perds mon droit/.test(pv.texte.perte) && pv.confirme_le, 'signé : preuve en base, confirmation datée', pv);
+dire(ma[0]?.to.includes('frais@exemple.fr') && /expressément/.test(ma[0].html) && ma[0].html.includes('T360-2026-0108') && ma[1]?.to.includes('equipe@exemple.fr') && /^Contrat,/.test(ma[1].subject), 'mail au membre avec le texte signé, équipe prévenue avec la copie');
+r = await signer(bon); dire(r.d.resultat?.deja && E.resend.length === nR + 2, 'signer deux fois : un seul mail');
+r = await appel({ action: 'niveau', user_id: c8.id, niveau: 'confirme' }); dire(r.statut === 409, 'levée signée : le Confirmé reste fermé', r.d.motif);
+r = await appel({ action: 'niveau', user_id: c8.id, niveau: 'intermediaire' }); dire(r.statut === 200 && a8().niveau === 'intermediaire', 'levée signée : l Intermédiaire s ouvre');
+a8().retractation_fin = new Date(Date.now() - 1000).toISOString(); a8().levee_le = null; a8().niveau = null;
+r = await appel({ action: 'niveau', user_id: c8.id, niveau: 'confirme' }); dire(r.statut === 200, 'après les 14 jours : rien à signer, le coach ouvre');
+r = await signer(bon); dire(r.statut === 409, 'signer après les 14 jours : inutile, dit au membre', r.d.motif);
+r = await appel({ action: 'niveau', user_id: 'ancien-1'.length ? c6.id : '', niveau: 'intermediaire' }); dire(r.statut === 200, 'commande d octobre : délai passé, niveau libre');
+E.sansColonne = true; r = await appel({ action: 'niveau', user_id: c8.id, niveau: 'intermediaire' }); E.sansColonne = false; dire(r.statut === 200, 'migration absente : le back-office marche comme avant');
 
 console.log('— garde');
 const req = { method: 'POST', headers: { host: 'x' }, body: { action: 'offres', sous_action: 'virement_recu', id: 1 }, query: {} };
