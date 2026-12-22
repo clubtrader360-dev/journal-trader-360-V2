@@ -95,7 +95,7 @@
   #t360Bandeau .t360-bd-cert{grid-column:2;justify-self:end}
   #t360Bandeau .t360-bd-adm{grid-column:2;justify-self:end;position:relative}
   html.t360-appli.t360-avec-bandeau body #communauteApp > .cm-burger{top:calc(env(safe-area-inset-top,0px) + 62px)!important;z-index:6!important}
-  #t360Bandeau .t360-bd-adm svg{width:22px;height:22px}
+  #t360Bandeau .t360-bd-adm svg{width:24px;height:24px}
   #t360Bandeau .t360-bd-nb{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ef4444;color:#fff;font:700 10.5px/17px Inter,sans-serif;font-style:normal;text-align:center}
   #t360Bandeau .t360-bd-b.t360-bd-cert,#t360Bandeau .t360-bd-b.t360-bd-cert.est-certifie{background:none!important;border:0!important;box-shadow:none!important}
   #t360Bandeau .t360-bd-cert svg{width:31px;height:31px;overflow:visible}
@@ -727,7 +727,7 @@
   }
 
   /* ---------- Rubrique admin (coachs seulement) : ce que les admins ont dans Discord ---------- */
-  const ICONE_ADMIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11a6 6 0 0 1 12 0"/><path d="M4.5 11h15"/><path d="M12 5v2"/><path d="M8 11.5a4 4 0 0 0 8 0"/><path d="M5 21c.8-3 3.6-5 7-5s6.2 2 7 5"/></svg>';
+  const ICONE_ADMIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.6 9.6a6.4 6.4 0 0 1 12.8 0v.9H5.6z" fill="currentColor" fill-opacity=".22"/><path d="M10.2 3.6h3.6v3.2h-3.6z" fill="currentColor"/><path d="M3.8 10.5h16.4"/><path d="M7.9 11.3a4.1 4.1 0 0 0 8.2 0"/><path d="M4.6 21c.7-3.3 3.8-5.6 7.4-5.6s6.7 2.3 7.4 5.6"/><path d="M12 15.4v2.4"/></svg>'; // 22/12 8h55 (Manu) : travailleur redessiné, casque plein.
   const ADMIN = { sections: [], onglet: 'ceo' };
   const vusAdmin = () => { try { return JSON.parse(localStorage.getItem('t360.admin.vu')) || {}; } catch { return {}; } };
   const plusRecent = (a, b) => a.length !== b.length ? a.length > b.length : a > b;
