@@ -2491,7 +2491,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=330"></script>
+<script src="/assets/appli-trader360.js?v=331"></script>
 <script src="/supabase-tradovate.js"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -3261,7 +3261,6 @@ console.log('[OK] Fonctions modales exposées globalement');
         var el = document.getElementById(prefix + 'ES');
         if (el) el.focus();
     };
-    // 22/12 (Manu) : le vrai numéro du compte, obligatoire à la création et à la modification. false = vide ou mal écrit (message déjà affiché).
     // 22/12 (Manu) : date du solde de démarrage, facultative. null = vide, false = refusée (message déjà affiché).
     window.lireDateDepart = function (id, idSolde) {
         var v = String((document.getElementById(id) || {}).value || '');
@@ -3271,6 +3270,7 @@ console.log('[OK] Fonctions modales exposées globalement');
         if (v > auj || v < '2000-01-01') { alert('❌ Vérifie la date du solde de démarrage. Elle ne peut pas être dans le futur.'); return false; }
         return v;
     };
+    // 22/12 (Manu) : le vrai numéro du compte, obligatoire à la création et à la modification. false = vide ou mal écrit (message déjà affiché).
     window.lireNumeroCompte = function (id) {
         var v = String((document.getElementById(id) || {}).value || '').replace(/\s+/g, '');
         if (/^[A-Za-z0-9][A-Za-z0-9_.#-]{2,59}$/.test(v)) return v;
@@ -3287,7 +3287,7 @@ console.log('[OK] Fonctions modales exposées globalement');
             var el = document.getElementById(prefix + sym);
             if (el) el.value = (d[sym] !== undefined) ? d[sym] : '';
         });
-        window.lockFees(prefix, true);
+        window.lockFees(prefix, firm !== 'Autre'); // « Autre » : pas de tarif connu, le membre saisit ses frais
     };
     (function () {
         var go = function () { window.lockFees('accFee', true); window.lockFees('editAccFee', true); };
@@ -6447,7 +6447,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="text" id="accountName" placeholder="Ex: Compte 100K" required>
                 </div>
                 <div class="form-group">
-                    <label>Numéro du compte <span style="font-weight: 400; opacity: 0.7;">obligatoire</span></label>
+                    <label>Numéro du compte</label>
                     <input type="text" id="accountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" required autocomplete="off" autocapitalize="off" spellcheck="false">
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
                 </div>
@@ -6464,11 +6464,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="number" id="accountSize" placeholder="Ex: 100000" required>
                 </div>
                 <div class="form-group">
-                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">— optionnel, pour les filtres Performance RR</span></label>
-                    <input type="number" id="riskPerTrade" min="1" step="any" placeholder="Ex: 500">
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Ex : compte 150K avec R = 1000$.</small>
-                </div>
-                <div class="form-group">
                     <label>Prop firm</label>
                     <select id="accountPropFirm" onchange="window.applyFirmDefaultFees(this.value, 'accFee')" required>
                         <option value="">Choisir...</option>
@@ -6480,6 +6475,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <option value="Take Profit">Take Profit</option>
                         <option value="Topstep">Topstep</option>
                         <option value="Tradeify">Tradeify</option>
+                        <option value="Autre">Autre</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -6495,6 +6491,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <div id="accFeeExtra" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px;"></div>
                     <button type="button" onclick="window.addFeeAsset('accFee')" style="margin-top: 8px; padding: 6px 12px; border-radius: 6px; border: 1px dashed #d4af37; background: transparent; color: #d4af37; cursor: pointer; font-size: 13px;">+ Ajouter un actif</button>
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">optionnel, pour les filtres Performance RR</span></label>
+                    <input type="number" id="riskPerTrade" min="1" step="any" placeholder="Ex: 500">
+                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Ex : compte 150K avec R = 1000$.</small>
                 </div>
 
                 <div class="form-group">
@@ -6534,7 +6536,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="text" id="editAccountName" placeholder="Ex: Compte 100K" required>
                 </div>
                 <div class="form-group">
-                    <label>Numéro du compte <span style="font-weight: 400; opacity: 0.7;">obligatoire</span></label>
+                    <label>Numéro du compte</label>
                     <input type="text" id="editAccountNumero" placeholder="Ex: LTD150101792470001" maxlength="60" required autocomplete="off" autocapitalize="off" spellcheck="false">
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Le numéro exact affiché dans ta plateforme (Tradovate, TopstepX…). Il sert à ranger tes trades dans le bon compte à l'import.</small>
                 </div>
@@ -6545,11 +6547,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <option value="funded">Funded</option>
                         <option value="challenge">Challenge</option>
                     </select>
-                </div>
-                <div class="form-group">
-                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">— optionnel, pour les filtres Performance RR</span></label>
-                    <input type="number" id="editRiskPerTrade" min="1" step="any" placeholder="Ex: 500">
-                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Laisser vide = pas de calcul RR.</small>
                 </div>
                 <div class="form-group">
                     <label>Prop firm</label>
@@ -6563,6 +6560,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <option value="Take Profit">Take Profit</option>
                         <option value="Topstep">Topstep</option>
                         <option value="Tradeify">Tradeify</option>
+                        <option value="Autre">Autre</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -6591,6 +6589,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <div id="editFeePeriodsList" style="margin-top: 8px; font-size: 12px; opacity: 0.8;"></div>
                     </div>
                     <small style="display: block; margin-top: 4px; opacity: 0.7;">Frais d'un contrat (entrée + sortie) par symbole, modifiables à tout moment. Laisser vide = pas de frais par défaut.</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Risque par trade ($) <span style="font-weight: 400; opacity: 0.7;">optionnel, pour les filtres Performance RR</span></label>
+                    <input type="number" id="editRiskPerTrade" min="1" step="any" placeholder="Ex: 500">
+                    <small style="display: block; margin-top: 4px; opacity: 0.7;">Indépendant de la taille du compte. Laisser vide = pas de calcul RR.</small>
                 </div>
 
                 <div class="form-group">
