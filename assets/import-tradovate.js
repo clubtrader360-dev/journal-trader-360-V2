@@ -113,7 +113,7 @@
       clearInterval(t);
       const b = document.createElement('button');
       b.type = 'button'; b.id = 'itvBouton'; b.className = csv.className; b.innerHTML = '<i class="fas fa-arrows-rotate mr-2"></i>Import Tradovate';
-      b.style.cssText = 'background:#056DFF;border-color:#056DFF;color:#fff'; /* bleu de Tradovate (Manu 22/12), sans leur logo */ b.addEventListener('click', ouvrir);
+      b.style.cssText = 'background:#056DFF !important;border-color:#056DFF !important;color:#fff !important'; /* bleu de Tradovate (Manu 22/12), sans leur logo */ b.addEventListener('click', ouvrir);
       csv.insertAdjacentElement('afterend', b);
     } catch (e) { console.warn('[IMPORT TRADOVATE]', e.message); essais += 1; if (essais > 5) clearInterval(t); } finally { occupe = false; }
   }, 1000);
