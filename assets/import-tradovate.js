@@ -150,13 +150,13 @@
       clearInterval(t);
       // Dans le Journal des trades, et en rond à côté du pignon du calendrier (Manu 22/12 19h15)
       const pignon = document.querySelector('button.cal-tete__ico[onclick="toggleCalendarSettings()"]');
-      let apres = csv; let apresRond = pignon;
+      let apresRond = pignon;
       for (const nom of Object.keys(PLATEFORMES)) {
         const suite = nom === 'Tradovate' ? '' : nom;
         const b = document.createElement('button');
         b.type = 'button'; b.id = 'itvBouton' + suite; b.className = csv.className; b.innerHTML = LOGO(nom, 'width:20px;height:20px;display:inline-block;vertical-align:-4px;' + 'margin-right:8px') + 'Import ' + nom;
         b.style.cssText = PLATEFORMES[nom].style; b.addEventListener('click', () => ouvrir(nom));
-        apres.insertAdjacentElement('afterend', b); apres = b;
+        csv.insertAdjacentElement('afterend', b); // TopstepX se place entre le CSV et Tradovate (Manu 22/12 23h58)
         if (!pignon) continue;
         const r = document.createElement('button');
         r.type = 'button'; r.id = 'itvRond' + suite; r.className = 'cal-tete__ico'; r.title = 'Import ' + nom; r.setAttribute('aria-label', 'Import ' + nom);
