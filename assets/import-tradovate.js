@@ -127,6 +127,8 @@
 
   // On attend la connexion du membre aussi longtemps qu il faut (avant, le bouton abandonnait après 60 secondes)
   let essais = 0;
+  // Logo fourni par Manu (fichier du 22/12), jamais redessiné. À couvrir par l accord écrit de Tradovate avant l ouverture aux membres.
+  const LOGO = (style) => '<img src="/assets/marque/tradovate-rond.png" alt="" style="' + style + '">';
   const t = setInterval(async () => {
     const csv = document.querySelector('button[onclick="showImportCSVModal()"]');
     if (document.getElementById('itvBouton')) { clearInterval(t); return; }
@@ -136,9 +138,17 @@
       if (!(await api('tv-etat')).disponible) { clearInterval(t); return; }
       clearInterval(t);
       const b = document.createElement('button');
-      b.type = 'button'; b.id = 'itvBouton'; b.className = csv.className; b.innerHTML = '<i class="fas fa-arrows-rotate mr-2"></i>Import Tradovate';
-      b.style.cssText = 'background:#056DFF !important;border-color:#056DFF !important;color:#fff !important'; /* bleu de Tradovate (Manu 22/12), sans leur logo */ b.addEventListener('click', ouvrir);
+      b.type = 'button'; b.id = 'itvBouton'; b.className = csv.className; b.innerHTML = LOGO('width:20px;height:20px;display:inline-block;vertical-align:-4px;margin-right:8px') + 'Import Tradovate';
+      b.style.cssText = 'background:#056DFF !important;border-color:#056DFF !important;color:#fff !important'; /* bleu de Tradovate (Manu 22/12) */ b.addEventListener('click', ouvrir);
       csv.insertAdjacentElement('afterend', b);
+      // Le même bouton, rond, à côté du pignon du calendrier (Manu 22/12 19h15)
+      const pignon = document.querySelector('button.cal-tete__ico[onclick="toggleCalendarSettings()"]');
+      if (pignon) {
+        const r = document.createElement('button');
+        r.type = 'button'; r.id = 'itvRond'; r.className = 'cal-tete__ico'; r.title = 'Import Tradovate'; r.setAttribute('aria-label', 'Import Tradovate');
+        r.style.cssText = 'padding:0;overflow:hidden'; r.innerHTML = LOGO('width:100%;height:100%;display:block');
+        r.addEventListener('click', ouvrir); pignon.insertAdjacentElement('afterend', r);
+      }
       dire('pret'); // l extension sait que le journal est prêt, et remet les trades lus en attente
     } catch (e) { console.warn('[IMPORT TRADOVATE]', e.message); essais += 1; if (essais > 5) clearInterval(t); } finally { occupe = false; }
   }, 1000);
