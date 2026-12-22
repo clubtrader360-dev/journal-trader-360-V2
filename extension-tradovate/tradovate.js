@@ -10,7 +10,7 @@
   const o = hote.attachShadow({ mode: 'closed' });
   o.innerHTML = `<style>
     *{box-sizing:border-box}
-    section{width:340px;max-width:calc(100vw - 40px);background:#000B25;color:#f2f2f2;border:1px solid rgba(212,175,55,.55);border-radius:16px;padding:20px;font:15px/1.5 Inter,system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+    section{width:340px;background:#000B25;color:#f2f2f2;border:1px solid rgba(212,175,55,.55);border-radius:16px;padding:20px;font:15px/1.5 Inter,system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.45)}
     h2{margin:0 0 4px;font-size:17px;font-weight:700;color:#d4af37}
     p{margin:8px 0}.petit{font-size:13px;color:#b9c0cf}.err{color:#ffb4b4}
     fieldset{border:0;margin:14px 0 0;padding:0}legend{padding:0;font-size:13px;color:#b9c0cf;margin-bottom:6px}
@@ -24,6 +24,11 @@
   </style><section role="region" aria-label="Journal Trader 360"><h2>Journal Trader 360</h2><div id="c" aria-live="polite"></div></section>`;
   const c = o.getElementById('c');
   document.documentElement.appendChild(hote);
+  // Deux fois plus grand (Manu 22/12), réduit seulement si l'écran est trop petit pour tout montrer
+  const cadre = o.querySelector('section');
+  const taille = () => { cadre.style.zoom = 1; cadre.style.zoom = Math.max(1, Math.min(2, (innerHeight - 40) / cadre.offsetHeight, (innerWidth - 40) / 340)); };
+  new MutationObserver(taille).observe(c, { childList: true, subtree: true, characterData: true });
+  addEventListener('resize', taille); taille();
   const attendre = (ms) => new Promise((x) => setTimeout(x, ms));
   const p = (t, cl) => { const e = document.createElement('p'); if (cl) e.className = cl; e.textContent = t; return e; };
   const bouton = (t, cl, faire) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (cl) b.className = cl; b.addEventListener('click', faire); return b; };
