@@ -1,5 +1,5 @@
-/* NET P&L DEPUIS UNE DATE (Manu, 23/12/2026) : un pignon à côté du « i » du bloc Net P&L, et sur le petit bloc
-   Net P&L de l Accueil de l appli (à la place du crayon de la Checklist). On choisit la date de départ : seul le
+/* NET P&L DEPUIS UNE DATE (Manu, 23/12/2026) : un pignon à côté du « i » du bloc Net P&L du journal, sur le site et dans
+   l appli. L Accueil de l appli montre seulement la date choisie, sans pignon (Manu 23/12 00h54). On choisit la date de départ : seul le
    Net P&L change, les autres chiffres gardent tout le journal. Date enregistrée avec les réglages du journal
    (user_preferences.journal_display.pnlDepuis), donc la même sur l ordinateur et dans l appli. */
 (function () {
@@ -90,7 +90,6 @@
   });
   document.addEventListener('scroll', fermerBulle, true);
 
-  // En capture : sur l Accueil de l appli, le pignon est posé sur un bloc qui ouvre le journal.
   const geste = (e) => {
     const b = e.target.closest && e.target.closest('[data-pnl-depuis]');
     if (b) fermerBulle();
