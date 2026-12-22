@@ -13,6 +13,8 @@
   if (!r || !r.demande) return;
   if (ouvert && ouvert.isConnected && rouvrir) { rouvrir(); return; } // déjà là : on la remet en grand, sans perdre les choix
   if (ouvert) ouvert.remove();
+  // Une mise à jour de l extension laisse son ancienne fenêtre dans la page, sans vie : on l enlève (Manu 22/12 20h50)
+  for (const e of [...document.documentElement.children]) if (e.style && e.style.zIndex === '2147483647' && e.style.left === '20px' && e.style.bottom === '20px') e.remove();
 
   const hote = document.createElement('div'); ouvert = hote;
   hote.style.cssText = 'position:fixed;left:20px;bottom:20px;z-index:2147483647';
@@ -93,6 +95,10 @@
   }
 
   async function lire(periode, noms) {
+    if (!(chrome.runtime && chrome.runtime.id)) { // fenêtre d avant une mise à jour : elle ne peut plus parler au journal
+      c.replaceChildren(p('L’extension vient d’être mise à jour. Ferme cette fenêtre, puis clique sur l’icône Trader 360 en haut de Chrome.', 'err'), barre(bouton('Fermer', 'or', () => hote.remove())));
+      return;
+    }
     const etat = p('Lecture en cours…');
     c.replaceChildren(etat, p('Ne touche à rien pendant quelques secondes, la fenêtre des rapports s’ouvre et se referme toute seule.', 'petit'));
     try {
@@ -108,7 +114,6 @@
           barre(bouton('Fermer', '', () => hote.remove()), bouton('Ouvrir les réglages', 'or', () => { chrome.runtime.sendMessage({ type: 'reglages' }).catch(() => {}); })));
         return;
       }
-      if (hote.isConnected === false) return;
       c.replaceChildren(p(env.attente ? 'Tes trades sont lus. Ton journal vient de s’ouvrir : connecte-toi, ils s’ajouteront tout seuls.' : 'C’est envoyé, tes trades arrivent dans ton journal.'), barre(bouton('Fermer', '', () => hote.remove())));
     } catch (e) {
       reduire(false);
