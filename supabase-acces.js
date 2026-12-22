@@ -302,6 +302,20 @@
   // de suite : `restoreSession()` affichera le journal avant qu on ait les droits.
   attendre(espaceVouluSansConsommer() || dernierEspace());
 
+  /**
+   * 22/12 13h24 (Manu) : sur le SITE, « Mon journal » d un coach s ouvrait vide (aucun compte, tout à zéro).
+   * À la connexion, un coach atterrit dans le back-office et ses propres données ne sont jamais chargées ;
+   * seule l appli les chargeait (04/12). Un seul chargement par page, jamais pendant la vue d un élève.
+   */
+  let _journalCoach = false;
+  function chargerJournalCoach() {
+    const moi = window.currentUser;
+    if (_journalCoach || !moi || moi.role !== 'coach' || !moi.uuid || typeof window.refreshAllModules !== 'function') return;
+    if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive()) return;
+    _journalCoach = true;
+    Promise.resolve().then(() => window.refreshAllModules()).catch((e) => { _journalCoach = false; console.warn('[ACCES] journal coach', e && e.message); });
+  }
+
   function entrer(espace) {
     try { localStorage.setItem(CLE_DERNIER, espace); } catch { /* rien */ }
     const coach = document.getElementById('coachApp');
@@ -653,6 +667,7 @@
     appliquer,
     orienter,
     entrer,
+    chargerJournalCoach,
     vouloir,
     etatJournal,
     rendreBoutonJournal,

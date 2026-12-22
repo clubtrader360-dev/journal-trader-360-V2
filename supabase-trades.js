@@ -697,6 +697,7 @@ async function loadAccounts() {
 
       if (error) {
         console.error('[TRADES] ❌ Erreur suppression compte:', error);
+        alert('Le compte n’a pas été supprimé. ' + (error.message || 'Réessaie dans un instant.'));
         return { data: null, error };
       }
 
