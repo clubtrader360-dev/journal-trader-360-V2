@@ -1215,6 +1215,11 @@
             transform: translateY(-2px);
         }
         .metric-item.net-pnl { min-width: 0; }
+        .pnl-pignon { position: relative; flex: 0 0 auto; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; background: none; color: #ccc; font-size: .95em; cursor: pointer; transition: color var(--t) var(--ease); }
+        .pnl-pignon::before { content: ''; position: absolute; inset: -9px -14px -9px 0; }
+        .pnl-pignon:hover { color: var(--accent); }
+        .pnl-pignon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+        body:not(.dark-mode) .pnl-pignon { color: #8A6512; }
 
         .metric-header {
             display: flex;
@@ -2551,9 +2556,10 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=376"></script>
+<script src="/assets/appli-trader360.js?v=377"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=15" defer></script>
+<script src="/assets/pnl-depuis.js?v=1"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
 <script>
@@ -3734,7 +3740,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261218h">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261222ag">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261223a">
     <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
@@ -5014,7 +5020,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <!-- Net P&L -->
                     <div class="metric-item net-pnl">
                         <div class="metric-header">
-                            Net P&L <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Le P&L net représente votre profit ou perte total sur tous vos trades. C'est la somme de tous les gains moins toutes les pertes.</span></i>
+                            Net P&L <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Le P&L net représente votre profit ou perte total sur tous vos trades. C'est la somme de tous les gains moins toutes les pertes. Le pignon permet de le compter à partir d'une date.</span></i>
+                            <button type="button" class="pnl-pignon" data-pnl-depuis title="Choisir la date de départ" aria-label="Choisir la date de départ du Net P&L"><i class="fas fa-cog"></i></button>
                         </div>
                         <div class="metric-main">
                             <div class="metric-value-large" id="netPnlValue">$0.00</div>
@@ -8883,7 +8890,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     if (!u || !window.supabaseClient) return;
                     const checks = {};
                     IDS.forEach(id => { const el = document.getElementById(id); if (el) checks[id] = !!el.checked; });
-                    const val = { checks, assetExcl: window.getAssetExcl ? window.getAssetExcl() : [], layout: window.T360Layout || {}, tlSetupExcl: window.tlSetupExcl || [], tlSort: window.tlSort || null, accountOrder: window.T360AccountOrder || null, mantraSize: window.T360MantraSize || null, cardSizes: window.T360CardSizes || null, mantraPos: window.T360MantraPos || null };
+                    const val = { checks, assetExcl: window.getAssetExcl ? window.getAssetExcl() : [], layout: window.T360Layout || {}, tlSetupExcl: window.tlSetupExcl || [], tlSort: window.tlSort || null, accountOrder: window.T360AccountOrder || null, mantraSize: window.T360MantraSize || null, cardSizes: window.T360CardSizes || null, mantraPos: window.T360MantraPos || null, pnlDepuis: window.T360PnlDepuis || null };
                     const { error } = await window.supabaseClient.from('user_preferences').upsert({ user_id: u, journal_display: val, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
                     if (error) console.warn('[PREFS] journal_display', error);
                 }, 400);
@@ -8900,6 +8907,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         if (window.applyCalendarWeekend) window.applyCalendarWeekend();
                         if (window.applyTradeCols) window.applyTradeCols();
                         window.T360Layout = v.layout || {};
+                        if (window.appliquerPnlDepuis) window.appliquerPnlDepuis(v.pnlDepuis);
                         if (v.accountOrder) { window.T360AccountOrder = v.accountOrder; window.applyAccountOrder && window.applyAccountOrder(); }
                         if (v.mantraPos) { window.T360MantraPos = v.mantraPos; window.applyMantraPos && window.applyMantraPos(); }
                         if (v.cardSizes) { window.T360CardSizes = Object.assign({}, window.T360CardSizes || {}, v.cardSizes); window.applyCardSizes && window.applyCardSizes(); }
@@ -14446,13 +14454,16 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 .reduce((sum, a) => sum + (parseFloat(a.start_balance) - (parseFloat(a.initial_balance) || 0)) - avant(a), 0);
         };
         window.showNetPnlWithPrior = function (tradesPnl) {
-            const prior = window.priorPnlTotal();
-            const total = (tradesPnl || 0) + prior;
+            // Date de départ choisie au pignon (Manu 23/12) : seuls les trades notés depuis cette date comptent.
+            const depuis = window.pnlDepuisDate ? window.pnlDepuisDate() : null;
+            const prior = depuis ? 0 : window.priorPnlTotal();
+            const total = depuis ? depuis.total : (tradesPnl || 0) + prior;
             const el = document.getElementById('netPnlValue');
             if (el) { el.textContent = (total < 0 ? '-$' : '$') + Math.abs(total).toFixed(2); el.style.color = total < 0 ? '#ef4444' : '#10b981'; }
             const note = document.getElementById('netPnlPriorNote');
             if (note) {
-                if (prior) { note.style.display = 'block'; note.textContent = 'dont P&L antérieur non détaillé : ' + (prior >= 0 ? '+' : '-') + '$' + Math.abs(prior).toFixed(2); }
+                if (depuis) { note.style.display = 'block'; note.textContent = depuis.note; }
+                else if (prior) { note.style.display = 'block'; note.textContent = 'dont P&L antérieur non détaillé : ' + (prior >= 0 ? '+' : '-') + '$' + Math.abs(prior).toFixed(2); }
                 else { note.style.display = 'none'; note.textContent = ''; }
             }
         };
@@ -18644,7 +18655,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/mic-dictation.js" defer></script>
     <script src="/assets/candles-bg.js" defer></script>
     <script src="/assets/aube-bg.js" defer></script>
-    <script src="/assets/aube.js?v=20261211w" defer></script>
+    <script src="/assets/aube.js?v=20261223a" defer></script>
     <!-- #33 FIX F — Modale drill-down d'une alerte "Points à surveiller" -->
     <div id="alertDetailModal" class="view-modal" style="display:none;">
         <div class="view-modal-content" style="max-width: 620px;">
@@ -18940,7 +18951,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/communaute-emoji.js?v=20261216b"></script>
     <script src="/assets/communaute-vocal.js?v=20261216b"></script>
     <script src="/assets/communaute-profil.js?v=20261221c"></script>
-    <script src="/assets/communaute-accueil.js?v=20261222a"></script>
+    <script src="/assets/communaute-accueil.js?v=20261223a"></script>
     <script src="/assets/carte-france.js?v=20261204i"></script>
     <script src="/assets/communaute-salons.js?v=20261222a"></script>
     <script src="/assets/communaute-admin.js?v=20261212q"></script>

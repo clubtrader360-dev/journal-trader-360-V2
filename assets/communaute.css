@@ -4212,6 +4212,10 @@ html.t360-appli body #communauteApp .ac--v2.ac--remue [data-ac-st] .ac-st__rond,
 /* 21/12 11h50 (Manu) : le stylo à la place du + sur la Checklist. */
 html.t360-appli #communauteApp .ac-st__plus svg { width: 14px; height: 14px; fill: none; stroke: #1a1306; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 html.t360-appli #communauteApp .ac-st__plus { display: grid !important; place-items: center; font-size: 0 !important; }
+/* 23/12 (Manu) : pignon du Net P&L, même pastille que le crayon de la Checklist, zone de toucher de 44 px */
+html.t360-appli #communauteApp .ac-st__pignon::before { content: ""; position: absolute; inset: -11px; border-radius: 50%; }
+html.t360-appli #communauteApp .ac-st__pignon svg { fill: #1a1306; stroke: none; }
+html.t360-appli #communauteApp .ac-st__pignon { z-index: 1; }
 
 /* 22/12 (Manu) : question du jour et partage d un trade depuis l Accueil. */
 #communauteApp .ac-qj__q { margin: 0 0 12px; font-size: 18px; line-height: 1.4; font-weight: 600; }
