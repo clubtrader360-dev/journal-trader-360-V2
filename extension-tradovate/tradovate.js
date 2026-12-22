@@ -31,16 +31,27 @@
     button.or{background:#d4af37;border-color:#d4af37;color:#14110a;flex:1.6}
     button.red{position:absolute;top:12px;right:12px;width:36px;min-height:36px;flex:none;border:0;font-size:22px;line-height:1;color:#b9b9bd}
     button.red:hover{color:#d4af37}
+    button.tai{position:absolute;top:12px;right:50px;width:36px;min-height:36px;flex:none;padding:0;border:0;font-size:14px;color:#b9b9bd}button#moins{right:86px;font-size:12px}button.tai:hover{color:#d4af37}button.tai:disabled{opacity:.35;cursor:default}
     button.mini{display:none;width:52px;height:52px;min-height:0;padding:0;border:0;border-radius:8px;background:transparent;opacity:.8;transition:opacity .2s}
     button.mini:hover,button.mini:focus-visible{opacity:1}button.mini img{display:block;width:100%;height:100%}
     .petite section{display:none}.petite button.mini{display:block}
     button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f0d27a;outline-offset:2px}
-  </style><div id="tout"><section role="region" aria-label="Journal Trader 360"><h2>Journal Trader 360</h2><button type="button" class="red" title="Réduire" aria-label="Réduire la fenêtre Journal Trader 360">–</button><div id="c" aria-live="polite"></div></section><button type="button" class="mini" title="Journal Trader 360" aria-label="Rouvrir la fenêtre Journal Trader 360"><img alt="" src="${chrome.runtime.getURL('icone-128.png')}"></button></div>`;
+  </style><div id="tout"><section role="region" aria-label="Journal Trader 360"><h2>Journal Trader 360</h2><button type="button" class="tai" id="moins" title="Plus petit" aria-label="Fenêtre plus petite">A−</button><button type="button" class="tai" id="plus" title="Plus grand" aria-label="Fenêtre plus grande">A+</button><button type="button" class="red" title="Réduire" aria-label="Réduire la fenêtre Journal Trader 360">–</button><div id="c" aria-live="polite"></div></section><button type="button" class="mini" title="Journal Trader 360" aria-label="Rouvrir la fenêtre Journal Trader 360"><img alt="" src="${chrome.runtime.getURL('icone-128.png')}"></button></div>`;
   const c = o.getElementById('c');
   document.documentElement.appendChild(hote);
-  // La taille suit l'écran (Manu 22/12) : double sur son grand écran de 3440 px, normale sur un ordinateur portable
+  // Taille (Manu 22/12) : réglable avec A− et A+, gardée sur cet ordinateur. Au départ : taille normale (19h33, moitié du double essayé), jamais plus grande que la fenêtre.
   const cadre = o.querySelector('section');
-  const taille = () => { if (!cadre.offsetHeight) return; cadre.style.zoom = 1; cadre.style.zoom = Math.max(1, Math.min(2, innerWidth / 1720, (innerHeight - 40) / cadre.offsetHeight)); };
+  const MIN = 0.7; const MAX = 2;
+  let choisie = Number((await chrome.storage.local.get('taille').catch(() => ({}))).taille) || 0;
+  const moins = o.getElementById('moins'); const plus = o.getElementById('plus');
+  const place = () => { cadre.style.zoom = 1; return Math.max(MIN, Math.min(MAX, (innerHeight - 40) / cadre.offsetHeight, (innerWidth - 40) / 340)); };
+  const taille = () => {
+    if (!cadre.offsetHeight) return;
+    const z = Math.min(choisie || 1, place());
+    cadre.style.zoom = z; moins.disabled = z <= MIN + 0.01; plus.disabled = z >= place() - 0.01; cadre.style.zoom = z;
+  };
+  const changer = (pas) => { const z = Number(cadre.style.zoom); choisie = Math.round(Math.max(MIN, Math.min(place(), z + pas)) * 100) / 100; taille(); chrome.storage.local.set({ taille: choisie }).catch(() => {}); };
+  moins.addEventListener('click', () => changer(-0.1)); plus.addEventListener('click', () => changer(0.1));
   // Réduite (Manu 22/12) : juste le logo Trader 360 dans le coin, un clic la rouvre
   const tout = o.getElementById('tout');
   const reduire = (oui) => { tout.classList.toggle('petite', oui); if (!oui) taille(); };
