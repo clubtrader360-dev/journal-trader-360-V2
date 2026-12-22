@@ -1227,6 +1227,7 @@ try {
     fermer();
     const A = window.Acces || {};
     if (cible === 'coach') {
+      if (appli() && window.T360Appli.versCoach) window.T360Appli.versCoach();
       if (A.retourCoach) A.retourCoach();
       // ⛔ 02/12 : « Espace coach » affichait une page blanche. L espace était bien rendu visible,
       // mais aucune de ses sections ne l était encore. On ouvre le tableau de bord coach s il
