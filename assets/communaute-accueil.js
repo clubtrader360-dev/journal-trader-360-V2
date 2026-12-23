@@ -438,6 +438,12 @@
           <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trader 360 Score</span><span class="ac-l__court">Score</span></span>${infoI('Ta note de trader sur 100, calculée dans ton journal : taux de réussite, régularité, profit factor, drawdown max, gain / perte moyen et récupération.')}</div>
           ${scoreHexa()}
         </div>
+        ${''/* 23/12 15h14 (Manu) : le rapport de la semaine. 15h56 : en haut à droite, sans titre au-dessus, vignette plus
+             grande, le « i » dans le coin ; en bas Day win à gauche, Win rate au milieu, Formation à droite. */}
+        <div class="ac-card ac-kpi2 ac-kpi2--rapport">
+          ${infoI('Ton rapport de la semaine : ton score, ton axe prioritaire et ton plan d’action. Un nouveau rapport paraît chaque dimanche à 18h si tu as pris au moins un trade dans la semaine. Tu y retrouves aussi tous les précédents.')}
+          <button type="button" class="ac-vign ac-vign--rapport" data-t360-fenetre="rapports" aria-label="Lire mon dernier rapport de la semaine">${RAPPORT_HEXA}<span class="ac-vr"><b>Rapport</b><small>de la semaine</small></span><i class="ac-vign__fl">${I.fleche}</i></button>
+        </div>
         ${''/* 20/12 10h13 (Manu) : bloc Win rate, présenté comme le bloc Formation (anneau or), avec le taux de
              réussite calculé par le journal (le même que dans le Trader 360 Score). */}
         ${document.documentElement.classList.contains('t360-appli') ? '' : `<div class="ac-card ac-kpi2 ac-kpi2--daywin" data-ac-daywin>
@@ -447,12 +453,6 @@
         <div class="ac-card ac-kpi2 ac-kpi2--win" data-ac-win>
           <div class="ac-kpi2__tete"><span class="ac-l">Win rate</span>${infoI('Part de tes trades gagnants, calculée dans ton journal.')}</div>
           ${anneauOr(winRate(), 'de trades gagnants', 'ac-anneau--win')}
-        </div>
-        ${''/* 23/12 15h14 (Manu) : le bloc « Journal rempli » laisse la place au rapport de la semaine. Une vignette
-             comme celle du brief ouvre le dernier rapport dans une grande fenêtre (assets/accueil-fenetres.js). */}
-        <div class="ac-card ac-kpi2 ac-kpi2--rapport">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Rapport de la semaine</span><span class="ac-l__court">Rapport</span></span>${infoI('Ton rapport de la semaine : ton score, ton axe prioritaire et ton plan d’action. Un nouveau rapport paraît chaque dimanche à 18h si tu as pris au moins un trade dans la semaine. Tu y retrouves aussi tous les précédents.')}${KI.journal}</div>
-          <button type="button" class="ac-vign ac-vign--rapport" data-t360-fenetre="rapports" aria-label="Lire mon dernier rapport de la semaine">${RAPPORT_HEXA}<span class="ac-vr"><b>Rapport</b><small>de la semaine</small></span><i class="ac-vign__fl">${I.fleche}</i></button>
         </div>
         ${formation ? `<button type="button" class="ac-card ac-kpi2 ac-kpi2--lien" data-cm-quitter-vers="formation">
           <div class="ac-kpi2__tete"><span class="ac-l">Formation</span>${infoI(certifie ? 'Examen final réussi : tu es Trader 360 certifié.' : pctFormation == null ? 'Ta progression dans la formation. Ouvre ta formation pour commencer.' : `Tu as fait ${pctFormation} % de ta formation.`)}${KI.formation}</div>
