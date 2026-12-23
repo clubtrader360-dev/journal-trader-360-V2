@@ -5,8 +5,8 @@
  *   · Retirer l ancienne checklist (10 points : État mental + Préparation de séance).
  *   · La remplacer par la rubrique « Avant la séance » du PDF de la formation
  *     (`assets/formation/checklist-avant-seance-trader360.pdf`) : 9 points, même forme.
- *   · « Plan écrit » : « Écrit, pas dans ta tête, et visible sur ton graphique.
- *     Idéalement 5 minutes avant la séance. »
+ *   · 23/12/2026, 17h58 (Manu) : « Plan écrit » retiré, « Indicateur vérifié » en dernier. 8 points.
+ *     ⚠️ Le PDF de la formation en a encore 9. Les lignes déjà validées restent à 9 / 9.
  *   · Pas obligatoire pour entrer dans le live : un simple rappel dans le bloc Live
  *     du tableau de bord (`#t360LiveBloc`, branche de Manu) ; si elle n est pas
  *     remplie, le rappel du journal (bannière à l ajout d un trade) reste.
@@ -15,9 +15,9 @@
  * ── CE QUI EST ENREGISTRÉ ───────────────────────────────────────────────────
  *   · L état du JOUR, case par case, dans ce navigateur (clé par date LOCALE) : page
  *     vierge chaque jour. ⛔ L ancienne checklist gardait les cases de la veille.
- *   · « Valider ma checklist » (les 9 points cochés) écrit la ligne du jour dans
+ *   · « Valider ma checklist » (tous les points cochés) écrit la ligne du jour dans
  *     `checklist_validations`, comme avant : le tableau de bord coach la lit sans
- *     changement. La colonne `details` garde le détail des 9 cases.
+ *     changement. La colonne `details` garde le détail des cases.
  *
  * ── VUE COACH ───────────────────────────────────────────────────────────────
  *   En vue élève (CoachView), on lit la ligne du jour de L ÉLÈVE en base, jamais le
@@ -31,11 +31,10 @@
     ['etat', 'État du jour', '« Est-ce que je suis dans un bon état aujourd’hui ? » Si la réponse est non, tu ne trades pas.'],
     ['journal-veille', 'Journal de la veille', 'Tes qualités à garder, les défauts à éviter aujourd’hui.'],
     ['anti-tilt', 'Feuille anti-tilt', 'Sous les yeux. Tu la lis avant que ça dérape, pas après.'],
-    ['plan', 'Plan écrit', 'Écrit, pas dans ta tête, et visible sur ton graphique. Idéalement 5 minutes avant la séance.'],
     ['annonces', 'Annonces 3 étoiles', 'Celles de la journée, contrôlées juste avant d’ouvrir ton graphique.'],
     ['niveaux', 'Tendance et niveaux', 'Clôture de la veille, VWAP, moyennes mobiles, bandes de Bollinger, points pivots, POC.'],
-    ['indicateur', 'Indicateur vérifié', 'L’indicateur Trader 360 est une aide. Tu vérifies et tu valides ce qu’il te donne.'],
     ['zones', 'Zones d’achat et de vente', 'Repérées en 30 minutes, affinées en 5 minutes. Tu sais à l’avance où acheter et où vendre.'],
+    ['indicateur', 'Indicateur vérifié', 'L’indicateur Trader 360 est une aide. Tu vérifies et tu valides ce qu’il te donne.'],
   ];
   const NB = POINTS.length;
   const CLE_JOUR = (d) => 't360.checklist.v2.' + d;
@@ -183,7 +182,7 @@
         const reste = NB - etat.avant.length;
         e.textContent = etat.valide_a
           ? 'Validée à ' + new Date(etat.valide_a).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '. Bonne séance.'
-          : reste === 0 ? 'Les 9 points sont cochés : valide ta checklist.'
+          : reste === 0 ? 'Les ' + NB + ' points sont cochés : valide ta checklist.'
           : (coachVue() ? (etat.avant.length ? etat.avant.length + ' point' + (etat.avant.length > 1 ? 's' : '') + ' coché' + (etat.avant.length > 1 ? 's' : '') + ', non validée.' : 'Pas encore remplie aujourd’hui.')
             : 'Encore ' + reste + ' point' + (reste > 1 ? 's' : '') + ' à cocher.');
         e.classList.toggle('est-ok', !!etat.valide_a);
@@ -236,7 +235,7 @@
 
   function reinitialiser() {
     if (coachVue()) return;
-    if (!confirm('Décocher les 9 points de la checklist ?')) return;
+    if (!confirm('Décocher les ' + NB + ' points de la checklist ?')) return;
     etat = vide();
     ecrireLocal();
     maj();
