@@ -175,7 +175,7 @@ export function versPromptV22(d) {
     ...(Array.isArray(d.investing)
       ? ['ANNONCES US 3 ÉTOILES D\'INVESTING POUR AUJOURD\'HUI (lues par le code, elles font foi) :',
         ...(d.investing.length ? d.investing.map((a) => `  ${a.heure} · ${a.nom}`) : ['  aucune']),
-        'Chacune entre dans l\'agenda avec "impact": 3, à son heure (le mois entre parenthèses retiré du thème). Tu complètes seulement les annonces 2 étoiles et celles des autres pays, depuis Investing.com.']
+        'Chacune entre dans l\'agenda avec "impact": 3, à son heure (le mois entre parenthèses retiré du thème). Tu complètes seulement avec les annonces 3 étoiles des autres pays, depuis Investing.com. Aucune annonce 2 étoiles.']
       : ['ANNONCES US D\'INVESTING : non fournies ce matin. Tu les cherches sur Investing.com ; si Investing est inaccessible, sur Forex Factory.']),
     'DONNÉES DE MARCHÉ FOURNIES (collectées par le code, chacune sur sa source principale ou sa source de secours).',
     'Tu ne les recopies jamais en chiffres : tu écris leurs jetons (voir « LES CHIFFRES DU BLOC »).',
@@ -200,6 +200,9 @@ export function lireProse(brut) {
   return JSON.parse(t.slice(a, b + 1));
 }
 
+/** Les annonces 3 étoiles seulement (Manu, 23/12/2026) : une 2 étoiles rendue par le modèle est retirée, jamais un refus. */
+export const agendaFort = (agenda) => agenda.filter((a) => a.impact === 3);
+
 /**
  * Prose + données → corps HTML, ou refus motivé. Contrôle la prose, remplace les jetons,
  * rend le corps PUIS le courriel complet, et contrôle la rédaction sur le courriel final
@@ -213,7 +216,8 @@ export function assembler(d, prose, { urlSchema, notion = null, icones = ICONES_
   const norm = prose && typeof prose === 'object' ? normaliserProse(prose) : null;
   const motifs = [...(d.echeance ? [] : d.controle), ...controlerProse(norm ? aplatirProse(norm.prose) : prose)];
   if (motifs.length) return { ok: false, motifs };
-  prose = norm.prose;
+  // 23/12/2026 (Manu) : seulement les annonces 3 étoiles dans l'agenda, la liste était trop longue.
+  prose = { ...norm.prose, agenda: agendaFort(norm.prose.agenda) };
   const fermees = placesFermees(d.dateBrief);
   if (fermees.length && !prose.ferie) motifs.push(`jour férié non signalé : ${fermees.join(', ')} fermé(s) aujourd'hui selon les calendriers du code`);
   const esOk = typeof d.zones.es?.cloture === 'number';
