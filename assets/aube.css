@@ -1528,84 +1528,84 @@ body:not(.dark-mode) .csd-name, body:not(.dark-mode) .csd-stat-val, body:not(.da
    === USER · MON PROFIL (changement d'email élève) ===
    Bloc additif. Palette Bourse à l'Aube.
    ============================================================ */
-#myProfile .profile-grid {
+:is(#myProfile, #parametresModal) .profile-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;
 }
-#myProfile .profile-card-title {
+:is(#myProfile, #parametresModal) .profile-card-title {
   font-size: 15px; font-weight: 700; letter-spacing: 0.02em; color: var(--color-gold, #d4af37);
   margin-bottom: 16px; display: flex; align-items: center;
 }
-#myProfile .profile-hint {
+:is(#myProfile, #parametresModal) .profile-hint {
   font-size: 12.5px; color: var(--aube-text-secondary, rgba(244,228,193,0.6)); margin: -6px 0 16px;
 }
-#myProfile .profile-field { padding: 10px 0; border-top: 1px solid rgba(212,175,55,0.12); }
-#myProfile .profile-field:first-of-type { border-top: 0; }
-#myProfile .profile-label {
+:is(#myProfile, #parametresModal) .profile-field { padding: 10px 0; border-top: 1px solid rgba(212,175,55,0.12); }
+:is(#myProfile, #parametresModal) .profile-field:first-of-type { border-top: 0; }
+:is(#myProfile, #parametresModal) .profile-label {
   font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
   color: var(--aube-text-secondary, rgba(212,175,55,0.7)); margin-bottom: 4px;
 }
-#myProfile .profile-value { font-size: 15px; color: var(--aube-text-primary, #f4e4c1); word-break: break-word; }
-#myProfile .profile-email-current { color: var(--aube-text-secondary, rgba(244,228,193,0.7)); font-family: 'JetBrains Mono', ui-monospace, monospace; }
+:is(#myProfile, #parametresModal) .profile-value { font-size: 15px; color: var(--aube-text-primary, #f4e4c1); word-break: break-word; }
+:is(#myProfile, #parametresModal) .profile-email-current { color: var(--aube-text-secondary, rgba(244,228,193,0.7)); font-family: 'JetBrains Mono', ui-monospace, monospace; }
 
-#myProfile .profile-badge {
+:is(#myProfile, #parametresModal) .profile-badge {
   display: inline-flex; align-items: center; padding: 3px 12px; border-radius: 999px;
   font-size: 12px; font-weight: 600;
 }
-#myProfile .profile-badge.green { background: rgba(16,185,129,0.14); color: #10b981; }
-#myProfile .profile-badge.gray { background: rgba(255,255,255,0.08); color: var(--aube-text-secondary, rgba(244,228,193,0.7)); }
+:is(#myProfile, #parametresModal) .profile-badge.green { background: rgba(16,185,129,0.14); color: #10b981; }
+:is(#myProfile, #parametresModal) .profile-badge.gray { background: rgba(255,255,255,0.08); color: var(--aube-text-secondary, rgba(244,228,193,0.7)); }
 
-#myProfile .profile-email-view { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-#myProfile .profile-input {
+:is(#myProfile, #parametresModal) .profile-email-view { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+:is(#myProfile, #parametresModal) .profile-input {
   width: 100%; margin: 6px 0 12px; padding: 11px 14px; border-radius: 10px; font-size: 14px;
   background: rgba(10,15,24,0.55); border: 1px solid rgba(212,175,55,0.3);
   color: var(--aube-text-primary, #f4e4c1); outline: none; transition: border-color .15s;
 }
-#myProfile .profile-input:focus { border-color: rgba(212,175,55,0.75); }
-body:not(.dark-mode) #myProfile .profile-input { background: rgba(255,250,240,0.85); color: #1a1208; border-color: rgba(123,96,24,0.3); }
+:is(#myProfile, #parametresModal) .profile-input:focus { border-color: rgba(212,175,55,0.75); }
+body:not(.dark-mode) :is(#myProfile, #parametresModal) .profile-input { background: rgba(255,250,240,0.85); color: #1a1208; border-color: rgba(123,96,24,0.3); }
 
-#myProfile .profile-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-#myProfile .profile-abo-texte { font-size: 15px; line-height: 1.6; margin: 0 0 16px; color: var(--aube-text-primary, #f4e4c1); }
-#myProfile .profile-abo-erreur { font-size: 14px; margin: 12px 0 0; color: var(--aube-text-primary, #f4e4c1); }
-#myProfile .profile-abo-erreur:empty { display: none; }
-#myProfile .profile-btn {
+:is(#myProfile, #parametresModal) .profile-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+:is(#myProfile, #parametresModal) .profile-abo-texte { font-size: 15px; line-height: 1.6; margin: 0 0 16px; color: var(--aube-text-primary, #f4e4c1); }
+:is(#myProfile, #parametresModal) .profile-abo-erreur { font-size: 14px; margin: 12px 0 0; color: var(--aube-text-primary, #f4e4c1); }
+:is(#myProfile, #parametresModal) .profile-abo-erreur:empty { display: none; }
+:is(#myProfile, #parametresModal) .profile-btn {
   display: inline-flex; align-items: center; justify-content: center; padding: 9px 18px; border-radius: 10px;
   font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: all .13s;
 }
-#myProfile .profile-btn-gold { background: var(--color-gold, #d4af37); color: #000B25; }
-#myProfile .profile-btn-gold:hover { filter: brightness(1.06); }
-#myProfile .profile-btn-gold:disabled { opacity: 0.6; cursor: default; }
-#myProfile .profile-btn-ghost {
+:is(#myProfile, #parametresModal) .profile-btn-gold { background: var(--color-gold, #d4af37); color: #000B25; }
+:is(#myProfile, #parametresModal) .profile-btn-gold:hover { filter: brightness(1.06); }
+:is(#myProfile, #parametresModal) .profile-btn-gold:disabled { opacity: 0.6; cursor: default; }
+:is(#myProfile, #parametresModal) .profile-btn-ghost {
   background: rgba(255,255,255,0.05); border-color: rgba(212,175,55,0.4);
   color: var(--aube-text-primary, #f4e4c1);
 }
-#myProfile .profile-btn-ghost:hover { border-color: rgba(212,175,55,0.8); }
-body:not(.dark-mode) #myProfile .profile-btn-ghost { background: rgba(255,255,255,0.6); color: #7b6018; border-color: rgba(123,96,24,0.4); }
+:is(#myProfile, #parametresModal) .profile-btn-ghost:hover { border-color: rgba(212,175,55,0.8); }
+body:not(.dark-mode) :is(#myProfile, #parametresModal) .profile-btn-ghost { background: rgba(255,255,255,0.6); color: #7b6018; border-color: rgba(123,96,24,0.4); }
 
 /* Encart persistant confirmation en attente (orangé) */
-#myProfile .profile-pending {
+:is(#myProfile, #parametresModal) .profile-pending {
   margin-top: 16px; padding: 13px 16px; border-radius: 10px; font-size: 13px; line-height: 1.5;
   background: rgba(217,119,6,0.12); border: 1px solid rgba(217,119,6,0.45); color: #f59e0b;
 }
-#myProfile .profile-pending strong { color: #fbbf24; }
-body:not(.dark-mode) #myProfile .profile-pending { color: #b45309; }
-body:not(.dark-mode) #myProfile .profile-pending strong { color: #92400e; }
+:is(#myProfile, #parametresModal) .profile-pending strong { color: #fbbf24; }
+body:not(.dark-mode) :is(#myProfile, #parametresModal) .profile-pending { color: #b45309; }
+body:not(.dark-mode) :is(#myProfile, #parametresModal) .profile-pending strong { color: #92400e; }
 
 /* --- Améliorations UX (#profil ux) : encart pending enrichi (2 boutons) --- */
-#myProfile .profile-pending-card { margin-top: 16px; background: #fef3c7; border-left: 4px solid #d4af37; padding: 20px; border-radius: 12px; }
-#myProfile .pending-header { display: flex; align-items: center; gap: 8px; color: #0F1C3D; font-weight: 600; font-size: 14px; }
-#myProfile .pending-header i { color: #B8862A; }
-#myProfile .pending-body { color: #0F1C3D; font-size: 13.5px; line-height: 1.5; margin-top: 10px; }
-#myProfile .pending-body strong { color: #0F1C3D; }
-#myProfile .pending-actions { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
-#myProfile .btn-pending-secondary, #myProfile .btn-pending-primary {
+:is(#myProfile, #parametresModal) .profile-pending-card { margin-top: 16px; background: #fef3c7; border-left: 4px solid #d4af37; padding: 20px; border-radius: 12px; }
+:is(#myProfile, #parametresModal) .pending-header { display: flex; align-items: center; gap: 8px; color: #0F1C3D; font-weight: 600; font-size: 14px; }
+:is(#myProfile, #parametresModal) .pending-header i { color: #B8862A; }
+:is(#myProfile, #parametresModal) .pending-body { color: #0F1C3D; font-size: 13.5px; line-height: 1.5; margin-top: 10px; }
+:is(#myProfile, #parametresModal) .pending-body strong { color: #0F1C3D; }
+:is(#myProfile, #parametresModal) .pending-actions { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+:is(#myProfile, #parametresModal) .btn-pending-secondary, :is(#myProfile, #parametresModal) .btn-pending-primary {
   display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 9px;
   font-size: 13px; font-weight: 600; cursor: pointer; transition: all .13s;
 }
-#myProfile .btn-pending-secondary { background: transparent; border: 1px solid #0F1C3D; color: #0F1C3D; }
-#myProfile .btn-pending-secondary:hover { background: rgba(15,28,61,0.06); }
-#myProfile .btn-pending-secondary:disabled { opacity: 0.55; cursor: default; }
-#myProfile .btn-pending-primary { background: #d4af37; border: 1px solid #d4af37; color: #0F1C3D; }
-#myProfile .btn-pending-primary:hover { filter: brightness(1.05); }
+:is(#myProfile, #parametresModal) .btn-pending-secondary { background: transparent; border: 1px solid #0F1C3D; color: #0F1C3D; }
+:is(#myProfile, #parametresModal) .btn-pending-secondary:hover { background: rgba(15,28,61,0.06); }
+:is(#myProfile, #parametresModal) .btn-pending-secondary:disabled { opacity: 0.55; cursor: default; }
+:is(#myProfile, #parametresModal) .btn-pending-primary { background: #d4af37; border: 1px solid #d4af37; color: #0F1C3D; }
+:is(#myProfile, #parametresModal) .btn-pending-primary:hover { filter: brightness(1.05); }
 
 /* ============================================================
    === LOGIN · MOT DE PASSE OUBLIÉ (modal) ===
@@ -2210,23 +2210,94 @@ html.t360-appli .t360-hors-appli { display: none !important; }
 /* ============================================================
    === MON POURQUOI (bloc + fenêtre) et PARAMÈTRES, 23/12/2026 (Manu, 16h58) ===
    ============================================================ */
-#myProfile .profile-grid--suite { margin-top: 20px; }
-#myProfile [hidden] { display: none !important; }
-#myProfile .pq-carte {
-  display: flex; flex-direction: column; align-items: stretch; width: 100%; text-align: left; font: inherit; cursor: pointer;
-  transition: border-color .3s cubic-bezier(0.16,1,0.3,1), transform .3s cubic-bezier(0.16,1,0.3,1);
+:is(#myProfile, #parametresModal) [hidden] { display: none !important; }
+
+/* Une ligne par sujet : icône, titre, explication, flèche. Toute la ligne s'ouvre. */
+.par-ligne {
+  display: flex !important; align-items: center; gap: 18px; width: 100%; text-align: left; font: inherit; color: inherit;
+  background: none; border: 0; cursor: pointer;
 }
-#myProfile .pq-carte:hover { border-color: rgba(212,175,55,0.75) !important; }
-#myProfile .pq-carte:focus-visible { outline: 2px solid var(--color-gold, #d4af37); outline-offset: 3px; }
-.pq-apercu { display: flex; align-items: center; gap: 14px; flex: 1; min-height: 64px; }
-.pq-apercu img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; flex: none; }
-#pqCarteTexte {
-  font-size: 15px; line-height: 1.55; color: var(--aube-text-primary, #f4e4c1); overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+.par-ligne--email { align-items: flex-start; cursor: default; }
+.par-ico {
+  flex: none; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 21px;
+  color: #e8b84b; background: rgba(212,175,55,0.12); border: 1px solid rgba(212,175,55,0.3);
 }
-.pq-ouvrir { margin-top: 16px; font-size: 14px; font-weight: 600; color: var(--color-gold, #d4af37); }
-body:not(.dark-mode) #pqCarteTexte { color: #1a1208; }
-body:not(.dark-mode) .pq-ouvrir { color: #7b6018; }
+.par-corps { flex: 1; min-width: 0; display: block; }
+.par-titre { display: block; margin: 0; font-size: 18px; font-weight: 700; line-height: 1.35; color: #f6f1e4; }
+.par-desc { display: block; margin: 5px 0 0; font-size: 16px; line-height: 1.5; color: rgba(244,232,205,0.74); overflow-wrap: anywhere; }
+.par-desc[data-pq] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.par-photo { flex: none; width: 60px; height: 60px; border-radius: 12px; object-fit: cover; }
+.par-fleche { flex: none; font-size: 15px; color: #e8b84b; transition: transform .3s cubic-bezier(0.16,1,0.3,1); }
+.par-ligne:hover .par-fleche { transform: translateX(4px); }
+body:not(.dark-mode) .par-ico { color: #8A6512; background: rgba(212,175,55,0.16); }
+body:not(.dark-mode) .par-titre { color: #1a1208; }
+body:not(.dark-mode) .par-desc { color: #5d5240; }
+body:not(.dark-mode) .par-fleche { color: #8A6512; }
+
+/* Les règles générales des boutons et des titres repassaient l'icône en gris et les titres en couleurs différentes */
+:is(#myProfile, #parametresModal) .par-ico i { color: #e8b84b !important; }
+body:not(.dark-mode) :is(#myProfile, #parametresModal) .par-ico i { color: #8A6512 !important; }
+:is(#myProfile, #parametresModal) .par-titre { color: #f6f1e4 !important; }
+body:not(.dark-mode) :is(#myProfile, #parametresModal) .par-titre { color: #1a1208 !important; }
+#profileEmailBloc .profile-label { font-size: 15px; text-transform: none; letter-spacing: 0; margin-bottom: 8px; display: block; }
+
+/* La fenêtre */
+#parametresModal .par-fenetre { max-width: 640px; padding: 28px; }
+.par-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.par-tete h2 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.01em; }
+.par-x { width: 44px; height: 44px; margin: -6px -8px -6px 0; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 30px; line-height: 1; cursor: pointer; }
+.par-x:hover { background: rgba(212,175,55,0.12); }
+#parametresModal .par-ligne {
+  padding: 20px; margin-bottom: 14px; border-radius: 18px; background: rgba(255,255,255,0.035); border: 1px solid rgba(212,175,55,0.2);
+  transition: border-color .3s cubic-bezier(0.16,1,0.3,1), background .3s cubic-bezier(0.16,1,0.3,1);
+}
+body:not(.dark-mode) #parametresModal .par-ligne { background: #fffdf8; border-color: rgba(123,96,24,0.22); }
+#parametresModal button.par-ligne:hover { border-color: rgba(212,175,55,0.7); background: rgba(212,175,55,0.08); }
+.par-ligne:focus-visible, .par-x:focus-visible { outline: 2px solid #d4af37; outline-offset: 2px; }
+
+/* L'email, le même dans la fenêtre et dans le profil */
+#profileEmailBloc .profile-email-view { align-items: center; margin-top: 12px; }
+#profileEmailBloc .profile-email-view .profile-field { padding: 0; border: 0; min-width: 0; flex: 1 1 200px; }
+#profileEmailBloc .profile-email-current { font-family: inherit; font-size: 17px; font-weight: 600; color: #f6f1e4; overflow-wrap: anywhere; }
+body:not(.dark-mode) #profileEmailBloc .profile-email-current { color: #1a1208; }
+#profileEmailBloc .profile-email-edit { margin-top: 14px; }
+#profileEmailBloc .profile-input { font-size: 17px; width: 100%; min-height: 48px; }
+#profileEmailBloc .profile-actions { margin-top: 14px; }
+#profileEmailBloc .profile-btn { font-size: 16px; min-height: 44px; }
+
+/* Documents légaux : une ligne discrète */
+.t360-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; margin-top: 20px; }
+.t360-legal a { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; color: rgba(244,232,205,0.62); text-decoration: none; }
+.t360-legal a:hover { color: #e8b84b; text-decoration: underline; }
+body:not(.dark-mode) .t360-legal a { color: #6e6250; }
+
+/* Mon Profil */
+#myProfile .section-header { margin-bottom: 20px; }
+.profil-pile { display: grid; gap: 20px; max-width: 980px; }
+#myProfile .t360-legal { max-width: 980px; }
+#myProfile .profil-bloc, #myProfile .par-ligne { padding: 28px !important; }
+.profil-trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px 28px; margin-top: 18px; }
+#myProfile .profil-trio .profile-label { font-size: 14px; text-transform: none; letter-spacing: 0; margin-bottom: 6px; }
+#myProfile .profil-trio .profile-value { font-size: 18px; font-weight: 600; }
+#myProfile .profil-trio .profile-badge { font-size: 15px; }
+.profil-email { margin-top: 26px; padding-top: 24px; border-top: 1px solid rgba(212,175,55,0.2); }
+#profileAbo { padding: 28px !important; }
+#profileAbo .profile-card-title { font-size: 18px; }
+#profileAbo .profile-abo-texte { font-size: 16px; }
+
+@media (max-width: 640px) {
+  #parametresModal { padding: 0 !important; }
+  #parametresModal .par-fenetre { width: calc(100% - 24px); margin: calc(env(safe-area-inset-top, 0px) + 20px) auto 20px; padding: 20px 16px; max-height: none; }
+  #parametresModal .par-ligne { gap: 14px; padding: 18px 14px; }
+  #myProfile .profil-bloc, #myProfile .par-ligne, #profileAbo { padding: 20px !important; }
+  .par-ico { width: 46px; height: 46px; font-size: 19px; }
+  .par-photo { width: 52px; height: 52px; }
+  .t360-legal { gap: 2px 14px; }
+  .t360-legal a { font-size: 13px; min-height: 40px; }
+}
+
+/* Comptes actifs fermé : plus de case « Tout cocher » toute seule */
+#activeAccountsBlock.est-ferme .acc-tout-cocher { display: none; }
 
 .pq-titre { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 22px; font-weight: 700; }
 .pq-titre i { color: var(--color-gold, #d4af37); font-size: 20px; }

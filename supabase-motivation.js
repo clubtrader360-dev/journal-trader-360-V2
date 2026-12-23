@@ -139,12 +139,9 @@
 
     // Le bloc « Mon Pourquoi » de Mon Profil et de Paramètres : un aperçu (Manu, 23/12, 16h58).
     function majCartePourquoi() {
-        const texte = document.getElementById('pqCarteTexte'), img = document.getElementById('pqCarteImage'), action = document.getElementById('pqCarteAction');
-        if (!texte || !img || !action) return;
         const m = currentMotivation, t = m && String(m.motivation_text || '').trim(), url = m && m.motivation_image_url;
-        texte.textContent = t || (url ? 'Ta photo de motivation.' : 'Écris la raison qui te pousse à trader.');
-        img.hidden = !url; if (url) img.src = url; else img.removeAttribute('src');
-        action.textContent = t || url ? 'Ouvrir' : 'Créer mon Pourquoi';
+        document.querySelectorAll('[data-pq="texte"]').forEach((e) => { e.textContent = t || (url ? 'Ta photo de motivation.' : 'Écris la raison qui te pousse à trader.'); });
+        document.querySelectorAll('[data-pq="image"]').forEach((e) => { e.hidden = !url; if (url) e.src = url; else e.removeAttribute('src'); });
     }
 
     // Ouvre la fenêtre sur ce qui est déjà chargé à la connexion.

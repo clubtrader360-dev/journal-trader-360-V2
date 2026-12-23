@@ -260,7 +260,7 @@ body:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) .d
 }
 body:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) .dash-btn-gold,
 body:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) .csd-coach-view,
-body:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) #myProfile .profile-btn-gold {
+body:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) :is(#myProfile, #parametresModal) .profile-btn-gold {
   background: linear-gradient(180deg, #f3d585, #e8b84b) !important; color: #120e07 !important; border-radius: 40px !important;
 }
 /* Le bandeau de la coach view (#80) : bouton de sortie en pilule or. */
@@ -302,7 +302,7 @@ body.dark-mode:has(#mainApp[style*="display: flex"], #coachApp[style*="display: 
 }
 body.dark-mode:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) :is(.modal-content h2, .modal-content h3, [class*="view-modal"] h2) { color: var(--text) !important; }
 body.dark-mode:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) .modal-content label { color: var(--text-muted) !important; }
-body.dark-mode:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) :is(.modal-content input, .modal-content select, .modal-content textarea, #myProfile .profile-input, .coach-search-input) {
+body.dark-mode:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) :is(.modal-content input, .modal-content select, .modal-content textarea, :is(#myProfile, #parametresModal) .profile-input, .coach-search-input) {
   background: #161a20 !important; color: var(--text) !important; border: 1px solid #1e2128 !important; border-radius: 12px !important;
 }
 body.dark-mode:has(#mainApp[style*="display: flex"], #coachApp[style*="display: flex"]) :is(.modal-content input, .modal-content select, .modal-content textarea, .coach-search-input):focus {
