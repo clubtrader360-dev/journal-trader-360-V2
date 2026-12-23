@@ -305,7 +305,7 @@
   /**
    * 22/12 13h24 (Manu) : sur le SITE, « Mon journal » d un coach s ouvrait vide (aucun compte, tout à zéro).
    * À la connexion, un coach atterrit dans le back-office et ses propres données ne sont jamais chargées ;
-   * seule l appli les chargeait (04/12). Un seul chargement par page, jamais pendant la vue d un élève.
+   * seule l appli les chargeait (04/12). 23/12 : l Accueil les demande aussi, il restait à 0. Un seul chargement par page, jamais pendant la vue d un élève.
    */
   let _journalCoach = false;
   function chargerJournalCoach() {

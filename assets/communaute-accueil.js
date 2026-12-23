@@ -1270,7 +1270,7 @@
     const jv = [...centre.querySelectorAll('[data-ac-jv]')];
     if (jv.length) {
       const remplir = () => jv.forEach((el) => {
-        const src = document.getElementById(el.dataset.acJv); let t = src ? src.textContent.replace(/\s+/g, ' ').trim() : '';
+        const src = document.getElementById(el.dataset.acJv); let t = src && window.T360TradesCharges ? src.textContent.replace(/\s+/g, ' ').trim() : '';
         if (el.dataset.acJv === 'rrAtteintsValue') t = t.replace(/\s*trades?$/i, '');
         // 21/12 10h47 (Manu) : pas de centimes sur le P&L de l Accueil.
         if (el.dataset.acJv === 'netPnlValue') t = t.replace(/[.,]\d{1,2}(?!\d)/, '');
@@ -1548,6 +1548,8 @@
     centre.innerHTML = rendreSur(ctx, d);
     if (window.T360Profil) window.T360Profil.majRonds();
     brancher(centre, ctx);
+    // 23/12 01h24 (Manu) : les chiffres d un coach restaient à 0 tant qu il n avait pas ouvert son journal.
+    if (ctx.S.coach && window.Acces && window.Acces.chargerJournalCoach) window.Acces.chargerJournalCoach();
     // Des blocs n ont pas répondu à temps : on recharge en silence, 3 fois au plus.
     if (d && d.t && d.t._expire) { ctx._reprises = (ctx._reprises || 0) + 1; if (ctx._reprises <= 3) setTimeout(() => { if (document.contains(centre)) afficher(centre, ctx); }, 3000); }
     else ctx._reprises = 0;
@@ -1587,6 +1589,21 @@
     var vide = w.querySelector('.ac-v'); if (!vide) return;
     vide.outerHTML = '<div class="ac-anneau ac-anneau--win" role="img" aria-label="' + v + ' % de journées gagnantes"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ac-anneau__fond" cx="50" cy="50" r="42"/><circle class="ac-anneau__val" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="' + v + ' 100"/></svg><div class="ac-anneau__v ac-num">' + v + '<small>%</small></div></div>';
   });
+})();
+
+/* 23/12 (Manu) : dans l appli, les petits blocs Score, Win rate et Day win suivent aussi le journal. */
+(function () {
+  function poser(nom, html) {
+    var el = document.querySelector('#communauteApp .ac-stories [data-ac-st="' + nom + '"] .ac-st__in');
+    if (el) { el.innerHTML = html; el.closest('.ac-st').setAttribute('aria-label', nom + ' : ' + el.textContent); }
+  }
+  var borne = function (v) { return Math.max(0, Math.min(100, Number(v) || 0)); };
+  window.addEventListener('t360-score', function () {
+    if (!window.T360Score) return;
+    poser('Score', borne(window.T360Score.note).toFixed(1));
+    poser('Win rate', Math.round(borne((window.T360Score.axes || [])[0])) + '<small>%</small>');
+  });
+  window.addEventListener('t360-daywin', function () { poser('Day win', Math.round(borne(window.T360DayWin)) + '<small>%</small>'); });
 })();
 
 /* 20/12 (Manu) : le bloc Trader 360 Score de l Accueil se met à jour dès que le journal recalcule le score. */
