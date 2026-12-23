@@ -232,7 +232,9 @@ function runExpertSystem(trades, journalEntries, score, accounts, historicalTrad
   }
 
   // R2 — Surtrading
-  const surtradingDays = Object.entries(tradesByDay).filter(([, ts]) => ts.length > 4);
+  // 23/12 (Manu) : une journée cochée « Scalper plus » dans la séance fait partie de la méthode, elle ne compte pas.
+  const joursScalp = new Set((journalEntries || []).filter(e => Array.isArray(e.positive_points) && e.positive_points.includes('Scalper plus')).map(e => String(e.entry_date).slice(0, 10)));
+  const surtradingDays = Object.entries(tradesByDay).filter(([d, ts]) => ts.length > 4 && !joursScalp.has(String(d).slice(0, 10)));
   if (surtradingDays.length >= 3) {
     insights.push({ severity: 'high', type: 'overtrading',
       message: `${surtradingDays.length} journées de surtrading cette semaine (plus de 4 trades/jour). La méthode T360 enseigne 3-4 max.`,

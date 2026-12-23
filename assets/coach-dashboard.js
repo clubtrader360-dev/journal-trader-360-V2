@@ -246,6 +246,7 @@
             jr.data.forEach(function (e) {
               var d = String(e.entry_date).slice(0, 10);
               if (Array.isArray(e.positive_points) && e.positive_points.length) cache.dailyActions[d] = (cache.dailyActions[d] || 0) + 1;
+              if (Array.isArray(e.positive_points) && e.positive_points.indexOf('Scalper plus') >= 0) (cache.scalp = cache.scalp || {})[d + '|' + e.user_id] = 1; // 23/12 : jamais du surtrading
               if (Array.isArray(e.errors_committed) && e.errors_committed.length) cache.dailyErrors[d] = (cache.dailyErrors[d] || 0) + 1;
               var k = d + '|' + e.user_id; if (!seenJ[k]) { seenJ[k] = 1; dailyJournal[d] = (dailyJournal[d] || 0) + 1; }
             });
@@ -437,7 +438,7 @@
       if (!trades.length) return;
       var monthPnl = trades.reduce(function (a, t) { return a + (parseFloat(t.pnl) || 0); }, 0);
       var byDay = {}; trades.forEach(function (t) { var d = String(t.trade_date || t.date).slice(0, 10); (byDay[d] = byDay[d] || []).push(t); });
-      var overDays = Object.keys(byDay).filter(function (d) { return byDay[d].length > 4; });
+      var overDays = Object.keys(byDay).filter(function (d) { return byDay[d].length > 4 && !(cache.scalp && cache.scalp[d + '|' + (s.user && s.user.uuid)]); });
       if (overDays.length >= 1) alertCache.surtrading.push({ name: name, pnl: monthPnl, n: overDays.length, unit: 'journée(s) >4 trades' });
       var sorted = trades.slice().sort(function (a, b) { return (String(a.trade_date) + (a.entry_time || '')).localeCompare(String(b.trade_date) + (b.entry_time || '')); });
       var lossesArr = sorted.filter(function (t) { return (parseFloat(t.pnl) || 0) < 0; });
