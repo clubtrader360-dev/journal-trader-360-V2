@@ -269,7 +269,7 @@
   /** Le bandeau sous le titre « Intermédiaire ». Le bouton n apparait qu une fois les quiz réussis. */
   function bandeauDelai(niv) {
     if (!_delai || niv.cle !== 'intermediaire' || niveauAcquis(niv)) return '';
-    if (_delai.leveeLe) return `<div class="delai14"><p><b>Ta demande est signée.</b> On vérifie tes quiz, puis on ouvre ton niveau.</p></div>`;
+    if (_delai.leveeLe) return `<div class="delai14"><p><b>Ta demande est signée.</b> Ton niveau Intermédiaire s’ouvre à ta prochaine visite.</p></div>`;
     const pret = !quizManquantsAvant(niv).length;
     return `<div class="delai14"><p><b>Ce niveau peut s’ouvrir à partir du ${txt(jourDelai())}</b>, à la fin de tes 14 jours de rétractation. ${pret ? 'Tu as réussi tes quiz et tu veux avancer plus vite ? Tu peux le demander.' : 'D’ici là, réussis les quiz du niveau Débutant.'}</p>
       ${pret && !vueCoach() ? '<button type="button" class="btn btn-ghost" data-lever-delai>Commencer plus tôt</button>' : ''}</div>`;
@@ -316,8 +316,12 @@
       try {
         const r = await appelLevee({ action: 'lever_retractation', nom, demande: true, perte: true, version: t.version }, true);
         _delai.leveeLe = r.levee_le;
-        f.innerHTML = '<h2 class="f-bienvenue__titre">C’est signé</h2><p class="f-levee__note">Ta confirmation part par e-mail. On vérifie tes quiz, puis on ouvre ton niveau.</p><button type="button" class="btn btn-gold">Fermer</button>';
-        const b = f.querySelector('button'); b.addEventListener('click', () => d.close()); b.focus();
+        // 23/12 15h51 (Manu) : plus d ouverture à la main. La levée signée vaut la fin des 14 jours,
+        // le passage se fait tout de suite (progression_niveau) et la notification de félicitations part.
+        let ouvert = false;
+        try { const p = await cli().rpc('progression_niveau'); ouvert = !!(p.data && p.data.rang >= 2); } catch (x) { ouvert = false; }
+        f.innerHTML = `<h2 class="f-bienvenue__titre">C’est signé</h2><p class="f-levee__note">Ta confirmation part par e-mail. ${ouvert ? 'Ton niveau Intermédiaire est ouvert.' : 'Ton niveau Intermédiaire s’ouvre dans un instant.'}</p><button type="button" class="btn btn-gold">${ouvert ? 'Voir mon niveau' : 'Fermer'}</button>`;
+        const b = f.querySelector('button'); b.addEventListener('click', () => { d.close(); if (ouvert) { try { if (window.Acces && window.Acces.vouloir) window.Acces.vouloir('formation'); } catch (x) { /* rien */ } window.location.reload(); } }); b.focus();
         document.querySelectorAll('#formationApp .delai14').forEach((x) => { x.outerHTML = bandeauDelai(D().NIVEAUX_PARCOURS[1]); });
       } catch (e) { err.textContent = e.message; ok.disabled = false; ok.textContent = 'Signer ma demande'; }
     });

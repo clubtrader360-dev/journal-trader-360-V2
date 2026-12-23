@@ -165,7 +165,11 @@
       const q = Math.min(4, n.quiz_debutant || 0); const j = Math.min(14, n.jours || 0);
       return { suivant: 'Intermédiaire', items: [
         { ok: q >= 4, part: q / 4, texte: q >= 4 ? 'Les 4 quiz du niveau Débutant sont réussis.' : `Réussis les quiz du niveau Débutant (${q} sur 4 pour l’instant).` },
-        { ok: j >= 14, part: j / 14, texte: j >= 14 ? 'Tes 14 premiers jours sont passés.' : `Encore ${14 - j} jour${14 - j > 1 ? 's' : ''}. Le passage se fait 14 jours après la réception de tes accès.` },
+        n.levee_le
+          ? { ok: true, part: 1, texte: 'Tu as signé la levée de ton délai de rétractation.' }
+          : !n.dans_delai
+            ? { ok: true, part: 1, texte: 'Tes 14 jours de rétractation sont passés.' }
+            : { ok: false, part: j / 14, texte: `Ton niveau peut s’ouvrir à partir du ${new Date(n.fin_delai + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}, à la fin de tes 14 jours de rétractation.` },
       ] };
     }
     if (n.rang === 2) {
@@ -188,7 +192,17 @@
       <button type="button" class="pf-niveau__barre" data-profil-niveau aria-label="Progression vers ${esc(e.suivant)}, ${pct} %"><i style="width:${pct}%"></i></button>
       <div class="pf-niveau__bas"><span>Vers ${esc(e.suivant)}</span><span>${pct} %</span></div>
       ${P.niveauDetail ? `<ul class="pf-niveau__liste">${e.items.map((x) => `<li class="${x.ok ? 'est-ok' : ''}">${esc(x.texte)}</li>`).join('')}</ul>` : ''}
+      ${n.peut_lever ? '<p class="pf-niveau__levee">Tu as fini le niveau Débutant avant la fin de tes 14 jours. Tu peux commencer l’Intermédiaire tout de suite en renonçant à ton délai de rétractation.</p><button type="button" class="pf-niveau__bouton" data-profil-lever>Commencer plus tôt</button>' : ''}
     </div>`;
+  }
+
+  async function versLevee() {
+    try { if (window.Acces && window.Acces.entrer) window.Acces.entrer('formation'); } catch (x) { /* rien */ }
+    for (let i = 0; i < 60; i++) {
+      const bt = document.querySelector('#formationApp [data-lever-delai]');
+      if (bt) { bt.scrollIntoView({ behavior: 'smooth', block: 'center' }); bt.click(); return; }
+      await new Promise((r) => setTimeout(r, 150));
+    }
   }
 
   async function ouvrir() {
@@ -233,6 +247,8 @@
 
   function clic(e) {
     if (e.target.closest('[data-profil-niveau]')) { P.niveauDetail = !P.niveauDetail; return rendre(); }
+    // 23/12 15h51 (Manu) : la levée de rétractation se signe dans la Formation (fenêtre du 22/12), on y va et on l ouvre.
+    if (e.target.closest('[data-profil-lever]')) { fermer(); return versLevee(); }
     if (e.target.closest('[data-profil-admin]')) { fermer(); try { window.T360Appli.ouvrirAdmin(); } catch (x) { /* rien */ } return; }
     if (e.target.closest('[data-profil-backoffice]')) { fermer(); try { window.Communaute.quitterVers('coach'); } catch (x) { /* rien */ } return; }
     const menu = document.querySelector('#t360Profil .pf-photo-menu');
