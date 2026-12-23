@@ -478,6 +478,9 @@
         const z = document.getElementById('jqTrades'), pf = document.getElementById('jqPlateformes'); if (!z) return;
         const date = document.getElementById('noteDate').value, sans = !!(document.getElementById('noTradeToday') || {}).checked;
         if (pf) pf.hidden = sans;
+        // « Pas de trade » coché : le bouton de dictée demande pourquoi (Manu, 23/12, 20h12). S'il écoute déjà, son texte change à la fin.
+        const di = document.getElementById('jqDicter');
+        if (di) { di.dataset.repos = sans ? 'Explique pourquoi no trade' : 'Dicter ma séance'; if (di.dataset.etat !== 'ecoute') di.querySelector('span').textContent = di.dataset.repos; }
         z.hidden = sans || !date; if (z.hidden) return;
         const l = tradesDuJour(date), total = l.reduce((s, t) => s + (Number(t.pnl) || 0), 0);
         z.innerHTML = `<label>${l.length > 1 ? 'Tes ' + l.length + ' trades du jour' : l.length ? 'Ton trade du jour' : 'Tes trades du jour'}${l.length ? `<span class="jq-n ${total >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(total)}</span>` : ''}</label>`
@@ -611,7 +614,7 @@
         if (hd && hf) {
             hd.addEventListener('input', () => { if (hd.value && !hf.dataset.choisie) hf.value = plusDeuxHeures(hd.value); if (!hd.value && !hf.dataset.choisie) hf.value = ''; });
             hf.addEventListener('input', () => { hf.dataset.choisie = hf.value ? '1' : ''; }); // fin choisie par le membre : on n'y touche plus
-            document.getElementById('noteForm').addEventListener('reset', () => { hf.dataset.choisie = ''; });
+            document.getElementById('noteForm').addEventListener('reset', () => { hf.dataset.choisie = ''; setTimeout(window.majTradesFormulaire); });
         }
         const nd = document.getElementById('noteDate'); if (nd) nd.addEventListener('change', () => { window.majChecklistFormulaire(); window.majTradesFormulaire(); });
         const nt = document.getElementById('noTradeToday'); if (nt) nt.addEventListener('change', window.majTradesFormulaire);
