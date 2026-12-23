@@ -43,20 +43,12 @@ body:not(.dark-mode) .t360-fen { --f-fond: #faf5ea; --f-carte: #fffdf8; --f-encr
 @media (prefers-reduced-motion: reduce) { .t360-fen[open] { animation: none; } }
 
 /* La vignette, sœur de celle du brief : fond foncé, entourage or, petite flèche. */
-#communauteApp .ac-rhexa { width: 30px; height: 30px; fill: none; stroke: #e8b84b; stroke-width: 2; stroke-linejoin: round; flex: none; }
-#communauteApp .ac-rhexa .ac-rhexa__v { fill: rgba(232,184,75,.3); stroke-width: 1.6; }
-#communauteApp .ac--v2 .ac-kpis2 .ac-vign.ac-vign--rapport { display: flex; align-items: center; justify-content: center; gap: 9px; width: min(100%, 226px); height: 88px; margin: 0; padding: 0 16px 0 12px; overflow: visible; background: #14151a; border-color: rgba(232,184,75,.6); }
-#communauteApp .ac-vr { display: flex; flex-direction: column; text-align: left; line-height: 1.2; }
-#communauteApp .ac-vr b { font-size: 15px; font-weight: 750; color: #fff3c4; }
-#communauteApp .ac-vr small { font-size: 11.5px; color: #d8c89a; white-space: nowrap; }
-#communauteApp .ac-vign--rapport .ac-vign__fl { right: -8px !important; bottom: -8px !important; }
-html.t360-appli #communauteApp .ac-st--rapport .ac-rhexa { width: 32px; height: 32px; }
-html.t360-appli body:not(.dark-mode) #communauteApp .ac-st--rapport .ac-rhexa { stroke: #9a6a14; }
+#communauteApp .ac--v2 .ac-kpis2 .ac-vign.ac-vign--rapport { display: block; width: min(100%, 250px); height: auto; margin: 0; padding: 0; overflow: visible; background: #14151a; border-color: rgba(232,184,75,.6); }
+#communauteApp .ac-vign--rapport img { display: block; width: 100%; height: auto; border-radius: 13px; }
+html.t360-appli #communauteApp .ac-st--rapport .ac-rlogo { display: block; width: 46px; height: 46px; }
+#communauteApp .ac-vign--rapport .ac-vign__fl { right: -11px !important; bottom: -12px !important; }
 /* Bloc sans titre : la vignette remplit le bloc, le « i » reste dans le coin en haut à droite. */
 #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2.ac-kpi2--rapport { position: relative; display: flex !important; flex-direction: column; align-items: center !important; justify-content: center !important; }
-#communauteApp .ac-kpi2--rapport .ac-vign--rapport .ac-rhexa { width: 44px; height: 44px; }
-#communauteApp .ac-kpi2--rapport .ac-vr b { font-size: 20px; }
-#communauteApp .ac-kpi2--rapport .ac-vr small { font-size: 13.5px; }
 /* Ordre voulu (23/12 15h56, Manu) : Checklist, Score, Rapport en haut ; Day win, Win rate, Formation en bas. */
 html:not(.t360-appli) body #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--ck.ac-kpi2--ck.ac-kpi2--ck { order: 1 !important; }
 html:not(.t360-appli) body #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-kpi2.ac-kpi2--score.ac-kpi2--score.ac-kpi2--score { order: 2 !important; }
@@ -67,9 +59,5 @@ html:not(.t360-appli) body #communauteApp .ac--v2 .ac-kpis2.ac-kpis--2-3 > .ac-k
 #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2--rapport > span.ac-i { position: absolute !important; top: 12px; right: 12px; margin: 0 !important; z-index: 3; }
 #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2--rapport > span.ac-i .ac-i__bulle { left: auto !important; right: 0 !important; width: 230px !important; max-width: 230px !important; transform: none !important; text-align: left; white-space: normal; }
 @media (max-width: 700px) {
-  #communauteApp .ac-kpi2--rapport .ac-vign--rapport .ac-rhexa { width: 32px; height: 32px; }
-  #communauteApp .ac-kpi2--rapport .ac-vr b { font-size: 17px; }
-  #communauteApp .ac-kpi2--rapport .ac-vr small { font-size: 12px; }
-  #communauteApp .ac--v2 .ac-kpis2 .ac-vign.ac-vign--rapport { gap: 7px; padding: 0 10px 0 8px; height: 82px; }
   #communauteApp .ac--v2 .ac-kpis2 > .ac-kpi2--rapport > span.ac-i .ac-i__bulle { right: -90px !important; }
 }

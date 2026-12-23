@@ -1,3 +1,4 @@
+-- EN ATTENTE (Manu, 23/12/2026 16h05) : ne pas appliquer le 04/01/2027. Voir QUESTION_JOUR dans assets/communaute-accueil.js.
 -- Question du jour (Manu, 22/12/2026). ⛔ À appliquer à la mise en ligne du 04/01/2027, pas avant,
 -- et seulement une fois les questions validées par Manu.
 create table if not exists public.questions_jour (jour date primary key, question text not null, message_id uuid);

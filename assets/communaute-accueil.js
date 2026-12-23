@@ -49,8 +49,10 @@
     journal: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="k-f" d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path class="k-p" d="M14.5 3.5v4h4z"/><path class="k-t" d="M9 12.5h6M9 16h4"/></svg></span>',
     methode: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><circle class="k-f" cx="12" cy="12" r="8.5"/><circle class="k-o" cx="12" cy="12" r="4.5"/><circle class="k-p" cx="12" cy="12" r="1.8"/></svg></span>',
   };
-  // La vignette du rapport de la semaine : l hexagone du Trader 360 Score, au trait or.
-  const RAPPORT_HEXA = '<svg class="ac-rhexa" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 41.3 14v20L24 44 6.7 34V14z"/><path class="ac-rhexa__v" d="M24 11 35 17.6 37 31.5 24 36 13.5 30 11 16.5z"/></svg>';
+  // Le vrai logo Trader 360, à la place de l hexagone au trait (Manu, 23/12, 16h05).
+  const RAPPORT_LOGO = '<img class="ac-rlogo" src="/assets/marque/t360-hexagone-metal.png" alt="" width="256" height="256">';
+  // Question du jour : EN ATTENTE (Manu, 23/12, 16h05), « on le fera peut-être plus tard ». Repasser à true pour la remettre.
+  const QUESTION_JOUR = false;
   const I = {
     check: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
     copie: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
@@ -178,7 +180,7 @@
       prendre('resas', sur(c.from('coaching_reservations').select('creneau_id, user_id, nom, created_at, annule_le').gte('created_at', new Date(Date.now() - 21 * 86400000).toISOString()).order('created_at').limit(500)));
       // 22/12 (Manu) : question du jour. Déposée chaque matin de bourse dans le Café par la base (source « question »),
       // sans notification. Les réponses sont des réponses à ce message : un seul fil par jour.
-      prendre('questionJour', sur(c.from('communaute_messages').select('id, contenu, created_at').eq('salon_id', 'cafe').eq('source', 'question').eq('supprime', false).gte('created_at', il(1)).order('created_at', { ascending: false }).limit(1)));
+      if (QUESTION_JOUR) prendre('questionJour', sur(c.from('communaute_messages').select('id, contenu, created_at').eq('salon_id', 'cafe').eq('source', 'question').eq('supprime', false).gte('created_at', il(1)).order('created_at', { ascending: false }).limit(1)));
       prendre('replay', sur(c.from('replays').select('id, title, replay_date').order('replay_date', { ascending: false }).limit(8)));
       prendre('recents', sur(c.from('communaute_messages').select('salon_id, auteur_nom, contenu, created_at').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(80)));
     }
@@ -418,7 +420,7 @@
         ${formation ? rond('formation', certifie ? '<svg class="ac-st__cert" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 18v28L32 60 8 46V18Z"/><path d="m22 33 7 7 14-15"/></svg>' : pctFormation == null ? '—' : `${pctFormation}<small>%</small>`, 'Formation') : ''}
         ${rond('journal', wr0 == null ? '—' : `${wr0}<small>%</small>`, 'Win rate')}
         ${''/* 23/12 15h14 (Manu) : le rond « Journal » devient « Rapport » : il ouvre le dernier rapport de la semaine. */}
-        <button type="button" class="ac-st ac-st--rapport" data-ac-st="Rapport" data-t360-fenetre="rapports" aria-label="Lire mon dernier rapport de la semaine"><span class="ac-st__rond"><span class="ac-st__in">${RAPPORT_HEXA}</span></span><span class="ac-st__l">Rapport</span></button>
+        <button type="button" class="ac-st ac-st--rapport" data-ac-st="Rapport" data-t360-fenetre="rapports" aria-label="Lire mon dernier rapport de la semaine"><span class="ac-st__rond"><span class="ac-st__in">${RAPPORT_LOGO}</span></span><span class="ac-st__l">Rapport</span></button>
         ${[['profitFactorValue', 'Profit factor'], ['avgWinLossValue', 'Gain / perte'], ['rrAtteintsValue', 'RR atteints'], ['tradesMethodeValue', 'Méthode']].map(([id, nom]) => blocJournal(id, nom)).join('')}
       </section>` : '';
     const kpis = stories ? '' : accompagne ? `
@@ -442,7 +444,7 @@
              grande, le « i » dans le coin ; en bas Day win à gauche, Win rate au milieu, Formation à droite. */}
         <div class="ac-card ac-kpi2 ac-kpi2--rapport">
           ${infoI('Ton rapport de la semaine : ton score, ton axe prioritaire et ton plan d’action. Un nouveau rapport paraît chaque dimanche à 18h si tu as pris au moins un trade dans la semaine. Tu y retrouves aussi tous les précédents.')}
-          <button type="button" class="ac-vign ac-vign--rapport" data-t360-fenetre="rapports" aria-label="Lire mon dernier rapport de la semaine">${RAPPORT_HEXA}<span class="ac-vr"><b>Rapport</b><small>de la semaine</small></span><i class="ac-vign__fl">${I.fleche}</i></button>
+          <button type="button" class="ac-vign ac-vign--rapport" data-t360-fenetre="rapports" aria-label="Lire mon dernier rapport de la semaine"><img src="/assets/rapport-vignette-sombre.png" alt="" width="904" height="384"><i class="ac-vign__fl">${I.fleche}</i></button>
         </div>
         ${''/* 20/12 10h13 (Manu) : bloc Win rate, présenté comme le bloc Formation (anneau or), avec le taux de
              réussite calculé par le journal (le même que dans le Trader 360 Score). */}
@@ -503,6 +505,7 @@
     /* QUESTION DU JOUR (Manu, 22/12) : seulement celle d aujourd hui, sinon pas de bloc. Avant le 4 janvier,
        la préversion montre un exemple qui n envoie rien. */
     const carteQuestionJour = (() => {
+      if (!QUESTION_JOUR) return '';
       const reelle = (t.questionJour || []).find((q) => jourParis(new Date(q.created_at)) === auj);
       const essai = !reelle && typeof location !== 'undefined' && /-git-preview-/.test(location.hostname);
       if (!reelle && !essai) return '';
