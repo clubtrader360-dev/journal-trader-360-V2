@@ -453,7 +453,7 @@
         ${''/* 20/12 09h45 (Manu) : le bloc Méthode laisse la place au Trader 360 Score du journal : l hexagone avec
              ses niveaux et la note, sans les noms des axes (ils sont dans le « i »). */}
         <div class="ac-card ac-kpi2 ac-kpi2--score" data-ac-score>
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trader 360 Score</span><span class="ac-l__court">Score</span></span>${infoI('Ta note de trader sur 100, calculée dans ton journal : taux de réussite, régularité, profit factor, drawdown max, gain / perte moyen et récupération.')}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trader 360 Score</span><span class="ac-l__court">Score</span></span>${infoI('Ta note de trader sur 100, calculée dans ton journal : taux de réussite, régularité, profit factor, drawdown max, gain / perte moyen et tenue du journal.')}</div>
           ${scoreHexa()}
         </div>
         ${''/* 20/12 10h13 (Manu) : bloc Win rate, présenté comme le bloc Formation (anneau or), avec le taux de

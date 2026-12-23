@@ -370,6 +370,7 @@
             try { if (typeof window.updateWarnings === 'function' && document.getElementById('warningsBanner')) window.updateWarnings(); } catch (e) { console.warn('[JOURNAL] points à surveiller', e); }
             
             await chargerChecklists();
+            if (window.majTenueJournal) window.majTenueJournal(true);
             // Afficher les entrées dans le DOM (le jour choisi dans le calendrier reste affiché)
             displayJournalEntries(data);
             if (window.selectedJournalDate) window.afficherSeancesDuJour(window.selectedJournalDate);
@@ -439,6 +440,7 @@
             const { data, error } = await supabase.from('checklist_validations').select('validation_date, items_checked, total_items, validated_at, details').eq('user_id', window.currentUser.uuid);
             if (error || !Array.isArray(data)) return;
             checklists = new Map(data.map(l => [l.validation_date, l]));
+            window.T360Checklists = data; // Tenue du journal (carte et Trader 360 Score)
         } catch (err) { console.warn('[JOURNAL] checklist non lue :', err); }
     }
     const heureParis = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
@@ -1001,6 +1003,8 @@ ${data.content}
     window.addNote = addNote;
     window.addJournalEntry = addJournalEntry;
     window.loadJournalEntries = loadJournalEntries;
+    // Checklist validée à l instant : la note de tenue suit, sans recharger la page (23/12)
+    window.T360RelireChecklists = () => chargerChecklists().then(() => { if (window.majTenueJournal) window.majTenueJournal(true); });
     window.deleteJournalEntry = deleteJournalEntry;
     window.viewJournalEntry = viewJournalEntry;
     window.editJournalEntry = editJournalEntry;

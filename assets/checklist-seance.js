@@ -102,7 +102,7 @@
       if (error) {
         console.warn('[CHECKLIST] enregistrement refusé :', error.message);
         signaler('Ta checklist est gardée sur cet appareil, mais pas encore enregistrée en ligne. Réessaie dans un instant.');
-      } else signaler('');
+      } else { signaler(''); if (window.T360RelireChecklists) window.T360RelireChecklists(); } // la note « Tenue du journal » suit
     } catch (e) {
       console.warn('[CHECKLIST] enregistrement :', e);
       signaler('Pas de connexion : ta checklist est gardée sur cet appareil.');

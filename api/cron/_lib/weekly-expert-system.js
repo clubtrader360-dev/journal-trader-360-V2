@@ -4,6 +4,7 @@
 // 100% rules-based (0€ d'IA). Formules répliquées du dashboard pour cohérence.
 // ========================================================================
 
+import '../../../assets/tenue-journal.js'; // pose globalThis.T360Tenue, la formule partagée
 import { Resvg } from '@resvg/resvg-js';
 import { VERROU_SVG } from './marque.js';
 import path from 'node:path';
@@ -133,10 +134,15 @@ function formatDate(dateStr) {
 // ========================================================================
 // TRADER 360 SCORE — réplique exacte du dashboard (index.html ~13597-13700)
 // Par compte actif puis moyenne. Composants : winRate, profitFactor, avgRatio,
-// consistency, drawdown, recovery (poids 0.20/0.25/0.20/0.15/0.10/0.10).
+// consistency, drawdown, journal (poids 0.20/0.25/0.20/0.15/0.10/0.10, assets/tenue-journal.js).
 // ========================================================================
-function computeTraderScore(trades, accounts) {
+const { T360Tenue } = globalThis;
+// `suivi` = { entrees, checklists } : la Tenue du journal remplace la Récupération (Manu, 23/12/2026).
+function computeTraderScore(trades, accounts, suivi) {
   const activeAccounts = (accounts || []).filter(a => a.active !== false);
+  const ouverts = new Set(activeAccounts.map(a => a.id));
+  const tenue = T360Tenue.calculer(trades.filter(t => ouverts.has(t.account_id)), suivi);
+  const journal = tenue ? tenue.note : null;
   const accountScores = [];
   for (const account of activeAccounts) {
     const at = trades.filter(t => t.account_id === account.id);
@@ -167,18 +173,13 @@ function computeTraderScore(trades, accounts) {
     const totalProfit = Math.abs(cumulative);
     const drawdownPct = totalProfit > 0 ? (maxDrawdown / totalProfit) * 100 : 0;
     const drawdownScore = Math.max(0, 100 - drawdownPct);
-    const recoveryFactor = maxDrawdown > 0 ? totalProfit / maxDrawdown : (totalProfit > 0 ? 5 : 0);
-    const recoveryScore = Math.min(100, (recoveryFactor / 5) * 100);
-
-    const w = { winRate: 0.20, profitFactor: 0.25, avgRatio: 0.20, consistency: 0.15, drawdown: 0.10, recovery: 0.10 };
-    const globalScore = winRate * w.winRate + profitFactorScore * w.profitFactor + avgRatioScore * w.avgRatio
-      + consistencyScore * w.consistency + drawdownScore * w.drawdown + recoveryScore * w.recovery;
-
-    accountScores.push({ winRate, profitFactor: profitFactorScore, avgRatio: avgRatioScore, consistency: consistencyScore, drawdown: drawdownScore, recovery: recoveryScore, globalScore });
+    const b = { winRate, profitFactor: profitFactorScore, avgRatio: avgRatioScore, consistency: consistencyScore, drawdown: drawdownScore, journal };
+    b.globalScore = T360Tenue.score(b);
+    accountScores.push(b);
   }
 
   if (accountScores.length === 0) {
-    return { globalScore: 0, components: { winRate: 0, profitFactor: 0, avgRatio: 0, consistency: 0, drawdown: 0, recovery: 0 } };
+    return { globalScore: 0, components: { winRate: 0, profitFactor: 0, avgRatio: 0, consistency: 0, drawdown: 0, journal: 0 } };
   }
   const avg = (k) => accountScores.reduce((s, a) => s + a[k], 0) / accountScores.length;
   return {
@@ -189,7 +190,7 @@ function computeTraderScore(trades, accounts) {
       avgRatio: Math.round(avg('avgRatio')),
       consistency: Math.round(avg('consistency')),
       drawdown: Math.round(avg('drawdown')),
-      recovery: Math.round(avg('recovery')),
+      journal: journal == null ? null : Math.round(journal),
     }
   };
 }
@@ -200,12 +201,13 @@ const COMPONENT_RECOMMENDATIONS = {
   avgRatio: { label: 'Ratio Gain/Perte', recommendation: "Ton ratio gain moyen / perte moyenne est faible. Tu fermes tes gagnants trop tôt OU laisses courir tes pertes. Action : sors strictement sur le RR1/RR2 défini avant le trade. Pas avant, pas après." },
   consistency: { label: 'Régularité', recommendation: "Tes profits dépendent trop d'un seul jour. Quand ce jour disparaît, ta semaine s'effondre. Cette semaine, vise 3 jours profitables minimum, même de petits montants. La régularité bat l'éclat." },
   drawdown: { label: 'Max Drawdown', recommendation: "Ton drawdown maximum est trop important. Cette semaine : si tu enchaînes 2 pertes consécutives → cap à 3 trades MAX dans la journée + revue de la session avant de repartir." },
-  recovery: { label: 'Recovery Factor', recommendation: "Tu mets trop de temps à récupérer tes pertes (ratio Profit/Drawdown insuffisant). Renforce : 1 session perdante = STOP immédiat, journal obligatoire, retour le lendemain seulement." },
+  journal: { label: 'Tenue du journal', recommendation: "Ton journal n'est pas assez rempli pour t'aider à progresser. Cette semaine, valide ta checklist avant chaque séance, puis écris ta séance le jour même avec tes émotions et une capture. Sur chaque trade, note le setup, le stop et si tu étais dans la méthode." },
 };
 
 function findWeakestComponent(components) {
   let weakest = null;
   for (const [name, score] of Object.entries(components)) {
+    if (score == null) continue; // branche pas lisible : on ne la désigne pas comme la plus faible
     if (!weakest || score < weakest.score) weakest = { name, score };
   }
   if (!weakest) return null;
@@ -464,7 +466,7 @@ function buildT360RadarSVG(components) {
     { label: 'Profit factor',   value: Math.round(c.profitFactor || 0) },
     { label: 'Max drawdown',    value: Math.round(c.drawdown || 0) },
     { label: 'Avg win/loss',    value: Math.round(c.avgRatio || 0) },
-    { label: 'Recovery factor', value: Math.round(c.recovery || 0) },
+    { label: 'Tenue du journal', value: Math.round(c.journal || 0) },
   ];
   const cx = 180, cy = 180, R = 100;
   const angleAt = i => (-90 + i * 60) * Math.PI / 180;
@@ -570,14 +572,14 @@ function buildLogo(mode) {
 // radarMode : 'cid' (email — img cid: + attachment, Gmail-safe) ou 'datauri' (preview navigateur).
 // Retourne { html, attachments } (attachments vide en mode datauri).
 function generateWeeklyReportHTML(o) { return o.sombre ? enSombre(() => rendreRapport(o)) : rendreRapport(o); }
-function rendreRapport({ user, trades, journalEntries, accounts, historicalTrades, startDate, endDate, radarMode = 'cid', genereLe = null }) {
+function rendreRapport({ user, trades, journalEntries, suivi, accounts, historicalTrades, startDate, endDate, radarMode = 'cid', genereLe = null }) {
   const totalTrades = trades.length;
   const totalPnl = trades.reduce((s, t) => s + pnlOf(t), 0);
   const winRate = computeWinRate(trades);
   const pf = computeProfitFactor(trades);
   const pfDisplay = pf >= 99.99 ? '∞' : pf.toFixed(2);
   const totalRR = computeTotalRR(trades, accounts);
-  const score = computeTraderScore(trades, accounts);
+  const score = computeTraderScore(trades, accounts, suivi);
   const weakest = findWeakestComponent(score.components);
   const insights = runExpertSystem(trades, journalEntries, score, accounts, historicalTrades);
   const actions = buildActionPlan(insights, weakest);

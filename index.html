@@ -2558,7 +2558,8 @@
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261222a"></script>
 <script src="/supabase-trades.js?v=20261222r"></script>
-<script src="/supabase-journal.js?v=20261223j"></script>
+<script src="/assets/tenue-journal.js?v=20261223"></script>
+<script src="/supabase-journal.js?v=20261223k"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js?v=20261223b"></script>
 <script src="/supabase-account-costs.js"></script>
@@ -2587,7 +2588,7 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=435"></script>
+<script src="/assets/appli-trader360.js?v=436"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=17" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -3578,7 +3579,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261223q">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261223r">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="preload" as="image" href="/assets/marque/t360-logo-metal.png?v=3">
@@ -4962,17 +4963,17 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </div>
                     </div>
 
-                    <!-- RR1/RR2 Atteint -->
+                    <!-- Tenue du journal (Manu 23/12, 14h42), à la place de RR1/RR2 qui devient un gros bloc plus bas. Calcul : assets/tenue-journal.js -->
                     <div class="metric-item">
                         <div class="metric-header">
-                            RR1/RR2<span class="t360-hors-appli"> atteint</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Nombre de trades où vous avez atteint RR1 ou RR2 pendant le trade. Cela permet d'identifier les opportunités où vous auriez pu optimiser votre sortie.</span></i>
+                            <span class="t360-titre-long">Tenue du journal</span><span class="t360-titre-court">Tenue</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Note sur 100 de la tenue de votre journal. 40 points si le journal est rempli chaque jour où vous tradez. 20 points si la checklist est validée ces jours-là. 25 points pour des séances détaillées : texte, émotions avant et après, points positifs ou erreurs, capture. 15 points pour des trades détaillés : setup, stop, méthode cochée.</span></i>
                         </div>
                         <div class="metric-main">
-                            <div class="metric-value-medium" id="rrAtteintsValue">0 trades</div>
-                            <!-- Deux petits carrés verts, RR1 et RR2 (Manu 11/12) -->
+                            <div class="metric-value-medium" id="tenueJournalValue">—</div>
+                            <div class="tenue-barre"><i id="tenueJournalBar"></i></div>
                             <div class="kpi-squares">
-                                <div class="kpi-sq kpi-sq-ok"><span>RR1</span><b id="rr1Count">0</b></div>
-                                <div class="kpi-sq kpi-sq-ok"><span>RR2</span><b id="rr2Count">0</b></div>
+                                <div class="kpi-sq kpi-sq-or" title="Jours de trade avec le journal rempli"><span>Journal</span><b id="tenueJournalJours">0/0</b></div>
+                                <div class="kpi-sq kpi-sq-or" title="Jours de trade avec la checklist validée"><span>Check<span class="t360-hors-appli">list</span></span><b id="tenueJournalChecklists">0/0</b></div>
                             </div>
                         </div>
                     </div>
@@ -5428,6 +5429,21 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             </div>
                         </div>
                         
+                        <!-- RR1/RR2 atteint : ancienne petite carte du haut, devenue un bloc à part (Manu 23/12, 14h42) -->
+                        <div class="trader-card p-4 mt-6">
+                            <h3 class="text-lg font-semibold mb-4 flex items-center">
+                                <i class="fas fa-bullseye text-green-600 mr-2"></i>
+                                RR1/RR2 atteint <i class="fas fa-info-circle info-icon" style="color: #ccc; margin-left: 8px;"><span class="tooltip">Nombre de trades où vous avez atteint RR1 ou RR2 pendant le trade. Cela permet d'identifier les opportunités où vous auriez pu optimiser votre sortie.</span></i>
+                            </h3>
+                            <div class="rr-bloc">
+                                <div class="metric-value-medium" id="rrAtteintsValue">0 trades</div>
+                                <div class="kpi-squares">
+                                    <div class="kpi-sq kpi-sq-ok"><span>RR1</span><b id="rr1Count">0</b></div>
+                                    <div class="kpi-sq kpi-sq-ok"><span>RR2</span><b id="rr2Count">0</b></div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Tendance/Contre-tendance Analysis Module -->
                         <div class="trader-card p-4 mt-6">
                             <h3 class="text-lg font-semibold mb-4 flex items-center">
@@ -5461,7 +5477,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <h3 class="text-lg font-semibold mb-2 flex items-center">
                             Trader 360 Score <i class="fas fa-info-circle info-icon text-gray-400 ml-2"><span class="tooltip">Score global évaluant votre performance de trading sur plusieurs critères : win rate, profit factor, consistency, et gestion du risque.</span></i>
                         </h3>
-                        <div class="chart-container" style="height: 335px; display: flex; align-items: center; justify-content: center; margin-top: -18px;">
+                        <div class="chart-container" style="height: 335px; display: flex; align-items: center; justify-content: center; margin: -18px -16px 0; width: calc(100% + 32px); max-width: none;">
                             <canvas id="traderScoreChart"></canvas>
                         </div>
                         <div class="mt-1 text-center">
@@ -5655,7 +5671,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         window.applyMantraPos();
                         ['traderScoreChart', 'dailyPnlChart', 'durationChart'].forEach(function (id) { var c = card(id); if (c) side2.appendChild(c); });
                         // Taille au choix des cartes de la colonne du calendrier : en long ou en carré (Manu 11/12)
-                        var SIZE_IDS = ['pnlDrawdownChart', 'tradeTimeChart', 'consistencyRatio', 'dailyPnlChart', 'durationChart', 'traderScoreChart', 'mantraText', 'recentTradesContainer', 'trendAnalysisContainer', 'protectionAnalysisContainer', 'warningsBanner'];
+                        var SIZE_IDS = ['pnlDrawdownChart', 'tradeTimeChart', 'consistencyRatio', 'dailyPnlChart', 'durationChart', 'traderScoreChart', 'mantraText', 'recentTradesContainer', 'trendAnalysisContainer', 'protectionAnalysisContainer', 'rrAtteintsValue', 'warningsBanner'];
                         var cardOf = function (id) { var e = document.getElementById(id); if (!e) return null; return id === 'warningsBanner' ? e : (e.closest('.trader-card') || e); };
                         SIZE_IDS.forEach(function (id) {
                             var c = cardOf(id); if (!c) return;
@@ -5669,7 +5685,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             h.appendChild(b);
                         });
                         // Une carte posée sous le calendrier garde sa taille de carré, elle ne s'étire pas toute seule (Manu 11/12)
-                        var SIZE_DEFAULTS = { pnlDrawdownChart: 'sq', tradeTimeChart: 'sq', consistencyRatio: 'sq', dailyPnlChart: 'sq', durationChart: 'sq', traderScoreChart: 'sq', mantraText: 'long', recentTradesContainer: 'sq', trendAnalysisContainer: 'sq', protectionAnalysisContainer: 'sq', warningsBanner: 'sq' };
+                        var SIZE_DEFAULTS = { pnlDrawdownChart: 'sq', tradeTimeChart: 'sq', consistencyRatio: 'sq', dailyPnlChart: 'sq', durationChart: 'sq', traderScoreChart: 'sq', mantraText: 'long', recentTradesContainer: 'sq', trendAnalysisContainer: 'sq', protectionAnalysisContainer: 'sq', rrAtteintsValue: 'sq', warningsBanner: 'sq' };
                         window.T360CardSizes = Object.assign({}, SIZE_DEFAULTS, window.T360CardSizes || {});
                         window.applyCardSizes = function () {
                             SIZE_IDS.forEach(function (id) {
@@ -13984,6 +14000,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         };
         // Fonction pour mettre à jour la bannière TradersZella
         window.updateBanner = function() {
+            window.majTenueJournal();
             // ✅ Utiliser les trades filtrés par comptes actifs
             const filteredTrades = getFilteredTrades();
             console.log('[BANNER] Trades filtrés:', filteredTrades.length, 'sur', trades.length, 'total');
@@ -15508,7 +15525,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             traderScoreChart = new Chart(ctx, {
                 type: 'radar',
                 data: {
-                    labels: ['Taux de réussite', 'Régularité', 'Profit factor', 'Drawdown max', 'Gain / perte moyen', 'Récupération'],
+                    labels: ['Taux de réussite', 'Régularité', 'Profit factor', 'Drawdown max', 'Gain / perte moyen', 'Tenue du journal'],
                     datasets: [{
                         label: 'Trader 360 Score',
                         data: [75, 68, 82, 45, 70, 60],
@@ -15546,12 +15563,19 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 showLabelBackdrop: false,
                                 backdropColor: 'transparent',
                                 color: () => document.body.classList.contains('dark-mode') ? '#ffffff' : '#1f2937',
-                                font: { size: 13, weight: '600' },
+                                // petit hexagone : des chiffres plus petits et moins nombreux, sinon ils se chevauchent
+                                callback: function (v) { return this.chart.width < 340 && v % 40 ? '' : v; },
+                                font: (c) => ({ size: c.chart.width < 340 ? 11 : 13, weight: '600' }),
                                 z: 1
                             },
                             pointLabels: {
                                 color: () => document.body.classList.contains('dark-mode') ? '#f4e4c1' : '#2d281f',
-                                font: { size: 14, weight: '600' },
+                                // 23/12 18h49 (Manu) : quand la fenêtre se raccourcit, les noms passent à la ligne au lieu d être rognés
+                                callback: function (nom) {
+                                    if (this.chart.width >= 460) return nom;
+                                    return { 'Gain / perte moyen': ['Gain /', 'perte', 'moyen'], 'Tenue du journal': ['Tenue', 'du', 'journal'] }[nom] || nom.replace('Taux de ', 'Taux de\n').replace(/ (factor|max)$/, '\n$1').split('\n');
+                                },
+                                font: (c) => ({ size: c.chart.width < 200 ? 10 : c.chart.width < 300 ? 12 : 14, weight: '600' }),
                                 padding: 3
                             }
                         }
@@ -15831,6 +15855,24 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // FONCTIONS DE MISE À JOUR DES GRAPHIQUES
         // ==========================================
         
+        // Tenue du journal (Manu 23/12). null tant que le journal ou les checklists ne sont pas lus : jamais un faux zéro.
+        function suiviJournal() {
+            return Array.isArray(window.journalEntries) && Array.isArray(window.T360Checklists) ? { entrees: window.journalEntries, checklists: window.T360Checklists } : null;
+        }
+        // La petite carte du haut. `aussiLeScore` : le journal vient de changer, l hexagone se recalcule aussi.
+        window.majTenueJournal = function(aussiLeScore) {
+            const t = window.T360Tenue.calculer(getFilteredTrades(), suiviJournal());
+            const mettre = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+            mettre('tenueJournalValue', t ? Math.round(t.note) + '/100' : '—');
+            mettre('tenueJournalJours', t ? t.journal + '/' + t.jours : '0/0');
+            mettre('tenueJournalChecklists', t ? t.checklist + '/' + t.joursChecklist : '0/0');
+            const b = document.getElementById('tenueJournalBar'); if (b) b.style.width = (t ? t.note : 0) + '%';
+            if (!aussiLeScore) return;
+            const ouverts = accounts.filter(a => a.active === true).map(a => a.id);
+            const l = accounts.length ? trades.filter(x => ouverts.includes(x.accountId)) : trades;
+            if (l.length) updateTraderScoreChart(l);
+        };
+
         // Le chiffre ET la jauge du score Trader 360, toujours ensemble.
         function afficherScore360(v) {
             const n = Math.max(0, Math.min(100, Number(v) || 0));
@@ -15840,7 +15882,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (bar) bar.style.width = n + '%';
             // 20/12 (Manu) : l Accueil montre ce même score (bloc à la place de Méthode). On le publie ici,
             // et on le garde sur l appareil pour l afficher dès l ouverture suivante.
-            if (!window.T360TradesCharges) return; // trades pas encore chargés : on garde le dernier vrai score
+            if (!window.T360TradesCharges || !suiviJournal()) return; // trades ou journal pas encore chargés : on garde le dernier vrai score
             try {
                 const d = (typeof traderScoreChart !== 'undefined' && traderScoreChart && traderScoreChart.data) ? traderScoreChart.data.datasets[0].data.map(Number) : [0, 0, 0, 0, 0, 0];
                 window.T360Score = { note: n, axes: d };
@@ -15873,6 +15915,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             }
             
             const accountScores = [];
+            const tenue = window.T360Tenue.calculer(filteredTrades, suiviJournal());
+            const tenueNote = tenue ? tenue.note : null;
             
             activeAccounts.forEach(account => {
                 const accountTrades = filteredTrades.filter(t => t.accountId === account.id);
@@ -15936,28 +15980,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 const drawdownPct = totalProfit > 0 ? (maxDrawdown / totalProfit) * 100 : 0;
                 const drawdownScore = Math.max(0, 100 - drawdownPct);
             
-                // 6. RECOVERY FACTOR (Total Profit / Max Drawdown)
-                const recoveryFactor = maxDrawdown > 0 ? totalProfit / maxDrawdown : (totalProfit > 0 ? 5 : 0);
-                const recoveryScore = Math.min(100, (recoveryFactor / 5) * 100);
-                
-                // SCORE GLOBAL pour ce compte
-                const weights = {
-                    winRate: 0.20,
-                    profitFactor: 0.25,
-                    avgRatio: 0.20,
-                    consistency: 0.15,
-                    drawdown: 0.10,
-                    recovery: 0.10
-                };
-                
-                const accountScore = (
-                    winRate * weights.winRate +
-                    profitFactorScore * weights.profitFactor +
-                    avgRatioScore * weights.avgRatio +
-                    consistencyScore * weights.consistency +
-                    drawdownScore * weights.drawdown +
-                    recoveryScore * weights.recovery
-                );
+                // 6. TENUE DU JOURNAL, à la place de la Récupération (Manu 23/12). Poids et calcul : assets/tenue-journal.js
+                const accountScore = window.T360Tenue.score({ winRate, profitFactor: profitFactorScore, avgRatio: avgRatioScore, consistency: consistencyScore, drawdown: drawdownScore, journal: tenueNote });
                 
                 // Stocker les métriques de ce compte
                 accountScores.push({
@@ -15968,7 +15992,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     avgRatioScore,
                     consistencyScore,
                     drawdownScore,
-                    recoveryScore,
                     globalScore: accountScore
                 });
             });
@@ -15979,7 +16002,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const avgAvgRatioScore = accountScores.reduce((sum, a) => sum + a.avgRatioScore, 0) / accountScores.length;
             const avgConsistencyScore = accountScores.reduce((sum, a) => sum + a.consistencyScore, 0) / accountScores.length;
             const avgDrawdownScore = accountScores.reduce((sum, a) => sum + a.drawdownScore, 0) / accountScores.length;
-            const avgRecoveryScore = accountScores.reduce((sum, a) => sum + a.recoveryScore, 0) / accountScores.length;
             const globalScore = accountScores.reduce((sum, a) => sum + a.globalScore, 0) / accountScores.length;
             
             // Mettre à jour le graphique radar avec les MOYENNES
@@ -15989,7 +16011,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 avgProfitFactorScore.toFixed(1),
                 avgDrawdownScore.toFixed(1),
                 avgAvgRatioScore.toFixed(1),
-                avgRecoveryScore.toFixed(1)
+                (tenueNote || 0).toFixed(1)
             ];
             traderScoreChart.update();
             
@@ -16002,7 +16024,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             console.log('  Avg Ratio:', avgAvgRatioScore.toFixed(1) + ' pts');
             console.log('  Consistency:', avgConsistencyScore.toFixed(1) + ' pts');
             console.log('  Drawdown:', avgDrawdownScore.toFixed(1) + ' pts');
-            console.log('  Recovery:', avgRecoveryScore.toFixed(1) + ' pts');
+            console.log('  Tenue du journal:', tenueNote == null ? 'pas lue' : tenueNote.toFixed(1) + ' pts');
             console.log("  ");
             console.log('  [SUCCESS] SCORE GLOBAL MOYEN:', globalScore.toFixed(1) + '/100');
         }
@@ -16990,6 +17012,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
             const monthKey = new Date().toISOString().slice(0, 7); // YYYY-MM courant
             const scoreFn = window.coachStudentScore;
+            const suivi = window.supabaseClient && window.coachLireSuivi ? await window.coachLireSuivi(window.supabaseClient) : null; // Tenue du journal (23/12)
 
             window.coachStudentsRows = studentsData.map((sd, index) => {
                 const u = sd.user || {};
@@ -17000,7 +17023,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 let num = 0, denom = 0;
                 monthTrades.forEach(t => { const p = parseFloat(t.pnl) || 0; if (t.is_break_even === true || p === 0) return; denom++; if (p > 0) num++; });
                 const monthWR = denom > 0 ? Math.round((num / denom) * 100) : null;
-                const sc = (typeof scoreFn === 'function') ? scoreFn(trades, accounts) : null; // T360 all-time (score global)
+                const sc = (typeof scoreFn === 'function') ? scoreFn(trades, accounts, window.coachSuiviDe(suivi, u.uuid)) : null; // T360 all-time (score global)
                 const last = lastMap.get(u.uuid) || null;
                 const rel = coachRelTime(last);
                 const status = coachStatusOf(rel.days);
@@ -18278,12 +18301,12 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
 
-    <script src="/assets/dashboard-customizer.js?v=20261223c" defer></script>
+    <script src="/assets/dashboard-customizer.js?v=20261223d" defer></script>
     <!-- Export PDF « analyse IA » : jsPDF (cdnjs, cohérent avec la stack vanilla) +
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
     <script src="/assets/export-pdf.js" defer></script>
-    <script src="/assets/coach-dashboard.js?v=20261223f" defer></script>
+    <script src="/assets/coach-dashboard.js?v=20261223g" defer></script>
     <script src="/assets/coach-dashboard-customizer.js?v=20261223" defer></script>
     <script>
         // ===== Mot de passe oublié (login) — 100% client, aucun endpoint =====
@@ -18467,13 +18490,13 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     </script>
     <!-- 30/11/2026 : la checklist avant séance (9 points du PDF de la formation). Chargée en DERNIER :
          elle remplace updateChecklistKPIs / checkTodayChecklistValidation / validateChecklist de l ancienne. -->
-    <script src="/assets/checklist-seance.js?v=20261223d"></script>
+    <script src="/assets/checklist-seance.js?v=20261223dt"></script>
     <!-- 01/12/2026 : LA COMMUNAUTÉ (remplacera Discord). Espace plein écran ouvert depuis la barre
          latérale du journal et de l espace coach, et depuis l en-tête de la formation. -->
     <script src="/assets/communaute-emoji.js?v=20261216b"></script>
     <script src="/assets/communaute-vocal.js?v=20261216b"></script>
     <script src="/assets/communaute-profil.js?v=20261223q"></script>
-    <script src="/assets/communaute-accueil.js?v=420c"></script>
+    <script src="/assets/communaute-accueil.js?v=436"></script>
     <script src="/assets/accueil-fenetres.js?v=406"></script>
     <script src="/assets/carte-france.js?v=20261204i"></script>
     <script src="/assets/communaute-salons.js?v=20261222a"></script>

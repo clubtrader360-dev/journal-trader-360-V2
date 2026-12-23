@@ -27,8 +27,11 @@
     return denom > 0 ? Math.round((num / denom) * 100) : 0;
   }
 
-  function studentScore(trades, accounts) {
-    var active = (accounts || []).filter(function (a) { return a.active !== false; });
+  // `suivi` = { entrees, checklists } du membre : la Tenue du journal remplace la Récupération (Manu, 23/12/2026).
+  function studentScore(trades, accounts, suivi) {
+    var active = (accounts || []).filter(function (a) { return a.active !== false; }), ouverts = {};
+    active.forEach(function (a) { ouverts[a.id] = 1; });
+    var tenue = window.T360Tenue.calculer(trades.filter(function (t) { return ouverts[t.account_id]; }), suivi), journal = tenue ? tenue.note : null;
     var rows = [];
     active.forEach(function (acc) {
       var at = trades.filter(function (t) { return t.account_id === acc.id; });
@@ -54,25 +57,42 @@
       at.forEach(function (t) { cum += pnlOf(t); maxP = Math.max(maxP, cum); maxDD = Math.max(maxDD, maxP - cum); });
       var totProfit = Math.abs(cum);
       var ddScore = Math.max(0, 100 - (totProfit > 0 ? (maxDD / totProfit) * 100 : 0));
-      var recF = maxDD > 0 ? totProfit / maxDD : (totProfit > 0 ? 5 : 0);
-      var recScore = Math.min(100, (recF / 5) * 100);
-      var w = { winRate: 0.20, profitFactor: 0.25, avgRatio: 0.20, consistency: 0.15, drawdown: 0.10, recovery: 0.10 };
-      var g = wr * w.winRate + pfScore * w.profitFactor + avgRatioScore * w.avgRatio + consScore * w.consistency + ddScore * w.drawdown + recScore * w.recovery;
-      rows.push({ winRate: wr, profitFactor: pfScore, avgRatio: avgRatioScore, consistency: consScore, drawdown: ddScore, recovery: recScore, global: g });
+      var b = { winRate: wr, profitFactor: pfScore, avgRatio: avgRatioScore, consistency: consScore, drawdown: ddScore, journal: journal };
+      b.global = window.T360Tenue.score(b);
+      rows.push(b);
     });
     if (!rows.length) return null;
     var avg = function (k) { return rows.reduce(function (s, r) { return s + r[k]; }, 0) / rows.length; };
-    return { global: avg('global'), components: { winRate: avg('winRate'), profitFactor: avg('profitFactor'), avgRatio: avg('avgRatio'), consistency: avg('consistency'), drawdown: avg('drawdown'), recovery: avg('recovery') } };
+    return { global: avg('global'), components: { winRate: avg('winRate'), profitFactor: avg('profitFactor'), avgRatio: avg('avgRatio'), consistency: avg('consistency'), drawdown: avg('drawdown'), journal: avg('journal') } };
   }
   // #33 commit 4 — réutilisé par la table élèves premium (T360 Score par élève).
   window.coachStudentScore = studentScore;
+  /** Journaux et checklists de tout le monde, rangés par membre. null si la lecture échoue. Gardé 5 minutes : changer de
+      mois ou ouvrir « Mes Élèves » ne relit pas tous les journaux. */
+  var suiviLu = null, suiviLe = 0;
+  async function lireSuivi(sb) {
+    if (suiviLu && Date.now() - suiviLe < 300000) return suiviLu;
+    try {
+      var r = await Promise.all([
+        toutLire(function (o) { return sb.from('journal_entries').select('id, user_id, entry_date, content, emotion_before, emotion_after, positive_points, errors_committed, image_url', o).order('id', { ascending: true }); }),
+        toutLire(function (o) { return sb.from('checklist_validations').select('user_id, validation_date', o).order('validation_date', { ascending: true }).order('user_id', { ascending: true }); })
+      ]), m = {};
+      r.forEach(function (l, i) { l.forEach(function (x) { (m[x.user_id] = m[x.user_id] || { entrees: [], checklists: [] })[i ? 'checklists' : 'entrees'].push(x); }); });
+      suiviLu = m; suiviLe = Date.now();
+      return m;
+    } catch (e) { console.warn('[COACH-DASH] tenue du journal non lue', e); return null; }
+  }
+  window.coachLireSuivi = lireSuivi;
+  /** Le suivi d un membre : vide s il n a rien rempli, null si on n a pas pu lire. */
+  function suiviDe(tous, u) { return tous ? tous[u] || { entrees: [], checklists: [] } : null; }
+  window.coachSuiviDe = suiviDe;
 
   // Radar SVG. opts.mini = true → compact, sans labels.
   function radarSVG(c, opts) {
     opts = opts || {};
     var mini = !!opts.mini;
-    var axes = [c.winRate, c.consistency, c.profitFactor, c.drawdown, c.avgRatio, c.recovery].map(function (v) { return Math.round(v || 0); });
-    var labels = ['Win %', 'Consistency', 'Profit factor', 'Max drawdown', 'Avg win/loss', 'Recovery factor'];
+    var axes = [c.winRate, c.consistency, c.profitFactor, c.drawdown, c.avgRatio, c.journal].map(function (v) { return Math.round(v || 0); });
+    var labels = ['Win %', 'Consistency', 'Profit factor', 'Max drawdown', 'Avg win/loss', 'Tenue du journal'];
     var size = mini ? 90 : 300;
     var box = mini ? 220 : 360;
     var cx = box / 2, cy = box / 2, R = mini ? 88 : 100;
@@ -123,16 +143,17 @@
   }
   async function chargerBase(sb, debut, fin) {
     var r = await Promise.all([
-      toutLire(function (o) { return sb.from('trades').select('id, user_id, account_id, trade_date, pnl, is_break_even, entry_time, exit_time, stop_loss, take_profit, protections', o).order('id', { ascending: true }); }),
+      toutLire(function (o) { return sb.from('trades').select('id, user_id, account_id, trade_date, pnl, is_break_even, entry_time, exit_time, stop_loss, take_profit, protections, setup, is_methode, is_hors_methode', o).order('id', { ascending: true }); }),
       toutLire(function (o) { return sb.from('accounts').select('id, user_id, type, active, risk_per_trade, initial_balance', o).order('id', { ascending: true }); }),
       toutLire(function (o) { return sb.from('users').select('uuid, role, status, name, email', o).order('uuid', { ascending: true }); }),
       toutLire(function (o) { return sb.from('journal_entries').select('id, user_id, entry_date, positive_points, errors_committed', o).gte('entry_date', debut).lt('entry_date', fin).order('id', { ascending: true }); }),
-      toutLire(function (o) { return sb.from('checklist_validations').select('user_id, validation_date, items_checked, total_items', o).gte('validation_date', debut).lt('validation_date', fin).order('validation_date', { ascending: true }).order('user_id', { ascending: true }); })
+      toutLire(function (o) { return sb.from('checklist_validations').select('user_id, validation_date, items_checked, total_items', o).gte('validation_date', debut).lt('validation_date', fin).order('validation_date', { ascending: true }).order('user_id', { ascending: true }); }),
+      lireSuivi(sb)
     ]);
     var comptes = {}, membres = {};
     r[1].forEach(function (a) { comptes[a.id] = a; });
     r[2].forEach(function (u) { membres[u.uuid] = u; });
-    return { trades: r[0].filter(function (t) { return dateOf(t); }), comptes: comptes, membres: membres, journaux: r[3], checklists: r[4] };
+    return { trades: r[0].filter(function (t) { return dateOf(t); }), comptes: comptes, membres: membres, journaux: r[3], checklists: r[4], suivi: r[5] };
   }
   function estEleve(u) { return (base.membres[u] || {}).role === 'student'; }
   function membreGarde(u) {
@@ -328,10 +349,10 @@
     // Moyennes par membre
     var ids = Object.keys(duMois);
     var wr = ids.length ? Math.round(ids.reduce(function (x, u) { return x + winRate(duMois[u]); }, 0) / ids.length) : 0;
-    var comps = null, somme = 0, nbScores = 0, acc = { winRate: 0, profitFactor: 0, avgRatio: 0, consistency: 0, drawdown: 0, recovery: 0 };
+    var comps = null, somme = 0, nbScores = 0, acc = { winRate: 0, profitFactor: 0, avgRatio: 0, consistency: 0, drawdown: 0, journal: 0 };
     membres.forEach(function (x) {
       if (x.user.status !== 'active') return;
-      var sc = studentScore(x.data.trades, x.data.accounts);
+      var sc = studentScore(x.data.trades, x.data.accounts, suiviDe(base.suivi, x.user.uuid));
       if (sc) { somme += sc.global; nbScores++; Object.keys(acc).forEach(function (k) { acc[k] += sc.components[k]; }); }
     });
     if (nbScores) { comps = {}; Object.keys(acc).forEach(function (k) { comps[k] = acc[k] / nbScores; }); }
