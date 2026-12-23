@@ -2571,7 +2571,7 @@
 <script src="/supabase-replays.js?v=20260523"></script>
 <script src="/supabase-replays-student.js?v=20261216f"></script>
 <!-- Espace formation : les donnees d abord, la logique ensuite. -->
-<script src="/supabase-acces.js?v=20261223a"></script>
+<script src="/supabase-acces.js?v=20261223b"></script>
 <script src="/assets/connexion.js"></script>
 <script src="/supabase-demandes-journal.js"></script>
 <script src="/assets/formation-donnees.js"></script>
@@ -2588,7 +2588,7 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=441"></script>
+<script src="/assets/appli-trader360.js?v=443"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=18" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -11556,6 +11556,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 history.pushState(null, '', newPath);
             }
 
+            const autreRubrique = target.classList.contains('hidden');
             document.querySelectorAll('#mainApp .section').forEach(section => {
                 section.classList.add('hidden');
             });
@@ -11565,6 +11566,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             });
 
             target.classList.remove('hidden');
+            // Nouvelle rubrique = haut de page, sans défilement visible (Manu, 23/12, 22h18)
+            if (autreRubrique) window.scrollTo({ top: 0, behavior: 'instant' });
             const navItem = document.querySelector('#mainApp .sidebar-item[data-section="' + sectionName + '"]');
             if (navItem) {
                 navItem.classList.add('active');
@@ -16365,6 +16368,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             }
 
             // Masquer toutes les sections
+            const autreRubrique = target.classList.contains('hidden');
             document.querySelectorAll('#coachApp .section').forEach(section => {
                 section.classList.add('hidden');
             });
@@ -16374,8 +16378,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 item.classList.remove('coach-active');
             });
 
-            // Afficher la section demandée
+            // Afficher la section demandée, depuis le haut
             target.classList.remove('hidden');
+            if (autreRubrique) window.scrollTo({ top: 0, behavior: 'instant' });
 
             // Activer l'item du menu correspondant
             const navId = 'coachNav' + sectionName.replace('coach', '');
