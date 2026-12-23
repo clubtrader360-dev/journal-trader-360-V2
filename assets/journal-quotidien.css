@@ -94,7 +94,6 @@ body:not(.dark-mode) .jq-aide { background: #FFFCF6; color: #2D281F !important; 
 #addNoteModal .jq-choix--error input:checked + span { border-color: #ef4444; background: rgba(239,68,68,.16); color: #f87171 !important; }
 body:not(.dark-mode) #addNoteModal .jq-choix--positive input:checked + span { color: #047857 !important; }
 body:not(.dark-mode) #addNoteModal .jq-choix--error input:checked + span { color: #b91c1c !important; }
-#addNoteModal label.jq-pasdetrade:has(#noTradeToday) { display: inline-flex !important; margin-bottom: 18px; border: 0 !important; background: none !important; }
 #addNoteModal .modal-content { overflow-x: hidden; box-sizing: border-box; }
 #addNoteModal .jq-photo { position: relative; }
 /* « Enregistrer » reste toujours sous le pouce */
@@ -112,7 +111,6 @@ body:not(.dark-mode) #addNoteModal .jq-pied { background: #FBF6EC; }
   body:has(#addNoteModal[style*="display: block"]) { overflow: hidden; }
 }
 #addNoteModal .jq-c span { min-height: 40px; padding: 0 13px; font-size: 14px; }
-body #addNoteModal label.jq-c.jq-pasdetrade:has(#noTradeToday) { border: 0 !important; background: none !important; }
 #addNoteModal .modal-content { max-height: 90vh !important; overflow-y: auto !important; }
 @media (max-width: 639.98px) { #addNoteModal .modal-content { max-height: 100dvh !important; } }
 /* iPhone : sans ça, le champ date garde sa largeur à lui, dépasse et fait glisser toute la fenêtre */
@@ -137,7 +135,21 @@ body #addNoteModal label.jq-c.jq-pasdetrade:has(#noTradeToday) { border: 0 !impo
 
 /* Checklist détectée, en lecture seule */
 .jq-ck { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 14px; font-weight: 600; line-height: 1.35; }
-#jqChecklist .jq-ck { margin: 0 0 14px; }
+/* Checklist et pas de trade : deux blocs à cocher, vert une fois cochés (Manu, 23/12, 15h59) */
+#addNoteModal .jq-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 20px; }
+#addNoteModal .jq-duo > #jqChecklist:empty { display: none; } #addNoteModal .jq-duo > #jqChecklist:empty + label { grid-column: 1 / -1; }
+#addNoteModal #jqChecklist { display: grid; }
+body #addNoteModal .jq-duo label.jq-tuile:is(label, :has(#noTradeToday)) { position: relative; display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important; min-height: 60px; margin: 0; padding: 10px 14px; box-sizing: border-box; border: 1px solid var(--jq-trait) !important; border-radius: 14px !important; background: var(--jq-fond) !important; cursor: pointer; transition: background .25s var(--jq-e), border-color .25s var(--jq-e); }
+body #addNoteModal .jq-duo label.jq-tuile--rouge:is(label, :has(#jqCkOk)) { border-color: rgba(239,68,68,.75) !important; background: rgba(239,68,68,.26) !important; }
+body #addNoteModal .jq-duo label.jq-tuile:is(label, :has(#noTradeToday)):has(input:checked) { border-color: #10b981 !important; background: rgba(16,185,129,.38) !important; }
+body #addNoteModal .jq-duo label.jq-tuile:is(label, :has(#noTradeToday)):has(input:disabled) { cursor: default; }
+body #addNoteModal .jq-duo label.jq-tuile:has(input:focus-visible) { outline: 2px solid var(--jq-or); outline-offset: 2px; }
+body #addNoteModal .jq-duo .jq-tuile input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0 !important; opacity: 0; cursor: inherit; }
+body #addNoteModal .jq-duo .jq-tuile i { flex: none; display: inline-flex !important; align-items: center; justify-content: center; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid currentColor; border-radius: 7px; font: 800 14px/1 Inter, sans-serif; opacity: .8; }
+body #addNoteModal .jq-duo .jq-tuile:has(input:checked) i { border-color: #10b981; background: #10b981; color: #fff; opacity: 1; } body #addNoteModal .jq-duo .jq-tuile:has(input:checked) i::before { content: '✓'; }
+body #addNoteModal .jq-duo .jq-tuile:has(input:disabled:not(:checked)) i { display: none !important; }
+body #addNoteModal .jq-duo .jq-tuile span { font-size: 15px; font-weight: 600; line-height: 1.3; }
+@media (max-width: 639.98px) { #addNoteModal .jq-duo { gap: 10px; } body #addNoteModal .jq-duo label.jq-tuile:is(label, :has(#noTradeToday)) { gap: 10px !important; padding: 10px 11px; } body #addNoteModal .jq-duo .jq-tuile span { font-size: 14px; } }
 .jq-ck--oui { color: #10b981 !important; } .jq-ck--non { color: #ef4444 !important; } .jq-ck--attente { color: #e0a63a !important; }
 body:not(.dark-mode) .jq-ck--oui { color: #047857 !important; } body:not(.dark-mode) .jq-ck--non { color: #b91c1c !important; } body:not(.dark-mode) .jq-ck--attente { color: #8A5A00 !important; }
 

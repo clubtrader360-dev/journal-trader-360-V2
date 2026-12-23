@@ -2519,7 +2519,7 @@
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261222a"></script>
 <script src="/supabase-trades.js?v=20261222r"></script>
-<script src="/supabase-journal.js?v=20261223g"></script>
+<script src="/supabase-journal.js?v=20261223i"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js?v=20261220a"></script>
 <script src="/supabase-account-costs.js"></script>
@@ -2548,7 +2548,7 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=401"></script>
+<script src="/assets/appli-trader360.js?v=402"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=15" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -3543,7 +3543,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Le journal au style de l espace membre (14/10) : une peau, chargee en DERNIER,
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261218h">
-    <link rel="stylesheet" href="/assets/journal-quotidien.css?v=20261223h">
+    <link rel="stylesheet" href="/assets/journal-quotidien.css?v=20261223i">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
     <link rel="stylesheet" href="/assets/communaute.css?v=20261223p">
     <link rel="stylesheet" href="/assets/accueil-fenetres.css?v=401">
@@ -6845,8 +6845,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <div class="form-group"><label for="noteFin">Fin</label><input type="time" id="noteFin"></div>
                 </div>
                 
-                <div id="jqChecklist" aria-live="polite"></div>
-                <label class="jq-c jq-pasdetrade"><input type="checkbox" id="noTradeToday"><span>Pas de trade ce jour-là</span></label>
+                <!-- Deux blocs à cocher : rouge ou neutre, puis vert (Manu, 23/12, 15h59) -->
+                <div class="jq-duo">
+                    <div id="jqChecklist" aria-live="polite"></div>
+                    <label class="jq-tuile"><input type="checkbox" id="noTradeToday"><i aria-hidden="true"></i><span>Pas de trade ce jour-là</span></label>
+                </div>
                 <div class="form-group">
                     <label for="noteText">Ta séance</label>
                     <details class="jq-memo">
