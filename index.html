@@ -2587,7 +2587,7 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=422"></script>
+<script src="/assets/appli-trader360.js?v=423"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=16" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -3570,7 +3570,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261223h">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261223i">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="preload" as="image" href="/assets/marque/t360-logo-metal.png?v=3">
@@ -4601,9 +4601,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="sidebar-item" data-section="dailyjournal" onclick="showSection('dailyjournal')">
                     <i class="fas fa-book mr-3"></i>Journal Quotidien
                 </div>
-                <div class="sidebar-item" data-section="checklist" onclick="showSection('checklist')">
-                    <i class="fas fa-clipboard-check mr-3"></i>Checklist
-                </div>
+                <!-- 23/12 17h56 (Manu) : la Checklist est en haut du menu, plus dans la liste. -->
                 <div class="sidebar-item" data-section="accounting" onclick="showSection('accounting')">
                     <i class="fas fa-wallet mr-3"></i>Comptabilité
                 </div>
@@ -4644,10 +4642,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                          aria-label="Mode Trading">
                         <div class="vacation-toggle-slider"></div>
                     </div>
-                    <span class="vacation-label vacation-label--trading">
-                        Trading
-                    </span>
-                    <button type="button" class="jq-i jq-i--pause" aria-label="À quoi sert le mode Pause" aria-expanded="false" aria-controls="jqAidePause">i</button>
+                    <span class="menu-mode__droite"><span class="vacation-label vacation-label--trading">Trading</span>
+                    <button type="button" class="jq-i jq-i--pause" aria-label="À quoi sert le mode Pause" aria-expanded="false" aria-controls="jqAidePause">i</button></span>
                 </div>
                 <div class="vacation-active-banner" id="vacationActiveBanner" aria-live="polite" style="margin: 0 20px;">
                     🌴 Mode Pause actif — tu n'apparaîtras pas comme inactif côté coach
@@ -18156,7 +18152,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/mic-dictation.js?v=20261223a" defer></script>
     <script src="/assets/candles-bg.js" defer></script>
     <script src="/assets/aube-bg.js" defer></script>
-    <script src="/assets/aube.js?v=20261223d" defer></script>
+    <script src="/assets/aube.js?v=20261223e" defer></script>
     <!-- #33 FIX F — Modale drill-down d'une alerte "Points à surveiller" -->
     <div id="alertDetailModal" class="view-modal" style="display:none;">
         <div class="view-modal-content" style="max-width: 620px;">

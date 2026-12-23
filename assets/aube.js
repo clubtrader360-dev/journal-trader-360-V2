@@ -68,7 +68,8 @@
       bar.style.transform = 'translateY(' + el.offsetTop + 'px)';
       if (!animate) { void bar.offsetHeight; bar.style.transition = ''; }
     }
-    function active() { return document.querySelector('#mainApp .sidebar-item.active[data-section]') || items[0]; }
+    // Une page sans ligne dans le menu (Checklist, réglages du compte) : pas de trait, plutôt qu'un trait devant une autre rubrique.
+    function active() { var a = document.querySelector('#mainApp .sidebar-item.active[data-section]'); bar.style.opacity = a ? '' : '0'; return a || items[0]; }
     moveTo(active(), false);
     items.forEach(function (it) { it.addEventListener('click', function () { moveTo(it, motionOk()); }); });
     var rt; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { moveTo(active(), false); }, 200); });
