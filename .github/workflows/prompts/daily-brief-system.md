@@ -134,7 +134,7 @@ Contrôles appliqués par le code, phrase par phrase :
   - `pays` : code à deux lettres parmi US, EU, DE, FR, GB, JP, CN, CH, CA, AU, NZ, IT, ES.
   - `theme` : le nom de l'annonce en français, court (« Inscriptions hebdomadaires au
     chômage »). Rien d'autre, ni prévision ni chiffre précédent.
-  - Aucune annonce retenue : `"agenda": []` (le code affiche « Pas d'événement macro
+  - Aucune annonce retenue : `"agenda": []` (le code affiche « Pas d'annonce forte
     aujourd'hui. »). Ne jamais inventer.
 - **actualite** : exactement 3 sujets, chacun avec un titre court (`titre`) et un
   texte de 2 à 4 paragraphes courts (3 à 5 phrases en tout). Le premier sur la séance de la veille à Wall Street (cite le
