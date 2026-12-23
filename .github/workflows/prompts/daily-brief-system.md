@@ -121,7 +121,8 @@ Contrôles appliqués par le code, phrase par phrase :
     Forex Factory (https://www.forexfactory.com/calendar) seulement en secours, si Investing
     est inaccessible. Les annonces US 3 étoiles données plus haut par le code sont toutes
     reprises, avec `"impact": 3`.
-  - Seulement impact fort (`"impact": 3`) et moyen (`"impact": 2`).
+  - ⛔ Seulement les annonces 3 étoiles (`"impact": 3`), tous pays confondus (Manu, 23/12/2026).
+    Aucune annonce 2 étoiles, indices du Michigan compris : le code les retire.
   - ⛔ Le nombre d'étoiles est celui d'INVESTING.COM (Manu, 16/12/2026), jamais celui de Forex Factory.
   - ⛔ Jamais les stocks de pétrole brut (EIA, API) : pas d'impact fort sur le S&P 500 (Manu, 16/12/2026).
   - ⛔ Les PMI préliminaires américains (« flash ») de S&P Global, manufacturier ET services,
