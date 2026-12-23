@@ -2377,3 +2377,16 @@ html body #mainAppSidebar nav .menu-mode .sidebar-vacation-toggle { display: fle
 /* 23/12 17h57 (Manu) : Checklist démarre à gauche, icône et texte à l'aplomb de Tableau de bord. */
 .menu-ck { justify-content: flex-start; gap: 15px; margin-left: -8px; width: calc(100% + 8px); }
 @media (max-width: 1023.98px) { html.t360-appli .menu-ck { padding-left: 0; margin-top: 14px; } } /* appli : sous le bouton aux trois traits */
+
+/* 23/12 18h13 (Manu) : calendrier coach, choix « Trades comptés » et « Comptes » dans l'engrenage */
+.coach-cal-settings { min-width: 270px; }
+.coach-cal-choix { border: 0; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid rgba(201,162,75,.28); }
+.coach-cal-choix legend { float: left; width: 100%; padding: 0 4px 7px; font-size: 12px; font-weight: 600; opacity: .75; }
+.coach-cal-choix > div { clear: both; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 10px; border: 1px solid rgba(201,162,75,.35); }
+.coach-cal-settings .coach-cal-choix label { position: relative; padding: 0; display: block; }
+.coach-cal-choix input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.coach-cal-choix span { display: block; padding: 8px 4px; border-radius: 7px; text-align: center; font-size: 12.5px; font-weight: 600; white-space: nowrap; transition: background-color .3s cubic-bezier(0.16, 1, 0.3, 1); }
+.coach-cal-choix input:checked + span { background: #d4af37; color: #120e07 !important; }
+.coach-cal-choix input:focus-visible + span { outline: 2px solid #d4af37; outline-offset: 2px; }
+.coach-cal-filtre { margin: -6px 0 12px; text-align: center; font-size: 13px; font-weight: 600; color: #ac862b; }
+body.dark-mode .coach-cal-filtre { color: #e8b84b; }

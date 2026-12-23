@@ -10,7 +10,8 @@
 
   var calDate = new Date();
   var MONTHS_FR = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
-  var prefs = { showDollar: true, showR: false, showPercent: false, showActionsErrors: true };
+  // qui : 'tous' | 'eleves' | 'coachs' ; comptes : 'tous' | 'sans-demo' | 'finances' (Manu, 23/12/2026, 18h13)
+  var prefs = { showDollar: true, showR: false, showPercent: false, showActionsErrors: true, showStudents: true, qui: 'tous', comptes: 'tous' };
   // Caches construits à chaque loadCoachDashboard (pour re-render rapide au toggle filtre)
   var cache = { dailyDollar: {}, dailyR: {}, dailyPct: {}, dailyActions: {}, dailyErrors: {} };
 
@@ -98,22 +99,113 @@
     return '<svg viewBox="0 0 ' + box + ' ' + box + '" width="' + size + '" height="' + size + '" style="max-width:100%;height:auto;" role="img" aria-label="Radar T360">' + grid + spokes + poly + dots + labelTxt + '</svg>';
   }
 
+  /* ── LES FILTRES DU CALENDRIER (Manu, 23/12/2026, 18h13) ──────────────────────
+     Ils portent sur le calendrier et les 5 chiffres du mois juste dessous, jamais sur les
+     autres blocs. Sans filtre, les montants restent ceux de la vue SQL, comme avant. */
+  var ELEVE_DEMO = '885acd22-932f-4ae9-b915-58cb2f700ecc'; // compte de démonstration de l équipe
+  var brut = null;      // { trades, comptes, roles } du mois affiché ; null = pas pu être lu
+  var kpiMois = null;   // les 5 chiffres sans filtre, pour y revenir
+  function filtreActif() { return prefs.qui !== 'tous' || prefs.comptes !== 'tous'; }
+
+  async function toutLire(requete) {
+    var out = [], de = 0, PAGE = 1000;
+    while (true) {
+      var r = await requete().range(de, de + PAGE - 1);
+      if (r.error) throw r.error;
+      out = out.concat(r.data || []);
+      if (!r.data || r.data.length < PAGE) return out;
+      de += PAGE;
+    }
+  }
+  async function chargerBrut(sb, debut, fin) {
+    brut = null;
+    if (!sb) return;
+    try {
+      var r = await Promise.all([
+        toutLire(function () { return sb.from('trades').select('id, user_id, account_id, trade_date, pnl, is_break_even').gte('trade_date', debut).lt('trade_date', fin).order('id', { ascending: true }); }),
+        toutLire(function () { return sb.from('accounts').select('id, type, risk_per_trade, initial_balance').order('id', { ascending: true }); }),
+        toutLire(function () { return sb.from('users').select('uuid, role').order('uuid', { ascending: true }); })
+      ]);
+      var comptes = {}, roles = {};
+      r[1].forEach(function (a) { comptes[a.id] = a; });
+      r[2].forEach(function (u) { roles[u.uuid] = u.role; });
+      brut = { trades: r[0], comptes: comptes, roles: roles };
+    } catch (e) { console.warn('[COACH-DASH] filtres du calendrier', e); }
+  }
+  function estEleve(u) { return brut.roles[u] === 'student' && u !== ELEVE_DEMO; }
+  function membreGarde(u) {
+    if (prefs.qui === 'eleves') return estEleve(u);
+    if (prefs.qui === 'coachs') return brut.roles[u] === 'coach' || brut.roles[u] === 'admin';
+    return true;
+  }
+  function tradeGarde(t) {
+    if (!membreGarde(t.user_id)) return false;
+    if (prefs.comptes === 'tous') return true;
+    if (t.user_id === ELEVE_DEMO) return false;
+    var type = (brut.comptes[t.account_id] || {}).type;
+    return prefs.comptes === 'finances' ? type === 'funded' : type !== 'demo';
+  }
+  /** Ce que le calendrier affiche, selon les filtres. */
+  function vueCalendrier() {
+    var eleves = {}; // jour → élèves distincts (⛔ la vue SQL compte aussi les coachs)
+    var v = { dollar: cache.dailyDollar, r: cache.dailyR, pct: cache.dailyPct, actions: cache.dailyActions, erreurs: cache.dailyErrors, eleves: eleves, kpi: kpiMois, erreur: false };
+    if (!brut) {
+      if (filtreActif()) { v.dollar = {}; v.r = {}; v.pct = {}; v.actions = {}; v.erreurs = {}; v.kpi = null; v.erreur = true; }
+      else v.eleves = null;
+      return v;
+    }
+    var gardes = brut.trades.filter(tradeGarde), vus = {}, presents = {};
+    gardes.forEach(function (t) {
+      var d = dateOf(t), k = d + '|' + t.user_id; presents[k] = 1;
+      if (estEleve(t.user_id) && !vus[k]) { vus[k] = 1; eleves[d] = (eleves[d] || 0) + 1; }
+    });
+    if (!filtreActif()) return v;
+    v.dollar = {}; v.r = {}; v.pct = {}; v.actions = {}; v.erreurs = {};
+    var parMembre = {}, net = 0, gains = 0, pertes = 0;
+    gardes.forEach(function (t) {
+      var d = dateOf(t), p = pnlOf(t), a = brut.comptes[t.account_id] || {}, risque = parseFloat(a.risk_per_trade) || 0, depart = parseFloat(a.initial_balance) || 0;
+      var j = v.dollar[d] = v.dollar[d] || { total_pnl: 0, total_trades: 0 };
+      j.total_pnl += p; j.total_trades++; net += p;
+      if (p > 0) gains += p; else pertes -= p;
+      if (risque > 0) v.r[d] = (v.r[d] || 0) + p / risque;
+      if (depart > 0) v.pct[d] = (v.pct[d] || 0) + (p / depart) * 100;
+      (parMembre[t.user_id] = parMembre[t.user_id] || []).push(t);
+    });
+    // Un journal n est pas lié à un compte : avec un filtre de comptes, on garde ceux qui ont tradé dessus ce jour-là.
+    (cache.journaux || []).forEach(function (e) {
+      if (!membreGarde(e.u) || (prefs.comptes !== 'tous' && !presents[e.d + '|' + e.u])) return;
+      if (e.a) v.actions[e.d] = (v.actions[e.d] || 0) + 1;
+      if (e.e) v.erreurs[e.d] = (v.erreurs[e.d] || 0) + 1;
+    });
+    var ids = Object.keys(parMembre), n = gardes.length;
+    v.kpi = {
+      coachMonthNetPnl: n ? dollars(net) : '—',
+      coachMonthWinRate: n ? Math.round(ids.reduce(function (s, u) { return s + winRate(parMembre[u]); }, 0) / ids.length) + '%' : '—',
+      coachMonthPF: !n ? '—' : pertes > 0 ? (gains / pertes).toFixed(2) : gains > 0 ? '∞' : '0.00',
+      coachMonthTrades: n ? n.toLocaleString('fr-FR') : '—',
+      coachMonthAvg: n ? dollars(net / n) : '—'
+    };
+    return v;
+  }
+  function dollars(v) { return (v >= 0 ? '+$' : '-$') + Math.abs(v).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  var vue = null;
+
   function fmtCell(iso) {
     var lines = '';
-    if (prefs.showDollar && cache.dailyDollar[iso] != null) {
-      var p = cache.dailyDollar[iso].total_pnl;
+    if (prefs.showDollar && vue.dollar[iso] != null) {
+      var p = vue.dollar[iso].total_pnl;
       lines += '<div class="cell-pnl" style="font-size:0.9rem;">' + (p >= 0 ? '+' : '') + Math.round(p).toLocaleString('fr-FR') + '$</div>';
     }
-    if (prefs.showR && cache.dailyR[iso] != null) {
-      var r = cache.dailyR[iso]; var rc = r >= 0 ? 'text-green-700' : 'text-red-700';
+    if (prefs.showR && vue.r[iso] != null) {
+      var r = vue.r[iso]; var rc = r >= 0 ? 'text-green-700' : 'text-red-700';
       lines += '<div class="' + rc + '" style="font-size:0.8rem;font-weight:600;">' + (r > 0 ? '+' : '') + r.toFixed(1) + 'R</div>';
     }
-    if (prefs.showPercent && cache.dailyPct[iso] != null) {
-      var pc = cache.dailyPct[iso]; var cc = pc >= 0 ? 'text-green-700' : 'text-red-700';
+    if (prefs.showPercent && vue.pct[iso] != null) {
+      var pc = vue.pct[iso]; var cc = pc >= 0 ? 'text-green-700' : 'text-red-700';
       lines += '<div class="' + cc + '" style="font-size:0.8rem;font-weight:600;">' + (pc > 0 ? '+' : '') + pc.toFixed(2) + '%</div>';
     }
     if (prefs.showActionsErrors) {
-      var a = cache.dailyActions[iso] || 0, e = cache.dailyErrors[iso] || 0;
+      var a = vue.actions[iso] || 0, e = vue.erreurs[iso] || 0;
       if (a > 0 || e > 0) {
         lines += '<div style="font-size:10px;margin-top:2px;">';
         if (a > 0) lines += '<span style="color:#10b981;font-weight:600;">✅' + a + '</span> ';
@@ -128,6 +220,14 @@
     var grid = document.getElementById('globalCalendarGrid');
     var label = document.getElementById('globalCalendarMonthYear');
     if (!grid) return;
+    vue = vueCalendrier();
+    var rappel = document.getElementById('coachCalFiltre');
+    if (rappel) {
+      var quoi = [{ eleves: 'Élèves seulement', coachs: 'Coachs seulement' }[prefs.qui], { 'sans-demo': 'sans les comptes démo', finances: 'comptes financés seulement' }[prefs.comptes]].filter(Boolean).join(', ');
+      rappel.textContent = vue.erreur ? 'Le filtre n’a pas pu être appliqué. Recharge la page.' : quoi.charAt(0).toUpperCase() + quoi.slice(1);
+      rappel.hidden = !quoi;
+    }
+    Object.keys(kpiMois || {}).forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = vue.kpi ? vue.kpi[id] : '—'; });
     if (label) label.textContent = MONTHS_FR[calDate.getMonth()] + ' ' + calDate.getFullYear();
     var y = calDate.getFullYear(), m = calDate.getMonth();
     var firstDow = new Date(y, m, 1).getDay();
@@ -136,13 +236,14 @@
     for (var i = 0; i < firstDow; i++) html += '<div></div>';
     for (var d = 1; d <= nbDays; d++) {
       var iso = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
-      var rec = cache.dailyDollar[iso];
+      var rec = vue.dollar[iso];
       var cls = 'text-center py-3 rounded';
       var hasTrades = rec && rec.total_trades > 0;
       if (hasTrades) { var p = rec.total_pnl; cls += p > 0 ? ' bg-green-100 text-green-800' : (p < 0 ? ' bg-red-200 text-red-900' : ' bg-gray-100'); }
       else cls += ' text-gray-400';
-      var inner = '<div class="font-semibold">' + d + '</div>' + (hasTrades || (cache.dailyActions[iso] || cache.dailyErrors[iso]) ? fmtCell(iso) : '');
-      if (hasTrades && rec.active_students) inner += '<div class="coach-cal-students" style="font-size:11px;font-weight:700;">' + rec.active_students + ' élève' + (rec.active_students > 1 ? 's' : '') + '</div>';
+      var inner = '<div class="font-semibold">' + d + '</div>' + (hasTrades || (vue.actions[iso] || vue.erreurs[iso]) ? fmtCell(iso) : '');
+      var nbEleves = !hasTrades || !prefs.showStudents ? 0 : vue.eleves ? vue.eleves[iso] || 0 : rec.active_students;
+      if (nbEleves) inner += '<div class="coach-cal-students" style="font-size:11px;font-weight:700;">' + nbEleves + ' élève' + (nbEleves > 1 ? 's' : '') + '</div>';
       html += '<div class="' + cls + '">' + inner + '</div>';
     }
     grid.innerHTML = html;
@@ -155,9 +256,13 @@
       var r = await sb.from('user_preferences').select('coach_calendar_display').eq('user_id', u).maybeSingle();
       if (!r.error && r.data && r.data.coach_calendar_display) prefs = Object.assign(prefs, r.data.coach_calendar_display);
     } catch (e) { /* defaults */ }
-    ['showDollar', 'showR', 'showPercent', 'showActionsErrors'].forEach(function (k) {
+    ['showDollar', 'showR', 'showPercent', 'showActionsErrors', 'showStudents'].forEach(function (k) {
       var el = document.getElementById('coach' + k.charAt(0).toUpperCase() + k.slice(1));
       if (el) el.checked = !!prefs[k];
+    });
+    ['qui', 'comptes'].forEach(function (k) {
+      var el = document.querySelector('#coachCalendarSettings input[name="coachCal_' + k + '"][value="' + prefs[k] + '"]');
+      if (el) el.checked = true; else prefs[k] = 'tous';
     });
   }
 
@@ -178,6 +283,8 @@
     prefs.showR = !!(document.getElementById('coachShowR') || {}).checked;
     prefs.showPercent = !!(document.getElementById('coachShowPercent') || {}).checked;
     prefs.showActionsErrors = !!(document.getElementById('coachShowActionsErrors') || {}).checked;
+    prefs.showStudents = !!(document.getElementById('coachShowStudents') || {}).checked;
+    ['qui', 'comptes'].forEach(function (k) { prefs[k] = (document.querySelector('#coachCalendarSettings input[name="coachCal_' + k + '"]:checked') || {}).value || 'tous'; });
     renderCalendar();
     try {
       var sb = window.supabaseClient, u = window.currentUser && window.currentUser.uuid;
@@ -239,12 +346,15 @@
         var mStart = mKey + '-01';
         var nextM = new Date(calDate.getFullYear(), calDate.getMonth() + 1, 1);
         var mEnd = nextM.getFullYear() + '-' + String(nextM.getMonth() + 1).padStart(2, '0') + '-01';
+        await chargerBrut(sb, mStart, mEnd);
+        cache.journaux = [];
         try {
           var jr = await sb.from('journal_entries').select('user_id, entry_date, positive_points, errors_committed').gte('entry_date', mStart).lt('entry_date', mEnd);
           if (!jr.error && jr.data) {
             var seenJ = {}; // distinct user par jour
             jr.data.forEach(function (e) {
               var d = String(e.entry_date).slice(0, 10);
+              cache.journaux.push({ d: d, u: e.user_id, a: Array.isArray(e.positive_points) && e.positive_points.length > 0, e: Array.isArray(e.errors_committed) && e.errors_committed.length > 0 });
               if (Array.isArray(e.positive_points) && e.positive_points.length) cache.dailyActions[d] = (cache.dailyActions[d] || 0) + 1;
               if (Array.isArray(e.positive_points) && e.positive_points.indexOf('Scalper plus') >= 0) (cache.scalp = cache.scalp || {})[d + '|' + e.user_id] = 1; // 23/12 : jamais du surtrading
               if (Array.isArray(e.errors_committed) && e.errors_committed.length) cache.dailyErrors[d] = (cache.dailyErrors[d] || 0) + 1;
@@ -266,7 +376,6 @@
         } catch (e) { console.warn('[COACH-DASH] checklist fetch', e); }
       }
 
-      renderCalendar();
       // Réévalue l'état des flèches après CHAQUE rendu : au premier chargement,
       // calDate vaut le mois courant, le bouton › doit donc être désactivé d'emblée.
       if (window.updateCoachCalNavState) window.updateCoachCalNavState();
@@ -297,6 +406,9 @@
       set('coachMonthPF', monthTrades > 0 ? pfStr : '—');
       set('coachMonthTrades', monthTrades > 0 ? monthTrades.toLocaleString('fr-FR') : '—');
       set('coachMonthAvg', monthTrades > 0 ? fmt$(monthPnl / monthTrades) : '—');
+      kpiMois = {};
+      ['coachMonthNetPnl', 'coachMonthWinRate', 'coachMonthPF', 'coachMonthTrades', 'coachMonthAvg'].forEach(function (id) { var el = document.getElementById(id); kpiMois[id] = el ? el.textContent : '—'; });
+      renderCalendar();
 
       // P&L global ALL-TIME (somme de l'agrégat journalier complet)
       var allTimePnl = 0; Object.keys(cache.dailyDollar).forEach(function (k) { allTimePnl += parseFloat(cache.dailyDollar[k].total_pnl) || 0; });
