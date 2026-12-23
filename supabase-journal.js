@@ -535,8 +535,20 @@
     document.addEventListener('DOMContentLoaded', () => {
         const zone = document.getElementById('journalEntries');
         const nd = document.getElementById('noteDate'); if (nd) nd.addEventListener('change', window.majChecklistFormulaire);
+        // Émotions : une pastille par choix, un toucher suffit, un second toucher retire (Manu, 23/12, 12h26).
+        // La liste d'origine reste la source : tout le code la lit et l'écrit comme avant.
+        const emotions = ['emotionBefore', 'emotionAfter'].map(id => document.getElementById(id)).filter(Boolean);
+        const majEmotions = () => emotions.forEach(sel => sel.parentElement.querySelectorAll('[data-emo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.emo === sel.value))));
+        emotions.forEach(sel => {
+            const g = document.createElement('div'); g.className = 'jq-cs'; g.setAttribute('role', 'group');
+            const titre = sel.parentElement.querySelector('label'); if (titre) g.setAttribute('aria-label', titre.textContent.trim());
+            [...sel.options].filter(o => o.value).forEach(o => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jq-emo'; b.dataset.emo = o.value; b.textContent = o.textContent.trim(); g.appendChild(b); });
+            g.addEventListener('click', (ev) => { const b = ev.target.closest('[data-emo]'); if (!b) return; sel.value = sel.value === b.dataset.emo ? '' : b.dataset.emo; majEmotions(); });
+            sel.after(g);
+        });
+        const astuce = document.getElementById('jqAstuce'); const astuceDepart = astuce ? astuce.textContent : '';
         const am = document.getElementById('addNoteModal');
-        if (am) { let vu = false; new MutationObserver(() => { const o = am.style.display === 'block'; if (o && !vu) { am.querySelector('.modal-content').scrollTop = 0; window.majChecklistFormulaire(); if (window.currentUser) chargerChecklists().then(window.majChecklistFormulaire); } vu = o; }).observe(am, { attributes: true, attributeFilter: ['style'] }); }
+        if (am) { let vu = false; new MutationObserver(() => { const o = am.style.display === 'block'; if (o && !vu) { am.querySelector('.modal-content').scrollTop = 0; majEmotions(); if (astuce) astuce.textContent = astuceDepart; window.majChecklistFormulaire(); if (window.currentUser) chargerChecklists().then(window.majChecklistFormulaire); } vu = o; }).observe(am, { attributes: true, attributeFilter: ['style'] }); }
         for (const i of document.querySelectorAll('.jq-i')) {
             const aide = document.getElementById(i.getAttribute('aria-controls')); if (!aide) continue;
             const poser = (o) => { aide.hidden = !o; i.setAttribute('aria-expanded', String(o)); };

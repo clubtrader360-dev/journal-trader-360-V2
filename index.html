@@ -2519,7 +2519,7 @@
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261222a"></script>
 <script src="/supabase-trades.js?v=20261222r"></script>
-<script src="/supabase-journal.js?v=20261223d"></script>
+<script src="/supabase-journal.js?v=20261223e"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js?v=20261220a"></script>
 <script src="/supabase-account-costs.js"></script>
@@ -2547,7 +2547,7 @@
 <script src="/assets/admin-fil.js?v=20261223a"></script>
 <script src="/assets/seance-claude.js?v=2"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=390"></script>
+<script src="/assets/appli-trader360.js?v=391"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=15" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -3542,7 +3542,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Le journal au style de l espace membre (14/10) : une peau, chargee en DERNIER,
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261218h">
-    <link rel="stylesheet" href="/assets/journal-quotidien.css?v=20261223d">
+    <link rel="stylesheet" href="/assets/journal-quotidien.css?v=20261223e">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
     <link rel="stylesheet" href="/assets/communaute.css?v=20261223e">
     <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
@@ -6841,22 +6841,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <label class="jq-c jq-pasdetrade"><input type="checkbox" id="noTradeToday"><span>Pas de trade ce jour-là</span></label>
                 <div class="form-group">
                     <label for="noteText">Ta séance</label>
-                    <details class="jq-memo" open>
-                        <summary>Quoi dire, dans l'ordre</summary>
-                        <b>Le contexte</b>
-                        <ul><li>Tendance, annonces, zones du jour</li></ul>
-                        <b>Pour chaque position</b>
-                        <ul>
-                            <li><strong>Heure</strong>, achat ou vente</li>
-                            <li><strong>Zone</strong> CV, VWAP, MM20, pivot, liquidité</li>
-                            <li><strong>Type</strong> retournement, pullback, cassure, range</li>
-                            <li><strong>Risque</strong> en points</li>
-                            <li><strong>Protection</strong> où et quand</li>
-                            <li><strong>RR atteint</strong> TP, SL ou BE</li>
-                            <li><strong>RR théorique</strong> sans la protection</li>
-                        </ul>
-                        <b>Pour finir</b>
-                        <ul><li>Signaux non pris et pourquoi</li><li>Bilan réel, bilan théorique</li><li>La leçon du jour</li></ul>
+                    <details class="jq-memo">
+                        <summary><i class="fas fa-list-check" aria-hidden="true"></i><span>Quoi dire dans ta séance<small>Touche pour voir les points à citer</small></span><i class="fas fa-chevron-down jq-chev" aria-hidden="true"></i></summary>
+                        <ol>
+                            <li><b>Le contexte</b><p>Tendance, annonces, zones du jour</p></li>
+                            <li><b>Chaque position</b>
+                                <dl><div><dt>Heure</dt><dd>achat ou vente</dd></div><div><dt>Zone</dt><dd>CV, VWAP, MM20, pivot, liquidité</dd></div><div><dt>Type</dt><dd>retournement, pullback, cassure, range</dd></div><div><dt>Risque</dt><dd>en points</dd></div><div><dt>Protection</dt><dd>où et quand</dd></div><div><dt>RR atteint</dt><dd>TP, SL ou BE</dd></div><div><dt>RR théorique</dt><dd>sans la protection</dd></div></dl></li>
+                            <li><b>Le bilan</b><p>Signaux non pris et pourquoi, résultat réel et théorique, leçon du jour</p></li>
+                        </ol>
                     </details>
                     <button type="button" class="jq-dicter" id="jqDicter"><i class="fas fa-microphone" aria-hidden="true"></i><span>Dicter ma séance</span></button>
                     <textarea data-mic-dictation="true" data-mic-silence="15000" data-mic-bouton="jqDicter" id="noteText" rows="6" placeholder="Exemple : 9h21, achat, retournement sur la CV. Risque 3,75 points. Protection à BE sur la Bollinger haute. Sortie BE. Théorique +1R." required></textarea>
@@ -6886,10 +6878,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="hidden" id="sessionRating" value="0">
                 </div>
                 
-                <div class="jq-2">
+                <div class="jq-emos">
                 <div class="form-group">
                     <label>Émotion avant</label>
-                    <select id="emotionBefore">
+                    <select id="emotionBefore" class="jq-emo-src" tabindex="-1" aria-hidden="true">
                         <option value="">Choisir</option>
                         <option value="Confiant">Confiant</option>
                         <option value="Nerveux">Nerveux</option>
@@ -6901,7 +6893,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 
                 <div class="form-group">
                     <label>Émotion après</label>
-                    <select id="emotionAfter">
+                    <select id="emotionAfter" class="jq-emo-src" tabindex="-1" aria-hidden="true">
                         <option value="">Choisir</option>
                         <option value="Satisfait">Satisfait</option>
                         <option value="Frustré">Frustré</option>

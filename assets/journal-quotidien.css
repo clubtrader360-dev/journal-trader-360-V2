@@ -118,11 +118,22 @@ body #addNoteModal label.jq-c.jq-pasdetrade:has(#noTradeToday) { border: 0 !impo
 /* iPhone : sans ça, le champ date garde sa largeur à lui, dépasse et fait glisser toute la fenêtre */
 #addNoteModal input[type=date] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; text-align: left; }
 #addNoteModal input[type=date]::-webkit-date-and-time-value { text-align: left; }
-/* Pense-bête : reste sous les yeux pendant la dictée */
-#addNoteModal .jq-memo { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--jq-trait); border-left: 3px solid var(--jq-or); border-radius: 12px; background: var(--jq-fond); font-size: 14.5px; line-height: 1.45; }
-#addNoteModal .jq-memo summary { cursor: pointer; font-weight: 700; color: var(--jq-or); min-height: 24px; }
-#addNoteModal .jq-memo b { display: block; margin-top: 10px; font-size: 13px; color: var(--jq-doux); }
-#addNoteModal .jq-memo ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; } #addNoteModal .jq-memo li { margin: 3px 0; color: inherit !important; } #addNoteModal .jq-memo li::marker { color: var(--jq-or); }
+/* Pense-bête : fermé par défaut, la ligne entière s ouvre au toucher (Manu, 23/12, 12h25) */
+#addNoteModal .jq-memo { margin: 0 0 10px; border: 1px solid var(--jq-trait); border-radius: 14px; background: var(--jq-fond); overflow: hidden; }
+#addNoteModal .jq-memo summary { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 9px 16px; box-sizing: border-box; cursor: pointer; list-style: none; }
+#addNoteModal .jq-memo summary::-webkit-details-marker { display: none; }
+#addNoteModal .jq-memo summary:focus-visible { outline: 2px solid var(--jq-or); outline-offset: -3px; border-radius: 14px; }
+#addNoteModal .jq-memo summary i { flex: none; color: var(--jq-or); }
+#addNoteModal .jq-memo summary span { flex: 1; font-size: 15px; font-weight: 600; line-height: 1.3; }
+#addNoteModal .jq-memo summary small { display: block; margin-top: 1px; font-size: 13px; font-weight: 400; color: var(--jq-doux); }
+#addNoteModal .jq-memo[open] summary small { display: none; }
+#addNoteModal .jq-chev { transition: transform .25s var(--jq-e); } #addNoteModal .jq-memo[open] .jq-chev { transform: rotate(180deg); }
+#addNoteModal .jq-memo ol { list-style: none; counter-reset: jq; margin: 0; padding: 0 16px 14px; }
+#addNoteModal .jq-memo li { counter-increment: jq; position: relative; padding: 12px 0 0 36px; }
+#addNoteModal .jq-memo li::before { content: counter(jq); position: absolute; left: 0; top: 11px; width: 24px; height: 24px; border: 1px solid var(--jq-or); border-radius: 50%; color: var(--jq-or); font: 700 12.5px/22px 'JetBrains Mono', monospace; text-align: center; }
+#addNoteModal .jq-memo b { font-size: 15px; font-weight: 700; } #addNoteModal .jq-memo p { margin: 2px 0 0; font-size: 14px; line-height: 1.45; color: var(--jq-doux) !important; }
+#addNoteModal .jq-memo dl { margin: 6px 0 0; } #addNoteModal .jq-memo dl div { display: grid; grid-template-columns: 100px 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--jq-trait); font-size: 14px; line-height: 1.4; }
+#addNoteModal .jq-memo dl div:first-child { border-top: 0; } #addNoteModal .jq-memo dt { font-weight: 600; } #addNoteModal .jq-memo dd { margin: 0; color: var(--jq-doux); }
 
 /* Checklist détectée, en lecture seule */
 .jq-ck { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 14px; font-weight: 600; line-height: 1.35; }
@@ -170,3 +181,9 @@ body:not(.dark-mode) #jqJour { background: #FFFCF6; color: #2D281F; }
 #addNoteModal .jq-ck--non { color: #f87171 !important; } #addNoteModal .jq-ck--oui { color: #34d399 !important; } #addNoteModal .jq-ck--attente { color: #e0a63a !important; }
 body:not(.dark-mode) #addNoteModal .jq-ck--non { color: #b91c1c !important; } body:not(.dark-mode) #addNoteModal .jq-ck--oui { color: #047857 !important; } body:not(.dark-mode) #addNoteModal .jq-ck--attente { color: #8A5A00 !important; }
 @media (min-width: 640px) { #addNoteModal .modal-content { --jq-cote: 28px; --jq-bas: 28px; padding: 28px !important; } }
+/* Émotions en pastilles */
+#addNoteModal .jq-emo-src { display: none !important; }
+#addNoteModal .jq-emo { min-height: 40px; padding: 0 13px; border-radius: 99px; border: 1px solid var(--jq-trait); background: var(--jq-fond); color: inherit; font: 500 14px/1.2 Inter, sans-serif; cursor: pointer; transition: background .2s var(--jq-e), border-color .2s var(--jq-e); }
+#addNoteModal .jq-emo:focus-visible { outline: 2px solid var(--jq-or); outline-offset: 2px; }
+#addNoteModal .jq-emo[aria-pressed="true"] { font-weight: 700; border-color: var(--jq-or); background: rgba(212,175,55,.18); color: var(--jq-or); }
+#addNoteModal .jq-emo[aria-pressed="true"]::before { content: '✓'; margin-right: 7px; }
