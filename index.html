@@ -2544,7 +2544,7 @@
 <script src="/supabase-replays.js?v=20260523"></script>
 <script src="/supabase-replays-student.js?v=20261216f"></script>
 <!-- Espace formation : les donnees d abord, la logique ensuite. -->
-<script src="/supabase-acces.js?v=20261222bo"></script>
+<script src="/supabase-acces.js?v=20261223a"></script>
 <script src="/assets/connexion.js"></script>
 <script src="/supabase-demandes-journal.js"></script>
 <script src="/assets/formation-donnees.js"></script>
@@ -2559,7 +2559,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=383"></script>
+<script src="/assets/appli-trader360.js?v=386"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=15" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -14224,6 +14224,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 const result = await window.loadTrades();
                 if (result && result.data) {
                     // ✅ Transformer les données Supabase pour correspondre au format attendu
+                    window.T360TradesCharges = true; // 23/12 : avant ce chargement, un 0 ne veut rien dire (Accueil des coachs)
                     window.trades = result.data.map(trade => {
                         let pnl = 0;
                         const fees = trade.fees || 0;
@@ -16343,6 +16344,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (bar) bar.style.width = n + '%';
             // 20/12 (Manu) : l Accueil montre ce même score (bloc à la place de Méthode). On le publie ici,
             // et on le garde sur l appareil pour l afficher dès l ouverture suivante.
+            if (!window.T360TradesCharges) return; // trades pas encore chargés : on garde le dernier vrai score
             try {
                 const d = (typeof traderScoreChart !== 'undefined' && traderScoreChart && traderScoreChart.data) ? traderScoreChart.data.datasets[0].data.map(Number) : [0, 0, 0, 0, 0, 0];
                 window.T360Score = { note: n, axes: d };
@@ -18975,7 +18977,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/communaute-emoji.js?v=20261216b"></script>
     <script src="/assets/communaute-vocal.js?v=20261216b"></script>
     <script src="/assets/communaute-profil.js?v=20261221c"></script>
-    <script src="/assets/communaute-accueil.js?v=20261223e"></script>
+    <script src="/assets/communaute-accueil.js?v=20261223f"></script>
     <script src="/assets/carte-france.js?v=20261204i"></script>
     <script src="/assets/communaute-salons.js?v=20261221b"></script>
     <script src="/assets/communaute-admin.js?v=20261212q"></script>
