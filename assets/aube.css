@@ -2125,7 +2125,6 @@ html.t360-appli #mantraContainer h3 { display: none !important; }
 /* 13/12 13h18 (Manu) : appli seulement, la ligne Trading / Pause respire : plus d'air après le bouton menu, plus rien de coupé à droite. */
 @media (max-width: 1023.98px) {
   html.t360-appli #mainAppSidebar .sidebar-vacation-toggle { padding: 0 14px 0 70px !important; gap: 8px !important; justify-content: flex-start !important; }
-  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-label i { display: none !important; }
   html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-label { font-size: 14px !important; white-space: nowrap; }
   html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-toggle { flex-shrink: 0; }
 }
@@ -2367,11 +2366,13 @@ body:not(.dark-mode) .menu-ck__ico { color: #8A6512; }
 .menu-mode .vacation-toggle.active { background: rgba(16,185,129,.32); border-color: rgba(16,185,129,.6); }
 .menu-mode .vacation-toggle:not(.active) { background: rgba(212,175,55,.28); border-color: rgba(212,175,55,.55); }
 
-/* 23/12 17h55 (Manu) : curseur au milieu exact de la colonne, Pause et Trading de part et d'autre */
+/* 23/12 18h04 (Manu) : c'est l'ENSEMBLE Pause + curseur + Trading qui est centré dans la colonne.
+   Le « i » se pose à côté, sans peser dans le centrage. */
 .menu-mode { padding-left: 14px; padding-right: 14px; }
-html body #mainAppSidebar nav .menu-mode .sidebar-vacation-toggle { display: grid !important; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
-.menu-mode .vacation-label--pause { justify-self: end; }
-.menu-mode__droite { display: inline-flex; align-items: center; gap: 8px; justify-self: start; white-space: nowrap; }
+html body #mainAppSidebar nav .menu-mode .sidebar-vacation-toggle { display: flex !important; justify-content: center !important; gap: 8px !important; }
+.menu-mode .vacation-label { white-space: nowrap; }
+.menu-mode__droite { position: relative; display: inline-flex; align-items: center; }
+.menu-mode__droite .jq-i--pause { position: absolute; left: calc(100% + 8px); top: 50%; margin-top: -10px; }
 
 /* 23/12 17h57 (Manu) : Checklist démarre à gauche, icône et texte à l'aplomb de Tableau de bord. */
 .menu-ck { justify-content: flex-start; gap: 15px; margin-left: -8px; width: calc(100% + 8px); }
