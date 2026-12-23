@@ -2559,7 +2559,7 @@
 <script src="/supabase-auth.js?v=20261222a"></script>
 <script src="/supabase-trades.js?v=20261222r"></script>
 <script src="/assets/tenue-journal.js?v=20261223"></script>
-<script src="/supabase-journal.js?v=20261223k"></script>
+<script src="/supabase-journal.js?v=20261223l"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js?v=20261223b"></script>
 <script src="/supabase-account-costs.js"></script>
@@ -2588,9 +2588,9 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=438"></script>
+<script src="/assets/appli-trader360.js?v=439"></script>
 <script src="/supabase-tradovate.js"></script>
-<script src="/assets/import-tradovate.js?v=17" defer></script>
+<script src="/assets/import-tradovate.js?v=18" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -3591,8 +3591,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Le journal au style de l espace membre (14/10) : une peau, chargee en DERNIER,
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261223z">
-    <link rel="stylesheet" href="/assets/journal-quotidien.css?v=20261223j">
-    <link rel="stylesheet" href="/assets/checklist-seance.css?v=20261223b">
+    <link rel="stylesheet" href="/assets/journal-quotidien.css?v=20261223k">
+    <link rel="stylesheet" href="/assets/checklist-seance.css?v=20261223c">
     <link rel="stylesheet" href="/assets/communaute.css?v=20261223s">
     <link rel="stylesheet" href="/assets/accueil-fenetres.css?v=428">
     <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
@@ -6862,6 +6862,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <div id="jqChecklist" aria-live="polite"></div>
                     <label class="jq-tuile"><input type="checkbox" id="noTradeToday"><i aria-hidden="true"></i><span>Pas de trade ce jour-là</span></label>
                 </div>
+                <!-- Les deux plateformes, comme dans la checklist (Manu, 23/12, 19h58 à 20h00). Remplies par assets/import-tradovate.js -->
+                <div id="jqPlateformes" class="jq-plateformes"></div>
                 <div class="form-group">
                     <label for="noteText">Ta séance</label>
                     <details class="jq-memo">
@@ -6877,6 +6879,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <textarea data-mic-dictation="true" data-mic-silence="15000" data-mic-bouton="jqDicter" id="noteText" rows="6" placeholder="Exemple : 9h21, achat, retournement sur la CV. Risque 3,75 points. Protection à BE sur la Bollinger haute. Sortie BE. Théorique +1R." required></textarea>
                     <p class="jq-astuce" id="jqAstuce" role="status">Parle, le texte s'écrit tout seul. Tu peux le corriger avant d'enregistrer.</p>
                 </div>
+                <!-- Les trades du jour choisi, modifiables ici : c'est le journal des trades, rien n'est recopié (Manu, 23/12, 19h58) -->
+                <div id="jqTrades" class="form-group" aria-live="polite"></div>
                 <div class="form-group">
                     <div class="jq-2">
                         <div class="jq-ph">

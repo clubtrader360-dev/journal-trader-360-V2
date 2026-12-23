@@ -268,3 +268,19 @@ html body #mainApp #tradelog button.itv-bientot.itv-bientot small { display: blo
 /* Quatre boutons : ils passent sous le titre au lieu de le recouvrir quand la largeur manque */
 @media (min-width: 640px) { .jq-tete--trades { flex-wrap: wrap; row-gap: 14px; } .jq-tete--trades .jq-titre { flex: 0 0 auto; } .jq-tete--trades .jq-actions { flex-wrap: wrap; margin-left: auto; justify-content: flex-end; } }
 @media (max-width: 639.98px) { html body #mainApp #tradelog button.itv-bientot.itv-bientot { display: none !important; } }
+/* Séance : ouvrir la plateforme, puis les trades du jour (Manu, 23/12, 19h58). Mêmes blocs que la checklist. */
+#addNoteModal .jq-plateformes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 20px; } #addNoteModal .jq-plateformes[hidden], #addNoteModal #jqTrades[hidden] { display: none; }
+#addNoteModal .jq-plateformes .jq-pf { display: flex !important; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; margin: 0; padding: 8px !important; box-sizing: border-box; border-radius: 14px !important; font: 700 15px/1.2 Inter, sans-serif; text-align: center; color: #000 !important; box-shadow: none !important; cursor: pointer; transition: transform .35s cubic-bezier(0.16,1,0.3,1); }
+#addNoteModal .jq-pf span { color: inherit !important; } #addNoteModal .jq-pf img { flex: none; width: 26px; height: 26px; border-radius: 50%; }
+#addNoteModal .jq-pf:not(:disabled):hover { transform: translateY(-1px); } #addNoteModal .jq-pf:focus-visible { outline: 2px solid var(--jq-or); outline-offset: 3px; }
+#addNoteModal .jq-plateformes .jq-pf--tradovate { background: #267fff !important; border: 1px solid #267fff !important; } #addNoteModal .jq-plateformes .jq-pf--topstepx { background: #fff !important; border: 1px solid rgba(0,0,0,.22) !important; }
+#addNoteModal .jq-pf--topstepx img { transform: scale(1.3); } #addNoteModal .jq-pf--tradovate img { transform: scale(1.95); border-radius: 0; clip-path: inset(16%); }
+/* Pas encore ouvert : les mêmes couleurs que les boutons grisés du Journal des trades (Manu, 20h00) */
+#addNoteModal .jq-plateformes .jq-pf--bientot { background: #4a4d55 !important; border: 1px solid #5c6069 !important; color: #e3e4e8 !important; cursor: not-allowed; opacity: 1; }
+body.dark-mode #addNoteModal .jq-plateformes .jq-pf--bientot { background: #26282e !important; border-color: #3b3e46 !important; color: #b9bbc2 !important; }
+#addNoteModal .jq-pf--bientot img { filter: grayscale(1); opacity: .65; } #addNoteModal .jq-pf.jq-pf--bientot.jq-pf--bientot small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 500; color: inherit !important; opacity: 1; }
+body #addNoteModal #jqTrades > label { display: flex !important; justify-content: space-between; align-items: baseline; gap: 12px; } #addNoteModal #jqTrades > label .jq-n { margin-left: auto; font-size: 16px; } #addNoteModal .jq-trades ul { list-style: none; margin: 0; padding: 0; }
+/* « Tout modifier » un trade depuis la séance : son formulaire passe devant, la séance reste ouverte derrière */
+body:has(#addNoteModal[style*="block"]) #addTradeModal { z-index: 10060 !important; }
+/* L'import se fait sur ordinateur : pas de blocs sur téléphone, comme dans le Journal des trades */
+@media (max-width: 639.98px) { #addNoteModal .jq-plateformes { display: none; } }

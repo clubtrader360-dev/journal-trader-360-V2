@@ -371,6 +371,7 @@
             
             await chargerChecklists();
             if (window.majTenueJournal) window.majTenueJournal(true);
+            window.majTradesFormulaire(); // un import ou une modification vient de passer, fenêtre ouverte
             // Afficher les entrées dans le DOM (le jour choisi dans le calendrier reste affiché)
             displayJournalEntries(data);
             if (window.selectedJournalDate) window.afficherSeancesDuJour(window.selectedJournalDate);
@@ -471,6 +472,16 @@
         z.innerHTML = `<label class="jq-tuile jq-tuile--rouge"><input type="checkbox" id="jqCkOk"${faite || ckCochee ? ' checked' : ''}${l ? ' disabled' : ''}><i aria-hidden="true"></i><span>${E(faite || ckCochee ? 'Checklist validée' : k.t)}</span></label>`;
         const c = document.getElementById('jqCkOk');
         c.addEventListener('change', () => { ckCochee = c.checked ? date : ''; c.parentElement.querySelector('span').textContent = c.checked ? 'Checklist validée' : k.t; });
+    };
+    // Les trades de la date du formulaire, sous le texte de la séance (Manu, 23/12, 19h58). Un clic ouvre la fiche.
+    window.majTradesFormulaire = function () {
+        const z = document.getElementById('jqTrades'), pf = document.getElementById('jqPlateformes'); if (!z) return;
+        const date = document.getElementById('noteDate').value, sans = !!(document.getElementById('noTradeToday') || {}).checked;
+        if (pf) pf.hidden = sans;
+        z.hidden = sans || !date; if (z.hidden) return;
+        const l = tradesDuJour(date), total = l.reduce((s, t) => s + (Number(t.pnl) || 0), 0);
+        z.innerHTML = `<label>${l.length > 1 ? 'Tes ' + l.length + ' trades du jour' : l.length ? 'Ton trade du jour' : 'Tes trades du jour'}${l.length ? `<span class="jq-n ${total >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(total)}</span>` : ''}</label>`
+            + (l.length ? `<div class="jq-trades">${listeTrades(l)}</div><p class="jq-astuce">Touche un trade pour le modifier. Il change aussi dans ton journal des trades.</p>` : '<p class="jq-astuce">Aucun trade à cette date dans ton journal des trades.</p>');
     };
     async function enregistrerChecklistCochee(date) {
         if (!ckCochee || ckCochee !== date) return;
@@ -602,7 +613,8 @@
             hf.addEventListener('input', () => { hf.dataset.choisie = hf.value ? '1' : ''; }); // fin choisie par le membre : on n'y touche plus
             document.getElementById('noteForm').addEventListener('reset', () => { hf.dataset.choisie = ''; });
         }
-        const nd = document.getElementById('noteDate'); if (nd) nd.addEventListener('change', window.majChecklistFormulaire);
+        const nd = document.getElementById('noteDate'); if (nd) nd.addEventListener('change', () => { window.majChecklistFormulaire(); window.majTradesFormulaire(); });
+        const nt = document.getElementById('noTradeToday'); if (nt) nt.addEventListener('change', window.majTradesFormulaire);
         // Émotions : une pastille par choix, un toucher suffit, un second toucher retire (Manu, 23/12, 12h26).
         // La liste d'origine reste la source : tout le code la lit et l'écrit comme avant.
         const emotions = ['emotionBefore', 'emotionAfter'].map(id => document.getElementById(id)).filter(Boolean);
@@ -616,7 +628,7 @@
         });
         const astuce = document.getElementById('jqAstuce'); const astuceDepart = astuce ? astuce.textContent : '';
         const am = document.getElementById('addNoteModal');
-        if (am) { let vu = false; new MutationObserver(() => { const o = am.style.display === 'block'; if (o && !vu) { am.querySelector('.modal-content').scrollTop = 0; majEmotions(); if (astuce) astuce.textContent = astuceDepart; ckCochee = ''; window.majChecklistFormulaire(); if (window.currentUser) chargerChecklists().then(window.majChecklistFormulaire); } vu = o; }).observe(am, { attributes: true, attributeFilter: ['style'] }); }
+        if (am) { let vu = false; new MutationObserver(() => { const o = am.style.display === 'block'; if (o && !vu) { am.querySelector('.modal-content').scrollTop = 0; majEmotions(); if (astuce) astuce.textContent = astuceDepart; ckCochee = ''; window.majChecklistFormulaire(); window.majTradesFormulaire(); if (window.currentUser) chargerChecklists().then(window.majChecklistFormulaire); } vu = o; }).observe(am, { attributes: true, attributeFilter: ['style'] }); }
         for (const i of document.querySelectorAll('.jq-i')) {
             const aide = document.getElementById(i.getAttribute('aria-controls')); if (!aide) continue;
             const poser = (o) => { aide.hidden = !o; i.setAttribute('aria-expanded', String(o)); };

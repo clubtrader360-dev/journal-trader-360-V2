@@ -49,7 +49,7 @@ export default async function handler(req, res) {
     if (action === 'sync')       return await handleSync(req, res, user_id);
     if (action === 'ct-etat')    return res.status(200).json({ disponible: essaiCrossTrade(user_id) });
     if (action === 'ct-import')  return await handleCrossTrade(req, res, user_id);
-    if (action === 'tv-etat')    return res.status(200).json({ disponible: await estCoach(user_id) });
+    if (action === 'tv-etat')    return res.status(200).json({ disponible: await importOuvert(user_id) });
     if (action === 'tv-import')  return await handleExtension(req, res, user_id);
     return res.status(400).json({ error: 'action inconnue' });
   } catch (err) {
@@ -565,8 +565,10 @@ async function handleCrossTrade(req, res, user_id) {
 // ============================================================
 // EXTENSION « Journal Trader 360 » (Manu, 22/12/2026) : le membre ouvre Tradovate, autorise la lecture,
 // et le journal reçoit les exécutions qu il a lues. Sans `confirmer`, rien n est écrit : c est l aperçu.
-// Ouvert aux coachs seulement pour le moment (Manu, 22/12/2026 22h15).
+// Ouvert aux coachs (Manu, Nadir, Club ; 22/12/2026 22h15) et au compte « Élève Démo » de l équipe (23/12 20h01).
 // ============================================================
+const ELEVE_DEMO = '885acd22-932f-4ae9-b915-58cb2f700ecc';
+const importOuvert = async (user_id) => user_id === ELEVE_DEMO || estCoach(user_id);
 async function estCoach(user_id) {
   const { data, error } = await getServiceClient().from('users').select('role, status').eq('uuid', user_id).maybeSingle();
   if (error) throw error;
@@ -574,7 +576,7 @@ async function estCoach(user_id) {
 }
 
 async function handleExtension(req, res, user_id) {
-  if (!(await estCoach(user_id))) throw httpError(403, 'Import pas encore ouvert');
+  if (!(await importOuvert(user_id))) throw httpError(403, 'Import pas encore ouvert');
   const corps = (await readJson(req)) || {};
   let lus;
   try { lus = verifier(corps.comptes); } catch (e) { throw httpError(400, e.message); }

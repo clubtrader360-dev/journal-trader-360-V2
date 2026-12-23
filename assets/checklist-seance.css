@@ -102,6 +102,10 @@ body.dark-mode #mainApp #checklistSeance .cs-num { background: var(--cs-or); col
 #mainApp #checklistSeance .cs-ouvrir { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15.5px; line-height: 1.2; font-weight: 700; text-decoration: none; color: var(--cs-encre); background: var(--cs-carte); border: 1px solid var(--cs-bord); transition: transform .35s var(--cs-ease), border-color .35s var(--cs-ease), background-color .35s var(--cs-ease); }
 #mainApp #checklistSeance .cs-ouvrir[hidden] { display: none; }
 #mainApp #checklistSeance .cs-ouvrir img { flex: none; width: 26px; height: 26px; border-radius: 50%; }
+/* Même taille à l œil (Manu, 23/12, 19h59) : le T de Tradovate n occupe que les deux tiers de son rond, invisible sur le
+   bleu. On l agrandit jusqu à la taille du rond X, sans toucher au bloc (transform ne pousse rien). */
+#mainApp #checklistSeance .cs-ouvrir--blanc img { transform: scale(1.3); }
+#mainApp #checklistSeance .cs-ouvrir--bleu img { transform: scale(1.95); border-radius: 0; clip-path: inset(16%); }
 #mainApp #checklistSeance .cs-ouvrir:hover { transform: translateY(-1px); border-color: var(--cs-or); background: var(--cs-survol); }
 #mainApp #checklistSeance .cs-ouvrir--bleu, #mainApp #checklistSeance .cs-ouvrir--bleu:hover { background: #267fff; border-color: #267fff; color: #000; }
 #mainApp #checklistSeance .cs-ouvrir--blanc, #mainApp #checklistSeance .cs-ouvrir--blanc:hover { background: #fff; border-color: rgba(0,0,0,.22); color: #000; }
