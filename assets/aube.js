@@ -72,6 +72,8 @@
     moveTo(active(), false);
     items.forEach(function (it) { it.addEventListener('click', function () { moveTo(it, motionOk()); }); });
     var rt; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { moveTo(active(), false); }, 200); });
+    // L'ordre du menu change après coup (disposition enregistrée) : sans ça, la barre restait en face d'un autre titre.
+    new MutationObserver(function () { moveTo(active(), false); }).observe(container, { childList: true, subtree: true });
   }
 
   // ---- Horloge de Paris vivante (tick à la seconde, marque le temps qui passe) ----

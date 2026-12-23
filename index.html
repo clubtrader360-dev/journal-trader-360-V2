@@ -2453,6 +2453,27 @@
         </div>
     </div>
 
+    <!-- Mon Pourquoi, en fenêtre, ouverte depuis Mon Profil et Paramètres (Manu, 23/12, 16h58) -->
+    <div id="pourquoiModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="pourquoiTitre">
+        <div class="modal-content" style="max-width: 640px;">
+            <span class="close" onclick="closeModal('pourquoiModal')">&times;</span>
+            <h2 class="pq-titre" id="pourquoiTitre"><i class="fas fa-bullseye" aria-hidden="true"></i>Mon Pourquoi</h2>
+            <p class="pq-citation">« Celui qui a un pourquoi peut supporter presque n'importe quel comment. »<span>Friedrich Nietzsche</span></p>
+            <div id="motivationDisplay" class="hidden">
+                <div id="motivationImageContainer" class="hidden"><img id="motivationDisplayImage" class="pq-photo" src="" alt="Ta photo de motivation"></div>
+                <p id="motivationDisplayText" class="pq-texte"></p>
+                <div class="pq-bas">
+                    <label><input type="checkbox" id="showOnLoginCheckbox" onchange="updateShowOnLogin()"><span>Afficher à chaque connexion</span></label>
+                    <button type="button" class="pq-btn" onclick="closeModal('pourquoiModal'); openEditMotivationModal()"><i class="fas fa-pen" aria-hidden="true"></i>Modifier</button>
+                </div>
+            </div>
+            <div id="motivationEmpty">
+                <p class="pq-texte">Ton « Pourquoi » est la raison profonde qui te pousse à trader. Ajoute une photo et un texte, tu les retrouveras dans les moments difficiles.</p>
+                <div class="pq-bas"><button type="button" class="pq-btn" onclick="closeModal('pourquoiModal'); openEditMotivationModal()"><i class="fas fa-plus" aria-hidden="true"></i>Créer mon Pourquoi</button></div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Affichage Mon Pourquoi (à la connexion) -->
     <div id="motivationWelcomeModal" class="modal">
         <div class="modal-content" style="max-width: 700px;">
@@ -2521,7 +2542,7 @@
 <script src="/supabase-trades.js?v=20261222r"></script>
 <script src="/supabase-journal.js?v=20261223j"></script>
 <script src="/supabase-payouts.js"></script>
-<script src="/supabase-motivation.js?v=20261220a"></script>
+<script src="/supabase-motivation.js?v=20261223a"></script>
 <script src="/supabase-account-costs.js"></script>
 <script src="/supabase-daily-fees.js"></script>
 <script src="/supabase-coach.js"></script>
@@ -2548,7 +2569,7 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=413"></script>
+<script src="/assets/appli-trader360.js?v=414"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=15" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -3531,7 +3552,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261223a">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261223b">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="preload" as="image" href="/assets/marque/t360-logo-metal.png?v=3">
@@ -4567,43 +4588,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <p class="jq-aide jq-aide--pause" id="jqAidePause" role="note" hidden>À mettre quand tu arrêtes de trader quelques jours. Tu n'es plus compté comme inactif, le brief et le rapport sont suspendus. Tes chiffres ne bougent pas.</p>
             </div>
 
-            <!-- Accounts Section -->
-            <div class="p-4 border-b border-gray-700">
-                <!-- Section Compte actif (avec accordion + drop zone) -->
-                <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('active')">
-                    <h3 class="font-semibold sidebar-section-title" style="white-space: nowrap; font-size: 0.9375rem; display: flex; align-items: center;">
-                        <i id="activeAccountsChevron" class="fas fa-chevron-down mr-2" style="font-size: 10px;"></i>
-                        Comptes actifs
-                    </h3>
-                    <div style="display: flex; align-items: center; gap: 6px; position: relative;" onclick="event.stopPropagation()">
-                        <style>
-                            .acc-hbtn { position: relative; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #ac862b; border-radius: 6px; color: #ac862b; background: transparent; cursor: pointer; font-size: 13px; line-height: 1; padding: 0; }
-                            .acc-hbtn:hover { background: rgba(172,134,43,0.12); }
-                            .acc-hbtn input { width: 14px; height: 14px; margin: 0; accent-color: #ac862b; cursor: pointer; }
-                            .acc-hbtn[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; white-space: nowrap; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 6px; background: #111; color: #f4e4c1; border: 1px solid rgba(212,175,55,0.35); z-index: 80; pointer-events: none; }
-                        </style>
-                        <label class="acc-hbtn" data-tip="Tout cocher">
-                            <input type="checkbox" id="selectAllSidebarAccounts" onchange="toggleAllSidebarAccounts(this.checked)">
-                        </label>
-                        <button type="button" class="acc-hbtn" id="accountsMenuBtn" onmouseenter="window.openAccountsMenu(this)" onmouseleave="window.closeAccountsMenuSoon()" onclick="event.stopPropagation(); window.toggleAccountsMenu(event)"><i class="fas fa-bars" style="font-size: 12px;"></i></button>
-                        <div id="accountsMenu" onmouseenter="window.cancelAccountsMenuClose()" onmouseleave="window.closeAccountsMenuSoon()" onclick="event.stopPropagation()" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; min-width: 220px; padding: 6px; border-radius: 10px; border: 1px solid rgba(212,175,55,0.35); background: var(--surface, #14161c); box-shadow: 0 8px 24px rgba(0,0,0,0.35); font-size: 13px;">
-                            <div onclick="document.getElementById('accountsMenu').style.display='none'; showAddAccountModal()" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-plus" style="width: 18px; color: #ac862b;"></i> Ajouter un compte</div>
-                            <div style="height: 1px; background: rgba(212,175,55,0.2); margin: 4px 6px;"></div>
-                            <div onclick="window.sortAccountsBy('name')" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-sort-alpha-down" style="width: 18px; color: #ac862b;"></i> Trier par nom</div>
-                            <div onclick="window.sortAccountsBy('firm')" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-layer-group" style="width: 18px; color: #ac862b;"></i> Regrouper par prop firm</div>
-                            <div style="padding: 6px 10px; opacity: .65; font-size: 12px; line-height: 1.35;">Ou glisse un compte pour le placer où tu veux.</div>
-                        </div>
-                    </div>
-                </div>
-                
-                <div id="accountsList" style="display: block; min-height: 60px; padding: 8px; border-radius: 6px; transition: background-color 0.2s;" 
-                     ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'active')" ondragleave="handleDragLeave(event)">
-                    <!-- Accounts will be populated here -->
-                </div>
-                
-
-            </div>
-            
             <nav class="mt-6">
                 <div class="sidebar-item active" data-section="dashboard" onclick="showSection('dashboard')">
                     <i class="fas fa-tachometer-alt mr-3"></i>Tableau de bord
@@ -4636,8 +4620,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="sidebar-item" onclick="window.openIAModal()" style="margin-top: 10px;">
                     <i class="fas fa-brain mr-3"></i>Analyse IA
                 </div>
-                <!-- Paramètres (ex « Personnaliser mon dashboard ») : les 4 actions s'affichent dessous en mode édition -->
-                <div class="sidebar-item" onclick="window.personnaliserDashboard && window.personnaliserDashboard()">
+                <!-- Paramètres (Manu, 23/12, 16h58) : le profil, Mon Pourquoi et le réglage du tableau de bord sur une page -->
+                <div class="sidebar-item" data-section="parametres" onclick="showSection('parametres')">
                     <i class="fas fa-cog mr-3" style="color: #ac862b;"></i>Paramètres
                 </div>
                 <div id="sidebarDashActions" style="display: none; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 20px 6px;">
@@ -4646,8 +4630,39 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('cancel')">Annuler</button>
                         <button type="button" class="dash-btn dash-btn-gold" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('save')">Sauvegarder</button>
                     </div>
-                <div class="sidebar-item" data-section="motivation" onclick="showSection('motivation')">
-                    <i class="fas fa-bullseye mr-3" style="color: #ac862b;"></i>Mon Pourquoi
+                <!-- Comptes actifs : juste sous Paramètres, à place fixe (Manu, 23/12, 16h58) -->
+                <div id="activeAccountsBlock" class="menu-comptes-actifs">
+                <!-- Section Compte actif (avec accordion + drop zone) -->
+                <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('active')">
+                    <h3 class="font-semibold sidebar-section-title" style="white-space: nowrap; font-size: 0.9375rem; display: flex; align-items: center;">
+                        <i id="activeAccountsChevron" class="fas fa-chevron-down mr-2" style="font-size: 10px;"></i>
+                        Comptes actifs
+                    </h3>
+                    <div style="display: flex; align-items: center; gap: 6px; position: relative;" onclick="event.stopPropagation()">
+                        <style>
+                            .acc-hbtn { position: relative; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #ac862b; border-radius: 6px; color: #ac862b; background: transparent; cursor: pointer; font-size: 13px; line-height: 1; padding: 0; }
+                            .acc-hbtn:hover { background: rgba(172,134,43,0.12); }
+                            .acc-hbtn input { width: 14px; height: 14px; margin: 0; accent-color: #ac862b; cursor: pointer; }
+                            .acc-hbtn[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; white-space: nowrap; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 6px; background: #111; color: #f4e4c1; border: 1px solid rgba(212,175,55,0.35); z-index: 80; pointer-events: none; }
+                        </style>
+                        <label class="acc-hbtn" data-tip="Tout cocher">
+                            <input type="checkbox" id="selectAllSidebarAccounts" onchange="toggleAllSidebarAccounts(this.checked)">
+                        </label>
+                        <button type="button" class="acc-hbtn" id="accountsMenuBtn" onmouseenter="window.openAccountsMenu(this)" onmouseleave="window.closeAccountsMenuSoon()" onclick="event.stopPropagation(); window.toggleAccountsMenu(event)"><i class="fas fa-bars" style="font-size: 12px;"></i></button>
+                        <div id="accountsMenu" onmouseenter="window.cancelAccountsMenuClose()" onmouseleave="window.closeAccountsMenuSoon()" onclick="event.stopPropagation()" style="display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; min-width: 220px; padding: 6px; border-radius: 10px; border: 1px solid rgba(212,175,55,0.35); background: var(--surface, #14161c); box-shadow: 0 8px 24px rgba(0,0,0,0.35); font-size: 13px;">
+                            <div onclick="document.getElementById('accountsMenu').style.display='none'; showAddAccountModal()" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-plus" style="width: 18px; color: #ac862b;"></i> Ajouter un compte</div>
+                            <div style="height: 1px; background: rgba(212,175,55,0.2); margin: 4px 6px;"></div>
+                            <div onclick="window.sortAccountsBy('name')" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-sort-alpha-down" style="width: 18px; color: #ac862b;"></i> Trier par nom</div>
+                            <div onclick="window.sortAccountsBy('firm')" style="padding: 6px 10px; border-radius: 6px; cursor: pointer;"><i class="fas fa-layer-group" style="width: 18px; color: #ac862b;"></i> Regrouper par prop firm</div>
+                            <div style="padding: 6px 10px; opacity: .65; font-size: 12px; line-height: 1.35;">Ou glisse un compte pour le placer où tu veux.</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="accountsList" style="display: block; min-height: 60px; padding: 8px; border-radius: 6px; transition: background-color 0.2s;" 
+                     ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'active')" ondragleave="handleDragLeave(event)">
+                    <!-- Accounts will be populated here -->
+                </div>
                 </div>
                 <!-- Section Compte inactif, ex « Comptes Cramés » (Nadir, 27/10) - TOUJOURS VISIBLE -->
                 <div id="blownAccountsSection" style="display: block; margin: 10px 20px 0; padding-top: 12px; padding-bottom: 6px; border-top: 1px solid var(--sidebar-divider); border-bottom: 1px solid var(--sidebar-divider);">
@@ -6045,89 +6060,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             </div>
             </div>
 
-            <!-- Section Mon Pourquoi -->
-            <div id="motivation" class="section hidden">
-        <div class="container mx-auto px-4 py-8" style="min-height: calc(100vh - 100px);">
-            <div class="max-w-5xl mx-auto">
-                <!-- Header avec icône dorée -->
-                <div class="flex items-center gap-4 mb-6">
-                    <div class="w-20 h-20 rounded-full flex items-center justify-center" style="background: linear-gradient(135deg, #ac862b 0%, #d4af37 100%); box-shadow: 0 6px 20px rgba(172, 134, 43, 0.4);">
-                        <i class="fas fa-bullseye text-white text-4xl"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-4xl font-bold" style="color: #ac862b;">MON POURQUOI</h1>
-                        <p class="text-gray-600 text-lg mt-2">Ma motivation profonde pour réussir dans le trading</p>
-                    </div>
-                </div>
-
-                <!-- Citation inspirante -->
-                <div class="bg-gradient-to-r from-[#ac862b]/10 to-[#d4af37]/10 border-l-4 border-[#ac862b] p-6 rounded-xl mb-8 shadow-sm">
-                    <p class="text-xl text-gray-800 italic text-center font-medium leading-relaxed">
-                        "Celui qui a un pourquoi peut supporter presque n'importe quel comment."
-                    </p>
-                    <p class="text-sm text-gray-600 text-center mt-3">— Friedrich Nietzsche</p>
-                </div>
-
-                <!-- Affichage de la motivation -->
-                <div id="motivationDisplay" class="hidden">
-                    <div class="bg-white rounded-2xl shadow-2xl overflow-hidden pourquoi-glass-card" style="border: 4px solid #ac862b;">
-                        <!-- Image -->
-                        <div id="motivationImageContainer" class="hidden">
-                            <img id="motivationDisplayImage" src="" alt="Mon Pourquoi" class="w-full" style="max-height: 500px; object-fit: cover;">
-                        </div>
-                        
-                        <!-- Texte -->
-                        <div class="p-10">
-                            <div class="flex items-start gap-6 mb-8">
-                                <div class="flex-shrink-0">
-                                    <i class="fas fa-quote-left text-5xl text-[#ac862b] opacity-20"></i>
-                                </div>
-                                <div class="flex-1">
-                                    <p id="motivationDisplayText" class="text-2xl text-gray-800 leading-relaxed whitespace-pre-wrap font-light"></p>
-                                </div>
-                                <div class="flex-shrink-0">
-                                    <i class="fas fa-quote-right text-5xl text-[#ac862b] opacity-20"></i>
-                                </div>
-                            </div>
-                            
-                            <!-- Options -->
-                            <div class="pt-6 border-t-2 border-gray-200 flex flex-col md:flex-row items-center justify-between gap-4">
-                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-3 rounded-lg transition-all">
-                                    <input type="checkbox" id="showOnLoginCheckbox" onchange="updateShowOnLogin()" class="w-6 h-6 accent-[#ac862b] cursor-pointer">
-                                    <span class="text-gray-700 font-medium text-lg">✨ Afficher à chaque connexion</span>
-                                </label>
-                                <button onclick="openEditMotivationModal()" class="px-8 py-3 rounded-xl font-semibold text-lg transition-all shadow-lg hover:shadow-xl" style="background: #ac862b; color: white;">
-                                    <i class="fas fa-edit mr-2"></i>Modifier mon Pourquoi
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- État vide (première fois) - VISIBLE PAR DÉFAUT -->
-                <div id="motivationEmpty">
-                    <div class="bg-white rounded-2xl shadow-2xl p-16 text-center" style="border: 4px dashed #ac862b;">
-                        <div class="w-32 h-32 mx-auto mb-8 rounded-full flex items-center justify-center animate-pulse" style="background: linear-gradient(135deg, #ac862b 0%, #d4af37 100%); box-shadow: 0 8px 30px rgba(172, 134, 43, 0.5);">
-                            <i class="fas fa-bullseye text-white text-6xl"></i>
-                        </div>
-                        <h2 class="text-4xl font-bold text-gray-900 mb-4">Définissez votre "Pourquoi"</h2>
-                        <p class="text-xl text-gray-600 mb-4 max-w-3xl mx-auto leading-relaxed">
-                            <strong style="color: #ac862b;">Votre "Pourquoi"</strong> est la raison profonde qui vous pousse à trader.
-                        </p>
-                        <p class="text-lg text-gray-600 mb-10 max-w-3xl mx-auto leading-relaxed">
-                            Ajoutez une <strong>photo</strong> (votre famille, vos objectifs, vos rêves) et un <strong>texte</strong> 
-                            qui vous rappelleront pourquoi vous faites tout ça. Dans les moments difficiles, c'est cette motivation 
-                            qui vous aidera à tenir le cap.
-                        </p>
-                        <button onclick="openEditMotivationModal()" class="px-12 py-4 rounded-xl font-bold text-xl transition-all shadow-xl hover:shadow-2xl transform hover:scale-105" style="background: linear-gradient(135deg, #ac862b 0%, #d4af37 100%); color: white;">
-                            <i class="fas fa-plus-circle mr-3"></i>Créer mon Pourquoi
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- Section Connexions (Tradovate) -->
     <div id="connections" class="section hidden">
         <div class="flex items-center gap-3 mb-2">
@@ -6228,7 +6160,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Mon Profil (élève) — infos + changement d'email -->
     <div id="myProfile" class="section hidden">
         <div class="section-header">
-            <h1>Mon Profil</h1>
+            <h1 id="profileTitre">Mon Profil</h1>
             <p class="text-gray-600">Tes informations et l'adresse qui reçoit tes rapports.</p>
         </div>
 
@@ -6323,6 +6255,21 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     </div>
                 </div>
                 <p class="profile-abo-erreur" id="profileAboErreur" role="alert"></p>
+            </div>
+        </div>
+
+        <div class="profile-grid profile-grid--suite">
+            <!-- Mon Pourquoi : le bloc ouvre la fenêtre -->
+            <button type="button" class="trader-card p-6 profile-card pq-carte" onclick="window.ouvrirPourquoi && window.ouvrirPourquoi()" aria-haspopup="dialog">
+                <span class="profile-card-title"><i class="fas fa-bullseye mr-2" aria-hidden="true"></i>Mon Pourquoi</span>
+                <span class="pq-apercu"><img id="pqCarteImage" src="" alt="" hidden><span id="pqCarteTexte">Écris la raison qui te pousse à trader.</span></span>
+                <span class="pq-ouvrir" id="pqCarteAction">Ouvrir</span>
+            </button>
+            <!-- Réglage du tableau de bord : seulement sur la page Paramètres -->
+            <div class="trader-card p-6 profile-card" id="profileReglages" hidden>
+                <h2 class="profile-card-title"><i class="fas fa-table-columns mr-2" aria-hidden="true"></i>Réglage du tableau de bord et disposition des colonnes</h2>
+                <p class="profile-abo-texte">Affiche, masque ou déplace les blocs de ton tableau de bord, puis sauvegarde.</p>
+                <button type="button" class="profile-btn profile-btn-gold" onclick="window.personnaliserDashboard && window.personnaliserDashboard()">Ouvrir le réglage</button>
             </div>
         </div>
     </div>
@@ -8154,18 +8101,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 const nav = document.querySelector('#mainApp nav');
                 const accList = document.getElementById('accountsList');
                 if (nav && accList && accList.parentElement) {
-                    // Bloc « Compte actif » regroupé une fois (le bloc Compte inactif vit désormais dans le menu, à place fixe)
-                    let act = document.getElementById('activeAccountsBlock');
-                    if (!act) {
-                        const par = accList.parentElement;
-                        act = document.createElement('div');
-                        act.id = 'activeAccountsBlock';
-                        [...par.children].forEach(k => act.appendChild(k));
-                        par.appendChild(act);
-                    }
-                    const accPar = act.parentElement;
-                    const sel = '.sidebar-item[data-section]:not([data-section="connections"]), #activeAccountsBlock';
-                    out.push({ key: 'menu-comptes', el: accPar, sel, group: 'menu' });
+                    // Comptes actifs, Paramètres et Comptes désactivés sont à place fixe (Manu, 23/12, 16h58)
+                    const sel = '.sidebar-item[data-section]:not([data-section="connections"]):not([data-section="parametres"])';
                     out.push({ key: 'menu', el: nav, sel, group: 'menu' });
                 }
                 // Pages du journal
@@ -8218,7 +8155,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 });
                 const st = document.createElement('style');
                 st.textContent = '.t360-drag-ghost { opacity: .45; outline: 2px solid var(--t360-lisere, rgba(232,184,75,.45)); outline-offset: 2px; } .sortable-chosen { cursor: grabbing !important; }'
-                    + ' body.t360-layout-edit #mainApp nav .sidebar-item[data-section], body.t360-layout-edit #activeAccountsBlock, body.t360-layout-edit #blownAccountsSection { outline: 2px solid var(--t360-lisere, rgba(232,184,75,.45)); outline-offset: -2px; border-radius: 10px; cursor: grab; }';
+                    + ' body.t360-layout-edit #mainApp nav .sidebar-item[data-section], body.t360-layout-edit #blownAccountsSection { outline: 2px solid var(--t360-lisere, rgba(232,184,75,.45)); outline-offset: -2px; border-radius: 10px; cursor: grab; }';
                 document.head.appendChild(st);
                 // Mode « Personnaliser » du tableau de bord : les titres du menu se déplacent tout de suite (sans appui long)
                 const dash = document.getElementById('dashboard');
@@ -8392,7 +8329,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     panel.style.right = 'auto'; panel.style.bottom = 'auto';
                 } else if (on && !wasOn) {
                     // Position par défaut : juste à droite de « Paramètres », dans le menu de gauche
-                    const it = document.querySelector('.sidebar-item[onclick*="personnaliserDashboard"]');
+                    const it = document.querySelector('.sidebar-item[data-section="parametres"]');
                     if (it) {
                         const r = it.getBoundingClientRect();
                         const x = Math.min(window.innerWidth - panel.offsetWidth - 4, r.right + 10);
@@ -11530,7 +11467,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 return;
             }
 
-            const target = document.getElementById(sectionName);
+            // Mon Pourquoi n'est plus une page : l'ancienne adresse mène au profil et ouvre la fenêtre (Manu, 23/12, 16h58)
+            const versPourquoi = sectionName === 'motivation';
+            if (versPourquoi) sectionName = 'myProfile';
+            // Paramètres = la page du profil, plus le réglage du tableau de bord
+            const target = document.getElementById(sectionName === 'parametres' ? 'myProfile' : sectionName);
             if (!target) {
                 console.warn('[UI] Section inconnue:', sectionName);
                 return;
@@ -11581,25 +11522,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 if (typeof updateChecklistKPIs === 'function') {
                     updateChecklistKPIs();
                 }
-            } else if (sectionName === 'motivation') {
-                console.log('[UI] Section Mon Pourquoi - Chargement...');
-                console.log('[UI] window.loadMotivation existe ?', typeof window.loadMotivation);
-                if (typeof window.loadMotivation === 'function') {
-                    await window.loadMotivation();
-                    console.log('[UI] ✅ Motivation chargée');
-                } else {
-                    console.error('[UI] ❌ window.loadMotivation non trouvée - Affichage état vide par défaut');
-                    // Forcer l'affichage de l'état vide
-                    const emptyDiv = document.getElementById('motivationEmpty');
-                    const displayDiv = document.getElementById('motivationDisplay');
-                    if (emptyDiv) {
-                        emptyDiv.classList.remove('hidden');
-                        console.log('[UI] État vide affiché manuellement');
-                    }
-                    if (displayDiv) {
-                        displayDiv.classList.add('hidden');
-                    }
-                }
             } else if (sectionName === 'connections') {
                 console.log('[UI] Section Connexions - Refresh état Tradovate...');
                 if (typeof window.tradovateRefreshStatusUI === 'function') {
@@ -11607,8 +11529,13 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 }
             } else if (sectionName === 'replays') {
                 window.loadStudentReplays && window.loadStudentReplays();
-            } else if (sectionName === 'myProfile') {
+            } else if (sectionName === 'myProfile' || sectionName === 'parametres') {
+                const reglages = sectionName === 'parametres';
+                document.getElementById('profileTitre').textContent = reglages ? 'Paramètres' : 'Mon Profil';
+                document.getElementById('profileReglages').hidden = !reglages;
                 window.loadMyProfile && window.loadMyProfile();
+                window.majCartePourquoi && window.majCartePourquoi();
+                if (versPourquoi && window.ouvrirPourquoi) window.ouvrirPourquoi();
             }
         }
         window.showSection = showSection;
@@ -11898,7 +11825,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
             // Trader
             if (!isMainVisible) return false; // pas connecté → ignorer
-            if (document.getElementById(path) && typeof showSection === 'function') {
+            if ((document.getElementById(path) || path === 'parametres' || path === 'motivation') && typeof showSection === 'function') {
                 showSection(path);
                 return true;
             }
@@ -18180,7 +18107,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/mic-dictation.js?v=20261223a" defer></script>
     <script src="/assets/candles-bg.js" defer></script>
     <script src="/assets/aube-bg.js" defer></script>
-    <script src="/assets/aube.js?v=20261223b" defer></script>
+    <script src="/assets/aube.js?v=20261223c" defer></script>
     <!-- #33 FIX F — Modale drill-down d'une alerte "Points à surveiller" -->
     <div id="alertDetailModal" class="view-modal" style="display:none;">
         <div class="view-modal-content" style="max-width: 620px;">
