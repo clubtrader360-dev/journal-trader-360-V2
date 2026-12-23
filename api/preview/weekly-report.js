@@ -50,7 +50,7 @@ async function mesRapports(req, res) {
     if (!lundi) return res.status(200).json({ ok: true, semaines: [], lundi: null, html: null });
     const dimanche = plusJours(lundi, 6);
     // Mode courriel (radar et logo avec les polices embarquées), puis les images jointes passent en ligne.
-    const rapport = await buildUserReport(supabase, user, { startDateStr: lundi, endDateStr: dimanche }, { genereLe: dimanche });
+    const rapport = await buildUserReport(supabase, user, { startDateStr: lundi, endDateStr: dimanche }, { genereLe: dimanche, sombre: corps.sombre === true });
     let html = rapport.html || null;
     for (const p of (html && rapport.attachments) || []) html = html.replaceAll(`cid:${p.content_id}`, `data:${p.content_type};base64,${p.content}`);
     return res.status(200).json({ ok: true, semaines, lundi, html });

@@ -111,7 +111,7 @@ async function countTradesInWeek(supabase, uuid, startDateStr, endDateStr) {
   return count || 0;
 }
 
-export async function buildUserReport(supabase, user, period, { preview = false, genereLe = null } = {}) {
+export async function buildUserReport(supabase, user, period, { preview = false, genereLe = null, sombre = false } = {}) {
   const { startDateStr, endDateStr } = period;
   const uid = user.uuid; // toutes les tables référencent user_id = auth uuid
 
@@ -139,7 +139,7 @@ export async function buildUserReport(supabase, user, period, { preview = false,
     startDate: startDateStr,
     endDate: endDateStr,
     radarMode: preview ? 'datauri' : 'cid', // preview navigateur = data URI ; email = CID attachment
-    genereLe, // relecture dans l Accueil : la date d envoi d origine (sinon aujourd hui)
+    sombre, genereLe, // relecture dans l Accueil : la date d envoi d origine (sinon aujourd hui)
   });
   // Le résumé destiné au rapport des coachs, calculé sur les MÊMES données.
   const resume = resumeEleve({

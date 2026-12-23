@@ -419,6 +419,23 @@ const PALETTE = {
 };
 const SEV_COLOR = { high: '#c62828', medium: '#d97706', low: '#ca8a04', positive: '#067a4f' };
 
+// 23/12 15h54 (Manu) : lu dans l Accueil en mode foncé, le rapport est foncé. ⛔ Le courriel reste clair.
+const PALETTE_SOMBRE = {
+  bgPage: '#111114', bgCard: '#1a1a1f', bgInside: '#222228', bgInsightSoft: '#222228',
+  gold: '#e8b84b', goldBright: '#e8b84b', goldFrame: 'rgba(232,184,75,0.45)', goldFrameSoft: 'rgba(232,184,75,0.3)',
+  textPrimary: '#f4f1ea', textSecondary: '#c0baac', textMuted: '#a39c8c',
+  emerald: '#34d399', coral: '#ff8080', amber: '#fbab4a', yellow: '#facc15',
+  bgNavy: '#111114', glass: '#1a1a1f', champagne: '#f4f1ea', bronze: '#c0baac',
+};
+const SEV_SOMBRE = { high: '#ff8080', medium: '#fbab4a', low: '#facc15', positive: '#34d399' };
+
+/** Exécute `rendre` (synchrone, donc sans croiser un autre rendu) avec les couleurs du mode foncé. */
+function enSombre(rendre) {
+  const clair = { ...PALETTE }, sev = { ...SEV_COLOR };
+  Object.assign(PALETTE, PALETTE_SOMBRE); Object.assign(SEV_COLOR, SEV_SOMBRE);
+  try { return rendre(); } finally { Object.assign(PALETTE, clair); Object.assign(SEV_COLOR, sev); }
+}
+
 function kpiCard(label, value, color) {
   return `<td style="width:25%; padding:4px; vertical-align:top;">
     <div style="background:${PALETTE.bgInside}; border:1px solid ${PALETTE.goldFrame}; border-radius:10px; padding:14px 6px; text-align:center;">
@@ -550,7 +567,8 @@ function buildLogo(mode) {
 
 // radarMode : 'cid' (email — img cid: + attachment, Gmail-safe) ou 'datauri' (preview navigateur).
 // Retourne { html, attachments } (attachments vide en mode datauri).
-function generateWeeklyReportHTML({ user, trades, journalEntries, accounts, historicalTrades, startDate, endDate, radarMode = 'cid', genereLe = null }) {
+function generateWeeklyReportHTML(o) { return o.sombre ? enSombre(() => rendreRapport(o)) : rendreRapport(o); }
+function rendreRapport({ user, trades, journalEntries, accounts, historicalTrades, startDate, endDate, radarMode = 'cid', genereLe = null }) {
   const totalTrades = trades.length;
   const totalPnl = trades.reduce((s, t) => s + pnlOf(t), 0);
   const winRate = computeWinRate(trades);

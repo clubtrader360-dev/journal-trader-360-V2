@@ -52,7 +52,7 @@
       vide: 'Tu n’as pas encore de rapport. Le premier paraît le dimanche à 18h, dès que tu as pris un trade dans la semaine.',
       titre: (c) => `Semaine du ${semaine(c)}`, puce: (c) => maj(semaine(c)), note: () => '', pied: '',
       async lire(cle) {
-        const r = await poster('/api/preview/weekly-report', cle ? { lundi: cle } : {}, true);
+        const r = await poster('/api/preview/weekly-report', { ...(cle ? { lundi: cle } : {}), sombre: document.body.classList.contains('dark-mode') }, true);
         this.semaines = r.semaines || [];
         if (!r.html) { if (r.lundi) throw new Error('rapport illisible'); return null; }
         // Sur téléphone, le courriel (600 px fixes) prend la largeur de l écran, texte à sa taille, 4 chiffres en 2 lignes.
