@@ -37,7 +37,15 @@
       if (textarea.readOnly || textarea.disabled) return;
       textarea.dataset.micAttached = '1';
 
-      const silenceTimeout = options.silenceTimeout || 3000;
+      const silenceTimeout = options.silenceTimeout || Number(textarea.dataset.micSilence) || 3000;
+      // 23/12/2026 (Manu) : dictée d'une séance entière au téléphone. Gros bouton relié par data-mic-bouton,
+      // pauses longues acceptées, reprise toute seule si le téléphone coupe l'écoute.
+      const grand = document.getElementById(textarea.dataset.micBouton || '');
+      const longue = !!grand;
+      const astuce = longue ? document.getElementById('jqAstuce') : null;
+      const CLAVIER = 'La dictée ne démarre pas ici. Touche le texte, puis le micro de ton clavier : le résultat est le même.';
+      function dire(t) { if (astuce) astuce.textContent = t; }
+      function versClavier() { dire(CLAVIER); textarea.focus(); }
 
       // ── Wrapper positionné (pour ancrer le bouton en haut-droit sans dépendre du parent). ──
       const wrap = document.createElement('span');
@@ -64,6 +72,7 @@
         btn.classList.add('unsupported');
         btn.title = NOT_SUPPORTED_MSG;
         btn.addEventListener('click', function (e) { e.preventDefault(); notify(NOT_SUPPORTED_MSG, 'error'); });
+        if (grand) grand.addEventListener('click', versClavier);
         return;
       }
       btn.title = 'Dictée vocale (cliquer pour parler)';
@@ -73,10 +82,15 @@
       let baseText = '';       // contenu figé avant la session de dictée en cours
       let finalText = '';      // segments finalisés cumulés dans la session
       let silenceTimer = null;
+      let reste = '';          // morceau entendu mais pas encore confirmé par le téléphone
+      let voulu = false;       // l'utilisateur veut encore dicter
+      let entendu = false; let debut = 0;
+      if (grand) grand.addEventListener('click', function () { btn.click(); });
 
       function setState(state) {
         btn.classList.remove('listening', 'error');
         const icon = btn.querySelector('i');
+        if (grand) { grand.dataset.etat = state === 'listening' ? 'ecoute' : ''; grand.querySelector('span').textContent = state === 'listening' ? 'J\u2019écoute, touche pour finir' : 'Dicter ma séance'; }
         if (state === 'listening') {
           btn.classList.add('listening');
           icon.className = 'fas fa-microphone';
@@ -96,7 +110,7 @@
       function clearSilence() { if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; } }
       function armSilence() {
         clearSilence();
-        silenceTimer = setTimeout(function () { stop(); }, silenceTimeout);
+        silenceTimer = setTimeout(function () { stop(); if (longue && !entendu) versClavier(); }, silenceTimeout);
       }
 
       function render(interim) {
@@ -106,7 +120,9 @@
         textarea.dispatchEvent(new Event('input', { bubbles: true }));
       }
 
-      function start() {
+      function start() { voulu = true; entendu = false; armSilence(); ecouter(); }
+
+      function ecouter() {
         try {
           recognition = new SR();
           recognition.lang = options.lang || 'fr-FR';
@@ -114,10 +130,10 @@
           recognition.continuous = true;
 
           baseText = textarea.value || '';
-          finalText = '';
+          finalText = ''; reste = ''; debut = Date.now();
 
           recognition.onresult = function (event) {
-            armSilence();
+            armSilence(); entendu = true;
             let interim = '';
             for (let i = event.resultIndex; i < event.results.length; i++) {
               const res = event.results[i];
@@ -131,12 +147,15 @@
                 interim += txt;
               }
             }
-            render(interim.trim());
+            reste = interim.trim();
+            render(reste);
           };
 
           recognition.onerror = function (event) {
+            if (longue && event.error === 'no-speech') return; // simple silence : onend relance
             clearSilence();
-            listening = false;
+            listening = false; voulu = false;
+            if (longue && event.error !== 'aborted') { setState('idle'); versClavier(); return; }
             if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
               setState('error');
               btn.title = 'Micro refusé — autorise l\'accès au micro dans le navigateur';
@@ -152,31 +171,39 @@
           };
 
           recognition.onend = function () {
+            // Le dernier morceau entendu mais jamais confirmé est gardé (il était perdu avant le 23/12).
+            if (reste) { finalText += (finalText ? ' ' : '') + tidy(reste); reste = ''; }
+            if (finalText) render('');
+            // Le téléphone a coupé tout seul : on reprend, sauf arrêt demandé ou coupure immédiate.
+            if (longue && voulu && Date.now() - debut > 800) { ecouter(); return; }
             clearSilence();
-            listening = false;
-            // fige l'interim résiduel dans le texte final
-            render('');
+            listening = false; voulu = false;
+            if (entendu) dire('Relis et corrige si besoin, puis enregistre.');
             if (!btn.classList.contains('error')) setState('idle');
           };
 
           recognition.start();
           listening = true;
           setState('listening');
-          armSilence();
         } catch (err) {
-          listening = false;
+          listening = false; voulu = false; clearSilence();
+          if (longue) { setState('idle'); versClavier(); return; }
           setState('error');
           notify('Impossible de démarrer la dictée : ' + (err.message || err), 'error');
         }
       }
 
       function stop() {
-        clearSilence();
+        clearSilence(); voulu = false;
         if (recognition && listening) {
           try { recognition.stop(); } catch (_) {}
         }
         listening = false;
+        setState('idle');
       }
+
+      // Fenêtre fermée pendant l'écoute : on coupe le micro.
+      if (longue) { const f = textarea.closest('.modal'); if (f) new MutationObserver(function () { if (voulu && f.style.display === 'none') stop(); }).observe(f, { attributes: true, attributeFilter: ['style'] }); }
 
       btn.addEventListener('click', function (e) {
         e.preventDefault();
