@@ -159,6 +159,13 @@
   }
 
   /* ── 23/12 (Manu) : le niveau, la barre vers le suivant et ce qui manque (au clic ou par le « i ») ── */
+  // Le badge Confirmé, même famille que les badges de la formation (écusson à double anneau, métal or).
+  const BADGE_CONFIRME = `<svg class="pf-niveau__badge" viewBox="0 0 64 64" role="img" aria-label="Badge Confirmé"><defs>
+    <linearGradient id="pfBadgeOr" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#f3d585"/><stop offset=".52" stop-color="#e8b84b"/><stop offset="1" stop-color="#b98a2e"/></linearGradient></defs>
+    <path d="M32 2 58 17v30L32 62 6 47V17Z" fill="#0d0f13" stroke="url(#pfBadgeOr)" stroke-width="2.6"/>
+    <path d="M32 8 52.8 20v24L32 56 11.2 44V20Z" fill="none" stroke="url(#pfBadgeOr)" stroke-width="1.1" opacity=".55"/>
+    <path d="M32 13 48 22.2v19.6L32 51 16 41.8V22.2Z" fill="url(#pfBadgeOr)" opacity=".13"/>
+    <path d="M32 19.5l3.9 8.7 9.5 1-7.1 6.4 2 9.3L32 40.1l-8.3 4.8 2-9.3-7.1-6.4 9.5-1z" fill="url(#pfBadgeOr)"/></svg>`;
   const NOMS_NIVEAU = { debutant: 'Débutant', intermediaire: 'Intermédiaire', confirme: 'Confirmé' };
   function etapesNiveau(n) {
     if (n.rang === 1) {
@@ -184,7 +191,8 @@
   function blocNiveau(n) {
     const e = etapesNiveau(n);
     const nom = NOMS_NIVEAU[n.niveau] || 'Débutant';
-    if (!e) return `<div class="pf-niveau"><div class="pf-niveau__tete"><span>Mon niveau</span><b>${esc(nom)}</b></div><div class="pf-niveau__barre"><i style="width:100%"></i></div><p class="pf-niveau__fin">Tu as atteint le dernier niveau.</p></div>`;
+    // 23/12 16h01 (Manu) : au dernier niveau, le badge Confirmé à la place d une barre pleine.
+    if (!e) return `<div class="pf-niveau pf-niveau--max">${BADGE_CONFIRME}<div><span class="pf-niveau__eyebrow">Mon niveau</span><b>${esc(nom)}</b><p class="pf-niveau__fin">Tu as atteint le dernier niveau.</p></div></div>`;
     const pct = Math.round(100 * e.items.reduce((t, x) => t + x.part, 0) / e.items.length);
     return `<div class="pf-niveau${P.niveauDetail ? ' est-ouvert' : ''}">
       <div class="pf-niveau__tete"><span>Mon niveau</span><b>${esc(nom)}</b>
