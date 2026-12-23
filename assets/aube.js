@@ -194,7 +194,8 @@
 
     var cumProfit = 0, cumLoss = 0, cumWins = 0, cumLossCnt = 0, cumDecided = 0,
         cumWinDays = 0, cumDays = 0, cumPnl = 0, cumRR = 0, cumMeth = 0, cumHors = 0, cumN = 0;
-    var netPnl = [], tradeWin = [], dayWin = [], pf = [], awl = [], rr = [], meth = [], hors = [];
+    var netPnl = [], tradeWin = [], dayWin = [], pf = [], awl = [], rr = [], meth = [], hors = [], tenue = [], vusTenue = [];
+    var suivi = Array.isArray(window.journalEntries) && Array.isArray(window.T360Checklists) ? { entrees: window.journalEntries, checklists: window.T360Checklists } : null;
 
     var depuis = window.T360PnlDepuis || null;   // date de départ du Net P&L (pignon, 23/12)
     days.forEach(function (d) {
@@ -225,9 +226,11 @@
       rr.push(cumRR);
       meth.push(cumN > 0 ? cumMeth / cumN * 100 : 0);
       hors.push(cumHors);
+      vusTenue = vusTenue.concat(byDay[d]);
+      var tj = suivi && window.T360Tenue ? window.T360Tenue.calculer(vusTenue, suivi) : null; if (tj) tenue.push(tj.note);
     });
 
-    return [netPnl, tradeWin, dayWin, pf, awl, rr, meth, hors];
+    return [netPnl, tradeWin, dayWin, pf, awl, rr, meth, hors, tenue];
   }
 
   function buildSparkline(card, idx, series, animate) {
@@ -282,7 +285,7 @@
     var series = computeKpiSeries();
     var animate = !_sparkAnimated && !!series;  // anime au 1er rendu où on a de vraies données
     // Courbe choisie selon le contenu de la carte, pas sa position : les cartes peuvent être réordonnées (11/12)
-    var SPARK_BY = [['netPnlValue', 0], ['tradeWinValue', 1], ['dayWinValue', 2], ['profitFactorValue', 3], ['avgWinLossValue', 4], ['rrAtteintsValue', 5]];
+    var SPARK_BY = [['netPnlValue', 0], ['tradeWinValue', 1], ['dayWinValue', 2], ['profitFactorValue', 3], ['avgWinLossValue', 4], ['rrAtteintsValue', 5], ['tenueJournalValue', 8]];
     cards.forEach(function (c) {
       var idx = -1;
       SPARK_BY.forEach(function (p) { if (idx < 0 && c.querySelector('#' + p[0])) idx = p[1]; });

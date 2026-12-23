@@ -1923,15 +1923,7 @@ body:not(.dark-mode) .meth-ko { color: #b91c1c; }
 .kpi-sq-ko { color: #f87171; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.45); }
 body:not(.dark-mode) .kpi-sq-ok { color: #047857; }
 body:not(.dark-mode) .kpi-sq-ko { color: #b91c1c; }
-/* Tenue du journal (Manu 23/12) : ni un gain ni une perte, donc de l or */
-.kpi-sq-or { color: var(--trader-gold, #d4af37); background: rgba(212,175,55,.12); border: 1px solid rgba(212,175,55,.4); }
-.kpi-sq-or b { font-size: 13px; }
-body:not(.dark-mode) .kpi-sq-or { color: #7a5c14; }
-.tenue-barre { align-self: stretch; height: 8px; margin: 10px 4px 0; border-radius: 6px; overflow: hidden; background: rgba(150,150,150,.2); }
-.tenue-barre i { display: block; width: 0; height: 100%; background: #d4af37; border-radius: 6px; }
 .rr-bloc { text-align: center; }
-/* Téléphone : les deux pastilles l une sous l autre, sinon « Checklist » et les grands nombres se chevauchent */
-@media (max-width: 1023.98px) { html:root #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n) .kpi-squares:has(.kpi-sq-or) { flex-direction: column; align-items: stretch !important; align-self: stretch; gap: 4px !important; margin-top: 6px; } html:root #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n) .kpi-sq.kpi-sq-or { width: auto !important; flex-direction: row; justify-content: space-between; padding: 3px 4px !important; } html:root #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n) .kpi-sq.kpi-sq-or b { font-size: 10px !important; } html:root #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n) .kpi-sq.kpi-sq-or span { font-size: 8.5px !important; letter-spacing: 0; } }
 
 /* ===== Téléphone / application (Manu 11/12) ===== */
 #mobileDashEditBtn { display: none; }
@@ -2413,7 +2405,6 @@ body.dark-mode .coach-kpi-note { color: #c9b98a; }
 @media (max-width: 760px) { .coach-perim-groupe { width: 100%; flex-wrap: wrap; gap: 6px; } .coach-perim-groupe > span { width: 100%; } .coach-perim-groupe > div { width: 100%; } .coach-perim button { flex: 1; min-width: 0; padding: 8px 4px; font-size: 13px; } }
 .coach-cal-filtre { margin: -6px 0 12px; text-align: center; font-size: 13px; font-weight: 600; color: #ac862b; }
 body.dark-mode .coach-cal-filtre { color: #e8b84b; }
-@media (max-width: 379.98px) { html:root #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n) .kpi-sq.kpi-sq-or { padding: 3px 2px !important; } html:root #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n) .kpi-sq.kpi-sq-or b { font-size: 9px !important; } }
 /* 23/12 18h49 (Manu) : les titres des petites cartes passent à la ligne, jamais rognés sur les côtés. */
 #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item .metric-header { overflow: visible; min-width: 0; max-width: 100%; }
 @media (max-width: 1023.98px) {
