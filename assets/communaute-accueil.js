@@ -400,15 +400,19 @@
     const rond = (vers, val, nom, extra, cls) => `<button type="button" class="ac-st ${cls || ''}" data-ac-st="${esc(nom)}" data-cm-quitter-vers="${vers}" aria-label="${esc(nom)} : ${esc(String(val).replace(/<[^>]+>/g, ''))}"><span class="ac-st__rond"><span class="ac-st__in ac-num">${val}</span>${extra || ''}</span><span class="ac-st__l">${nom}</span></button>`;
     const sc0 = (() => { let x = window.T360Score; if (!x) { try { x = JSON.parse(localStorage.getItem('t360.score.' + (window.currentUser && window.currentUser.uuid)) || 'null'); } catch (e) { x = null; } } return x && x.note != null ? Math.max(0, Math.min(100, Number(x.note) || 0)) : null; })();
     const wr0 = winRate();
+    const blocJournal = (id, nom) => rond('journal', `<span data-ac-jv="${id}">—</span>`, nom, '', 'ac-st--journal');
+    // 23/12 00h53 (Manu) : ordre par défaut Checklist, Net P&L, Score, Day win, Formation, puis les autres. Un ordre
+    // rangé au doigt par le membre reste prioritaire.
     const stories = accompagne && enAppli ? `
       <section class="ac-stories" aria-label="Tes chiffres">
         ${rond('checklist', `${pctCk}<small>%</small>`, 'Checklist', ckRempli ? '<i class="ac-st__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>' : '<i class="ac-st__plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15.2 5.2 18.8 8.8"/><path d="M4 20l1-4.2L15.9 4.9a2 2 0 0 1 2.9 0l.3.3a2 2 0 0 1 0 2.9L8.2 19z"/></svg></i>', ckRempli ? 'est-ok' : 'ac-st--a-faire')}
+        ${blocJournal('netPnlValue', 'Net P&L')}
         ${rond('journal', sc0 == null ? '—' : sc0.toFixed(1), 'Score')}
-        ${rond('journal', wr0 == null ? '—' : `${wr0}<small>%</small>`, 'Win rate')}
         ${rond('journal', `${dayWin()}<small>%</small>`, 'Day win')}
-        ${rond('journal', `${st.n}<small>j</small>`, 'Journal')}
         ${formation ? rond('formation', certifie ? '<svg class="ac-st__cert" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 18v28L32 60 8 46V18Z"/><path d="m22 33 7 7 14-15"/></svg>' : pctFormation == null ? '—' : `${pctFormation}<small>%</small>`, 'Formation') : ''}
-        ${[['netPnlValue', 'Net P&L'], ['profitFactorValue', 'Profit factor'], ['avgWinLossValue', 'Gain / perte'], ['rrAtteintsValue', 'RR atteints'], ['tradesMethodeValue', 'Méthode']].map(([id, nom]) => rond('journal', `<span data-ac-jv="${id}">—</span>`, nom, '', 'ac-st--journal')).join('')}
+        ${rond('journal', wr0 == null ? '—' : `${wr0}<small>%</small>`, 'Win rate')}
+        ${rond('journal', `${st.n}<small>j</small>`, 'Journal')}
+        ${[['profitFactorValue', 'Profit factor'], ['avgWinLossValue', 'Gain / perte'], ['rrAtteintsValue', 'RR atteints'], ['tradesMethodeValue', 'Méthode']].map(([id, nom]) => blocJournal(id, nom)).join('')}
       </section>` : '';
     const kpis = stories ? '' : accompagne ? `
       <section class="ac-kpis ac-kpis--5 ac-kpis2 ac-kpis--2-3">

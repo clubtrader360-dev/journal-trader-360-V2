@@ -22,18 +22,21 @@
       if (useGroup) s = Number(s).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
       return prefix + s + suffix;
     }
+    // Si le vrai chiffre change pendant l animation (comptes, date de départ), elle s arrête et le laisse.
+    var ecrit = text;
+    function poser(t) { if (el.textContent !== ecrit) return false; el.textContent = ecrit = t; return true; }
     if (window.gsap) {                                   // GSAP installé/autorisé → tween propre
       var o = { v: 0 };
       window.gsap.to(o, { v: mag, duration: 1.4, ease: 'expo.out',
-        onUpdate: function () { el.textContent = fmt(o.v); },
-        onComplete: function () { el.textContent = text; } });
+        onUpdate: function () { poser(fmt(o.v)); },
+        onComplete: function () { poser(text); } });
     } else {                                             // fallback vanilla
       var t0 = null;
       var frame = function (ts) {
         if (t0 === null) t0 = ts;
         var p = Math.min((ts - t0) / 1400, 1);
-        el.textContent = fmt(mag * easeOutExpo(p));
-        if (p < 1) requestAnimationFrame(frame); else el.textContent = text;
+        if (!poser(p < 1 ? fmt(mag * easeOutExpo(p)) : text)) return;
+        if (p < 1) requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);
     }
@@ -190,11 +193,13 @@
         cumWinDays = 0, cumDays = 0, cumPnl = 0, cumRR = 0, cumMeth = 0, cumHors = 0, cumN = 0;
     var netPnl = [], tradeWin = [], dayWin = [], pf = [], awl = [], rr = [], meth = [], hors = [];
 
+    var depuis = window.T360PnlDepuis || null;   // date de départ du Net P&L (pignon, 23/12)
     days.forEach(function (d) {
       var dayPnl = 0;
       byDay[d].forEach(function (t) {
         var pnl = parseFloat(t.pnl) || 0;
-        cumPnl += pnl; dayPnl += pnl;
+        if (!depuis || d >= depuis) cumPnl += pnl;
+        dayPnl += pnl;
         if (pnl > 0) { cumProfit += pnl; cumWins++; cumDecided++; }
         else if (pnl < 0) { cumLoss += Math.abs(pnl); cumLossCnt++; cumDecided++; }
         if (t.type && t.type.indexOf('RR1 atteint') !== -1) cumRR++;
@@ -209,7 +214,7 @@
       var avgWin = cumWins > 0 ? cumProfit / cumWins : 0;
       var avgLoss = cumLossCnt > 0 ? cumLoss / cumLossCnt : 0;
 
-      netPnl.push(cumPnl);
+      if (!depuis || d >= depuis) netPnl.push(cumPnl);
       tradeWin.push(cumDecided > 0 ? (cumWins / cumDecided) * 100 : 0);
       dayWin.push(cumDays > 0 ? (cumWinDays / cumDays) * 100 : 0);
       pf.push(cumLoss > 0 ? cumProfit / cumLoss : (cumProfit > 0 ? 99.99 : 0));

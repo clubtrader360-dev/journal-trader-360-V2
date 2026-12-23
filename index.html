@@ -1214,6 +1214,13 @@
             transform: translateY(-2px);
         }
         .metric-item.net-pnl { min-width: 0; }
+        /* Pastille ronde discrète, à côté du « i » (Manu 23/12 00h56) */
+        .pnl-pignon { position: relative; flex: 0 0 auto; display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: #1d1d22; color: #b9b4a6; font-size: 14px; line-height: 1; cursor: pointer; transition: color var(--t) var(--ease), border-color var(--t) var(--ease); }
+        .pnl-pignon::before { content: ''; position: absolute; inset: -9px -14px -9px -2px; }
+        .pnl-pignon i { font-size: 14px; }
+        .pnl-pignon:hover { color: #e8c766; border-color: rgba(212,175,55,.5); }
+        .pnl-pignon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        body:not(.dark-mode) .pnl-pignon { background: #F1E8D8; border-color: rgba(138,101,18,.28); color: #6E6555; }
 
         .metric-header {
             display: flex;
@@ -1638,6 +1645,8 @@
         }
         .info-icon:hover .tooltip,
         .info-icon.active .tooltip { display: block; }
+        /* 23/12 : au doigt, la bulle des blocs du haut est ouverte par assets/pnl-depuis.js (un survol caché avalait le toucher sur iPhone) */
+        @media (hover: none) { #dashboard .traderzella-banner:has(#netPnlValue) .info-icon .tooltip { display: none !important; } #dashboard .traderzella-banner:has(#netPnlValue) .metric-header { cursor: pointer; } }
         /* #57 Mesure 1 : casse normale garantie sur le tooltip ET tous ses descendants */
         .tooltip, .tooltip * {
             font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif !important;
@@ -2550,9 +2559,10 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=375"></script>
+<script src="/assets/appli-trader360.js?v=383"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=15" defer></script>
+<script src="/assets/pnl-depuis.js?v=3"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
 <script>
@@ -3733,7 +3743,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261218h">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261222af">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261223e">
     <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
@@ -5014,6 +5024,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <div class="metric-item net-pnl">
                         <div class="metric-header">
                             Net P&L <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Le P&L net représente votre profit ou perte total sur tous vos trades. C'est la somme de tous les gains moins toutes les pertes.</span></i>
+                            <button type="button" class="pnl-pignon" data-pnl-depuis title="Choisir la date de départ" aria-label="Choisir la date de départ du Net P&L"><i class="fas fa-cog"></i></button>
                         </div>
                         <div class="metric-main">
                             <div class="metric-value-large" id="netPnlValue">$0.00</div>
@@ -5115,7 +5126,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <!-- Répartition par actif (camembert, Manu 11/12) -->
                     <div class="metric-item" id="assetPieCard">
                         <div class="metric-header">
-                            Répartition<span class="t360-titre-long"> par actif</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.</span></i>
+                            Répartition<span class="t360-titre-long"> par actif</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.<span id="assetPieLegendeI" style="display: block; margin-top: 6px;"></span></span></i>
                         </div>
                         <!-- Hauteur fixe : la carte ne grandit pas et ne décale pas les autres (Manu 11/12) -->
                         <div class="metric-main pie-main" style="align-self: stretch; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; height: 118px; overflow: hidden;">
@@ -8882,7 +8893,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     if (!u || !window.supabaseClient) return;
                     const checks = {};
                     IDS.forEach(id => { const el = document.getElementById(id); if (el) checks[id] = !!el.checked; });
-                    const val = { checks, assetExcl: window.getAssetExcl ? window.getAssetExcl() : [], layout: window.T360Layout || {}, tlSetupExcl: window.tlSetupExcl || [], tlSort: window.tlSort || null, accountOrder: window.T360AccountOrder || null, mantraSize: window.T360MantraSize || null, cardSizes: window.T360CardSizes || null, mantraPos: window.T360MantraPos || null };
+                    const val = { checks, assetExcl: window.getAssetExcl ? window.getAssetExcl() : [], layout: window.T360Layout || {}, tlSetupExcl: window.tlSetupExcl || [], tlSort: window.tlSort || null, accountOrder: window.T360AccountOrder || null, mantraSize: window.T360MantraSize || null, cardSizes: window.T360CardSizes || null, mantraPos: window.T360MantraPos || null, pnlDepuis: window.T360PnlDepuis || null };
                     const { error } = await window.supabaseClient.from('user_preferences').upsert({ user_id: u, journal_display: val, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
                     if (error) console.warn('[PREFS] journal_display', error);
                 }, 400);
@@ -8899,6 +8910,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         if (window.applyCalendarWeekend) window.applyCalendarWeekend();
                         if (window.applyTradeCols) window.applyTradeCols();
                         window.T360Layout = v.layout || {};
+                        if (window.appliquerPnlDepuis) window.appliquerPnlDepuis(v.pnlDepuis);
                         if (v.accountOrder) { window.T360AccountOrder = v.accountOrder; window.applyAccountOrder && window.applyAccountOrder(); }
                         if (v.mantraPos) { window.T360MantraPos = v.mantraPos; window.applyMantraPos && window.applyMantraPos(); }
                         if (v.cardSizes) { window.T360CardSizes = Object.assign({}, window.T360CardSizes || {}, v.cardSizes); window.applyCardSizes && window.applyCardSizes(); }
@@ -14445,13 +14457,16 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 .reduce((sum, a) => sum + (parseFloat(a.start_balance) - (parseFloat(a.initial_balance) || 0)) - avant(a), 0);
         };
         window.showNetPnlWithPrior = function (tradesPnl) {
-            const prior = window.priorPnlTotal();
-            const total = (tradesPnl || 0) + prior;
+            // Date de départ choisie au pignon (Manu 23/12) : seuls les trades notés depuis cette date comptent.
+            const depuis = window.pnlDepuisDate ? window.pnlDepuisDate() : null;
+            const prior = depuis ? 0 : window.priorPnlTotal();
+            const total = depuis ? depuis.total : (tradesPnl || 0) + prior;
             const el = document.getElementById('netPnlValue');
             if (el) { el.textContent = (total < 0 ? '-$' : '$') + Math.abs(total).toFixed(2); el.style.color = total < 0 ? '#ef4444' : '#10b981'; }
             const note = document.getElementById('netPnlPriorNote');
             if (note) {
-                if (prior) { note.style.display = 'block'; note.textContent = 'dont P&L antérieur non détaillé : ' + (prior >= 0 ? '+' : '-') + '$' + Math.abs(prior).toFixed(2); }
+                if (depuis) { note.style.display = 'block'; note.textContent = depuis.note; }
+                else if (prior) { note.style.display = 'block'; note.textContent = 'dont P&L antérieur non détaillé : ' + (prior >= 0 ? '+' : '-') + '$' + Math.abs(prior).toFixed(2); }
                 else { note.style.display = 'none'; note.textContent = ''; }
             }
         };
@@ -14577,7 +14592,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     const p = r[1] / total;
                     let s0 = start * 2 * Math.PI - Math.PI / 2 + gapA / 2, s1 = (start + p) * 2 * Math.PI - Math.PI / 2 - gapA / 2;
                     if (p >= 0.9999) { s0 = -Math.PI / 2; s1 = 1.5 * Math.PI - 0.0001; }
-                    if (s1 > s0) {
+                    // Un seul actif : anneau complet (l arc de 360 degrés se déformait).
+                    if (p >= 0.9999) out += `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${rgba(colors[i], 0.16)}" stroke-width="${SW}"></circle>` + [r0, r1].map(r => `<circle cx="21" cy="21" r="${r}" fill="none" stroke="${rgba(colors[i], 0.6)}" stroke-width="0.45"></circle>`).join('');
+                    else if (s1 > s0) {
                         const large = (s1 - s0) > Math.PI ? 1 : 0;
                         const d = `M ${pt(r1, s0)} A ${r1} ${r1} 0 ${large} 1 ${pt(r1, s1)} L ${pt(r0, s1)} A ${r0} ${r0} 0 ${large} 0 ${pt(r0, s0)} Z`;
                         out += `<path d="${d}" fill="${rgba(colors[i], 0.16)}" stroke="${rgba(colors[i], 0.6)}" stroke-width="0.45" stroke-linejoin="round"></path>`;
@@ -14594,6 +14611,25 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             out += `<text x="21" y="25.6" text-anchor="middle" style="font-size: 2.3px; letter-spacing: .45px; fill: ${txt}; opacity: .6;">TRADES</text>`;
             svg.innerHTML = out;
             leg.innerHTML = total ? rows.map((r, i) => `<div style="display:flex;align-items:center;gap:7px;white-space:nowrap;"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${colors[i]};"></span>${window.escapeHtml ? window.escapeHtml(r[0]) : r[0]}</div>`).join('') : '<span style="opacity:.6;">Aucun trade</span>';
+            // La légende complète est toujours dans le « i » ; dans le bloc, seulement si elle tient en entier (Manu 23/12 01h00).
+            const legI = document.getElementById('assetPieLegendeI');
+            if (legI) legI.innerHTML = rows.map((r, i) => `<span style="display:flex;align-items:center;gap:8px;padding:2px 0;"><span style="flex:0 0 auto;width:11px;height:11px;border-radius:3px;background:${colors[i]};"></span><span>${window.escapeHtml ? window.escapeHtml(r[0]) : r[0]} : ${Math.round(r[1] / total * 100)} %, ${r[1]} trade${r[1] > 1 ? 's' : ''}</span></span>`).join('');
+            window.ajusterLegendeActifs();
+            if (!svg._legendeSuivie && window.ResizeObserver) { svg._legendeSuivie = new ResizeObserver(() => window.ajusterLegendeActifs()); svg._legendeSuivie.observe(svg.parentElement); }
+        };
+        // Tient en entier = chaque actif visible dans le bloc et aucun ne touche l anneau. Sinon la légende s efface.
+        window.ajusterLegendeActifs = function () {
+            const svg = document.getElementById('assetPieSvg'), leg = document.getElementById('assetPieLegend');
+            if (!svg || !leg || !svg.getClientRects().length) return;
+            leg.style.display = 'flex';
+            const c = svg.parentElement.getBoundingClientRect(), a = svg.getBoundingClientRect();
+            const cx = a.left + a.width / 2, cy = a.top + a.height / 2, R = a.width / 2 * 0.97;
+            const tient = a.top >= c.top - 1 && a.bottom <= c.bottom + 1 && [...leg.children].every(e => {
+                const b = e.getBoundingClientRect();
+                const dx = Math.max(b.left - cx, 0, cx - b.right), dy = Math.max(b.top - cy, 0, cy - b.bottom);
+                return b.left >= c.left - 1 && b.right <= c.right + 1 && b.top >= c.top - 1 && b.bottom <= c.bottom + 1 && Math.hypot(dx, dy) >= R;
+            });
+            if (!tient) leg.style.display = 'none';
         };
         window.updateDashboard = function() {
             console.log("  → updateDashboard() appelée");
@@ -18643,7 +18679,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/mic-dictation.js" defer></script>
     <script src="/assets/candles-bg.js" defer></script>
     <script src="/assets/aube-bg.js" defer></script>
-    <script src="/assets/aube.js?v=20261211w" defer></script>
+    <script src="/assets/aube.js?v=20261223a" defer></script>
     <!-- #33 FIX F — Modale drill-down d'une alerte "Points à surveiller" -->
     <div id="alertDetailModal" class="view-modal" style="display:none;">
         <div class="view-modal-content" style="max-width: 620px;">
@@ -18939,7 +18975,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/communaute-emoji.js?v=20261216b"></script>
     <script src="/assets/communaute-vocal.js?v=20261216b"></script>
     <script src="/assets/communaute-profil.js?v=20261221c"></script>
-    <script src="/assets/communaute-accueil.js?v=20261221z16"></script>
+    <script src="/assets/communaute-accueil.js?v=20261223e"></script>
     <script src="/assets/carte-france.js?v=20261204i"></script>
     <script src="/assets/communaute-salons.js?v=20261221b"></script>
     <script src="/assets/communaute-admin.js?v=20261212q"></script>
