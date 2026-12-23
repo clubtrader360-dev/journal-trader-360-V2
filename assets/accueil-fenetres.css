@@ -85,3 +85,6 @@ html.t360-appli #communauteApp .ac-st--evo .ac-evo .ac-evo__vide { font-size: 20
 /* 23/12 17h32 (Manu) : les vignettes Brief marché et Rapport hebdo légèrement plus grandes (104x62 avant). */
 #communauteApp .ac-brief .ac-vign--brief { width: 130px; height: 78px; }
 #communauteApp .ac-brief .ac-vign--brief img { width: 114px; }
+
+/* 23/12 18h10 (Manu) : checklist remplie, le 100 % reste à la hauteur de la coche à sa droite (il remontait de 17 px). */
+html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck.est-ok > .ac-v { position: relative; top: 15px; }

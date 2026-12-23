@@ -38,6 +38,11 @@
     ['indicateur', 'Indicateur vérifié', 'L’indicateur Trader 360 est une aide. Tu vérifies et tu valides ce qu’il te donne.'],
   ];
   const NB = POINTS.length;
+  // Les plateformes s ouvrent d ici, une fois la checklist validée (Manu, 23/12/2026, 18h08).
+  const PLATEFORMES = [
+    ['Tradovate', 'https://trader.tradovate.com/', '/assets/marque/tradovate-rond.png'],
+    ['TopstepX', 'https://topstepx.com/', '/assets/marque/topstepx-rond.png'],
+  ];
   const CLE_JOUR = (d) => 't360.checklist.v2.' + d;
 
   /** Date LOCALE. ⛔ Pas toISOString (UTC) : entre minuit et 1 h à Paris, on était encore la veille. */
@@ -137,10 +142,15 @@
         </label>`).join('')}
       </div>
       <div class="cs-pied">
-        <span class="cs-date">${esc(date)}</span>
-        <span class="cs-etat" data-etat></span>
-        ${vue ? '' : `<button type="button" class="cs-reset" data-reset>Tout décocher</button>
-        <button type="button" class="cs-btn" data-valider>Valider ma checklist</button>`}
+        <div class="cs-jour">
+          <i class="far fa-calendar" aria-hidden="true"></i>
+          <p><span class="cs-date">${esc(date.charAt(0).toUpperCase() + date.slice(1))}</span><span class="cs-etat" data-etat></span></p>
+          ${vue ? '' : '<button type="button" class="cs-reset" data-reset>Tout décocher</button>'}
+        </div>
+        ${vue ? '' : `<div class="cs-blocs" data-blocs>
+          <button type="button" class="cs-btn" data-valider>Valider ma checklist</button>
+          ${PLATEFORMES.map(([nom, url, logo]) => `<a class="cs-ouvrir" href="${url}" target="_blank" rel="noopener" hidden><img src="${logo}" alt="" width="26" height="26">Ouvrir ${nom}</a>`).join('')}
+        </div>`}
       </div>`;
     maj();
     requestAnimationFrame(alignerDroite);
@@ -176,6 +186,8 @@
       if (btn) {
         btn.disabled = etat.avant.length < NB || !!etat.valide_a;
         btn.textContent = etat.valide_a ? 'Checklist validée' : 'Valider ma checklist';
+        racine.querySelector('[data-blocs]').classList.toggle('est-ouvert', !!etat.valide_a);
+        racine.querySelectorAll('.cs-ouvrir').forEach((a) => { a.hidden = !etat.valide_a; });
         btn.classList.toggle('est-valide', !!etat.valide_a);
       }
       const e = racine.querySelector('[data-etat]');
