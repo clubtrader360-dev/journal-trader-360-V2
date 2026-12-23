@@ -137,7 +137,7 @@
         }
     }
 
-    // Le bloc « Mon Pourquoi » de Mon Profil et de Paramètres : un aperçu (Manu, 23/12, 16h58).
+    // Le bloc « Mon Pourquoi » de Paramètres et des réglages du compte : un aperçu (Manu, 23/12).
     function majCartePourquoi() {
         const m = currentMotivation, t = m && String(m.motivation_text || '').trim(), url = m && m.motivation_image_url;
         document.querySelectorAll('[data-pq="texte"]').forEach((e) => { e.textContent = t || (url ? 'Ta photo de motivation.' : 'Écris la raison qui te pousse à trader.'); });

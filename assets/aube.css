@@ -2217,7 +2217,6 @@ html.t360-appli .t360-hors-appli { display: none !important; }
   display: flex !important; align-items: center; gap: 18px; width: 100%; text-align: left; font: inherit; color: inherit;
   background: none; border: 0; cursor: pointer;
 }
-.par-ligne--email { align-items: flex-start; cursor: default; }
 .par-ico {
   flex: none; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 21px;
   color: #e8b84b; background: rgba(212,175,55,0.12); border: 1px solid rgba(212,175,55,0.3);
@@ -2247,6 +2246,7 @@ body:not(.dark-mode) :is(#myProfile, #parametresModal) .par-titre { color: #1a12
 .par-tete h2 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.01em; }
 .par-x { width: 44px; height: 44px; margin: -6px -8px -6px 0; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 30px; line-height: 1; cursor: pointer; }
 .par-x:hover { background: rgba(212,175,55,0.12); }
+#parametresModal .par-ligne:last-child { margin-bottom: 0; }
 #parametresModal .par-ligne {
   padding: 20px; margin-bottom: 14px; border-radius: 18px; background: rgba(255,255,255,0.035); border: 1px solid rgba(212,175,55,0.2);
   transition: border-color .3s cubic-bezier(0.16,1,0.3,1), background .3s cubic-bezier(0.16,1,0.3,1);
@@ -2255,7 +2255,6 @@ body:not(.dark-mode) #parametresModal .par-ligne { background: #fffdf8; border-c
 #parametresModal button.par-ligne:hover { border-color: rgba(212,175,55,0.7); background: rgba(212,175,55,0.08); }
 .par-ligne:focus-visible, .par-x:focus-visible { outline: 2px solid #d4af37; outline-offset: 2px; }
 
-/* L'email, le même dans la fenêtre et dans le profil */
 #profileEmailBloc .profile-email-view { align-items: center; margin-top: 12px; }
 #profileEmailBloc .profile-email-view .profile-field { padding: 0; border: 0; min-width: 0; flex: 1 1 200px; }
 #profileEmailBloc .profile-email-current { font-family: inherit; font-size: 17px; font-weight: 600; color: #f6f1e4; overflow-wrap: anywhere; }
@@ -2265,16 +2264,15 @@ body:not(.dark-mode) #profileEmailBloc .profile-email-current { color: #1a1208; 
 #profileEmailBloc .profile-actions { margin-top: 14px; }
 #profileEmailBloc .profile-btn { font-size: 16px; min-height: 44px; }
 
-/* Documents légaux : une ligne discrète */
-.t360-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; margin-top: 20px; }
-.t360-legal a { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; color: rgba(244,232,205,0.62); text-decoration: none; }
+/* Documents légaux : une ligne discrète, dans les réglages du compte */
+.t360-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 20px; margin-top: 20px; max-width: 980px; }
+.t360-legal a { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; color: rgba(244,232,205,0.62); text-decoration: none; }
 .t360-legal a:hover { color: #e8b84b; text-decoration: underline; }
 body:not(.dark-mode) .t360-legal a { color: #6e6250; }
 
 /* Mon Profil */
 #myProfile .section-header { margin-bottom: 20px; }
 .profil-pile { display: grid; gap: 20px; max-width: 980px; }
-#myProfile .t360-legal { max-width: 980px; }
 #myProfile .profil-bloc, #myProfile .par-ligne { padding: 28px !important; }
 .profil-trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px 28px; margin-top: 18px; }
 #myProfile .profil-trio .profile-label { font-size: 14px; text-transform: none; letter-spacing: 0; margin-bottom: 6px; }
@@ -2292,8 +2290,6 @@ body:not(.dark-mode) .t360-legal a { color: #6e6250; }
   #myProfile .profil-bloc, #myProfile .par-ligne, #profileAbo { padding: 20px !important; }
   .par-ico { width: 46px; height: 46px; font-size: 19px; }
   .par-photo { width: 52px; height: 52px; }
-  .t360-legal { gap: 2px 14px; }
-  .t360-legal a { font-size: 13px; min-height: 40px; }
 }
 
 /* Comptes actifs fermé : plus de case « Tout cocher » toute seule */
@@ -2315,4 +2311,8 @@ body:not(.dark-mode) .t360-legal a { color: #6e6250; }
 .pq-btn:hover { filter: brightness(1.06); }
 
 /* Comptes actifs, sous Paramètres : mêmes marges et même filet que Comptes désactivés */
-#mainApp .menu-comptes-actifs { margin: 10px 20px 0; padding-top: 12px; border-top: 1px solid var(--sidebar-divider); }
+#mainApp .menu-comptes-actifs { margin: 10px 14px 0; padding-top: 12px; border-top: 1px solid var(--sidebar-divider); }
+
+/* Partager mes performances : le choix s'affiche à côté du menu (23/12 17h15, Manu) */
+.share-dropdown-menu.est-a-cote { position: fixed !important; right: auto !important; bottom: auto !important; width: max-content; min-width: 240px; margin: 0 !important; z-index: 1200 !important; }
+@media (min-width: 1024px) { #shareDropdownToggle .fa-chevron-down { transform: rotate(-90deg); } }

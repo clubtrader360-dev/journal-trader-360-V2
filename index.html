@@ -1376,12 +1376,12 @@
         /* Flat navy background + V1 width */
         #mainApp .sidebar {
             background: #000B25;
-            width: 292px; max-width: 86vw; /* 23/12 17h07 (Manu) : 250px serrait « Comptes actifs » contre ses boutons */
+            width: 262px; max-width: 86vw; /* 23/12 17h15 (Manu) : 292 trop large ; marges de 20 à 14 pour garder l'air devant les boutons */
         }
 
         /* Nav items: V1 padding + border 4px */
         #mainApp .sidebar-item {
-            padding: 16px 20px;
+            padding: 16px 14px;
             border-left-width: 4px;
         }
         #mainApp .sidebar-item:hover {
@@ -2388,16 +2388,6 @@
                 <img class="par-photo" data-pq="image" src="" alt="" hidden>
                 <i class="fas fa-chevron-right par-fleche" aria-hidden="true"></i>
             </button>
-            <div class="par-ligne par-ligne--email">
-                <span class="par-ico"><i class="fas fa-envelope" aria-hidden="true"></i></span>
-                <div class="par-corps" id="parametresEmailPlace"></div>
-            </div>
-            <nav class="t360-legal" aria-label="Documents légaux">
-                <a href="/mentions-legales.html" target="_blank" rel="noopener">Mentions légales</a>
-                <a href="/cgv.html" target="_blank" rel="noopener">CGV</a>
-                <a href="/cgu.html" target="_blank" rel="noopener">CGU</a>
-                <a href="/confidentialite.html" target="_blank" rel="noopener">Confidentialité</a>
-            </nav>
         </div>
     </div>
 
@@ -2481,7 +2471,7 @@
         </div>
     </div>
 
-    <!-- Mon Pourquoi, en fenêtre, ouverte depuis Mon Profil et Paramètres (Manu, 23/12, 16h58) -->
+    <!-- Mon Pourquoi, en fenêtre, ouverte depuis Paramètres (Manu, 23/12) -->
     <div id="pourquoiModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="pourquoiTitre">
         <div class="modal-content" style="max-width: 640px;">
             <span class="close" onclick="closeModal('pourquoiModal')">&times;</span>
@@ -2597,9 +2587,9 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=417"></script>
+<script src="/assets/appli-trader360.js?v=418"></script>
 <script src="/supabase-tradovate.js"></script>
-<script src="/assets/import-tradovate.js?v=15" defer></script>
+<script src="/assets/import-tradovate.js?v=16" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -3580,7 +3570,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261223d">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261223f">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="preload" as="image" href="/assets/marque/t360-logo-metal.png?v=3">
@@ -4634,9 +4624,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                 <!-- 16/12 (Manu) : plus de rubrique Replays dans le journal. Les replays s'ouvrent depuis
                      Communauté > Résultats et replay des séances (carte « Voir le replay » de chaque séance). -->
-                <div class="sidebar-item" data-section="myProfile" onclick="showSection('myProfile')">
-                    <i class="fas fa-user-cog mr-3"></i>Mon Profil
-                </div>
+                <!-- 23/12 17h19 (Manu) : plus de rubrique Mon Profil. La page s'ouvre par la photo > « Réglages du compte ». -->
                 <!-- Analyse IA : une seule entrée ; la fenêtre propose d'abord d'exporter le journal (période à cocher) -->
                 <select id="exportPeriodSelect" aria-hidden="true" tabindex="-1" style="display: none;">
                     <option value="all">Tout l'historique</option>
@@ -4693,7 +4681,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                 </div>
                 <!-- Section Compte inactif, ex « Comptes Cramés » (Nadir, 27/10) - TOUJOURS VISIBLE -->
-                <div id="blownAccountsSection" style="display: block; margin: 10px 20px 0; padding-top: 12px; padding-bottom: 6px; border-top: 1px solid var(--sidebar-divider); border-bottom: 1px solid var(--sidebar-divider);">
+                <div id="blownAccountsSection" style="display: block; margin: 10px 14px 0; padding-top: 12px; padding-bottom: 6px; border-top: 1px solid var(--sidebar-divider); border-bottom: 1px solid var(--sidebar-divider);">
                     <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('blown')"
                          ondragover="event.preventDefault()" ondrop="handleDrop(event, 'blown')">
                         <h3 class="font-semibold sidebar-section-title" style="white-space: nowrap; font-size: 0.9375rem; display: flex; align-items: center;">
@@ -5047,6 +5035,24 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                                 <input type="checkbox" id="calShowSun" onchange="window.applyCalendarWeekend()" class="mr-2" style="accent-color: #ac862b;">
                                                 <span class="text-sm">Afficher le dimanche</span>
                                             </label>
+                                            <!-- Ronds d'import à côté du calendrier, éteints par défaut (Manu, 23/12, 17h25). Lignes montrées par import-tradovate.js
+                                                 aux seuls membres qui ont l'import. -->
+                                            <label class="flex items-center cursor-pointer hover:bg-gray-50 p-2 rounded" data-import-calendrier style="display: none;">
+                                                <input type="checkbox" id="calImportTopstepX" onchange="window.appliquerImportsCalendrier()" class="mr-2" style="accent-color: #ac862b;">
+                                                <span class="text-sm">Import TopstepX</span>
+                                            </label>
+                                            <label class="flex items-center cursor-pointer hover:bg-gray-50 p-2 rounded" data-import-calendrier style="display: none;">
+                                                <input type="checkbox" id="calImportTradovate" onchange="window.appliquerImportsCalendrier()" class="mr-2" style="accent-color: #ac862b;">
+                                                <span class="text-sm">Import Tradovate</span>
+                                            </label>
+                                            <script>
+                                                window.appliquerImportsCalendrier = function () {
+                                                    [['calImportTopstepX', 'itvRondTopstepX'], ['calImportTradovate', 'itvRond']].forEach(function (x) {
+                                                        var c = document.getElementById(x[0]), b = document.getElementById(x[1]);
+                                                        if (b) b.style.display = c && c.checked ? '' : 'none';
+                                                    });
+                                                };
+                                            </script>
                                         </div>
                                     </div>
                                 </div>
@@ -6188,7 +6194,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Mon Profil (élève) — infos + changement d'email -->
     <div id="myProfile" class="section hidden">
         <div class="section-header">
-            <h1>Mon Profil</h1>
+            <h1>Réglages du compte</h1>
         </div>
 
         <div class="profil-pile">
@@ -6200,8 +6206,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <div><div class="profile-label">Statut</div><div class="profile-value"><span id="profileStatus" class="profile-badge">—</span></div></div>
                     <div><div class="profile-label">Date d'inscription</div><div class="profile-value" id="profileJoined">—</div></div>
                 </div>
-                <div class="profil-email" id="profilEmailPlace">
-                <!-- Ce bloc est unique : la fenêtre Paramètres l'emprunte pendant qu'elle est ouverte -->
+                <div class="profil-email">
                 <div id="profileEmailBloc">
                 <h3 class="par-titre">Email de réception des rapports</h3>
                 <p class="par-desc">Cette adresse reçoit le brief et le rapport de la semaine. Elle sert aussi à te connecter au journal.</p>
@@ -8381,7 +8386,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         })();
         // ===== Réglages d'affichage enregistrés par compte utilisateur (retrouvés à chaque connexion) =====
         (function () {
-            const IDS = ['showPnl', 'showTradeCount', 'showWinRate', 'showRR', 'showPercent', 'showPoints', 'showActionsErrors', 'calShowSat', 'calShowSun', 'colShowFees', 'colShowSetup', 'colShowMethode', 'colShowRR', 'colShowBE', 'tlShowLong', 'tlShowShort'];
+            const IDS = ['showPnl', 'showTradeCount', 'showWinRate', 'showRR', 'showPercent', 'showPoints', 'showActionsErrors', 'calShowSat', 'calShowSun', 'calImportTopstepX', 'calImportTradovate', 'colShowFees', 'colShowSetup', 'colShowMethode', 'colShowRR', 'colShowBE', 'tlShowLong', 'tlShowShort'];
             let loaded = false, timer = null;
             window.saveJournalDisplay = function () {
                 if (!loaded) return;
@@ -8406,6 +8411,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         Object.keys(v.checks || {}).forEach(id => { const el = document.getElementById(id); if (el) el.checked = !!v.checks[id]; });
                         if (window.setAssetExcl) window.setAssetExcl(v.assetExcl || []);
                         if (window.applyCalendarWeekend) window.applyCalendarWeekend();
+                        if (window.appliquerImportsCalendrier) window.appliquerImportsCalendrier();
                         if (window.applyTradeCols) window.applyTradeCols();
                         window.T360Layout = v.layout || {};
                         if (window.appliquerPnlDepuis) window.appliquerPnlDepuis(v.pnlDepuis);
@@ -9676,7 +9682,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // Auto-close drawer when navigating from inside the sidebar (mobile only)
         document.addEventListener('click', function(e) {
             if (!isMobileViewport()) return;
-            const link = e.target.closest('.sidebar .sidebar-item, .sidebar .share-btn, .sidebar a[href]');
+            const link = e.target.closest('.sidebar .sidebar-item, .share-dropdown-item, .sidebar a[href]')   /* 23/12 : le bouton Partager ouvre un choix, il ne referme plus le menu ; le choix, si */;
             if (!link) return;
             // Don't close if user clicked an inline control inside an account row
             if (e.target.closest('.account-delete-btn, .account-edit-btn, .account-checkbox, [onclick*="toggleAccountsSection"], [onclick*="showAddAccountModal"]')) return;
@@ -11483,9 +11489,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 return;
             }
 
-            // Mon Pourquoi n'est plus une page : l'ancienne adresse mène au profil et ouvre la fenêtre (Manu, 23/12, 16h58)
+            // Mon Pourquoi n'est plus une page : l'ancienne adresse ouvre la fenêtre sur le tableau de bord (Manu, 23/12)
             const versPourquoi = sectionName === 'motivation';
-            if (versPourquoi) sectionName = 'myProfile';
+            if (versPourquoi) sectionName = 'dashboard';
+            if (versPourquoi) setTimeout(() => window.ouvrirPourquoi && window.ouvrirPourquoi(), 0);
             // Paramètres est une fenêtre : on reste sur la page en cours (Manu, 23/12, 17h11)
             if (sectionName === 'parametres') { window.ouvrirParametres(); return; }
             const target = document.getElementById(sectionName);
@@ -11549,24 +11556,17 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             } else if (sectionName === 'myProfile') {
                 window.loadMyProfile && window.loadMyProfile();
                 window.majCartePourquoi && window.majCartePourquoi();
-                if (versPourquoi && window.ouvrirPourquoi) window.ouvrirPourquoi();
             }
         }
         window.showSection = showSection;
 
-        // Fenêtre Paramètres : elle emprunte le bloc email du profil (un seul bloc, donc un seul état), puis le rend.
+        // Fenêtre Paramètres : réglage du tableau de bord et Mon Pourquoi.
         window.ouvrirParametres = function () {
-            document.getElementById('parametresEmailPlace').appendChild(document.getElementById('profileEmailBloc'));
-            window.loadMyProfile();
             window.majCartePourquoi && window.majCartePourquoi();
             document.getElementById('parametresModal').style.display = 'block';
             if (window.innerWidth < 1024 && typeof window.closeSidebar === 'function') window.closeSidebar();
         };
         window.fermerParametres = function () { document.getElementById('parametresModal').style.display = 'none'; };
-        // Quelle que soit la façon de fermer (croix, à côté, Échap), l'email retourne dans le profil.
-        new MutationObserver(() => {
-            if (document.getElementById('parametresModal').style.display !== 'block') document.getElementById('profilEmailPlace').appendChild(document.getElementById('profileEmailBloc'));
-        }).observe(document.getElementById('parametresModal'), { attributes: true, attributeFilter: ['style'] });
 
         // ============================================================
         // Mon Profil élève — infos readonly + changement d'email (avec confirmation Supabase)
@@ -17776,19 +17776,29 @@ const SHARE_PALETTE = {
 // ---- UX dropdown ----
 function toggleShareDropdown(event) {
     event.stopPropagation();
-    const menu = document.getElementById('shareDropdownMenu');
-    if (!menu) return;
-    const isOpen = menu.style.display !== 'none';
-    menu.style.display = isOpen ? 'none' : 'block';
-    if (!isOpen) {
-        const closeHandler = (e) => {
-            if (!e.target.closest('.share-dropdown-wrapper')) {
-                menu.style.display = 'none';
-                document.removeEventListener('click', closeHandler);
-            }
-        };
-        setTimeout(() => document.addEventListener('click', closeHandler), 0);
-    }
+    const menu = document.getElementById('shareDropdownMenu'), bouton = document.getElementById('shareDropdownToggle');
+    if (!menu || !bouton) return;
+    if (menu.style.display !== 'none') { menu.style.display = 'none'; return; }
+    // 23/12 17h15 (Manu) : le choix s'ouvrait sous le bouton, coupé par le bas du menu. Il sort du menu et s'affiche
+    // à côté (ordinateur) ou au-dessus (téléphone), toujours en entier à l'écran.
+    if (menu.parentElement !== document.body) document.body.appendChild(menu);
+    menu.classList.add('est-a-cote');
+    menu.style.display = 'block';
+    const b = bouton.getBoundingClientRect(), h = menu.offsetHeight, w = menu.offsetWidth;
+    const aCote = window.innerWidth >= 1024;
+    const bord = document.getElementById('mainAppSidebar').getBoundingClientRect().right;
+    const y = aCote ? b.bottom - h : b.top - h - 8;
+    menu.style.left = Math.max(8, Math.min(aCote ? bord + 8 : b.left, window.innerWidth - w - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + 'px';
+    const barre = document.getElementById('mainAppSidebar');
+    menu.dataset.defile = barre.scrollTop;
+    if (menu.dataset.branche) return;   // écouteurs posés une seule fois
+    menu.dataset.branche = '1';
+    const fermer = () => { menu.style.display = 'none'; };
+    document.addEventListener('click', (e) => { if (!e.target.closest('#shareDropdownMenu, #shareDropdownToggle')) fermer(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermer(); });
+    let large = window.innerWidth; window.addEventListener('resize', () => { if (window.innerWidth !== large) { large = window.innerWidth; fermer(); } });   // le clavier ou la barre d'adresse du téléphone ne ferment rien
+    barre.addEventListener('scroll', () => { if (Math.abs(barre.scrollTop - menu.dataset.defile) > 30) fermer(); });
 }
 
 // ---- Helpers métier (mêmes formules qu'updateMonthlyMetrics : cohérence dashboard) ----
@@ -18309,18 +18319,8 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         };
     </script>
 
-    <!-- #19 — Footer commun (liens légaux) -->
-    <footer class="app-footer">
-      <div class="app-footer-inner">
-        <div class="app-footer-links">
-          <a href="/mentions-legales.html">Mentions légales</a>
-          <a href="/cgv.html">CGV</a>
-          <a href="/confidentialite.html">Confidentialité</a>
-          <a href="/cgu.html">CGU</a>
-        </div>
-        <div class="app-footer-copyright">© 2026 TRADER 360 · Tous droits réservés</div>
-      </div>
-    </footer>
+    <!-- 23/12 17h20 (Manu) : plus de pied de page légal dans le journal, il datait de l'époque où le journal était à part.
+         Les quatre liens restent sur l'écran de connexion, dans la Formation et dans « Réglages du compte ». -->
 
     <!-- #19 — Modal de re-acceptation légale (bloquant, non dismissible) -->
     <div id="legalUpdateModal" class="legal-modal-overlay" style="display:none;">

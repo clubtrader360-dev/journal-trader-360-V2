@@ -162,6 +162,9 @@
         r.style.cssText = 'padding:0;overflow:hidden'; r.innerHTML = LOGO(nom, 'width:100%;height:100%;display:block');
         r.addEventListener('click', () => ouvrir(nom)); pignon.insertAdjacentElement('afterend', r); // même ordre au calendrier : TopstepX puis Tradovate (Manu 23/12 0h05)
       }
+      // Ronds du calendrier : au choix de chacun dans la roue, éteints par défaut (Manu 23/12 17h25). Le Journal des trades garde ses boutons.
+      document.querySelectorAll('[data-import-calendrier]').forEach((l) => { l.style.display = ''; });
+      if (window.appliquerImportsCalendrier) window.appliquerImportsCalendrier();
       dire('pret'); // l extension sait que le journal est prêt, et remet les trades lus en attente
     } catch (e) { console.warn('[IMPORT TRADOVATE]', e.message); essais += 1; if (essais > 5) clearInterval(t); } finally { occupe = false; }
   }, 1000);
