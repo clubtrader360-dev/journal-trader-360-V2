@@ -42,13 +42,17 @@ body:not(.dark-mode) .t360-fen { --f-fond: #faf5ea; --f-carte: #fffdf8; --f-encr
 }
 @media (prefers-reduced-motion: reduce) { .t360-fen[open] { animation: none; } }
 
-/* 23/12 16h19 (Manu) : le rapport hebdo reprend le bloc du brief tel quel ; seuls le centrage et le petit bloc d affiliation sont ici. */
+/* 23/12 16h42 (Manu) : brief et rapport hebdo dans le même bloc, séparés par un trait or. Deux moitiés égales. */
+#communauteApp .ac-brief .ac-trait-or { display: block; flex: none; height: 2px; margin: 18px 0; border-radius: 2px; background: linear-gradient(90deg, rgba(201,162,78,.15), #d4af37 50%, rgba(201,162,78,.15)); }
+html:not(.t360-appli) #communauteApp .ac-card.ac-brief.ac-brief--cale .ac-ligne3 { flex: 1 1 0; }
+html:not(.t360-appli) #communauteApp .ac-card.ac-brief.ac-brief--cale .ac-trait-or { margin: 0; }
+/* 23/12 16h19 (Manu) : seuls le centrage et le petit bloc d affiliation sont ici. */
 html:not(.t360-appli) #communauteApp .ac-card.ac-brief.ac-brief--cale > .ac-in { justify-content: center; }
 #communauteApp .ac-affil .ac-ligne3.ac-aff2 { display: grid; margin: 0 !important; padding: 0 !important; border: 0 !important; }
 #communauteApp .ac--v2 .ac-tuile.ac-affil > .ac-in { padding-top: 14px !important; padding-bottom: 14px !important; }
 /* Petit bloc : c est « À surveiller » qui prend la place restante, jamais lui. */
 #communauteApp .ac--v2 .ac-col > .ac-bloc:last-child:has(> .ac-affil) { flex: 0 0 auto; }
-/* Brief + rapport tiennent pile dans la hauteur de « Prochain live » ; si le live doit s étirer, son fond suit. */
+/* Le bloc brief + rapport tient pile dans la hauteur de « Prochain live » ; si le live doit s étirer, son fond suit. */
 @media (min-width: 900px) {
   html:not(.t360-appli) #communauteApp .ac--v2 .ac-card.ac-tuile.ac-brief > .ac-in, html:not(.t360-appli) #communauteApp .ac-card.ac-brief.ac-brief--cale > .ac-in, html:not(.t360-appli) #communauteApp .ac--v2 .ac-tuile.ac-affil > .ac-in { padding-top: 14px !important; padding-bottom: 0 !important; }
 }
