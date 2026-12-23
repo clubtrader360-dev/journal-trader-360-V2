@@ -88,15 +88,7 @@
   }
   // HTML du bouton (vide pour les onglets sans étoile, comme Replays).
   function etoile(canal, i) { return AVEC_ETOILE.includes(canal) ? '<button type="button" class="t360-claude" data-claude="' + i + '" aria-label="Ouvrir ce sujet dans l’application Claude" title="Ouvrir dans l’application Claude, message déjà écrit">' + ICONE + '</button>' : ''; }
-  function brancher(zone, canal, messages) {
-    zone.querySelectorAll('[data-claude]').forEach((b) => b.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const m = messages[Number(b.dataset.claude)]; if (!m) return;
-      // 17/12 8h52 (Manu) : un appui ouvre l'APPLICATION Claude (ordinateur ou téléphone) sur une
-      // nouvelle conversation où le bloc est déjà écrit, sans passer par une page de connexion.
-      // Lien officiel claude://claude.ai/new?q= (support.claude.com, article 14729294 ; q coupé vers
-      // 14 000 caractères). Le texte est aussi copié, au cas où l'application ne s'ouvre pas.
-      const texte = sujet(canal, m).slice(0, 12000);
+  function ouvrirClaude(texte) {
       copier(texte);
       const appli = 'claude://claude.ai/new?q=' + encodeURIComponent(texte);
       let parti = false;
@@ -106,11 +98,22 @@
       location.href = appli;
       setTimeout(() => {
         document.removeEventListener('visibilitychange', vu); window.removeEventListener('pagehide', vu);
-        if (!parti) toast('L’application Claude ne s’est pas ouverte. Le sujet est copié : colle-le dans Claude.');
+        if (!parti) toast('L’application Claude ne s’est pas ouverte. Le message est copié, colle-le dans Claude.');
       }, 1800);
+  }
+  function brancher(zone, canal, messages) {
+    zone.querySelectorAll('[data-claude]').forEach((b) => b.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const m = messages[Number(b.dataset.claude)]; if (!m) return;
+      // 17/12 8h52 (Manu) : un appui ouvre l'APPLICATION Claude (ordinateur ou téléphone) sur une
+      // nouvelle conversation où le bloc est déjà écrit, sans passer par une page de connexion.
+      // Lien officiel claude://claude.ai/new?q= (support.claude.com, article 14729294 ; q coupé vers
+      // 14 000 caractères). Le texte est aussi copié, au cas où l'application ne s'ouvre pas.
+      const texte = sujet(canal, m).slice(0, 12000);
+      ouvrirClaude(texte);
     }));
   }
-  window.T360Claude = { etoile, brancher, avecEtoile: (c) => AVEC_ETOILE.includes(c) };
+  window.T360Claude = { etoile, brancher, ouvrir: ouvrirClaude, icone: ICONE, avecEtoile: (c) => AVEC_ETOILE.includes(c) };
 
   /* ---------- Ce qui a été lu dans Admin, partagé entre appareils (14/12, Manu) ----------
      Avant : mémorisé dans le navigateur seul (localStorage « t360.admin.vu »). Lu sur le téléphone, encore
