@@ -525,10 +525,8 @@
       // 04/12, 17h53 (Manu) : le journal d un coach s ouvrait vide (pas de calendrier). À la
       // connexion, un coach atterrit dans le back-office et ses données de journal ne sont
       // jamais chargées. On les charge à la première ouverture de l onglet Journal.
-      if (estCoach() && !E.journalCoachCharge && typeof window.refreshAllModules === 'function') {
-        E.journalCoachCharge = true;
-        Promise.resolve().then(() => window.refreshAllModules()).catch((e) => { E.journalCoachCharge = false; console.warn('[APPLI] journal coach', e && e.message); });
-      }
+      // 23/12 : l Accueil les charge déjà ; un seul chargement par page, partagé avec le site.
+      if (estCoach() && window.Acces && window.Acces.chargerJournalCoach) window.Acces.chargerJournalCoach();
     } else if (o === 'live') { ouvrirLive(); marquerVues(estLive); }
     else if (o === 'notifs') { rendreNotifs(); }
     else if (o === 'communaute' && commu()) { try { commu().ouvrir('cafe'); } catch {} } // 13/12 (Manu) : l'onglet Communauté ouvre le salon de discussion (Café)
@@ -894,7 +892,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '383'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '386'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
