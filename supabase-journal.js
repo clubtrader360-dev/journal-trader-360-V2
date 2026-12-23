@@ -366,6 +366,8 @@
             
             // ✅ Stocker dans window.journalEntries pour le calendrier
             window.journalEntries = data;
+            // « Scalper plus » coché ou décoché : les points à surveiller se recalculent (23/12, Manu)
+            try { if (typeof window.updateWarnings === 'function' && document.getElementById('warningsBanner')) window.updateWarnings(); } catch (e) { console.warn('[JOURNAL] points à surveiller', e); }
             
             await chargerChecklists();
             // Afficher les entrées dans le DOM (le jour choisi dans le calendrier reste affiché)
