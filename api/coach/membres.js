@@ -356,7 +356,7 @@ function mailLevee({ prenom, nom, email, commande, le }) {
 <tr><td style="padding:36px 36px 8px;text-align:center">${logo.html}</td></tr>
 <tr><td style="padding:16px 36px 34px;font-size:16px;line-height:1.65;color:#f7f6f3">
 ${p(prenom ? `Salut ${texte(prenom)},` : 'Salut,')}
-${p('Tu as signé ta demande pour commencer le niveau intermédiaire avant la fin de tes 14 jours. On vérifie tes quiz, puis on ouvre le niveau.')}
+${p('Tu as signé ta demande pour commencer le niveau intermédiaire avant la fin de tes 14 jours. Comme tes quiz du niveau Débutant sont réussis, ton niveau intermédiaire s’ouvre tout de suite.')}
 <div style="margin:0 0 18px;padding:18px 20px;border:1px solid #3a3222;border-radius:14px;color:#d9d7d0">
 ${p(`« ${texte(TEXTE_LEVEE.demande)} »`)}${p(`« ${texte(TEXTE_LEVEE.perte)} »`)}
 <p style="margin:0;font-size:14px;color:#bdbcb6">Signé par ${texte(nom)}<br>Compte ${texte(email)}<br>${commande ? `Commande ${texte(commande)}<br>` : ''}Le ${texte(quand)} (heure de Paris)</p></div>
@@ -389,8 +389,8 @@ async function leverRetractation(sb, req, corps) {
   await journaliserMail(sb, { user_id: u.id, email: u.email, type: 'levee_retractation', sujet: m.sujet, fournisseur_id: id, envoye_par: 'automatique' });
   await ecrire(sb.from('levees_retractation').update({ confirme_le: new Date().toISOString(), mail_id: id }).eq('id', preuve.id), 'confirmation non datée');
   await ecrire(sb.from('acces_membre').update({ levee_le: le }).eq('user_id', u.id), 'levée non enregistrée');
-  // L équipe : à ouvrir à la main, et copie exacte pour preuve. Un échec se dit, sans annuler la signature.
-  const bandeau = `<div style="max-width:560px;margin:0 auto;padding:16px 20px;background:#fff;color:#111;font-size:15px;line-height:1.6"><b>${texte(nom)} (${texte(u.email)}) a signé la levée de rétractation.</b><br>À faire : vérifier ses quiz, puis ouvrir le niveau Intermédiaire dans le back-office.<br>Ci-dessous, la copie de sa confirmation.</div>`;
+  // L équipe : prévenue (le niveau s ouvre tout seul depuis le 23/12), et copie exacte pour preuve. Un échec se dit, sans annuler la signature.
+  const bandeau = `<div style="max-width:560px;margin:0 auto;padding:16px 20px;background:#fff;color:#111;font-size:15px;line-height:1.6"><b>${texte(nom)} (${texte(u.email)}) a signé la levée de rétractation.</b><br>Le niveau Intermédiaire s'ouvre tout seul dès que ses 4 quiz du niveau Débutant sont réussis. Rien à faire.<br>Ci-dessous, la copie de sa confirmation.</div>`;
   await envoyerMail({ to: BOITE_EQUIPE, sujet: `Contrat, levée de rétractation signée : ${nom}`, html: m.html.replace(/(<body[^>]*>)/, `$1${bandeau}`), attachments: m.attachments })
     .catch((e) => console.error(`[LEVEE] ⚠️ équipe non prévenue pour ${u.email} : ${e.message}`));
   console.log(`[LEVEE] ✅ rétractation levée pour ${u.id}, commande ${a.retractation_commande}`);
