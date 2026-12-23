@@ -926,6 +926,23 @@ async function monAffiliation(sb, req) {
 
 
 
+/* ══ MON ABONNEMENT (Manu, 23/12/2026) ══════════════════════════════════════
+ * Après les 12 mois, l abonnement continue à 95 € par mois. Le membre refuse la suite depuis
+ * « Mon Profil ». La commande vit chez le SITE, qui note le refus, arrête Stripe et confirme par mail.
+ * ⛔ L adresse vient TOUJOURS du jeton, jamais du navigateur : personne n arrête l abonnement d un autre.
+ */
+async function monAbonnement(sb, req, corps) {
+  const auth = req.headers?.authorization || '';
+  const jeton = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!jeton) throw httpError(401, 'jeton manquant');
+  const { data, error } = await sb.auth.getUser(jeton);
+  if (error || !data?.user?.email) throw httpError(401, 'jeton invalide');
+  const refuser = corps.refuser === true;
+  const r = await appelSite(refuser ? 'abonnement_refuser' : 'abonnement_lire', { email: data.user.email }, { email: 'membre' });
+  if (refuser) console.log(`[ABONNEMENT] ✅ suite refusée par ${data.user.id}, commande ${r?.reference}`);
+  return r;
+}
+
 /* ══ LE PODIUM DU TABLEUR (03/12/2026) ══════════════════════════════════════
  * La colonne « Score/20 » de l onglet Parcours Membre est la note de Manu : journal (32 pts),
  * progression formation (20), implication Discord (16), ambassadeur (8), témoignage (4), ramenée
@@ -1994,7 +2011,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, motif: 'POST attendu' });
   }
   // ⛔ LES SEULES ACTIONS OUVERTES À UN ÉLÈVE : le mail de son propre résultat de quiz,
-  // et son propre lien d'affiliation (mon_affiliation).
+  // son propre lien d'affiliation (mon_affiliation), et la suite de son abonnement (mon_abonnement).
   // Tout le reste de la route exige un coach (requireCoach, ci-dessous).
   {
     let c0 = {};
@@ -2036,6 +2053,16 @@ export default async function handler(req, res) {
     if (c0.action === 'texte_levee') {
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({ ok: true, action: 'texte_levee', resultat: { ...TEXTE_LEVEE, effets: EFFETS_LEVEE, version: VERSION_LEVEE } });
+    }
+    if (c0.action === 'mon_abonnement') {
+      try {
+        const r = await monAbonnement(getServiceClient(), req, c0);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, action: 'mon_abonnement', resultat: r });
+      } catch (e) {
+        console.error('[ABONNEMENT] mon_abonnement :', e.message);
+        return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
+      }
     }
     if (c0.action === 'mon_affiliation') {
       try {

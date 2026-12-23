@@ -2560,7 +2560,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=387"></script>
+<script src="/assets/appli-trader360.js?v=388"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=15" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -3731,7 +3731,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261218d">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261223a">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="preload" as="image" href="/assets/marque/t360-logo-metal.png?v=3">
@@ -6518,6 +6518,21 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <a href="/cgu.html" target="_blank" rel="noopener">CGU</a>
                     </div>
                 </div>
+            </div>
+
+            <!-- Card 3 : Mon abonnement (23/12/2026). Masquée si le membre n'a pas d'abonnement mensuel. -->
+            <div class="trader-card p-6 profile-card" id="profileAbo" style="display:none;">
+                <h2 class="profile-card-title"><i class="fas fa-rotate mr-2"></i>Mon abonnement</h2>
+                <p class="profile-abo-texte" id="profileAboTexte"></p>
+                <button type="button" class="profile-btn profile-btn-ghost" id="profileAboArreter">Arrêter mon abonnement</button>
+                <div id="profileAboConfirme" style="display:none;">
+                    <p class="profile-abo-texte" id="profileAboEffets"></p>
+                    <div class="profile-actions">
+                        <button type="button" class="profile-btn profile-btn-gold" id="profileAboGarder">Garder mon abonnement</button>
+                        <button type="button" class="profile-btn profile-btn-ghost" id="profileAboOui">Confirmer l’arrêt</button>
+                    </div>
+                </div>
+                <p class="profile-abo-erreur" id="profileAboErreur" role="alert"></p>
             </div>
         </div>
     </div>
@@ -12094,7 +12109,56 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             // Restaure l'encart "changement en cours" depuis localStorage (persiste entre visites).
             const pendingStored = (function () { try { return localStorage.getItem('profile_email_pending'); } catch (_) { return null; } })();
             if (pendingStored) profileShowPending(pendingStored); else profileHidePending();
+            profileAboCharger();
         };
+
+        // Mon abonnement (23/12/2026) : après les 12 mois il continue, sauf si le membre l'arrête ici.
+        async function profileAboAppel(refuser) {
+            const { data: { session } } = await window.supabaseClient.auth.getSession();
+            if (!session?.access_token) throw new Error('Reconnecte-toi, puis réessaie.');
+            const r = await fetch('/api/coach/membres', { method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'mon_abonnement', ...(refuser ? { refuser: true } : {}) }) });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok || !d.ok) throw new Error(d.motif || 'réponse illisible');
+            return d.resultat;
+        }
+        function profileAboAfficher(a) {
+            const el = (id) => document.getElementById(id); const carte = el('profileAbo');
+            if (!carte) return;
+            carte.style.display = a ? '' : 'none';
+            if (!a) return;
+            const fin = new Date(a.fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+            const prix = String(a.mensualite).replace('.', ',') + ' € par mois';
+            el('profileAboErreur').textContent = ''; el('profileAboConfirme').style.display = 'none';
+            el('profileAboArreter').style.display = a.refuse_le ? 'none' : '';
+            el('profileAboTexte').textContent = a.refuse_le
+                ? `Ton abonnement s’arrête le ${fin}. D’ici là, tu gardes tous tes accès${a.dans_les_12_mois ? ' et tes mensualités continuent' : ''}. Tu veux finalement rester ? Écris-nous à contact@trader360.fr.`
+                : a.dans_les_12_mois
+                    ? `Tes 12 mois d’engagement vont jusqu’au ${fin}. Ensuite, ton abonnement continue à ${prix} et tu gardes tous tes accès.`
+                    : `Ton abonnement continue à ${prix}, sans engagement. Tu gardes tous tes accès.`;
+            el('profileAboEffets').textContent = (a.dans_les_12_mois
+                ? `Il s’arrêtera le ${fin}, à la fin de tes 12 mois. Tes mensualités restent dues jusque-là.`
+                : `Il s’arrêtera le ${fin}, à la fin du mois en cours. Plus rien ne sera prélevé ensuite.`)
+                + ' Après cette date, tu gardes la formation si tout est réglé. Tu n’as plus le journal, Bourse 360, le swing, les lives, les replays, les coachings, la communauté, le brief et le rapport.';
+        }
+        async function profileAboCharger() {
+            try { profileAboAfficher(await profileAboAppel(false)); }
+            catch (e) { profileAboAfficher(null); console.warn('[PROFILE] abonnement non lu :', e.message); }
+        }
+        document.addEventListener('click', async (ev) => {
+            const id = ev.target.closest && ev.target.closest('#profileAbo button')?.id; if (!id) return;
+            const el = (x) => document.getElementById(x);
+            if (id === 'profileAboArreter' || id === 'profileAboGarder') {
+                const ouvrir = id === 'profileAboArreter';
+                el('profileAboConfirme').style.display = ouvrir ? '' : 'none'; el('profileAboArreter').style.display = ouvrir ? 'none' : '';
+                el('profileAboErreur').textContent = ''; return;
+            }
+            const b = el('profileAboOui'); b.disabled = true; el('profileAboErreur').textContent = '';
+            try { profileAboAfficher(await profileAboAppel(true)); }
+            catch (e) { console.error('[PROFILE] arrêt :', e); el('profileAboErreur').textContent = 'Ta demande n’a pas pu être enregistrée. Réessaie, ou écris-nous à contact@trader360.fr.'; }
+            finally { b.disabled = false; }
+        });
 
         function profileShowPending(email) {
             const card = document.getElementById('profileEmailPending');

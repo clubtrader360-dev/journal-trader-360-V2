@@ -33,6 +33,7 @@ globalThis.fetch = async (entree, o = {}) => {
     if (corps.action === 'virement_recu') { if (!k) return json(404, { ok: false, motif: 'introuvable' }); if (k.statut === 'annulee') return json(409, { ok: false, motif: 'commande annulée : impossible de la marquer payée' }); k.statut = 'payee'; return json(200, { ok: true, resultat: { ...k } }); }
     if (corps.action === 'commande') return k ? json(200, { ok: true, resultat: { ...k } }) : json(404, { ok: false });
     if (corps.action === 'acces_resultat') { k.acces = corps.ok ? 'ouverts' : `erreur: ${corps.erreur}`; if (corps.ok) k.acces_ouverts_le = '2026-10-22T10:00:00Z'; return json(200, { ok: true, resultat: k }); }
+    if (/^abonnement_/.test(corps.action)) return corps.email === 'frais@exemple.fr' ? json(200, { ok: true, resultat: { reference: 'T360-2026-0108', refuse_le: corps.action === 'abonnement_refuser' ? 'x' : null } }) : json(200, { ok: true, resultat: null });
     return json(400, { ok: false, motif: 'action inconnue' });
   }
   if (u.host === 'api.resend.com') { if (E.resendEnPanne) return json(422, { message: 'domaine non vérifié' }); E.resend.push(corps); return json(200, { id: `re_${E.resend.length}` }); }
@@ -208,6 +209,12 @@ r = await appel({ action: 'niveau', user_id: c8.id, niveau: 'confirme' }); dire(
 r = await signer(bon); dire(r.statut === 409, 'signer après les 14 jours : inutile, dit au membre', r.d.motif);
 r = await appel({ action: 'niveau', user_id: 'ancien-1'.length ? c6.id : '', niveau: 'intermediaire' }); dire(r.statut === 200, 'commande d octobre : délai passé, niveau libre');
 E.sansColonne = true; r = await appel({ action: 'niveau', user_id: c8.id, niveau: 'intermediaire' }); E.sansColonne = false; dire(r.statut === 200, 'migration absente : le back-office marche comme avant');
+
+console.log('— mon abonnement');
+const abo = async (corps, jeton = 'jeton-eleve') => { let st = 0; let so = null; await handler({ method: 'POST', headers: { host: 'x', ...(jeton ? { authorization: `Bearer ${jeton}` } : {}) }, body: { action: 'mon_abonnement', ...corps }, query: {} }, { setHeader() {}, status(x) { st = x; return this; }, json(d) { so = d; return this; } }); return { statut: st, d: so }; };
+const nS = E.site.length; r = await abo({ refuser: true }, null); dire(r.statut === 401 && E.site.length === nS, 'sans session : 401, le site n est pas appelé');
+r = await abo({}); dire(r.statut === 200 && !r.d.resultat.refuse_le && E.site.at(-1).action === 'abonnement_lire', 'lire : aucune demande d arrêt');
+r = await abo({ refuser: true, email: 'victime@exemple.fr' }); dire(r.statut === 200 && E.site.at(-1).action === 'abonnement_refuser' && E.site.at(-1).email === 'frais@exemple.fr', 'refuser : toujours l adresse du compte connecté, jamais celle du navigateur');
 
 console.log('— garde');
 const req = { method: 'POST', headers: { host: 'x' }, body: { action: 'offres', sous_action: 'virement_recu', id: 1 }, query: {} };

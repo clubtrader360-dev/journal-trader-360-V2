@@ -1578,7 +1578,10 @@ body:not(.dark-mode) .csd-name, body:not(.dark-mode) .csd-stat-val, body:not(.da
 #myProfile .profile-input:focus { border-color: rgba(212,175,55,0.75); }
 body:not(.dark-mode) #myProfile .profile-input { background: rgba(255,250,240,0.85); color: #1a1208; border-color: rgba(123,96,24,0.3); }
 
-#myProfile .profile-actions { display: flex; gap: 10px; }
+#myProfile .profile-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+#myProfile .profile-abo-texte { font-size: 15px; line-height: 1.6; margin: 0 0 16px; color: var(--aube-text-primary, #f4e4c1); }
+#myProfile .profile-abo-erreur { font-size: 14px; margin: 12px 0 0; color: var(--aube-text-primary, #f4e4c1); }
+#myProfile .profile-abo-erreur:empty { display: none; }
 #myProfile .profile-btn {
   display: inline-flex; align-items: center; justify-content: center; padding: 9px 18px; border-radius: 10px;
   font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: all .13s;
