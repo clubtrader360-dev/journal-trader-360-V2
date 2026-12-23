@@ -347,6 +347,7 @@
     montrer('mainApp', true);
     appliquer();
     if (window.showSection) window.showSection('dashboard');
+    window.scrollTo({ top: 0, behavior: 'instant' }); // on entre toujours dans le journal par le haut
   }
 
   /**
@@ -399,6 +400,7 @@
     masquerTout();
     montrer('mainApp', true);
     if (window.showSection) window.showSection('dashboard');
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   /**
