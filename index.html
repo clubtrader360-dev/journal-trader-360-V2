@@ -1835,11 +1835,11 @@
             gap: 5px;
         }
         .vacation-label i { font-size: 11px; opacity: 0.8; }
-        /* État via classe .is-paused sur le wrapper (le label gauche précède le toggle → pas de ~ fiable) */
-        .sidebar-vacation-toggle:not(.is-paused) .vacation-label-left  { color: #10b981; font-weight: 600; }
-        .sidebar-vacation-toggle:not(.is-paused) .vacation-label-right { opacity: 0.45; }
-        .sidebar-vacation-toggle.is-paused .vacation-label-right { color: #ac862b; font-weight: 600; }
-        .sidebar-vacation-toggle.is-paused .vacation-label-left  { opacity: 0.45; }
+        /* L'état vit sur le bloc (.is-paused). Le curseur est « active » en mode Trading. */
+        .sidebar-vacation-toggle:not(.is-paused) .vacation-label--trading { color: #10b981; font-weight: 600; }
+        .sidebar-vacation-toggle:not(.is-paused) .vacation-label--pause { opacity: 0.45; }
+        .sidebar-vacation-toggle.is-paused .vacation-label--pause { color: #ac862b; font-weight: 600; }
+        .sidebar-vacation-toggle.is-paused .vacation-label--trading { opacity: 0.45; }
         .vacation-toggle {
             position: relative;
             width: 50px; height: 26px;
@@ -2587,7 +2587,7 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=421"></script>
+<script src="/assets/appli-trader360.js?v=422"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=16" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -3570,7 +3570,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261223g">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261223h">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="preload" as="image" href="/assets/marque/t360-logo-metal.png?v=3">
@@ -4586,7 +4586,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                 <!-- 23/12 17h39 (Manu) : la checklist du jour à la place du curseur Trading / Pause, avec le stylo de l'Accueil. Coche quand elle est validée. -->
                 <button type="button" class="menu-ck" id="menuChecklist" onclick="showSection('checklist'); if (window.innerWidth < 1024) window.closeSidebar();" aria-label="Remplir la checklist du jour">
-                    <span>Checklist</span>
+                    <i class="fas fa-clipboard-check menu-ck__ico" aria-hidden="true"></i><span>Checklist</span>
                     <span class="menu-ck__rond" aria-hidden="true"><svg class="menu-ck__stylo" viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg><svg class="menu-ck__coche" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
                 </button>
             </div>
@@ -4635,16 +4635,17 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="menu-mode">
                 <!-- Mode Pause (vacances) — #59 -->
                 <div class="sidebar-vacation-toggle" style="margin-top: 18px; padding: 10px 20px; display: flex; align-items: center; gap: 10px; justify-content: center;">
-                    <span class="vacation-label vacation-label-left" id="vacationLabelLeft">
-                        Trading
+                    <!-- 23/12 17h47 (Manu) : Pause à gauche, Trading à droite. Trading enclenché = curseur à droite. En base, vacation_mode ne change pas de sens. -->
+                    <span class="vacation-label vacation-label--pause">
+                        Pause <i class="fas fa-umbrella-beach" aria-hidden="true"></i>
                     </span>
-                    <div class="vacation-toggle" id="vacationToggle" role="switch" aria-checked="false" tabindex="0"
+                    <div class="vacation-toggle active" id="vacationToggle" role="switch" aria-checked="true" tabindex="0"
                          onclick="toggleVacationMode()" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleVacationMode();}"
-                         aria-label="Basculer entre mode Trading et mode Pause">
+                         aria-label="Mode Trading">
                         <div class="vacation-toggle-slider"></div>
                     </div>
-                    <span class="vacation-label vacation-label-right" id="vacationLabelRight">
-                        Pause <i class="fas fa-umbrella-beach" aria-hidden="true"></i>
+                    <span class="vacation-label vacation-label--trading">
+                        Trading
                     </span>
                     <button type="button" class="jq-i jq-i--pause" aria-label="À quoi sert le mode Pause" aria-expanded="false" aria-controls="jqAidePause">i</button>
                 </div>
@@ -13644,15 +13645,15 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const toggle = document.getElementById('vacationToggle');
             const wrapper = document.querySelector('.sidebar-vacation-toggle');
             if (!toggle || !wrapper) return;
-            toggle.classList.toggle('active', isVacation);
-            toggle.setAttribute('aria-checked', isVacation ? 'true' : 'false');
+            toggle.classList.toggle('active', !isVacation);   // curseur à droite = Trading
+            toggle.setAttribute('aria-checked', isVacation ? 'false' : 'true');
             wrapper.classList.toggle('is-paused', isVacation);
         }
         async function toggleVacationMode() {
             const toggle = document.getElementById('vacationToggle');
             if (!toggle) return;
-            const wasActive = toggle.classList.contains('active');
-            const newValue = !wasActive;
+            const enPause = document.querySelector('.sidebar-vacation-toggle').classList.contains('is-paused');
+            const newValue = !enPause; // vacation_mode : true = Pause
             applyVacationUI(newValue); // optimistic
             try {
                 const sb = window.supabaseClient;
@@ -13665,7 +13666,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 console.log(`[VACATION] Mode ${newValue ? 'Pause' : 'Trading'} sauvegardé`);
             } catch (e) {
                 console.error('[VACATION] Erreur sauvegarde:', e);
-                applyVacationUI(wasActive); // rollback
+                applyVacationUI(enPause); // rollback
                 alert('⚠️ Impossible de sauvegarder le mode Pause. Réessaie.');
             }
         }

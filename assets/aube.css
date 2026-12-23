@@ -2349,3 +2349,20 @@ html body #mainAppSidebar nav .menu-mode .sidebar-vacation-toggle { margin: 0 !i
 .menu-mode .vacation-label { font-size: 14px; letter-spacing: 0; }
 .menu-mode .vacation-active-banner { margin: 10px 0 0 !important; }
 .menu-mode .jq-aide--pause { margin: 8px 0 0; }
+
+/* 23/12 17h47 (Manu) : icône devant Checklist, bloc moins haut, même police. Curseur à la taille exacte du curseur clair / sombre du haut (36 x 20). */
+.menu-ck { min-height: 34px; margin-top: 0; padding: 0; gap: 10px; }
+.menu-ck__ico { font-size: 16px; color: #e8b84b; }
+body:not(.dark-mode) .menu-ck__ico { color: #8A6512; }
+.menu-ck__rond { width: 30px; height: 30px; margin-left: 2px; }
+.menu-ck__rond svg { width: 15px; height: 15px; }
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #mainAppSidebar > .p-6:first-child { padding-top: 12px; padding-bottom: 12px; }
+  html:not(.t360-appli) #mainAppSidebar > nav.mt-6 { margin-top: 10px; }
+}
+.menu-mode .vacation-toggle { width: 36px; height: 20px; border-radius: 20px; }
+.menu-mode .vacation-toggle-slider { top: 2px; left: 2px; width: 14px; height: 14px; }
+.menu-mode .vacation-toggle.active .vacation-toggle-slider { transform: translateX(16px); }
+/* Trading enclenché : vert. En pause : or. */
+.menu-mode .vacation-toggle.active { background: rgba(16,185,129,.32); border-color: rgba(16,185,129,.6); }
+.menu-mode .vacation-toggle:not(.active) { background: rgba(212,175,55,.28); border-color: rgba(212,175,55,.55); }
