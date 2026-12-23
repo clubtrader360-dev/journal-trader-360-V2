@@ -82,3 +82,6 @@ html.t360-appli #communauteApp .ac-st--evo .ac-evo .ac-evo__vide { font-size: 20
 /* 16h48 (Manu) : « P&L et DD » sur téléphone, le titre entier dépasse. */
 #communauteApp .ac-evo__court { display: none; }
 @media (max-width: 700px) { #communauteApp .ac-evo__long { display: none; } #communauteApp .ac-evo__court { display: inline; } }
+/* 23/12 17h32 (Manu) : les vignettes Brief marché et Rapport hebdo légèrement plus grandes (104x62 avant). */
+#communauteApp .ac-brief .ac-vign--brief { width: 130px; height: 78px; }
+#communauteApp .ac-brief .ac-vign--brief img { width: 114px; }

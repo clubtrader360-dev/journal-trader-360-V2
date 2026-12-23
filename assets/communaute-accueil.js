@@ -1672,7 +1672,9 @@
   function caler() {
     var q = function (c) { return document.querySelector('#communauteApp .ac-card.' + c); };
     var live = q('ac-live'), brief = q('ac-brief'), eco = q('ac-eco2'), affil = q('ac-affil'), codes = q('ac-codes2');
-    var R = function (e) { return e.getBoundingClientRect(); };
+    // Hauteurs ramenées à l échelle 1 : avec le zoom de la page, elles étaient comptées deux fois (brief plus haut que le live, 23/12 17h32).
+    var ref = live || brief || eco || codes, zoom = ref && ref.offsetHeight ? ref.getBoundingClientRect().height / ref.offsetHeight : 1;
+    var R = function (e) { var q = e.getBoundingClientRect(); return { left: q.left / zoom, top: q.top / zoom, bottom: q.bottom / zoom, height: q.height / zoom }; };
     var cote = function (x, y) { return x && y && x.closest('.ac-col') && y.closest('.ac-col') && x.closest('.ac-col') !== y.closest('.ac-col') && Math.abs(R(x).left - R(y).left) >= 40; };
     // « y juste sous x » dans la même colonne, sans autre bloc entre les deux.
     var suite = function (x, y) { var bx = x && x.closest('.ac-bloc'), by = y && y.closest('.ac-bloc'); return !!(bx && by && bx.nextElementSibling === by); };
@@ -1684,7 +1686,9 @@
       eco.style.minHeight = Math.ceil(R(eco).height + h - pile) + 'px'; codes.style.minHeight = h + 'px';
     }
     if (!cote(live, brief)) return;
-    var haut = Math.ceil(Math.max(R(live).height, R(brief).height));
+    // Deux moitiés égales : la hauteur se règle sur le texte le plus long des deux, sinon il frôle le trait or.
+    var tx = [].map.call(brief.querySelectorAll('.ac-ligne3__txt'), function (e) { return R(e).height; }), plus = tx.length === 2 ? Math.abs(tx[0] - tx[1]) : 0;
+    var haut = Math.ceil(Math.max(R(live).height, R(brief).height + plus));
     if (haut > R(live).height + 1) live.style.minHeight = haut + 'px';
     brief.style.setProperty('height', R(live).height + 'px', 'important'); brief.classList.add('ac-brief--cale');
   }
