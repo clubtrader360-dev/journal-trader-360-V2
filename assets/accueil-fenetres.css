@@ -64,3 +64,18 @@ html:not(.t360-appli) body:not(.dark-mode) #communauteApp .ac--v2 .ac-kpis2 .ac-
   background: linear-gradient(180deg, #ffffff, #f6efe1) !important; border-color: rgba(138,101,18,.25) !important;
   box-shadow: inset 0 1px 0 #fff, inset 0 -2px 4px rgba(138,101,18,.08), 0 8px 16px -10px rgba(74,57,30,.45) !important;
 }
+/* 23/12 16h41 (Manu) : le graphe P&L et Drawdown du journal, à la place du bloc Journal. */
+#communauteApp .ac-evo { display: block; width: 100%; height: 78px; }
+#communauteApp .ac-evo svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#communauteApp .ac-evo path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+#communauteApp .ac-evo .ac-evo__p { stroke: #10b981; } #communauteApp .ac-evo .ac-evo__d { stroke: #ef4444; }
+#communauteApp .ac-evo .ac-evo__fp { fill: rgba(16,185,129,.16); } #communauteApp .ac-evo .ac-evo__fd { fill: rgba(239,68,68,.14); }
+#communauteApp .ac-evo .ac-evo__zero { stroke: rgba(160,160,170,.45); stroke-width: 1; stroke-dasharray: 3 4; }
+#communauteApp .ac-evo .ac-evo__vide { display: grid; place-items: center; height: 100%; font-size: 30px; font-weight: 700; opacity: .5; }
+html.t360-appli #communauteApp .ac-st--evo .ac-evo { width: 54px; height: 38px; }
+html.t360-appli #communauteApp .ac-st--evo .ac-evo path { stroke-width: 1.7; }
+html.t360-appli #communauteApp .ac-st--evo .ac-evo .ac-evo__vide { font-size: 20px; opacity: 1; }
+@media (max-width: 700px) {
+  html:not(.t360-appli) body #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--evo.ac-kpi2--evo .ac-kpi2__tete { padding: 0 !important; gap: 5px !important; }
+  html:not(.t360-appli) body #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--evo.ac-kpi2--evo .ac-kpi2__tete .ac-l { font-size: 14px !important; }
+}

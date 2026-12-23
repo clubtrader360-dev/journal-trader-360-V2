@@ -336,7 +336,19 @@
   }
 
   var _fusionChart = null, _fusionAnimated = false;
+  // 23/12 (Manu) : la même courbe, en petit, sur l'Accueil (communaute-accueil.js). Mêmes chiffres, donc publiés d'ici.
+  function publierEvolution() {
+    if (!window.T360TradesCharges) return;       // rien de chargé : on garde la dernière courbe connue
+    var s = computePnlDrawdownSeries();
+    window.T360Evolution = s ? { equity: s.equity, drawdown: s.drawdown } : { equity: [], drawdown: [] };
+    try {
+      var u = window.currentUser && window.currentUser.uuid;
+      if (u) localStorage.setItem('t360.evolution.' + u, JSON.stringify(window.T360Evolution));
+    } catch (e) { /* stockage indisponible */ }
+    window.dispatchEvent(new Event('t360-evolution'));
+  }
   function renderFusionChart() {
+    publierEvolution();
     var canvas = document.getElementById('pnlDrawdownChart');
     if (!canvas || !window.Chart) return;
     var empty = document.getElementById('pnlDrawdownEmpty');
