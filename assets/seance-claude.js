@@ -33,7 +33,8 @@
       + `- notes : une ligne par point, zone, protection, sortie, leçon, avec mes mots\n\n`
       + `Un même trade peut exister sur plusieurs comptes (même heure, même sens) : complète-les tous pareil. Si tu n'es pas sûr de quel trade je parle, ou si je n'ai pas donné l'information, n'invente rien et pose-moi la question. À la fin, liste ce que tu as écrit, trade par trade, et ce qui manque encore.\n\n`;
     const ck = window.etatChecklistDuJour && window.etatChecklistDuJour(e.entry_date);
-    const recit = `MON RÉCIT\n${String(e.content || '').trim().slice(0, 4500)}\n`
+    const cr = window.creneauSeance ? window.creneauSeance(e) : '';
+    const recit = (cr ? `Créneau de la séance : ${cr}. Mon récit parle d'abord des trades de ce créneau.\n\n` : '') + `MON RÉCIT\n${String(e.content || '').trim().slice(0, 4500)}\n`
       + (ck ? `${ck.t}\n` : '')
       + (e.emotion_before || e.emotion_after ? `Émotions : ${[e.emotion_before, e.emotion_after].filter(Boolean).join(' puis ')}\n` : '')
       + [e.image_url, e.image_url_2].filter(Boolean).map((u, i) => `Image ${i + 1} : ${u}\n`).join('') + '\n';

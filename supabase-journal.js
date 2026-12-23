@@ -212,6 +212,8 @@
             session_rating: sessionRating ? parseInt(sessionRating) : null,
             image_url: imageUrl,
             no_trade: noTradeToday,
+            session_start: document.getElementById('noteDebut')?.value || null,
+            session_end: document.getElementById('noteFin')?.value || null,
             positive_points: selectedPositives,  // ✅ NOUVEAU
             errors_committed: selectedErrors     // ✅ NOUVEAU
         };
@@ -385,6 +387,7 @@
             return;
         }
 
+        blocPositions();
         if (!entries || entries.length === 0) {
             container.innerHTML = '<p class="text-gray-500 text-center py-8">Aucune séance pour l\'instant. Ajoute la première.</p>';
             return;
@@ -397,6 +400,17 @@
         updateJournalStats(entries);
     }
     
+    // ===== HEURES DE SÉANCE (Manu, 23/12, 12h33) : une séance dure 2 h, la fin se remplit seule et reste modifiable =====
+    const plusDeuxHeures = (h) => { const [a, b] = h.split(':').map(Number); return String((a + 2) % 24).padStart(2, '0') + ':' + String(b).padStart(2, '0'); };
+    function poserHeures(debut, fin) {
+        const d = document.getElementById('noteDebut'), f = document.getElementById('noteFin'); if (!d || !f) return;
+        d.value = (debut || '').slice(0, 5); f.value = (fin || '').slice(0, 5);
+        f.dataset.choisie = f.value && d.value && f.value !== plusDeuxHeures(d.value) ? '1' : '';
+    }
+    const heureCourte = (h) => { const [a, b] = h.split(':'); return Number(a) + 'h' + (b === '00' ? '' : b); };
+    const creneau = (e) => e.session_start ? (e.session_end ? `${heureCourte(e.session_start)} à ${heureCourte(e.session_end)}` : heureCourte(e.session_start)) : '';
+    window.creneauSeance = creneau;
+
     // ===== RENDU D'UNE SÉANCE (23/12/2026, Manu 11h48) =====
     const E = (v) => window.escapeHtml(v == null ? '' : v);
     const jourFR = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, String(d).slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }));
@@ -437,7 +451,7 @@
 
     // ===== FENÊTRE DU JOUR (clic dans le calendrier, Manu 12h12) =====
     const pastilles = (l, c, titre) => (l && l.length) ? `<div class="jq-j__b"><h5>${titre}</h5><div class="jq-cs">${l.map(x => `<span class="jq-pa jq-pa--${c}">${E(x)}</span>`).join('')}</div></div>` : '';
-    const listeTrades = (trades) => trades.map(t => `<li><span class="jq-n">${E(t.entryTime || '')}</span><span>${E(t.symbol)} ${E(t.type || t.direction || '')}<small class="jq-n">${E(t.quantity)} × ${E(t.entryPrice)} → ${E(t.exitPrice)}</small></span><b class="jq-n ${t.pnl >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(Number(t.pnl) || 0)}</b></li>`).join('');
+    const listeTrades = (trades, max) => window.FichePosition ? window.FichePosition.lignes(trades, max) : '';
     window.ouvrirJour = async function (date, trades, pnl) {
         let d = document.getElementById('jqJour');
         if (!d) {
@@ -458,20 +472,21 @@
         }
         d.dataset.jour = date;
         const dessiner = () => {
-            const l = (window.journalEntries || []).filter(e => e.entry_date === date);
+            const l = (window.journalEntries || []).filter(e => e.entry_date === date).sort((a, b) => String(a.session_start || '').localeCompare(String(b.session_start || '')));
             const claude = window.SeanceClaude && window.SeanceClaude.autorise();
             d.innerHTML = `<div class="jq-j__h"><h3 id="jqJourTitre">${E(jourFR(date))}</h3><button type="button" data-j="fermer" aria-label="Fermer">×</button></div>
                 <div class="jq-j__c">${ligneChecklist(date)}
                 ${trades.length ? `<p class="jq-j__p jq-n ${pnl >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(pnl)}</p>` : '<p class="jq-j__v">Aucun trade ce jour-là.</p>'}
                 ${l.map(e => { const emo = [e.emotion_before, e.emotion_after].filter(Boolean).map(E).join(' → '); const im = [e.image_url, e.image_url_2].filter(Boolean);
                     return `<div class="jq-j__s">${claude ? `<button type="button" class="jq-claude" data-j="claude" data-id="${E(e.id)}" aria-label="Envoyer cette séance à Claude" title="Envoyer à Claude pour compléter les trades">${window.SeanceClaude.icone}</button>` : ''}
-                    <div class="jq-s__m">${etoilesNote(e.session_rating)}${emo ? `<span>${emo}</span>` : ''}${e.no_trade ? '<span class="jq-pas">Pas de trade</span>' : ''}</div>
+                    <div class="jq-s__m">${creneau(e) ? `<span class="jq-cr jq-n">${creneau(e)}</span>` : ''}${etoilesNote(e.session_rating)}${emo ? `<span>${emo}</span>` : ''}${e.no_trade ? '<span class="jq-pas">Pas de trade</span>' : ''}</div>
                     <p class="jq-t">${texteRiche(e.content)}</p>${im.length ? `<div class="jq-im">${im.map((u, i) => `<img src="${E(u)}" alt="Image ${i + 1} de la séance">`).join('')}</div>` : ''}
                     ${pastilles(e.positive_points, 'plus', 'Bien fait')}${pastilles(e.errors_committed, 'moins', 'Erreurs')}</div>`; }).join('') || '<p class="jq-j__v">Séance pas encore racontée.</p>'}
-                ${trades.length ? `<div class="jq-tr jq-j__t"><h5>${trades.length} trade${trades.length > 1 ? 's' : ''}</h5><ul>${listeTrades(trades)}</ul></div>` : ''}</div>
+                ${trades.length ? `<div class="jq-tr jq-j__t"><h5>${trades.length} position${trades.length > 1 ? 's' : ''}</h5>${listeTrades(trades)}</div>` : ''}</div>
                 <div class="jq-j__f"><button type="button" class="trader-btn" data-j="${l.length ? 'voir' : 'ajouter'}">${l.length ? 'Voir dans le journal quotidien' : 'Ajouter la séance'}</button></div>`;
         };
         trades = [...trades].sort((a, b) => String(a.entryTime).localeCompare(String(b.entryTime)));
+        d._refaire = () => { const ids = new Set(trades.map(t => String(t.id))); trades = tradesDuJour(date).filter(t => ids.has(String(t.id))); dessiner(); };
         dessiner(); if (!d.open) d.showModal(); d.querySelector('.jq-j__c').scrollTop = 0;
         // Séances ou checklist pas encore lues (calendrier ouvert en premier) : on lit puis on complète.
         if (!checklists || !window.journalEntries) { await loadJournalEntries(); if (d.open && d.dataset.jour === date) dessiner(); }
@@ -487,7 +502,7 @@
         return `<article class="jq-s" data-seance="${id}">
             <div class="jq-s__h">
                 <div><h4 class="jq-s__d">${E(jourFR(e.entry_date))}</h4>
-                    <div class="jq-s__m">${etoilesNote(e.session_rating)}${emo ? `<span>${emo}</span>` : ''}${e.no_trade ? '<span class="jq-pas">Pas de trade</span>' : ''}</div></div>
+                    <div class="jq-s__m">${creneau(e) ? `<span class="jq-cr jq-n">${creneau(e)}</span>` : ''}${etoilesNote(e.session_rating)}${emo ? `<span>${emo}</span>` : ''}${e.no_trade ? '<span class="jq-pas">Pas de trade</span>' : ''}</div></div>
                 <div class="jq-s__a">
                     <button type="button" data-jq="modifier" aria-label="Modifier cette séance" title="Modifier"><i class="fas fa-pen" aria-hidden="true"></i></button>
                     <button type="button" data-jq="supprimer" aria-label="Supprimer cette séance" title="Supprimer"><i class="fas fa-trash" aria-hidden="true"></i></button>
@@ -498,7 +513,7 @@
             <p class="jq-t jq-t--court">${texteRiche(e.content)}</p>
             <button type="button" class="jq-lire" data-jq="lire" hidden>Lire la suite</button>
             ${images.length ? `<div class="jq-im">${images.map((u, i) => `<img src="${E(u)}" alt="Image ${i + 1} de la séance" loading="lazy" data-jq="image">`).join('')}</div>` : ''}
-            ${trades.length ? `<details class="jq-tr"><summary><span>${trades.length} trade${trades.length > 1 ? 's' : ''}</span><b class="jq-n ${total >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(total)}</b></summary><ul>${listeTrades(trades)}</ul></details>` : ''}
+            ${trades.length ? `<details class="jq-tr" open><summary><span>${trades.length} position${trades.length > 1 ? 's' : ''}</span><b class="jq-n ${total >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(total)}</b></summary>${listeTrades(trades, 6)}</details>` : ''}
         </article>`;
     }
 
@@ -523,17 +538,38 @@
         zone.querySelectorAll('.jq-t--court').forEach(t => { const b = t.parentElement.querySelector('.jq-lire'); if (b && t.clientHeight) b.hidden = t.scrollHeight <= t.clientHeight + 2; });
     }
 
+    // Colonne de droite (site) : positions du jour choisi, sinon du dernier jour tradé.
+    function blocPositions() {
+        const z = document.getElementById('jqPositions'); if (!z) return;
+        const dates = (Array.isArray(window.trades) ? window.trades : []).map(t => String(t.date || '').slice(0, 10)).filter(Boolean).sort();
+        const jour = window.selectedJournalDate || dates[dates.length - 1];
+        const l = jour ? tradesDuJour(jour) : [];
+        const total = l.reduce((s, t) => s + (Number(t.pnl) || 0), 0);
+        z.innerHTML = jour ? `<h3 class="text-lg font-semibold">Positions</h3><p class="jq-pj"><span>${E(jourFR(jour))}</span>${l.length ? `<b class="jq-n ${total >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(total)}</b>` : ''}</p>${l.length ? listeTrades(l, 10) : '<p class="jq-j__v">Aucune position ce jour-là.</p>'}` : '<h3 class="text-lg font-semibold">Positions</h3><p class="jq-j__v">Tes positions importées apparaîtront ici.</p>';
+    }
+    // Après une modification de position : tout ce qui l'affiche est redessiné.
+    window.rafraichirSeances = function () {
+        if (window.selectedJournalDate) window.afficherSeancesDuJour(window.selectedJournalDate); else if (window.journalEntries) displayJournalEntries(window.journalEntries);
+        const d = document.getElementById('jqJour'); if (d && d.open && d._refaire) d._refaire();
+    };
+
     // Clic sur un jour du calendrier
     window.afficherSeancesDuJour = function (date) {
         const zone = document.getElementById('journalEntries'); if (!zone) return;
         const l = (window.journalEntries || []).filter(e => e.entry_date === date);
         zone.innerHTML = `<div class="jq-filtre"><span>${E(jourFR(date))}</span><div class="jq-s__a"><button type="button" onclick="navigateJournalDate(-1)" aria-label="Jour précédent"><i class="fas fa-chevron-left"></i></button><button type="button" onclick="navigateJournalDate(1)" aria-label="Jour suivant"><i class="fas fa-chevron-right"></i></button><button type="button" style="width:auto;padding:0 12px" onclick="clearJournalFilter()">Tout voir</button></div></div>`
             + (l.length ? l.map(carteSeance).join('') : '<p class="text-gray-500 text-center py-8">Aucune séance notée ce jour-là.</p>');
-        brancherSeances(zone);
+        brancherSeances(zone); blocPositions();
     };
 
     document.addEventListener('DOMContentLoaded', () => {
         const zone = document.getElementById('journalEntries');
+        const hd = document.getElementById('noteDebut'), hf = document.getElementById('noteFin');
+        if (hd && hf) {
+            hd.addEventListener('input', () => { if (hd.value && !hf.dataset.choisie) hf.value = plusDeuxHeures(hd.value); if (!hd.value && !hf.dataset.choisie) hf.value = ''; });
+            hf.addEventListener('input', () => { hf.dataset.choisie = hf.value ? '1' : ''; }); // fin choisie par le membre : on n'y touche plus
+            document.getElementById('noteForm').addEventListener('reset', () => { hf.dataset.choisie = ''; });
+        }
         const nd = document.getElementById('noteDate'); if (nd) nd.addEventListener('change', window.majChecklistFormulaire);
         // Émotions : une pastille par choix, un toucher suffit, un second toucher retire (Manu, 23/12, 12h26).
         // La liste d'origine reste la source : tout le code la lit et l'écrit comme avant.
@@ -837,6 +873,7 @@ ${data.content}
             // Pré-remplir le formulaire
             document.getElementById('noteDate').value = data.entry_date;
             document.getElementById('noteText').value = data.content;
+            poserHeures(data.session_start, data.session_end);
             document.getElementById('emotionBefore').value = data.emotion_before || '';
             document.getElementById('emotionAfter').value = data.emotion_after || '';
             document.getElementById('sessionRating').value = data.session_rating || 0;

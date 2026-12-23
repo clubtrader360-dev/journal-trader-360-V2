@@ -2519,7 +2519,7 @@
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261222a"></script>
 <script src="/supabase-trades.js?v=20261222r"></script>
-<script src="/supabase-journal.js?v=20261223e"></script>
+<script src="/supabase-journal.js?v=20261223f"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js?v=20261220a"></script>
 <script src="/supabase-account-costs.js"></script>
@@ -2545,9 +2545,10 @@
 <script src="/assets/formation-live.js"></script>
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261223a"></script>
-<script src="/assets/seance-claude.js?v=2"></script>
+<script src="/assets/seance-claude.js?v=3"></script>
+<script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=391"></script>
+<script src="/assets/appli-trader360.js?v=392"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=15" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -3542,7 +3543,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Le journal au style de l espace membre (14/10) : une peau, chargee en DERNIER,
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261218h">
-    <link rel="stylesheet" href="/assets/journal-quotidien.css?v=20261223e">
+    <link rel="stylesheet" href="/assets/journal-quotidien.css?v=20261223f">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
     <link rel="stylesheet" href="/assets/communaute.css?v=20261223e">
     <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
@@ -5741,9 +5742,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             </div>
                         </div>
                     </div>
-                    <div>
+                    <div class="jq-cote">
+                        <button type="button" onclick="showAddNoteModal()" class="trader-btn jq-grand"><i class="fas fa-plus" aria-hidden="true"></i><span>Ajouter une séance<small>Dicte-la ou écris-la, avec tes captures</small></span></button>
                         <div class="trader-card p-6">
-                            <h3 class="text-lg font-semibold mb-4">Statistiques du Journal</h3>
+                            <h3 class="text-lg font-semibold mb-4">Statistiques du journal</h3>
                             <div class="space-y-4">
                                 <div class="flex justify-between">
                                     <span class="text-gray-600">Total séances</span>
@@ -5759,6 +5761,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 </div>
                             </div>
                         </div>
+                        <div class="trader-card p-6" id="jqPositions"></div>
                     </div>
                 </div>
             </div>
@@ -6832,9 +6835,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             <h2 class="text-2xl font-bold mb-6 text-gray-800"><span class="jq-si-ajout">Ajouter une séance</span><span class="jq-si-edition">Modifier la séance</span></h2>
             
             <form id="noteForm">
-                <div class="form-group">
-                    <label>Date</label>
-                    <input type="date" id="noteDate" required>
+                <div class="jq-quand">
+                    <div class="form-group"><label for="noteDate">Date</label><input type="date" id="noteDate" required></div>
+                    <div class="form-group"><label for="noteDebut">Début</label><input type="time" id="noteDebut"></div>
+                    <div class="form-group"><label for="noteFin">Fin</label><input type="time" id="noteFin"></div>
                 </div>
                 
                 <div id="jqChecklist" aria-live="polite"></div>
@@ -6880,7 +6884,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 
                 <div class="jq-emos">
                 <div class="form-group">
-                    <label>Émotion avant</label>
+                    <label>Émotion avant la séance</label>
                     <select id="emotionBefore" class="jq-emo-src" tabindex="-1" aria-hidden="true">
                         <option value="">Choisir</option>
                         <option value="Confiant">Confiant</option>
@@ -6892,7 +6896,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                 
                 <div class="form-group">
-                    <label>Émotion après</label>
+                    <label>Émotion après la séance</label>
                     <select id="emotionAfter" class="jq-emo-src" tabindex="-1" aria-hidden="true">
                         <option value="">Choisir</option>
                         <option value="Satisfait">Satisfait</option>
