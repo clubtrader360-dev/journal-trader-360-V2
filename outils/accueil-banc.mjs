@@ -37,7 +37,7 @@ const creneaux = {
 const plein = {
   affiliation: { actif: true, lien: 'https://x' }, codes: { partenaires: [{ nom: 'Apex', code: 'T360', principal: true, offres: [{ remise: '-80 %' }] }] },
   eco: { evenements: [{ jour: auj, date: h(1), heure: '14h30', titre: 'Inflation', impact: 'fort' }, { jour: auj, date: h(2), heure: '16h00', titre: null, impact: 'moyen' }] },
-  checklist: { items_checked: 3, total_items: 8 }, trades: [{ id: 1, trade_date: auj, pnl: 120, direction: 'long' }], journal: [{ entry_date: auj, content: 'x' }],
+  checklist: { items_checked: 3, total_items: 9 }, trades: [{ id: 1, trade_date: auj, pnl: 120, direction: 'long' }], journal: [{ entry_date: auj, content: 'x' }],
   comptes: [{ id: 1, name: 'Apex 50K', initial_balance: 50000 }], questions: [{ id: 'q', contenu: 'Question ?', created_at: h(-2) }], reponses: [],
   seance: [{ id: 's', auteur_nom: 'Nadir', contenu: 'Bilan', created_at: h(-3) }], replay: [{ id: 1, title: 'Replay', replay_date: auj }],
   annonces: [{ id: 'n', auteur_nom: 'Manu', contenu: 'Annonce', created_at: h(-4), epingle: true }], recents: [{ salon_id: 'annonces', auteur_nom: 'Manu', contenu: 'x', created_at: h(-1) }],

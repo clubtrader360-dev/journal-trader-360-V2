@@ -5,8 +5,8 @@
  *   · Retirer l ancienne checklist (10 points : État mental + Préparation de séance).
  *   · La remplacer par la rubrique « Avant la séance » du PDF de la formation
  *     (`assets/formation/checklist-avant-seance-trader360.pdf`) : 9 points, même forme.
- *   · 23/12/2026, 17h58 (Manu) : « Plan écrit » retiré, « Indicateur vérifié » en dernier. 8 points.
- *     ⚠️ Le PDF de la formation en a encore 9. Les lignes déjà validées restent à 9 / 9.
+ *   · 23/12/2026, 17h58 à 18h01 (Manu) : « Risque maximal défini » remplace « Plan écrit »,
+ *     « Indicateur vérifié » passe en dernier. Le PDF de la formation a été refait pareil.
  *   · Pas obligatoire pour entrer dans le live : un simple rappel dans le bloc Live
  *     du tableau de bord (`#t360LiveBloc`, branche de Manu) ; si elle n est pas
  *     remplie, le rappel du journal (bannière à l ajout d un trade) reste.
@@ -31,6 +31,7 @@
     ['etat', 'État du jour', '« Est-ce que je suis dans un bon état aujourd’hui ? » Si la réponse est non, tu ne trades pas.'],
     ['journal-veille', 'Journal de la veille', 'Tes qualités à garder, les défauts à éviter aujourd’hui.'],
     ['anti-tilt', 'Feuille anti-tilt', 'Sous les yeux. Tu la lis avant que ça dérape, pas après.'],
+    ['risque', 'Risque maximal défini', 'Sécurité mise en place avant la séance, avec le lock et la limite de perte du jour.'],
     ['annonces', 'Annonces 3 étoiles', 'Celles de la journée, contrôlées juste avant d’ouvrir ton graphique.'],
     ['niveaux', 'Tendance et niveaux', 'Clôture de la veille, VWAP, moyennes mobiles, bandes de Bollinger, points pivots, POC.'],
     ['zones', 'Zones d’achat et de vente', 'Repérées en 30 minutes, affinées en 5 minutes. Tu sais à l’avance où acheter et où vendre.'],

@@ -8,7 +8,7 @@
  *   ─────────────────────────────    ───────────────────────────────────────────────
  *   Bandeau « Live aujourd hui »     rpc live_courant (la même que la page Live)
  *   Bonjour + phrase du jour         réponses des coachs à mes questions, live du jour
- *   Checklist d avant séance         checklist_validations du jour (8 points)
+ *   Checklist d avant séance         checklist_validations du jour (9 points)
  *   Code d affiliation               /api/coach/membres  action mon_affiliation
  *   Codes promo prop firms           /api/coach/membres  action codes_partenaires (liste du brief)
  *   4 chiffres                       trades (semaine), is_methode, formation_progression, journal_entries
@@ -288,7 +288,7 @@
 
     // Checklist
     const ck = t.checklist;
-    const ckFaits = ck ? ck.items_checked || 0 : 0, ckTotal = ck ? ck.total_items || 8 : 8, ckOk = !!(ck && ck.validated_at);
+    const ckFaits = ck ? ck.items_checked || 0 : 0, ckTotal = ck ? ck.total_items || 9 : 9, ckOk = !!(ck && ck.validated_at);
     const pctCk = ckTotal ? Math.round((ckFaits / ckTotal) * 100) : 0;
     // 04/12, 16h54 (Manu) : « Rempli » en vert le jour où elle est remplie. Repart à zéro chaque jour :
     // la ligne lue est celle de la date du jour (validation_date = auj), il n y en a pas le lendemain.
