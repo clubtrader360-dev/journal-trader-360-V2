@@ -2587,7 +2587,7 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=420"></script>
+<script src="/assets/appli-trader360.js?v=421"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=16" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -3570,7 +3570,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261223f">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261223g">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="preload" as="image" href="/assets/marque/t360-logo-metal.png?v=3">
@@ -4584,26 +4584,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();Acces.entrer('formation')}">
                     <i class="fas fa-graduation-cap mr-3" aria-hidden="true"></i>Formation
                 </div>
-                <!-- Mode Pause (vacances) — #59 -->
-                <div class="sidebar-vacation-toggle" style="margin-top: 18px; padding: 10px 20px; display: flex; align-items: center; gap: 10px; justify-content: center;">
-                    <span class="vacation-label vacation-label-left" id="vacationLabelLeft">
-                        Trading
-                    </span>
-                    <div class="vacation-toggle" id="vacationToggle" role="switch" aria-checked="false" tabindex="0"
-                         onclick="toggleVacationMode()" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleVacationMode();}"
-                         aria-label="Basculer entre mode Trading et mode Pause">
-                        <div class="vacation-toggle-slider"></div>
-                    </div>
-                    <span class="vacation-label vacation-label-right" id="vacationLabelRight">
-                        Pause <i class="fas fa-umbrella-beach" aria-hidden="true"></i>
-                    </span>
-                    <button type="button" class="jq-i jq-i--pause" aria-label="À quoi sert le mode Pause" aria-expanded="false" aria-controls="jqAidePause">i</button>
-                </div>
-                <div class="vacation-active-banner" id="vacationActiveBanner" aria-live="polite" style="margin: 0 20px;">
-                    🌴 Mode Pause actif — tu n'apparaîtras pas comme inactif côté coach
-                </div>
-                <!-- Manu 23/12, 15h08 : un petit « i » à côté de Pause -->
-                <p class="jq-aide jq-aide--pause" id="jqAidePause" role="note" hidden>À mettre quand tu arrêtes de trader quelques jours. Tu n'es plus compté comme inactif, le brief et le rapport sont suspendus. Tes chiffres ne bougent pas.</p>
+                <!-- 23/12 17h39 (Manu) : la checklist du jour à la place du curseur Trading / Pause, avec le stylo de l'Accueil. Coche quand elle est validée. -->
+                <button type="button" class="menu-ck" id="menuChecklist" onclick="showSection('checklist'); if (window.innerWidth < 1024) window.closeSidebar();" aria-label="Remplir la checklist du jour">
+                    <span>Checklist</span>
+                    <span class="menu-ck__rond" aria-hidden="true"><svg class="menu-ck__stylo" viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg><svg class="menu-ck__coche" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+                </button>
             </div>
 
             <nav class="mt-6">
@@ -4646,6 +4631,29 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('cancel')">Annuler</button>
                         <button type="button" class="dash-btn dash-btn-gold" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('save')">Sauvegarder</button>
                     </div>
+                <!-- Trading / Pause, entre Paramètres et Comptes actifs (Manu, 23/12, 17h39) -->
+                <div class="menu-mode">
+                <!-- Mode Pause (vacances) — #59 -->
+                <div class="sidebar-vacation-toggle" style="margin-top: 18px; padding: 10px 20px; display: flex; align-items: center; gap: 10px; justify-content: center;">
+                    <span class="vacation-label vacation-label-left" id="vacationLabelLeft">
+                        Trading
+                    </span>
+                    <div class="vacation-toggle" id="vacationToggle" role="switch" aria-checked="false" tabindex="0"
+                         onclick="toggleVacationMode()" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleVacationMode();}"
+                         aria-label="Basculer entre mode Trading et mode Pause">
+                        <div class="vacation-toggle-slider"></div>
+                    </div>
+                    <span class="vacation-label vacation-label-right" id="vacationLabelRight">
+                        Pause <i class="fas fa-umbrella-beach" aria-hidden="true"></i>
+                    </span>
+                    <button type="button" class="jq-i jq-i--pause" aria-label="À quoi sert le mode Pause" aria-expanded="false" aria-controls="jqAidePause">i</button>
+                </div>
+                <div class="vacation-active-banner" id="vacationActiveBanner" aria-live="polite" style="margin: 0 20px;">
+                    🌴 Mode Pause actif — tu n'apparaîtras pas comme inactif côté coach
+                </div>
+                <!-- Manu 23/12, 15h08 : un petit « i » à côté de Pause -->
+                <p class="jq-aide jq-aide--pause" id="jqAidePause" role="note" hidden>À mettre quand tu arrêtes de trader quelques jours. Tu n'es plus compté comme inactif, le brief et le rapport sont suspendus. Tes chiffres ne bougent pas.</p>
+                </div>
                 <!-- Comptes actifs : juste sous Paramètres, à place fixe (Manu, 23/12, 16h58) -->
                 <div id="activeAccountsBlock" class="menu-comptes-actifs">
                 <!-- Section Compte actif (avec accordion + drop zone) -->
@@ -18147,7 +18155,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     <script src="/assets/mic-dictation.js?v=20261223a" defer></script>
     <script src="/assets/candles-bg.js" defer></script>
     <script src="/assets/aube-bg.js" defer></script>
-    <script src="/assets/aube.js?v=20261223c" defer></script>
+    <script src="/assets/aube.js?v=20261223d" defer></script>
     <!-- #33 FIX F — Modale drill-down d'une alerte "Points à surveiller" -->
     <div id="alertDetailModal" class="view-modal" style="display:none;">
         <div class="view-modal-content" style="max-width: 620px;">
@@ -18427,7 +18435,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     </script>
     <!-- 30/11/2026 : la checklist avant séance (9 points du PDF de la formation). Chargée en DERNIER :
          elle remplace updateChecklistKPIs / checkTodayChecklistValidation / validateChecklist de l ancienne. -->
-    <script src="/assets/checklist-seance.js?v=20261130"></script>
+    <script src="/assets/checklist-seance.js?v=20261223a"></script>
     <!-- 01/12/2026 : LA COMMUNAUTÉ (remplacera Discord). Espace plein écran ouvert depuis la barre
          latérale du journal et de l espace coach, et depuis l en-tête de la formation. -->
     <script src="/assets/communaute-emoji.js?v=20261216b"></script>

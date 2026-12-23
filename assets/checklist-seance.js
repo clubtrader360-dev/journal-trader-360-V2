@@ -316,6 +316,12 @@
 
   /* ── Le rappel dans le bloc Live du tableau de bord (non bloquant) ─────── */
   function rappelLive() {
+    // Bouton Checklist en haut du menu du journal : stylo à faire, coche une fois validée (Manu, 23/12 17h39).
+    const m = document.getElementById('menuChecklist');
+    if (m) {
+      m.classList.toggle('est-ok', !!etat.valide_a);
+      m.setAttribute('aria-label', etat.valide_a ? 'Checklist du jour validée, la revoir' : 'Remplir la checklist du jour');
+    }
     const bloc = document.getElementById('t360LiveBloc');
     if (!bloc || coachVue()) return;
     let r = bloc.querySelector('.t360-live-checklist');

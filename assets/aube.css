@@ -2316,3 +2316,36 @@ body:not(.dark-mode) .t360-legal a { color: #6e6250; }
 /* Partager mes performances : le choix s'affiche à côté du menu (23/12 17h15, Manu) */
 .share-dropdown-menu.est-a-cote { position: fixed !important; right: auto !important; bottom: auto !important; width: max-content; min-width: 240px; margin: 0 !important; z-index: 1200 !important; }
 @media (min-width: 1024px) { #shareDropdownToggle .fa-chevron-down { transform: rotate(-90deg); } }
+
+/* Checklist en haut du menu du journal, même bouton que l'Accueil (Manu, 23/12, 17h39) */
+.menu-ck {
+  display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; min-height: 48px; margin-top: 6px; padding: 4px 0;
+  background: none; border: 0; color: #f6f1e4; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+}
+body:not(.dark-mode) .menu-ck { color: #1a1208; }
+.menu-ck:focus-visible { outline: 2px solid #e8b84b; outline-offset: 2px; border-radius: 12px; }
+.menu-ck__rond {
+  position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(120% 80% at 30% 0%, rgba(255,236,170,.35), rgba(255,236,170,0) 60%), linear-gradient(180deg, rgba(232,184,75,.42), rgba(201,162,78,.22) 55%, rgba(120,90,30,.3));
+  border: 1px solid rgba(232,184,75,.75);
+  box-shadow: inset 0 1px 0 rgba(255,240,190,.45), inset 0 -2px 4px rgba(0,0,0,.3), 0 0 16px -4px rgba(232,184,75,.55), 0 6px 14px -6px rgba(0,0,0,.8);
+  animation: t360-ck-coeur 1.6s ease-in-out infinite;
+}
+.menu-ck__rond::before { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid rgba(232,184,75,.7); opacity: 0; pointer-events: none; animation: t360-ck-halo 1.6s cubic-bezier(0.16,1,0.3,1) infinite; }
+.menu-ck__rond svg { grid-area: 1 / 1; width: 18px; height: 18px; fill: none; stroke: #F6D47A; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: opacity .35s cubic-bezier(0.16,1,0.3,1), transform .35s cubic-bezier(0.16,1,0.3,1); }
+body:not(.dark-mode) .menu-ck__rond svg { stroke: #7a5a14; }
+body:not(.dark-mode) .menu-ck__rond { box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 0 14px -4px rgba(201,162,78,.6), 0 4px 10px -6px rgba(74,57,30,.5); }
+.menu-ck__coche { opacity: 0; transform: scale(.4) rotate(-20deg); }
+.menu-ck.est-ok .menu-ck__stylo { opacity: 0; transform: scale(.4) rotate(20deg); }
+.menu-ck.est-ok .menu-ck__coche { opacity: 1; transform: none; }
+.menu-ck.est-ok .menu-ck__rond, .menu-ck.est-ok .menu-ck__rond::before { animation: none; }
+/* Appli : à droite du bouton aux trois traits, comme l'ancien curseur */
+@media (max-width: 1023.98px) { html.t360-appli .menu-ck { margin-top: 0; min-height: 40px; padding-left: 40px; } }
+@media (prefers-reduced-motion: reduce) { .menu-ck__rond, .menu-ck__rond::before { animation: none; } }
+
+/* Trading / Pause sous Paramètres : aligné sur les lignes du menu */
+.menu-mode { padding: 12px 14px 4px 18px; }
+html body #mainAppSidebar nav .menu-mode .sidebar-vacation-toggle { margin: 0 !important; padding: 0 !important; min-height: 32px; justify-content: flex-start !important; gap: 8px !important; }
+.menu-mode .vacation-label { font-size: 14px; letter-spacing: 0; }
+.menu-mode .vacation-active-banner { margin: 10px 0 0 !important; }
+.menu-mode .jq-aide--pause { margin: 8px 0 0; }
