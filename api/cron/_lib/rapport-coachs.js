@@ -34,8 +34,8 @@ export function joursAvant(dateIso, jours) {
  * `historicalTrades` = ses trades antérieurs au lundi : la semaine précédente en est
  * extraite pour mesurer la progression du score.
  */
-export function resumeEleve({ user, trades, journalEntries, accounts, historicalTrades, startDate }) {
-  const score = computeTraderScore(trades, accounts);
+export function resumeEleve({ user, trades, journalEntries, suivi, accounts, historicalTrades, startDate }) {
+  const score = computeTraderScore(trades, accounts, suivi);
   const faible = findWeakestComponent(score.components);
   const insights = runExpertSystem(trades, journalEntries, score, accounts, historicalTrades);
   const actions = buildActionPlan(insights, faible);
@@ -45,7 +45,7 @@ export function resumeEleve({ user, trades, journalEntries, accounts, historical
     const d = String(t.trade_date || '').slice(0, 10);
     return d >= debutPrec && d < startDate;
   });
-  const prec = tradesPrec.length ? computeTraderScore(tradesPrec, accounts) : null;
+  const prec = tradesPrec.length ? computeTraderScore(tradesPrec, accounts, suivi) : null;
 
   // L'axe qui a le plus progressé d'une semaine sur l'autre (s'il a progressé).
   let progres = null;

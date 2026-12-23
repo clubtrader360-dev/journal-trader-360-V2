@@ -90,7 +90,7 @@
       function setState(state) {
         btn.classList.remove('listening', 'error');
         const icon = btn.querySelector('i');
-        if (grand) { grand.dataset.etat = state === 'listening' ? 'ecoute' : ''; grand.querySelector('span').textContent = state === 'listening' ? 'J\u2019écoute, touche pour finir' : 'Dicter ma séance'; }
+        if (grand) { grand.dataset.etat = state === 'listening' ? 'ecoute' : ''; grand.querySelector('span').textContent = state === 'listening' ? 'J\u2019écoute, touche pour finir' : grand.dataset.repos || 'Dicter ma séance'; }
         if (state === 'listening') {
           btn.classList.add('listening');
           icon.className = 'fas fa-microphone';

@@ -271,6 +271,7 @@
             }
             
             console.log('[JOURNAL] ✅ Opération réussie:', data);
+            await enregistrerChecklistCochee(noteDate);
 
             // #48 : rafraîchir les alertes d'erreurs redondantes (l'élève vient peut-être de cocher une erreur)
             if (typeof window.loadRedundantErrors === 'function') window.loadRedundantErrors();
@@ -365,8 +366,12 @@
             
             // ✅ Stocker dans window.journalEntries pour le calendrier
             window.journalEntries = data;
+            // « Scalper plus » coché ou décoché : les points à surveiller se recalculent (23/12, Manu)
+            try { if (typeof window.updateWarnings === 'function' && document.getElementById('warningsBanner')) window.updateWarnings(); } catch (e) { console.warn('[JOURNAL] points à surveiller', e); }
             
             await chargerChecklists();
+            if (window.majTenueJournal) window.majTenueJournal(true);
+            window.majTradesFormulaire(); // un import ou une modification vient de passer, fenêtre ouverte
             // Afficher les entrées dans le DOM (le jour choisi dans le calendrier reste affiché)
             displayJournalEntries(data);
             if (window.selectedJournalDate) window.afficherSeancesDuJour(window.selectedJournalDate);
@@ -427,14 +432,16 @@
     const argent = (v) => (v >= 0 ? '+' : '-') + Math.abs(v).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
     const tradesDuJour = (d) => (Array.isArray(window.trades) ? window.trades : []).filter(t => String(t.date || '').slice(0, 10) === d).sort((a, b) => String(a.entryTime).localeCompare(String(b.entryTime)));
 
-    // ===== CHECKLIST DU JOUR, DÉTECTÉE (23/12/2026, Manu 12h12) : lue dans checklist_validations, jamais modifiable ici =====
+    // ===== CHECKLIST DU JOUR, DÉTECTÉE (23/12/2026, Manu 12h12) : lue dans checklist_validations.
+    // 15h59 (Manu) : dans le formulaire, un bloc rouge se coche et passe au vert. L'écriture part avec la séance, marquée `declaree`. =====
     const CHECKLIST_DEPUIS = '2026-06-29'; // premier jour enregistré : avant, on ne sait pas, donc on ne dit rien
     let checklists = null; // null = pas lu : on n'affiche jamais « non faite » sur une panne
     async function chargerChecklists() {
         try {
-            const { data, error } = await supabase.from('checklist_validations').select('validation_date, items_checked, total_items, validated_at').eq('user_id', window.currentUser.uuid);
+            const { data, error } = await supabase.from('checklist_validations').select('validation_date, items_checked, total_items, validated_at, details').eq('user_id', window.currentUser.uuid);
             if (error || !Array.isArray(data)) return;
             checklists = new Map(data.map(l => [l.validation_date, l]));
+            window.T360Checklists = data; // Tenue du journal (carte et Trader 360 Score)
         } catch (err) { console.warn('[JOURNAL] checklist non lue :', err); }
     }
     const heureParis = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
@@ -448,13 +455,45 @@
         const h = l.validated_at ? heureParis(l.validated_at) : '';
         const a = h ? ' à ' + h.replace(':', 'h') : '';
         if (l.items_checked < l.total_items) return { c: 'attente', t: `Checklist incomplète, ${l.items_checked} sur ${l.total_items}` };
+        if (l.details && l.details.declaree) return { c: 'oui', t: 'Checklist validée' }; // cochée dans la séance : l'heure ne dit rien
         if (h && premier && h > premier) return { c: 'attente', t: `Checklist faite après le premier trade${a}` };
         return { c: 'oui', t: (premier ? 'Checklist faite avant la séance' : 'Checklist faite') + a };
     }
     const ligneChecklist = (date) => { const k = etatChecklist(date); return k ? `<p class="jq-ck jq-ck--${k.c}"><i class="fas ${k.c === 'oui' ? 'fa-circle-check' : k.c === 'non' ? 'fa-circle-xmark' : 'fa-clock'}" aria-hidden="true"></i>${E(k.t)}</p>` : ''; };
     window.etatChecklistDuJour = etatChecklist;
-    // Même ligne dans le formulaire, selon la date choisie.
-    window.majChecklistFormulaire = function () { const z = document.getElementById('jqChecklist'); if (z) z.innerHTML = ligneChecklist(document.getElementById('noteDate').value); };
+    // Le bloc du formulaire, selon la date choisie. `ckCochee` = la date cochée, pas encore enregistrée.
+    let ckCochee = '';
+    window.majChecklistFormulaire = function () {
+        const z = document.getElementById('jqChecklist'); if (!z) return;
+        const date = document.getElementById('noteDate').value, k = etatChecklist(date), l = checklists && checklists.get(date);
+        if (date !== ckCochee) ckCochee = '';
+        if (!k) { z.innerHTML = ''; return; }
+        const faite = l && l.items_checked >= l.total_items;
+        z.innerHTML = `<label class="jq-tuile jq-tuile--rouge"><input type="checkbox" id="jqCkOk"${faite || ckCochee ? ' checked' : ''}${l ? ' disabled' : ''}><i aria-hidden="true"></i><span>${E(faite || ckCochee ? 'Checklist validée' : k.t)}</span></label>`;
+        const c = document.getElementById('jqCkOk');
+        c.addEventListener('change', () => { ckCochee = c.checked ? date : ''; c.parentElement.querySelector('span').textContent = c.checked ? 'Checklist validée' : k.t; });
+    };
+    // Les trades de la date du formulaire, sous le texte de la séance (Manu, 23/12, 19h58). Un clic ouvre la fiche.
+    window.majTradesFormulaire = function () {
+        const z = document.getElementById('jqTrades'), pf = document.getElementById('jqPlateformes'); if (!z) return;
+        const date = document.getElementById('noteDate').value, sans = !!(document.getElementById('noTradeToday') || {}).checked;
+        if (pf) pf.hidden = sans;
+        // « Pas de trade » coché : le bouton de dictée demande pourquoi (Manu, 23/12, 20h12). S'il écoute déjà, son texte change à la fin.
+        const di = document.getElementById('jqDicter');
+        if (di) { di.dataset.repos = sans ? 'Explique pourquoi no trade' : 'Dicter ma séance'; if (di.dataset.etat !== 'ecoute') di.querySelector('span').textContent = di.dataset.repos; }
+        z.hidden = sans || !date; if (z.hidden) return;
+        const l = tradesDuJour(date), total = l.reduce((s, t) => s + (Number(t.pnl) || 0), 0);
+        z.innerHTML = `<label>${l.length > 1 ? 'Tes ' + l.length + ' trades du jour' : l.length ? 'Ton trade du jour' : 'Tes trades du jour'}${l.length ? `<span class="jq-n ${total >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(total)}</span>` : ''}</label>`
+            + (l.length ? `<div class="jq-trades">${listeTrades(l)}</div><p class="jq-astuce">Touche un trade pour le modifier. Il change aussi dans ton journal des trades.</p>` : '<p class="jq-astuce">Aucun trade à cette date dans ton journal des trades.</p>');
+    };
+    async function enregistrerChecklistCochee(date) {
+        if (!ckCochee || ckCochee !== date) return;
+        ckCochee = '';
+        const ids = ((window.ChecklistSeance && window.ChecklistSeance.points) || []).map(p => p[0]), n = ids.length || 9;
+        const { error } = await supabase.from('checklist_validations').insert({ user_id: window.currentUser.uuid, validation_date: date, items_checked: n, total_items: n, completion_rate: 100, details: { v: 2, avant: ids, valide_a: new Date().toISOString(), declaree: true } });
+        if (error && error.code !== '23505') { console.warn('[JOURNAL] checklist non enregistrée :', error.message); alert('Ta séance est enregistrée, mais pas ta checklist. Modifie la séance pour la cocher à nouveau.'); return; }
+        if (date === aujourdhui() && window.updateChecklistKPIs) window.updateChecklistKPIs();
+    }
 
     // ===== FENÊTRE DU JOUR (clic dans le calendrier, Manu 12h12) =====
     const pastilles = (l, c, titre) => (l && l.length) ? `<div class="jq-j__b"><h5>${titre}</h5><div class="jq-cs">${l.map(x => `<span class="jq-pa jq-pa--${c}">${E(x)}</span>`).join('')}</div></div>` : '';
@@ -575,9 +614,10 @@
         if (hd && hf) {
             hd.addEventListener('input', () => { if (hd.value && !hf.dataset.choisie) hf.value = plusDeuxHeures(hd.value); if (!hd.value && !hf.dataset.choisie) hf.value = ''; });
             hf.addEventListener('input', () => { hf.dataset.choisie = hf.value ? '1' : ''; }); // fin choisie par le membre : on n'y touche plus
-            document.getElementById('noteForm').addEventListener('reset', () => { hf.dataset.choisie = ''; });
+            document.getElementById('noteForm').addEventListener('reset', () => { hf.dataset.choisie = ''; setTimeout(window.majTradesFormulaire); });
         }
-        const nd = document.getElementById('noteDate'); if (nd) nd.addEventListener('change', window.majChecklistFormulaire);
+        const nd = document.getElementById('noteDate'); if (nd) nd.addEventListener('change', () => { window.majChecklistFormulaire(); window.majTradesFormulaire(); });
+        const nt = document.getElementById('noTradeToday'); if (nt) nt.addEventListener('change', window.majTradesFormulaire);
         // Émotions : une pastille par choix, un toucher suffit, un second toucher retire (Manu, 23/12, 12h26).
         // La liste d'origine reste la source : tout le code la lit et l'écrit comme avant.
         const emotions = ['emotionBefore', 'emotionAfter'].map(id => document.getElementById(id)).filter(Boolean);
@@ -591,7 +631,7 @@
         });
         const astuce = document.getElementById('jqAstuce'); const astuceDepart = astuce ? astuce.textContent : '';
         const am = document.getElementById('addNoteModal');
-        if (am) { let vu = false; new MutationObserver(() => { const o = am.style.display === 'block'; if (o && !vu) { am.querySelector('.modal-content').scrollTop = 0; majEmotions(); if (astuce) astuce.textContent = astuceDepart; window.majChecklistFormulaire(); if (window.currentUser) chargerChecklists().then(window.majChecklistFormulaire); } vu = o; }).observe(am, { attributes: true, attributeFilter: ['style'] }); }
+        if (am) { let vu = false; new MutationObserver(() => { const o = am.style.display === 'block'; if (o && !vu) { am.querySelector('.modal-content').scrollTop = 0; majEmotions(); if (astuce) astuce.textContent = astuceDepart; ckCochee = ''; window.majChecklistFormulaire(); window.majTradesFormulaire(); if (window.currentUser) chargerChecklists().then(window.majChecklistFormulaire); } vu = o; }).observe(am, { attributes: true, attributeFilter: ['style'] }); }
         for (const i of document.querySelectorAll('.jq-i')) {
             const aide = document.getElementById(i.getAttribute('aria-controls')); if (!aide) continue;
             const poser = (o) => { aide.hidden = !o; i.setAttribute('aria-expanded', String(o)); };
@@ -978,6 +1018,8 @@ ${data.content}
     window.addNote = addNote;
     window.addJournalEntry = addJournalEntry;
     window.loadJournalEntries = loadJournalEntries;
+    // Checklist validée à l instant : la note de tenue suit, sans recharger la page (23/12)
+    window.T360RelireChecklists = () => chargerChecklists().then(() => { if (window.majTenueJournal) window.majTenueJournal(true); });
     window.deleteJournalEntry = deleteJournalEntry;
     window.viewJournalEntry = viewJournalEntry;
     window.editJournalEntry = editJournalEntry;

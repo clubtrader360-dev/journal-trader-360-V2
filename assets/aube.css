@@ -241,7 +241,7 @@ body.dark-mode #netPnlValue {
 
 /* ---- 6. Indicateur nav doré (barre injectée par aube.js) ---- */
 .aube-nav-indicator {
-  position: absolute; left: 0; width: 3px; border-radius: 0 3px 3px 0;
+  position: absolute; top: 0; left: 0; width: 3px; border-radius: 0 3px 3px 0;
   background: linear-gradient(180deg, var(--color-aurum), var(--color-bronze));
   box-shadow: 0 0 12px rgba(212,175,55,0.6);
   transition: transform 380ms var(--aube-ease), height 380ms var(--aube-ease);
@@ -349,26 +349,11 @@ button[onclick="validateChecklist()"] {
   background: var(--aube-btn-gold) !important; color: #0d1116 !important; border: none !important;
 }
 button[onclick="validateChecklist()"]:hover { filter: brightness(1.08); }
-/* Boutons "Mon Pourquoi" (or) : texte navy au lieu de blanc pour lisibilité */
-#mainApp #motivation button[onclick="openEditMotivationModal()"] { color: #0d1116 !important; }
-
 /* ---- Fix 5 — Coin du tableau Journal des Trades clippé par l'arrondi ---- */
 #mainApp #tradelog .trader-card > .overflow-x-auto {
   border-radius: 12px;
   overflow: hidden;
 }
-
-/* ---- Fix 7 — "Mon Pourquoi" : cadre or fin + glass (cohérence cross-routes) ---- */
-#mainApp #motivation .max-w-5xl {
-  background: rgba(10, 15, 24, 0.55);
-  border: 1px solid var(--aube-frame);
-  border-radius: var(--aube-frame-radius);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  padding: 28px;
-}
-body:not(.dark-mode) #mainApp #motivation .max-w-5xl { background: rgba(255, 250, 240, 0.75); color: #1a1208; }
 
 /* ---- Fix 8 — Focus doré généralisé (le login garde son focus plus spécifique) ---- */
 input:focus, textarea:focus, select:focus,
@@ -1210,7 +1195,8 @@ body:not(.dark-mode) #coachApp .traderzella-banner {
 #coachApp #coachStudentsTable tr:hover { background: rgba(212, 175, 55, 0.06) !important; }
 
 /* #33 2b — Banner coach à 5 KPI (responsive) + engrenage filtres calendrier */
-#coachApp .traderzella-banner.coach-kpi-5 { grid-template-columns: repeat(5, 1fr); }
+#coachApp .traderzella-banner.coach-kpi-5 { grid-template-columns: repeat(6, 1fr); }
+@media (max-width: 1500px) { #coachApp .traderzella-banner.coach-kpi-5 { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 1100px) { #coachApp .traderzella-banner.coach-kpi-5 { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 760px)  { #coachApp .traderzella-banner.coach-kpi-5 { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 520px)  { #coachApp .traderzella-banner.coach-kpi-5 { grid-template-columns: 1fr; } }
@@ -1543,81 +1529,84 @@ body:not(.dark-mode) .csd-name, body:not(.dark-mode) .csd-stat-val, body:not(.da
    === USER · MON PROFIL (changement d'email élève) ===
    Bloc additif. Palette Bourse à l'Aube.
    ============================================================ */
-#myProfile .profile-grid {
+:is(#myProfile, #parametresModal) .profile-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;
 }
-#myProfile .profile-card-title {
+:is(#myProfile, #parametresModal) .profile-card-title {
   font-size: 15px; font-weight: 700; letter-spacing: 0.02em; color: var(--color-gold, #d4af37);
   margin-bottom: 16px; display: flex; align-items: center;
 }
-#myProfile .profile-hint {
+:is(#myProfile, #parametresModal) .profile-hint {
   font-size: 12.5px; color: var(--aube-text-secondary, rgba(244,228,193,0.6)); margin: -6px 0 16px;
 }
-#myProfile .profile-field { padding: 10px 0; border-top: 1px solid rgba(212,175,55,0.12); }
-#myProfile .profile-field:first-of-type { border-top: 0; }
-#myProfile .profile-label {
+:is(#myProfile, #parametresModal) .profile-field { padding: 10px 0; border-top: 1px solid rgba(212,175,55,0.12); }
+:is(#myProfile, #parametresModal) .profile-field:first-of-type { border-top: 0; }
+:is(#myProfile, #parametresModal) .profile-label {
   font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
   color: var(--aube-text-secondary, rgba(212,175,55,0.7)); margin-bottom: 4px;
 }
-#myProfile .profile-value { font-size: 15px; color: var(--aube-text-primary, #f4e4c1); word-break: break-word; }
-#myProfile .profile-email-current { color: var(--aube-text-secondary, rgba(244,228,193,0.7)); font-family: 'JetBrains Mono', ui-monospace, monospace; }
+:is(#myProfile, #parametresModal) .profile-value { font-size: 15px; color: var(--aube-text-primary, #f4e4c1); word-break: break-word; }
+:is(#myProfile, #parametresModal) .profile-email-current { color: var(--aube-text-secondary, rgba(244,228,193,0.7)); font-family: 'JetBrains Mono', ui-monospace, monospace; }
 
-#myProfile .profile-badge {
+:is(#myProfile, #parametresModal) .profile-badge {
   display: inline-flex; align-items: center; padding: 3px 12px; border-radius: 999px;
   font-size: 12px; font-weight: 600;
 }
-#myProfile .profile-badge.green { background: rgba(16,185,129,0.14); color: #10b981; }
-#myProfile .profile-badge.gray { background: rgba(255,255,255,0.08); color: var(--aube-text-secondary, rgba(244,228,193,0.7)); }
+:is(#myProfile, #parametresModal) .profile-badge.green { background: rgba(16,185,129,0.14); color: #10b981; }
+:is(#myProfile, #parametresModal) .profile-badge.gray { background: rgba(255,255,255,0.08); color: var(--aube-text-secondary, rgba(244,228,193,0.7)); }
 
-#myProfile .profile-email-view { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-#myProfile .profile-input {
+:is(#myProfile, #parametresModal) .profile-email-view { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+:is(#myProfile, #parametresModal) .profile-input {
   width: 100%; margin: 6px 0 12px; padding: 11px 14px; border-radius: 10px; font-size: 14px;
   background: rgba(10,15,24,0.55); border: 1px solid rgba(212,175,55,0.3);
   color: var(--aube-text-primary, #f4e4c1); outline: none; transition: border-color .15s;
 }
-#myProfile .profile-input:focus { border-color: rgba(212,175,55,0.75); }
-body:not(.dark-mode) #myProfile .profile-input { background: rgba(255,250,240,0.85); color: #1a1208; border-color: rgba(123,96,24,0.3); }
+:is(#myProfile, #parametresModal) .profile-input:focus { border-color: rgba(212,175,55,0.75); }
+body:not(.dark-mode) :is(#myProfile, #parametresModal) .profile-input { background: rgba(255,250,240,0.85); color: #1a1208; border-color: rgba(123,96,24,0.3); }
 
-#myProfile .profile-actions { display: flex; gap: 10px; }
-#myProfile .profile-btn {
+:is(#myProfile, #parametresModal) .profile-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+:is(#myProfile, #parametresModal) .profile-abo-texte { font-size: 15px; line-height: 1.6; margin: 0 0 16px; color: var(--aube-text-primary, #f4e4c1); }
+:is(#myProfile, #parametresModal) .profile-abo-erreur { font-size: 14px; margin: 12px 0 0; color: var(--aube-text-primary, #f4e4c1); }
+:is(#myProfile, #parametresModal) .profile-abo-erreur:empty { display: none; }
+:is(#myProfile, #parametresModal) .profile-btn {
   display: inline-flex; align-items: center; justify-content: center; padding: 9px 18px; border-radius: 10px;
   font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: all .13s;
 }
-#myProfile .profile-btn-gold { background: var(--color-gold, #d4af37); color: #000B25; }
-#myProfile .profile-btn-gold:hover { filter: brightness(1.06); }
-#myProfile .profile-btn-gold:disabled { opacity: 0.6; cursor: default; }
-#myProfile .profile-btn-ghost {
+:is(#myProfile, #parametresModal) .profile-btn-gold { background: var(--color-gold, #d4af37); color: #000B25; }
+:is(#myProfile, #parametresModal) .profile-btn-gold:hover { filter: brightness(1.06); }
+:is(#myProfile, #parametresModal) .profile-btn-gold:disabled { opacity: 0.6; cursor: default; }
+:is(#myProfile, #parametresModal) .profile-btn-ghost {
   background: rgba(255,255,255,0.05); border-color: rgba(212,175,55,0.4);
   color: var(--aube-text-primary, #f4e4c1);
 }
-#myProfile .profile-btn-ghost:hover { border-color: rgba(212,175,55,0.8); }
-body:not(.dark-mode) #myProfile .profile-btn-ghost { background: rgba(255,255,255,0.6); color: #7b6018; border-color: rgba(123,96,24,0.4); }
+:is(#myProfile, #parametresModal) .profile-btn-ghost:hover { border-color: rgba(212,175,55,0.8); }
+body:not(.dark-mode) :is(#myProfile, #parametresModal) .profile-btn-ghost { background: rgba(255,255,255,0.6); color: #7b6018; border-color: rgba(123,96,24,0.4); }
 
 /* Encart persistant confirmation en attente (orangé) */
-#myProfile .profile-pending {
+:is(#myProfile, #parametresModal) .profile-pending {
   margin-top: 16px; padding: 13px 16px; border-radius: 10px; font-size: 13px; line-height: 1.5;
   background: rgba(217,119,6,0.12); border: 1px solid rgba(217,119,6,0.45); color: #f59e0b;
 }
-#myProfile .profile-pending strong { color: #fbbf24; }
-body:not(.dark-mode) #myProfile .profile-pending { color: #b45309; }
-body:not(.dark-mode) #myProfile .profile-pending strong { color: #92400e; }
+:is(#myProfile, #parametresModal) .profile-pending strong { color: #fbbf24; }
+body:not(.dark-mode) :is(#myProfile, #parametresModal) .profile-pending { color: #b45309; }
+body:not(.dark-mode) :is(#myProfile, #parametresModal) .profile-pending strong { color: #92400e; }
 
 /* --- Améliorations UX (#profil ux) : encart pending enrichi (2 boutons) --- */
-#myProfile .profile-pending-card { margin-top: 16px; background: #fef3c7; border-left: 4px solid #d4af37; padding: 20px; border-radius: 12px; }
-#myProfile .pending-header { display: flex; align-items: center; gap: 8px; color: #0F1C3D; font-weight: 600; font-size: 14px; }
-#myProfile .pending-header i { color: #B8862A; }
-#myProfile .pending-body { color: #0F1C3D; font-size: 13.5px; line-height: 1.5; margin-top: 10px; }
-#myProfile .pending-body strong { color: #0F1C3D; }
-#myProfile .pending-actions { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
-#myProfile .btn-pending-secondary, #myProfile .btn-pending-primary {
+:is(#myProfile, #parametresModal) .profile-pending-card { margin-top: 16px; background: #fef3c7; border-left: 4px solid #d4af37; padding: 20px; border-radius: 12px; }
+:is(#myProfile, #parametresModal) .pending-header { display: flex; align-items: center; gap: 8px; color: #0F1C3D; font-weight: 600; font-size: 14px; }
+:is(#myProfile, #parametresModal) .pending-header i { color: #B8862A; }
+:is(#myProfile, #parametresModal) .pending-body { color: #0F1C3D; font-size: 13.5px; line-height: 1.5; margin-top: 10px; }
+:is(#myProfile, #parametresModal) .pending-body strong { color: #0F1C3D; }
+:is(#myProfile, #parametresModal) .pending-actions { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+:is(#myProfile, #parametresModal) .btn-pending-secondary, :is(#myProfile, #parametresModal) .btn-pending-primary {
   display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 9px;
   font-size: 13px; font-weight: 600; cursor: pointer; transition: all .13s;
 }
-#myProfile .btn-pending-secondary { background: transparent; border: 1px solid #0F1C3D; color: #0F1C3D; }
-#myProfile .btn-pending-secondary:hover { background: rgba(15,28,61,0.06); }
-#myProfile .btn-pending-secondary:disabled { opacity: 0.55; cursor: default; }
-#myProfile .btn-pending-primary { background: #d4af37; border: 1px solid #d4af37; color: #0F1C3D; }
-#myProfile .btn-pending-primary:hover { filter: brightness(1.05); }
+:is(#myProfile, #parametresModal) .btn-pending-secondary { background: transparent; border: 1px solid #0F1C3D; color: #0F1C3D; }
+:is(#myProfile, #parametresModal) .btn-pending-secondary:hover { background: rgba(15,28,61,0.06); }
+:is(#myProfile, #parametresModal) .btn-pending-secondary:disabled { opacity: 0.55; cursor: default; }
+:is(#myProfile, #parametresModal) .btn-pending-primary { background: #d4af37; border: 1px solid #d4af37; color: #0F1C3D; }
+:is(#myProfile, #parametresModal) .btn-pending-primary:hover { filter: brightness(1.05); }
 
 /* ============================================================
    === LOGIN · MOT DE PASSE OUBLIÉ (modal) ===
@@ -1934,6 +1923,7 @@ body:not(.dark-mode) .meth-ko { color: #b91c1c; }
 .kpi-sq-ko { color: #f87171; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.45); }
 body:not(.dark-mode) .kpi-sq-ok { color: #047857; }
 body:not(.dark-mode) .kpi-sq-ko { color: #b91c1c; }
+.rr-bloc { text-align: center; }
 
 /* ===== Téléphone / application (Manu 11/12) ===== */
 #mobileDashEditBtn { display: none; }
@@ -2137,7 +2127,6 @@ html.t360-appli #mantraContainer h3 { display: none !important; }
 /* 13/12 13h18 (Manu) : appli seulement, la ligne Trading / Pause respire : plus d'air après le bouton menu, plus rien de coupé à droite. */
 @media (max-width: 1023.98px) {
   html.t360-appli #mainAppSidebar .sidebar-vacation-toggle { padding: 0 14px 0 70px !important; gap: 8px !important; justify-content: flex-start !important; }
-  html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-label i { display: none !important; }
   html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-label { font-size: 14px !important; white-space: nowrap; }
   html.t360-appli #mainAppSidebar .sidebar-vacation-toggle .vacation-toggle { flex-shrink: 0; }
 }
@@ -2217,4 +2206,207 @@ html.t360-appli .t360-hors-appli { display: none !important; }
   html.t360-appli #mantraDisplay { padding: 2px 44px 2px 0 !important; margin: 0 !important; }
   html.t360-appli #mantraText { font-size: 14px !important; line-height: 1.35 !important; opacity: .85; }
   html.t360-appli #mantraDisplay *:not(#mantraText) { font-size: 11px !important; }
+}
+
+/* ============================================================
+   === MON POURQUOI (bloc + fenêtre) et PARAMÈTRES, 23/12/2026 (Manu, 16h58) ===
+   ============================================================ */
+:is(#myProfile, #parametresModal) [hidden] { display: none !important; }
+
+/* Une ligne par sujet : icône, titre, explication, flèche. Toute la ligne s'ouvre. */
+.par-ligne {
+  display: flex !important; align-items: center; gap: 18px; width: 100%; text-align: left; font: inherit; color: inherit;
+  background: none; border: 0; cursor: pointer;
+}
+.par-ico {
+  flex: none; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 21px;
+  color: #e8b84b; background: rgba(212,175,55,0.12); border: 1px solid rgba(212,175,55,0.3);
+}
+.par-corps { flex: 1; min-width: 0; display: block; }
+.par-titre { display: block; margin: 0; font-size: 18px; font-weight: 700; line-height: 1.35; color: #f6f1e4; }
+.par-desc { display: block; margin: 5px 0 0; font-size: 16px; line-height: 1.5; color: rgba(244,232,205,0.74); overflow-wrap: anywhere; }
+.par-desc[data-pq] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.par-photo { flex: none; width: 60px; height: 60px; border-radius: 12px; object-fit: cover; }
+.par-fleche { flex: none; font-size: 15px; color: #e8b84b; transition: transform .3s cubic-bezier(0.16,1,0.3,1); }
+.par-ligne:hover .par-fleche { transform: translateX(4px); }
+body:not(.dark-mode) .par-ico { color: #8A6512; background: rgba(212,175,55,0.16); }
+body:not(.dark-mode) .par-titre { color: #1a1208; }
+body:not(.dark-mode) .par-desc { color: #5d5240; }
+body:not(.dark-mode) .par-fleche { color: #8A6512; }
+
+/* Les règles générales des boutons et des titres repassaient l'icône en gris et les titres en couleurs différentes */
+:is(#myProfile, #parametresModal) .par-ico i { color: #e8b84b !important; }
+body:not(.dark-mode) :is(#myProfile, #parametresModal) .par-ico i { color: #8A6512 !important; }
+:is(#myProfile, #parametresModal) .par-titre { color: #f6f1e4 !important; }
+body:not(.dark-mode) :is(#myProfile, #parametresModal) .par-titre { color: #1a1208 !important; }
+#profileEmailBloc .profile-label { font-size: 15px; text-transform: none; letter-spacing: 0; margin-bottom: 8px; display: block; }
+
+/* La fenêtre */
+#parametresModal .par-fenetre { max-width: 640px; padding: 28px; }
+.par-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.par-tete h2 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.01em; }
+.par-x { width: 44px; height: 44px; margin: -6px -8px -6px 0; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 30px; line-height: 1; cursor: pointer; }
+.par-x:hover { background: rgba(212,175,55,0.12); }
+#parametresModal .par-ligne:last-child { margin-bottom: 0; }
+#parametresModal .par-ligne {
+  padding: 20px; margin-bottom: 14px; border-radius: 18px; background: rgba(255,255,255,0.035); border: 1px solid rgba(212,175,55,0.2);
+  transition: border-color .3s cubic-bezier(0.16,1,0.3,1), background .3s cubic-bezier(0.16,1,0.3,1);
+}
+body:not(.dark-mode) #parametresModal .par-ligne { background: #fffdf8; border-color: rgba(123,96,24,0.22); }
+#parametresModal button.par-ligne:hover { border-color: rgba(212,175,55,0.7); background: rgba(212,175,55,0.08); }
+.par-ligne:focus-visible, .par-x:focus-visible { outline: 2px solid #d4af37; outline-offset: 2px; }
+
+#profileEmailBloc .profile-email-view { align-items: center; margin-top: 12px; }
+#profileEmailBloc .profile-email-view .profile-field { padding: 0; border: 0; min-width: 0; flex: 1 1 200px; }
+#profileEmailBloc .profile-email-current { font-family: inherit; font-size: 17px; font-weight: 600; color: #f6f1e4; overflow-wrap: anywhere; }
+body:not(.dark-mode) #profileEmailBloc .profile-email-current { color: #1a1208; }
+#profileEmailBloc .profile-email-edit { margin-top: 14px; }
+#profileEmailBloc .profile-input { font-size: 17px; width: 100%; min-height: 48px; }
+#profileEmailBloc .profile-actions { margin-top: 14px; }
+#profileEmailBloc .profile-btn { font-size: 16px; min-height: 44px; }
+
+/* Documents légaux : une ligne discrète, dans les réglages du compte */
+.t360-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 20px; margin-top: 20px; max-width: 980px; }
+.t360-legal a { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; color: rgba(244,232,205,0.62); text-decoration: none; }
+.t360-legal a:hover { color: #e8b84b; text-decoration: underline; }
+body:not(.dark-mode) .t360-legal a { color: #6e6250; }
+
+/* Mon Profil */
+#myProfile .section-header { margin-bottom: 20px; }
+.profil-pile { display: grid; gap: 20px; max-width: 980px; }
+#myProfile .profil-bloc, #myProfile .par-ligne { padding: 28px !important; }
+.profil-trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px 28px; margin-top: 18px; }
+#myProfile .profil-trio .profile-label { font-size: 14px; text-transform: none; letter-spacing: 0; margin-bottom: 6px; }
+#myProfile .profil-trio .profile-value { font-size: 18px; font-weight: 600; }
+#myProfile .profil-trio .profile-badge { font-size: 15px; }
+.profil-email { margin-top: 26px; padding-top: 24px; border-top: 1px solid rgba(212,175,55,0.2); }
+#profileAbo { padding: 28px !important; }
+#profileAbo .profile-card-title { font-size: 18px; }
+#profileAbo .profile-abo-texte { font-size: 16px; }
+
+@media (max-width: 640px) {
+  #parametresModal { padding: 0 !important; }
+  #parametresModal .par-fenetre { width: calc(100% - 24px); margin: calc(env(safe-area-inset-top, 0px) + 20px) auto 20px; padding: 20px 16px; max-height: none; }
+  #parametresModal .par-ligne { gap: 14px; padding: 18px 14px; }
+  #myProfile .profil-bloc, #myProfile .par-ligne, #profileAbo { padding: 20px !important; }
+  .par-ico { width: 46px; height: 46px; font-size: 19px; }
+  .par-photo { width: 52px; height: 52px; }
+}
+
+/* Comptes actifs fermé : plus de case « Tout cocher » toute seule */
+#activeAccountsBlock.est-ferme .acc-tout-cocher { display: none; }
+
+.pq-titre { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 22px; font-weight: 700; }
+.pq-titre i { color: var(--color-gold, #d4af37); font-size: 20px; }
+.pq-citation { margin: 0 0 20px; padding-left: 14px; border-left: 2px solid var(--color-gold, #d4af37); font-style: italic; font-size: 14px; line-height: 1.55; opacity: .85; }
+.pq-citation span { display: block; margin-top: 4px; font-style: normal; font-size: 12px; opacity: .8; }
+.pq-photo { display: block; width: 100%; max-height: 46vh; object-fit: contain; border-radius: 12px; margin-bottom: 18px; }
+.pq-texte { margin: 0; font-size: 16px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pq-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 22px; }
+.pq-bas label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; cursor: pointer; }
+.pq-bas input { width: 18px; height: 18px; accent-color: #d4af37; }
+.pq-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px;
+  background: var(--color-gold, #d4af37); color: #000B25; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.pq-btn:hover { filter: brightness(1.06); }
+
+/* Comptes actifs, sous Paramètres : mêmes marges et même filet que Comptes désactivés */
+#mainApp .menu-comptes-actifs { margin: 10px 14px 0; padding-top: 12px; border-top: 1px solid var(--sidebar-divider); }
+
+/* Partager mes performances : le choix s'affiche à côté du menu (23/12 17h15, Manu) */
+.share-dropdown-menu.est-a-cote { position: fixed !important; right: auto !important; bottom: auto !important; width: max-content; min-width: 240px; margin: 0 !important; z-index: 1200 !important; }
+@media (min-width: 1024px) { #shareDropdownToggle .fa-chevron-down { transform: rotate(-90deg); } }
+
+/* Checklist en haut du menu du journal, même bouton que l'Accueil (Manu, 23/12, 17h39) */
+.menu-ck {
+  display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; min-height: 48px; margin-top: 6px; padding: 4px 0;
+  background: none; border: 0; color: #f6f1e4; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+}
+body:not(.dark-mode) .menu-ck { color: #1a1208; }
+.menu-ck:focus-visible { outline: 2px solid #e8b84b; outline-offset: 2px; border-radius: 12px; }
+.menu-ck__rond {
+  position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(120% 80% at 30% 0%, rgba(255,236,170,.35), rgba(255,236,170,0) 60%), linear-gradient(180deg, rgba(232,184,75,.42), rgba(201,162,78,.22) 55%, rgba(120,90,30,.3));
+  border: 1px solid rgba(232,184,75,.75);
+  box-shadow: inset 0 1px 0 rgba(255,240,190,.45), inset 0 -2px 4px rgba(0,0,0,.3), 0 0 16px -4px rgba(232,184,75,.55), 0 6px 14px -6px rgba(0,0,0,.8);
+  animation: t360-ck-coeur 1.6s ease-in-out infinite;
+}
+.menu-ck__rond::before { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid rgba(232,184,75,.7); opacity: 0; pointer-events: none; animation: t360-ck-halo 1.6s cubic-bezier(0.16,1,0.3,1) infinite; }
+.menu-ck__rond svg { grid-area: 1 / 1; width: 18px; height: 18px; fill: none; stroke: #F6D47A; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: opacity .35s cubic-bezier(0.16,1,0.3,1), transform .35s cubic-bezier(0.16,1,0.3,1); }
+body:not(.dark-mode) .menu-ck__rond svg { stroke: #7a5a14; }
+body:not(.dark-mode) .menu-ck__rond { box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 0 14px -4px rgba(201,162,78,.6), 0 4px 10px -6px rgba(74,57,30,.5); }
+.menu-ck__coche { opacity: 0; transform: scale(.4) rotate(-20deg); }
+.menu-ck.est-ok .menu-ck__stylo { opacity: 0; transform: scale(.4) rotate(20deg); }
+.menu-ck.est-ok .menu-ck__coche { opacity: 1; transform: none; }
+.menu-ck.est-ok .menu-ck__rond, .menu-ck.est-ok .menu-ck__rond::before { animation: none; }
+/* Appli : à droite du bouton aux trois traits, comme l'ancien curseur */
+@media (max-width: 1023.98px) { html.t360-appli .menu-ck { margin-top: 0; min-height: 40px; padding-left: 40px; } }
+@media (prefers-reduced-motion: reduce) { .menu-ck__rond, .menu-ck__rond::before { animation: none; } }
+
+/* Trading / Pause sous Paramètres : aligné sur les lignes du menu */
+.menu-mode { padding: 12px 14px 4px 18px; }
+html body #mainAppSidebar nav .menu-mode .sidebar-vacation-toggle { margin: 0 !important; padding: 0 !important; min-height: 32px; justify-content: flex-start !important; gap: 8px !important; }
+.menu-mode .vacation-label { font-size: 14px; letter-spacing: 0; }
+.menu-mode .vacation-active-banner { margin: 10px 0 0 !important; }
+.menu-mode .jq-aide--pause { margin: 8px 0 0; }
+
+/* 23/12 17h47 (Manu) : icône devant Checklist, bloc moins haut, même police. Curseur à la taille exacte du curseur clair / sombre du haut (36 x 20). */
+.menu-ck { min-height: 34px; margin-top: 0; padding: 0; gap: 10px; }
+.menu-ck__ico { font-size: 16px; color: #e8b84b; }
+body:not(.dark-mode) .menu-ck__ico { color: #8A6512; }
+.menu-ck__rond { width: 30px; height: 30px; margin-left: 2px; }
+.menu-ck__rond svg { width: 15px; height: 15px; }
+@media (min-width: 1024px) {
+  html:not(.t360-appli) #mainAppSidebar > .p-6:first-child { padding-top: 12px; padding-bottom: 12px; }
+  html:not(.t360-appli) #mainAppSidebar > nav.mt-6 { margin-top: 10px; }
+}
+.menu-mode .vacation-toggle { width: 36px; height: 20px; border-radius: 20px; }
+.menu-mode .vacation-toggle-slider { top: 2px; left: 2px; width: 14px; height: 14px; }
+.menu-mode .vacation-toggle.active .vacation-toggle-slider { transform: translateX(16px); }
+/* Trading enclenché : vert. En pause : or. */
+.menu-mode .vacation-toggle.active { background: rgba(16,185,129,.32); border-color: rgba(16,185,129,.6); }
+.menu-mode .vacation-toggle:not(.active) { background: rgba(212,175,55,.28); border-color: rgba(212,175,55,.55); }
+
+/* 23/12 18h39 (Manu, photo) : tout l'ensemble Pause + curseur + Trading + « i » est centré, même vide à gauche et à droite. */
+.menu-mode { padding-left: 14px; padding-right: 14px; }
+html body #mainAppSidebar nav .menu-mode .sidebar-vacation-toggle { display: flex !important; justify-content: center !important; gap: 8px !important; }
+.menu-mode .vacation-label { white-space: nowrap; }
+.menu-mode__droite { display: inline-flex; align-items: center; gap: 8px; }
+
+/* 23/12 17h57 (Manu) : Checklist démarre à gauche, icône et texte à l'aplomb de Tableau de bord. */
+.menu-ck { justify-content: flex-start; gap: 15px; margin-left: -8px; width: calc(100% + 8px); }
+@media (max-width: 1023.98px) { html.t360-appli .menu-ck { padding-left: 0; margin-top: 14px; } } /* appli : sous le bouton aux trois traits */
+
+/* 23/12 18h30 (Manu) : dashboard coach, le périmètre de toute la page en petits blocs */
+.coach-perim { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-bottom: 18px; }
+.coach-perim-groupe { display: flex; align-items: center; gap: 12px; }
+.coach-perim-groupe > span { font-size: 14px; font-weight: 600; color: #6b5a2e; }
+body.dark-mode .coach-perim-groupe > span { color: #c9b98a; }
+.coach-perim-groupe > div { display: flex; gap: 8px; }
+.coach-cal-settings { min-width: 290px; }
+.coach-perim button { min-width: 84px; min-height: 42px; padding: 8px 16px; border-radius: 12px; border: 1px solid rgba(201,162,75,.45); background: transparent; color: #14120d; font: 600 14.5px/1.2 Inter, sans-serif; cursor: pointer; transition: background-color .3s cubic-bezier(0.16, 1, 0.3, 1), border-color .3s cubic-bezier(0.16, 1, 0.3, 1); }
+body.dark-mode .coach-perim button { color: #f4f1ea; }
+.coach-perim button small, .coach-perim-groupe > span small { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; color: inherit; opacity: .82; white-space: nowrap; }
+.coach-perim button small:empty { display: none; }
+.coach-perim--pignon .coach-perim-groupe > span small { display: inline; margin-left: 6px; }
+.coach-perim button:hover { background: rgba(212,175,55,.12); }
+.coach-perim button[aria-pressed="true"], body.dark-mode .coach-perim button[aria-pressed="true"] { background: linear-gradient(180deg, #f3d585, #d4af37); border-color: #d4af37; color: #120e07; }
+.coach-perim button:focus-visible { outline: 2px solid #d4af37; outline-offset: 3px; }
+.coach-perim--pignon { display: block; margin: 10px 0 0; }
+.coach-perim--pignon .coach-perim-groupe { display: block; padding: 10px 0 0; margin-bottom: 10px; border-top: 1px solid rgba(201,162,75,.28); }
+.coach-perim--pignon .coach-perim-groupe > span { display: block; margin-bottom: 8px; font-size: 12.5px; }
+.coach-perim--pignon .coach-perim-groupe > div { display: grid; grid-template-columns: repeat(3, 1fr); }
+.coach-perim--pignon .coach-perim-groupe--4 > div { grid-template-columns: repeat(2, 1fr); }
+.coach-perim--pignon button { min-width: 0; min-height: 38px; padding: 6px 8px; font-size: 13.5px; }
+.coach-perim-erreur { margin: 0 0 14px; font-size: 14px; font-weight: 600; color: #ef4444; }
+.coach-kpi-note { margin-top: 4px; font-size: 13px; color: #6b5a2e; }
+body.dark-mode .coach-kpi-note { color: #c9b98a; }
+@media (max-width: 760px) { .coach-perim-groupe { width: 100%; flex-wrap: wrap; gap: 6px; } .coach-perim-groupe > span { width: 100%; } .coach-perim-groupe > div { width: 100%; } .coach-perim button { flex: 1; min-width: 0; padding: 8px 4px; font-size: 13px; } }
+.coach-cal-filtre { margin: -6px 0 12px; text-align: center; font-size: 13px; font-weight: 600; color: #ac862b; }
+body.dark-mode .coach-cal-filtre { color: #e8b84b; }
+/* 23/12 18h49 (Manu) : les titres des petites cartes passent à la ligne, jamais rognés sur les côtés. */
+#dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item .metric-header { overflow: visible; min-width: 0; max-width: 100%; }
+@media (max-width: 1023.98px) {
+  html.t360-appli #dashboard .traderzella-banner:not(.monthly-stats-banner) > .metric-item:nth-child(n+3) .metric-header { white-space: normal; overflow: visible; text-overflow: clip; text-align: center; min-height: 30px !important; }
 }

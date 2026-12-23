@@ -24,11 +24,11 @@
   }
 
   // 5 KPI globaux (catalogue, masquables + reorder horizontal)
-  var KPI_IDS = ['c-pnl', 'c-active', 'c-winrate', 'c-pf', 'c-trades'];
+  var KPI_IDS = ['c-pnl', 'c-active', 'c-checklists', 'c-winrate', 'c-pf', 'c-trades'];
   // Grands blocs masquables (hors kpi-banner conteneur, hors points-watch piloté par le JS)
   var ROW_HIDEABLE = ['cal', 'hourly', 't360-reg', 'engagement', 'dur-pnl', 'disc-prot'];
   var LABELS = {
-    'c-pnl': 'P&L global', 'c-active': 'Élèves actifs', 'c-winrate': 'Win Rate moyen',
+    'c-pnl': 'P&L global', 'c-active': 'Élèves actifs', 'c-checklists': 'Checklists remplies', 'c-winrate': 'Win Rate moyen',
     'c-pf': 'Profit Factor', 'c-trades': 'Total Trades',
     'cal': 'Calendrier global', 'hourly': 'Performance par heure',
     't360-reg': 'Trader 360 Score + Régularité', 'engagement': 'Engagement quotidien',
@@ -116,6 +116,9 @@
           if (b && b.parentElement === def.el) def.el.appendChild(b); // reorder in-place
         });
       });
+      // 23/12 : une disposition gardée avant l arrivée de « Checklists remplies » la mettrait en tête.
+      var k = layout.containers['kpi-head'];
+      if (k && k.indexOf('c-checklists') < 0 && blockEl('c-checklists') && blockEl('c-active')) blockEl('c-active').after(blockEl('c-checklists'));
     }
     applyHidden(layout && layout.hidden ? layout.hidden : DEFAULT_HIDDEN);
     resizeCharts();

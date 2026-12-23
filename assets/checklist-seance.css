@@ -86,9 +86,40 @@ body.dark-mode #mainApp #checklistSeance .cs-num { background: var(--cs-or); col
 #mainApp #checklistSeance input:disabled ~ * { cursor: default; }
 
 /* Pied : date, état, boutons */
-#mainApp #checklistSeance .cs-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
-#mainApp #checklistSeance .cs-date { font-size: 14.5px; color: var(--cs-doux); text-transform: capitalize; }
-#mainApp #checklistSeance .cs-etat { font-size: 15px; color: var(--cs-doux); margin-right: auto; }
+#mainApp #checklistSeance .cs-pied { display: grid; gap: 16px; margin-top: 20px; }
+#mainApp #checklistSeance .cs-jour { display: flex; align-items: center; gap: 14px; }
+#mainApp #checklistSeance .cs-jour > i { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 13px; border: 1px solid var(--cs-bord); background: var(--cs-carte); color: var(--cs-or); font-size: 19px; }
+#mainApp #checklistSeance .cs-jour p { margin: 0 auto 0 0; min-width: 0; }
+#mainApp #checklistSeance .cs-date { display: block; font-size: 21px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; color: var(--cs-encre); }
+#mainApp #checklistSeance .cs-etat { display: block; margin-top: 3px; font-size: 15px; color: var(--cs-doux); }
+/* Checklist validée, Ouvrir Tradovate, Ouvrir TopstepX : trois blocs égaux côte à côte (Manu, 23/12) */
+#mainApp #checklistSeance .cs-blocs { display: grid; grid-template-columns: 1fr; gap: 12px; }
+#mainApp #checklistSeance .cs-blocs.est-ouvert { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#mainApp #checklistSeance .cs-blocs > .cs-btn, #mainApp #checklistSeance .cs-blocs > .cs-ouvrir { min-height: 54px; border-radius: 14px; padding: 8px; text-align: center; }
+#mainApp #checklistSeance .cs-blocs.est-ouvert > * { font-size: 14.5px; }
+#mainApp #checklistSeance .cs-blocs > .cs-btn.est-valide { display: flex; align-items: center; justify-content: center; gap: 10px; line-height: 1.2; font-weight: 700; background: var(--cs-survol); }
+#mainApp #checklistSeance .cs-blocs > .cs-btn.est-valide::before { content: '✓'; flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, var(--cs-or-vif), var(--cs-or)); color: #120e07; font-size: 14px; font-weight: 800; }
+#mainApp #checklistSeance .cs-ouvrir { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15.5px; line-height: 1.2; font-weight: 700; text-decoration: none; color: var(--cs-encre); background: var(--cs-carte); border: 1px solid var(--cs-bord); transition: transform .35s var(--cs-ease), border-color .35s var(--cs-ease), background-color .35s var(--cs-ease); }
+#mainApp #checklistSeance .cs-ouvrir[hidden] { display: none; }
+#mainApp #checklistSeance .cs-ouvrir img { flex: none; width: 26px; height: 26px; border-radius: 50%; }
+/* Même taille à l œil (Manu, 23/12, 19h59) : le T de Tradovate n occupe que les deux tiers de son rond, invisible sur le
+   bleu. On l agrandit jusqu à la taille du rond X, sans toucher au bloc (transform ne pousse rien). */
+#mainApp #checklistSeance .cs-ouvrir--blanc img { transform: scale(1.3); }
+#mainApp #checklistSeance .cs-ouvrir--bleu img { transform: scale(1.95); border-radius: 0; clip-path: inset(16%); }
+#mainApp #checklistSeance .cs-ouvrir:hover { transform: translateY(-1px); border-color: var(--cs-or); background: var(--cs-survol); }
+#mainApp #checklistSeance .cs-ouvrir--bleu, #mainApp #checklistSeance .cs-ouvrir--bleu:hover { background: #267fff; border-color: #267fff; color: #000; }
+#mainApp #checklistSeance .cs-ouvrir--blanc, #mainApp #checklistSeance .cs-ouvrir--blanc:hover { background: #fff; border-color: rgba(0,0,0,.22); color: #000; }
+#mainApp #checklistSeance .cs-ouvrir:focus-visible { outline: 2px solid var(--cs-or); outline-offset: 3px; }
+/* Le PDF de la formation, sous « Alertes erreurs redondantes » */
+#mainApp .cs-pdf { display: flex; align-items: center; gap: 14px; margin-top: 28px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(185, 138, 46, .45); text-decoration: none; color: inherit; transition: transform .35s cubic-bezier(0.16, 1, 0.3, 1), background-color .35s cubic-bezier(0.16, 1, 0.3, 1); }
+#mainApp .cs-pdf:hover { transform: translateY(-1px); background: rgba(212, 175, 55, .08); }
+#mainApp .cs-pdf:focus-visible { outline: 2px solid #b98a2e; outline-offset: 3px; }
+#mainApp .cs-pdf i { flex: none; font-size: 34px; color: #ac862b; }
+#mainApp .cs-pdf b { display: block; font-size: 16px; font-weight: 700; color: #14120d; }
+#mainApp .cs-pdf small { display: block; margin-top: 2px; font-size: 14px; color: #5f5a50; }
+body.dark-mode #mainApp .cs-pdf i { color: #e8b84b; }
+body.dark-mode #mainApp .cs-pdf b { color: #f4f1ea; }
+body.dark-mode #mainApp .cs-pdf small { color: #a8a397; }
 #mainApp #checklistSeance .cs-etat.est-ok { color: var(--cs-or); font-weight: 600; }
 #mainApp #checklistSeance .cs-btn {
   appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: 15.5px; padding: 13px 24px; border-radius: 999px;
@@ -109,9 +140,12 @@ body.dark-mode #mainApp #checklistSeance .cs-num { background: var(--cs-or); col
   #mainApp #checklistSeance .cs-titre-point { font-size: 15.5px; }
   #mainApp #checklistSeance .cs-aide { grid-column: 2; font-size: 13px; }
   #mainApp #checklistSeance .cs-tete h3 { font-size: 13px; letter-spacing: .14em; }
-  #mainApp #checklistSeance .cs-etat { flex-basis: 100%; order: -1; }
-  #mainApp #checklistSeance .cs-btn, #mainApp #checklistSeance .cs-reset { flex: 1; text-align: center; }
-  #mainApp #checklistSeance .cs-date { display: none; }
+  #mainApp #checklistSeance .cs-jour { flex-wrap: wrap; gap: 12px; }
+  #mainApp #checklistSeance .cs-jour p { flex: 1; }
+  #mainApp #checklistSeance .cs-date { font-size: 18px; }
+  #mainApp #checklistSeance .cs-reset { flex-basis: 100%; text-align: center; }
+  #mainApp #checklistSeance .cs-blocs { gap: 8px; }
+  #mainApp #checklistSeance .cs-blocs.est-ouvert > .cs-btn, #mainApp #checklistSeance .cs-blocs.est-ouvert > .cs-ouvrir { flex-direction: column; gap: 6px; font-size: 13px; padding: 10px 6px; }
 }
 
 /* Le rappel dans le bloc Live du tableau de bord (non bloquant) */

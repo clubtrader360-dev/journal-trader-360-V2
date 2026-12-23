@@ -7,12 +7,19 @@
 //   - globalScore = moyenne des scores par compte actif, arrondie à 1 décimale (0 si aucun compte tradé).
 // ========================================
 
+import '../../assets/tenue-journal.js'; // pose globalThis.T360Tenue, la formule partagée
+const { T360Tenue } = globalThis;
+
 function pnlOf(t) { return parseFloat(t.pnl) || 0; }
 function dateOf(t) { return String(t.trade_date || t.date || '').slice(0, 10); }
 
-export function computeT360Score(trades, accounts) {
+// `suivi` = { entrees, checklists } : la Tenue du journal remplace la Récupération (Manu, 23/12/2026).
+export function computeT360Score(trades, accounts, suivi) {
   trades = trades || [];
   const active = (accounts || []).filter(function (a) { return a.active !== false; });
+  const ouverts = new Set(active.map(function (a) { return a.id; }));
+  const tenue = T360Tenue.calculer(trades.filter(function (t) { return ouverts.has(t.account_id); }), suivi);
+  const journal = tenue ? tenue.note : null;
   const rows = [];
   active.forEach(function (acc) {
     const at = trades.filter(function (t) { return t.account_id === acc.id; });
@@ -38,23 +45,21 @@ export function computeT360Score(trades, accounts) {
     at.forEach(function (t) { cum += pnlOf(t); maxP = Math.max(maxP, cum); maxDD = Math.max(maxDD, maxP - cum); });
     const totProfit = Math.abs(cum);
     const ddScore = Math.max(0, 100 - (totProfit > 0 ? (maxDD / totProfit) * 100 : 0));
-    const recF = maxDD > 0 ? totProfit / maxDD : (totProfit > 0 ? 5 : 0);
-    const recScore = Math.min(100, (recF / 5) * 100);
-    const w = { winRate: 0.20, profitFactor: 0.25, avgRatio: 0.20, consistency: 0.15, drawdown: 0.10, recovery: 0.10 };
-    const g = wr * w.winRate + pfScore * w.profitFactor + avgRatioScore * w.avgRatio + consScore * w.consistency + ddScore * w.drawdown + recScore * w.recovery;
-    rows.push({ winRate: wr, profitFactor: pfScore, avgRatio: avgRatioScore, consistency: consScore, drawdown: ddScore, recovery: recScore, global: g });
+    const b = { winRate: wr, profitFactor: pfScore, avgRatio: avgRatioScore, consistency: consScore, drawdown: ddScore, journal };
+    b.global = T360Tenue.score(b);
+    rows.push(b);
   });
 
   const round1 = function (v) { return Math.round(v * 10) / 10; };
   if (!rows.length) {
-    return { globalScore: 0, components: { winRate: 0, profitFactor: 0, avgRatio: 0, consistency: 0, drawdown: 0, recovery: 0 } };
+    return { globalScore: 0, components: { winRate: 0, profitFactor: 0, avgRatio: 0, consistency: 0, drawdown: 0, journal: 0 } };
   }
   const avg = function (k) { return rows.reduce(function (s, r) { return s + r[k]; }, 0) / rows.length; };
   return {
     globalScore: round1(avg('global')),
     components: {
       winRate: avg('winRate'), profitFactor: avg('profitFactor'), avgRatio: avg('avgRatio'),
-      consistency: avg('consistency'), drawdown: avg('drawdown'), recovery: avg('recovery')
+      consistency: avg('consistency'), drawdown: avg('drawdown'), journal: avg('journal')
     }
   };
 }

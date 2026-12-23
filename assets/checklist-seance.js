@@ -5,8 +5,8 @@
  *   · Retirer l ancienne checklist (10 points : État mental + Préparation de séance).
  *   · La remplacer par la rubrique « Avant la séance » du PDF de la formation
  *     (`assets/formation/checklist-avant-seance-trader360.pdf`) : 9 points, même forme.
- *   · « Plan écrit » : « Écrit, pas dans ta tête, et visible sur ton graphique.
- *     Idéalement 5 minutes avant la séance. »
+ *   · 23/12/2026, 17h58 à 18h01 (Manu) : « Risque maximal défini » remplace « Plan écrit »,
+ *     « Indicateur vérifié » passe en dernier. Le PDF de la formation a été refait pareil.
  *   · Pas obligatoire pour entrer dans le live : un simple rappel dans le bloc Live
  *     du tableau de bord (`#t360LiveBloc`, branche de Manu) ; si elle n est pas
  *     remplie, le rappel du journal (bannière à l ajout d un trade) reste.
@@ -15,9 +15,9 @@
  * ── CE QUI EST ENREGISTRÉ ───────────────────────────────────────────────────
  *   · L état du JOUR, case par case, dans ce navigateur (clé par date LOCALE) : page
  *     vierge chaque jour. ⛔ L ancienne checklist gardait les cases de la veille.
- *   · « Valider ma checklist » (les 9 points cochés) écrit la ligne du jour dans
+ *   · « Valider ma checklist » (tous les points cochés) écrit la ligne du jour dans
  *     `checklist_validations`, comme avant : le tableau de bord coach la lit sans
- *     changement. La colonne `details` garde le détail des 9 cases.
+ *     changement. La colonne `details` garde le détail des cases.
  *
  * ── VUE COACH ───────────────────────────────────────────────────────────────
  *   En vue élève (CoachView), on lit la ligne du jour de L ÉLÈVE en base, jamais le
@@ -31,13 +31,19 @@
     ['etat', 'État du jour', '« Est-ce que je suis dans un bon état aujourd’hui ? » Si la réponse est non, tu ne trades pas.'],
     ['journal-veille', 'Journal de la veille', 'Tes qualités à garder, les défauts à éviter aujourd’hui.'],
     ['anti-tilt', 'Feuille anti-tilt', 'Sous les yeux. Tu la lis avant que ça dérape, pas après.'],
-    ['plan', 'Plan écrit', 'Écrit, pas dans ta tête, et visible sur ton graphique. Idéalement 5 minutes avant la séance.'],
+    ['risque', 'Risque maximal défini', 'Sécurité mise en place avant la séance, avec le lock et la limite de perte du jour.'],
     ['annonces', 'Annonces 3 étoiles', 'Celles de la journée, contrôlées juste avant d’ouvrir ton graphique.'],
     ['niveaux', 'Tendance et niveaux', 'Clôture de la veille, VWAP, moyennes mobiles, bandes de Bollinger, points pivots, POC.'],
-    ['indicateur', 'Indicateur vérifié', 'L’indicateur Trader 360 est une aide. Tu vérifies et tu valides ce qu’il te donne.'],
     ['zones', 'Zones d’achat et de vente', 'Repérées en 30 minutes, affinées en 5 minutes. Tu sais à l’avance où acheter et où vendre.'],
+    ['indicateur', 'Indicateur vérifié', 'L’indicateur Trader 360 est une aide. Tu vérifies et tu valides ce qu’il te donne.'],
   ];
   const NB = POINTS.length;
+  // Les plateformes s ouvrent d ici, une fois la checklist validée (Manu, 23/12/2026, 18h08).
+  const PLATEFORMES = [
+    // Dernier champ : le fond du bloc, à la couleur de la marque, écriture noire (Manu, 23/12/2026, 19h50)
+    ['Tradovate', 'https://trader.tradovate.com/', '/assets/marque/tradovate-rond.png', 'bleu'],
+    ['TopstepX', 'https://topstepx.com/', '/assets/marque/topstepx-rond.png', 'blanc'],
+  ];
   const CLE_JOUR = (d) => 't360.checklist.v2.' + d;
 
   /** Date LOCALE. ⛔ Pas toISOString (UTC) : entre minuit et 1 h à Paris, on était encore la veille. */
@@ -97,7 +103,7 @@
       if (error) {
         console.warn('[CHECKLIST] enregistrement refusé :', error.message);
         signaler('Ta checklist est gardée sur cet appareil, mais pas encore enregistrée en ligne. Réessaie dans un instant.');
-      } else signaler('');
+      } else { signaler(''); if (window.T360RelireChecklists) window.T360RelireChecklists(); } // la note « Tenue du journal » suit
     } catch (e) {
       console.warn('[CHECKLIST] enregistrement :', e);
       signaler('Pas de connexion : ta checklist est gardée sur cet appareil.');
@@ -137,10 +143,15 @@
         </label>`).join('')}
       </div>
       <div class="cs-pied">
-        <span class="cs-date">${esc(date)}</span>
-        <span class="cs-etat" data-etat></span>
-        ${vue ? '' : `<button type="button" class="cs-reset" data-reset>Tout décocher</button>
-        <button type="button" class="cs-btn" data-valider>Valider ma checklist</button>`}
+        <div class="cs-jour">
+          <i class="far fa-calendar" aria-hidden="true"></i>
+          <p><span class="cs-date">${esc(date.charAt(0).toUpperCase() + date.slice(1))}</span><span class="cs-etat" data-etat></span></p>
+          ${vue ? '' : '<button type="button" class="cs-reset" data-reset>Tout décocher</button>'}
+        </div>
+        ${vue ? '' : `<div class="cs-blocs" data-blocs>
+          <button type="button" class="cs-btn" data-valider>Valider ma checklist</button>
+          ${PLATEFORMES.map(([nom, url, logo, fond]) => `<a class="cs-ouvrir cs-ouvrir--${fond}" href="${url}" target="_blank" rel="noopener" hidden><img src="${logo}" alt="" width="26" height="26">Ouvrir ${nom}</a>`).join('')}
+        </div>`}
       </div>`;
     maj();
     requestAnimationFrame(alignerDroite);
@@ -176,6 +187,8 @@
       if (btn) {
         btn.disabled = etat.avant.length < NB || !!etat.valide_a;
         btn.textContent = etat.valide_a ? 'Checklist validée' : 'Valider ma checklist';
+        racine.querySelector('[data-blocs]').classList.toggle('est-ouvert', !!etat.valide_a);
+        racine.querySelectorAll('.cs-ouvrir').forEach((a) => { a.hidden = !etat.valide_a; });
         btn.classList.toggle('est-valide', !!etat.valide_a);
       }
       const e = racine.querySelector('[data-etat]');
@@ -183,7 +196,7 @@
         const reste = NB - etat.avant.length;
         e.textContent = etat.valide_a
           ? 'Validée à ' + new Date(etat.valide_a).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '. Bonne séance.'
-          : reste === 0 ? 'Les 9 points sont cochés : valide ta checklist.'
+          : reste === 0 ? 'Les ' + NB + ' points sont cochés : valide ta checklist.'
           : (coachVue() ? (etat.avant.length ? etat.avant.length + ' point' + (etat.avant.length > 1 ? 's' : '') + ' coché' + (etat.avant.length > 1 ? 's' : '') + ', non validée.' : 'Pas encore remplie aujourd’hui.')
             : 'Encore ' + reste + ' point' + (reste > 1 ? 's' : '') + ' à cocher.');
         e.classList.toggle('est-ok', !!etat.valide_a);
@@ -236,7 +249,7 @@
 
   function reinitialiser() {
     if (coachVue()) return;
-    if (!confirm('Décocher les 9 points de la checklist ?')) return;
+    if (!confirm('Décocher les ' + NB + ' points de la checklist ?')) return;
     etat = vide();
     ecrireLocal();
     maj();
@@ -316,6 +329,12 @@
 
   /* ── Le rappel dans le bloc Live du tableau de bord (non bloquant) ─────── */
   function rappelLive() {
+    // Bouton Checklist en haut du menu du journal : stylo à faire, coche une fois validée (Manu, 23/12 17h39).
+    const m = document.getElementById('menuChecklist');
+    if (m) {
+      m.classList.toggle('est-ok', !!etat.valide_a);
+      m.setAttribute('aria-label', etat.valide_a ? 'Checklist du jour validée, la revoir' : 'Remplir la checklist du jour');
+    }
     const bloc = document.getElementById('t360LiveBloc');
     if (!bloc || coachVue()) return;
     let r = bloc.querySelector('.t360-live-checklist');
