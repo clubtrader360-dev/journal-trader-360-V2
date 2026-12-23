@@ -64,6 +64,36 @@
     },
   };
 
+  /* 23/12 16h21 (Manu) : en mode foncé, le brief est foncé. C est le courriel archivé, couleurs écrites en clair dans
+   * chaque balise et différentes selon l époque : on recalcule donc chaque couleur affichée. Un fond clair devient foncé
+   * (sa teinte reste), un fond déjà foncé ou doré ne bouge pas, puis chaque texte est éclairci jusqu à se lire. */
+  function assombrir(doc) {
+    const vue = doc.defaultView, FOND = [17, 17, 20, 1];
+    const lire = (t) => { const m = String(t).match(/rgba?\(([^)]+)\)/); if (!m) return null; const n = m[1].split(/[ ,/]+/).map(Number); return [n[0], n[1], n[2], n[3] == null ? 1 : n[3]]; };
+    const ecrire = (c) => `rgba(${c.slice(0, 3).map(Math.round).join(',')},${c[3]})`;
+    const tsl = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, e = M - m; if (!e) return [0, 0, l]; const s = e / (1 - Math.abs(2 * l - 1)); const h = M === r ? ((g - b) / e + 6) % 6 : M === g ? (b - r) / e + 2 : (r - g) / e + 4; return [h * 60, s, l]; };
+    const rvb = (h, s, l, a) => { const f = (n) => { const k = (n + h / 30) % 12; return 255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4), a]; };
+    const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+    const ecart = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const sur = (c, f) => [0, 1, 2].map((i) => c[i] * c[3] + f[i] * (1 - c[3])).concat(1);
+    const fondFonce = (c) => { const [h, s, l] = tsl(c); return c[3] < 0.35 || l < 0.62 ? c : rvb(h, Math.min(s, 0.22), Math.min(0.24, 0.115 + (1 - l) * 0.45), c[3]); };
+    const texte = (c, f) => { const [h, s, l] = tsl(c); if (ecart(c, f) >= 4.5) return c; if (l < 0.22) return [240, 236, 226, c[3]]; for (let x = l; x <= 0.97; x += 0.02) { const n = rvb(h, Math.min(s, 0.75), x, c[3]); if (ecart(n, f) >= 5.5) return n; } const k = [240, 236, 226, c[3]]; return ecart(k, f) > ecart(c, f) ? k : c; };
+    const COTES = ['Top', 'Right', 'Bottom', 'Left'];
+    const lus = [...doc.body.querySelectorAll('*')].map((el) => { const c = vue.getComputedStyle(el); return { el, fond: lire(c.backgroundColor), image: c.backgroundImage, texte: lire(c.color), bords: COTES.map((k) => (parseFloat(c[`border${k}Width`]) ? lire(c[`border${k}Color`]) : null)) }; });
+    const fonds = new Map([[doc.body, FOND]]);
+    doc.documentElement.style.background = ecrire(FOND); // plus de bandes blanches autour du brief
+    let page = true; // le premier fond clair rencontré est la page elle-même : même noir que la fenêtre
+    for (const x of lus) {
+      const st = x.el.style, dessous = fonds.get(x.el.parentElement) || FOND;
+      let f = dessous;
+      if (x.fond && x.fond[3]) { let n = fondFonce(x.fond); if (n !== x.fond && page) { n = FOND; page = false; } if (n !== x.fond) st.setProperty('background-color', ecrire(n), 'important'); f = sur(n, dessous); }
+      if (/gradient/.test(x.image)) { let n = null; st.setProperty('background-image', x.image.replace(/rgba?\([^)]+\)/g, (t) => { const c = fondFonce(lire(t)); n = n || c; return ecrire(c); }), 'important'); if (n && n[3] > 0.35) f = sur(n, dessous); }
+      fonds.set(x.el, f);
+      if (x.texte) st.setProperty('color', ecrire(texte(x.texte, f)), 'important');
+      x.bords.forEach((b, i) => { if (b && b[3] && tsl(b)[2] > 0.72) st.setProperty(`border-${COTES[i].toLowerCase()}-color`, 'rgba(232,184,75,.2)', 'important'); });
+    }
+  }
+
   let fen = null, tour = 0, rappel = null;
   const q = (s) => fen.querySelector(s);
 
@@ -133,7 +163,9 @@
     const note = g.note(r.cle, cle);
     corps.innerHTML = `${note ? `<p class="t360-fen__note">${esc(note)}</p>` : ''}<iframe title="${esc(g.nom)}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>${g.pied ? `<p class="t360-fen__pied">${esc(g.pied)}</p>` : ''}`;
     const c = q('iframe');
-    c.addEventListener('load', () => { ajuster(); setTimeout(ajuster, 600); setTimeout(ajuster, 2000); });
+    const fonce = fen.dataset.genre === 'brief' && document.body.classList.contains('dark-mode');
+    if (fonce) c.style.visibility = 'hidden'; // pas d éclair blanc avant le passage en foncé
+    c.addEventListener('load', () => { if (fonce) { try { assombrir(c.contentDocument); } catch (e) { console.error('[BRIEF FONCÉ]', e); } c.style.visibility = ''; } ajuster(); setTimeout(ajuster, 600); setTimeout(ajuster, 2000); });
     c.srcdoc = r.doc;
   }
 
@@ -159,7 +191,7 @@
     document.documentElement.classList.add('t360-fen-ouverte');
     lire('');
   }
-  window.T360Fenetres = { ouvrir };
+  window.T360Fenetres = { ouvrir, _assombrir: assombrir };
 
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-t360-fenetre]');
