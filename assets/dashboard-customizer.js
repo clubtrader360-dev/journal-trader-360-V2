@@ -26,7 +26,7 @@
   var LABELS = {
     'net-pnl': 'Net P&L', 'trade-win': 'Trade win %', 'day-win': 'Day win %', 'profit-factor': 'Profit factor',
     'avg-winloss': 'Avg win/loss', 'rr1-rr2': 'RR1/RR2 atteint', 'trades-method': 'Trades dans la méthode',
-    'trades-no-method': 'Répartition par actif', 'trader-score': 'Trader 360 Score'
+    'trades-no-method': 'Répartition', 'trader-score': 'Trader 360 Score'
   };
   var CATALOG = KPI_IDS.concat(['trader-score']);
   // Rien n est masqué par défaut : le Trader 360 Score s affiche (Nadir, 27/10/2026).
