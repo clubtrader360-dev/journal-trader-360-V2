@@ -1195,7 +1195,8 @@ body:not(.dark-mode) #coachApp .traderzella-banner {
 #coachApp #coachStudentsTable tr:hover { background: rgba(212, 175, 55, 0.06) !important; }
 
 /* #33 2b — Banner coach à 5 KPI (responsive) + engrenage filtres calendrier */
-#coachApp .traderzella-banner.coach-kpi-5 { grid-template-columns: repeat(5, 1fr); }
+#coachApp .traderzella-banner.coach-kpi-5 { grid-template-columns: repeat(6, 1fr); }
+@media (max-width: 1500px) { #coachApp .traderzella-banner.coach-kpi-5 { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 1100px) { #coachApp .traderzella-banner.coach-kpi-5 { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 760px)  { #coachApp .traderzella-banner.coach-kpi-5 { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 520px)  { #coachApp .traderzella-banner.coach-kpi-5 { grid-template-columns: 1fr; } }
@@ -2378,18 +2379,21 @@ html body #mainAppSidebar nav .menu-mode .sidebar-vacation-toggle { display: fle
 .menu-ck { justify-content: flex-start; gap: 15px; margin-left: -8px; width: calc(100% + 8px); }
 @media (max-width: 1023.98px) { html.t360-appli .menu-ck { padding-left: 0; margin-top: 14px; } } /* appli : sous le bouton aux trois traits */
 
-/* 23/12 18h13 (Manu) : calendrier coach, choix « Trades comptés » et « Comptes » dans l'engrenage */
-.coach-cal-settings { min-width: 270px; }
-.coach-cal-choix { border: 0; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid rgba(201,162,75,.28); }
-.coach-cal-choix legend { float: left; width: 100%; padding: 0 4px 7px; font-size: 12px; font-weight: 600; opacity: .75; }
-.coach-cal-choix > b { display: block; padding: 0 4px 3px; font-size: 12px; font-weight: 600; opacity: .75; }
-.coach-cal-settings div.coach-cal-choix label { display: inline-flex; width: 48%; padding: 6px 4px; }
-.coach-cal-settings div.coach-cal-choix input { position: static; opacity: 1; width: auto; height: auto; }
-.coach-cal-choix > div { clear: both; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 10px; border: 1px solid rgba(201,162,75,.35); }
-.coach-cal-settings .coach-cal-choix label { position: relative; padding: 0; display: block; }
-.coach-cal-choix input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.coach-cal-choix span { display: block; padding: 8px 4px; border-radius: 7px; text-align: center; font-size: 12.5px; font-weight: 600; white-space: nowrap; transition: background-color .3s cubic-bezier(0.16, 1, 0.3, 1); }
-.coach-cal-choix input:checked + span { background: #d4af37; color: #120e07 !important; }
-.coach-cal-choix input:focus-visible + span { outline: 2px solid #d4af37; outline-offset: 2px; }
+/* 23/12 18h30 (Manu) : dashboard coach, le périmètre de toute la page en petits blocs */
+.coach-perim { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-bottom: 18px; }
+.coach-perim-groupe { display: flex; align-items: center; gap: 12px; }
+.coach-perim-groupe > span { font-size: 14px; font-weight: 600; color: #6b5a2e; }
+body.dark-mode .coach-perim-groupe > span { color: #c9b98a; }
+.coach-perim-groupe > div { display: flex; gap: 8px; }
+.coach-perim-groupe--4 > div { display: grid; grid-template-columns: repeat(2, minmax(118px, 1fr)); }
+.coach-perim button { min-width: 84px; min-height: 42px; padding: 8px 16px; border-radius: 12px; border: 1px solid rgba(201,162,75,.45); background: transparent; color: #14120d; font: 600 14.5px/1.2 Inter, sans-serif; cursor: pointer; transition: background-color .3s cubic-bezier(0.16, 1, 0.3, 1), border-color .3s cubic-bezier(0.16, 1, 0.3, 1); }
+body.dark-mode .coach-perim button { color: #f4f1ea; }
+.coach-perim button:hover { background: rgba(212,175,55,.12); }
+.coach-perim button[aria-pressed="true"], body.dark-mode .coach-perim button[aria-pressed="true"] { background: linear-gradient(180deg, #f3d585, #d4af37); border-color: #d4af37; color: #120e07; }
+.coach-perim button:focus-visible { outline: 2px solid #d4af37; outline-offset: 3px; }
+.coach-perim-erreur { margin: 0 0 14px; font-size: 14px; font-weight: 600; color: #ef4444; }
+.coach-kpi-note { margin-top: 4px; font-size: 13px; color: #6b5a2e; }
+body.dark-mode .coach-kpi-note { color: #c9b98a; }
+@media (max-width: 760px) { .coach-perim-groupe { width: 100%; flex-wrap: wrap; gap: 6px; } .coach-perim-groupe > span { width: 100%; } .coach-perim-groupe > div { width: 100%; } .coach-perim button { flex: 1; min-width: 0; padding: 8px 6px; } }
 .coach-cal-filtre { margin: -6px 0 12px; text-align: center; font-size: 13px; font-weight: 600; color: #ac862b; }
 body.dark-mode .coach-cal-filtre { color: #e8b84b; }

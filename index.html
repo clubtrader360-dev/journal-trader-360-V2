@@ -2587,7 +2587,7 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=431"></script>
+<script src="/assets/appli-trader360.js?v=432"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=16" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -2634,6 +2634,10 @@ function showAddAccountModal() {
 
             console.log('[UI] Données formulaire extraites:', accountData);
 
+        if (!accountData.type) { // 23/12 18h32 (Manu) : plus de « Démo » présélectionné, chacun choisit
+            alert('❌ Choisis le type du compte : démo, challenge ou financé.');
+            return;
+        }
         if (!accountData.prop_firm) {
             alert('❌ Choisis la prop firm du compte.');
             return;
@@ -2672,7 +2676,7 @@ function showAddAccountModal() {
 
             nameInput.value = '';
             sizeInput.value = ''; ['accountNumero', 'accountStartDate', 'accountStartBalance'].forEach(i => { const c = document.getElementById(i); if (c) c.value = ''; });
-            typeSelect.value = 'demo';
+            typeSelect.value = '';
 
             console.log('[UI] ✅ Formulaire réinitialisé');
         }
@@ -3401,6 +3405,10 @@ console.log('[OK] Fonctions modales exposées globalement');
 
         console.log('[UI] Données formulaire extraites:', accountData);
 
+        if (!accountData.type) { // 23/12 18h32 (Manu) : plus de « Démo » présélectionné, chacun choisit
+            alert('❌ Choisis le type du compte : démo, challenge ou financé.');
+            return;
+        }
         if (!accountData.prop_firm) {
             alert('❌ Choisis la prop firm du compte.');
             return;
@@ -3439,7 +3447,7 @@ console.log('[OK] Fonctions modales exposées globalement');
 
         nameInput.value = '';
         sizeInput.value = ''; ['accountNumero', 'accountStartDate', 'accountStartBalance'].forEach(i => { const c = document.getElementById(i); if (c) c.value = ''; });
-        typeSelect.value = 'demo';
+        typeSelect.value = '';
 
         console.log('[UI] ✅ Formulaire réinitialisé');
     }
@@ -3570,7 +3578,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261223m">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261223n">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="preload" as="image" href="/assets/marque/t360-logo-metal.png?v=3">
@@ -3792,29 +3800,41 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         <div role="main" tabindex="-1" class="flex-1 p-8 bg-gray-50 main-content">
             <!-- Dashboard Global -->
             <div id="coachDashboard" class="section">
-                <!-- #33 — 5 KPI agrégés -->
+                <!-- 23/12 18h30 (Manu) : le périmètre de TOUTE la page, en petits blocs visibles -->
+                <div id="coachPerimetre" class="coach-perim">
+                    <div class="coach-perim-groupe" role="group" aria-label="Membres"><span>Membres</span><div><button type="button" data-qui="tous" aria-pressed="true">Tous</button><button type="button" data-qui="eleves" aria-pressed="false">Élèves</button><button type="button" data-qui="coachs" aria-pressed="false">Coachs</button></div></div>
+                    <div class="coach-perim-groupe coach-perim-groupe--4" role="group" aria-label="Comptes"><span>Comptes</span><div><button type="button" data-comptes="tous" aria-pressed="true">Tous</button><button type="button" data-comptes="demo" aria-pressed="false">Démo</button><button type="button" data-comptes="challenge" aria-pressed="false">Challenge</button><button type="button" data-comptes="finances" aria-pressed="false">Financés</button></div></div>
+                </div>
+                <p id="coachPerimetreErreur" class="coach-perim-erreur" role="alert" hidden>Les données n'ont pas pu être chargées. Recharge la page.</p>
+
+                <!-- #33 — 6 KPI agrégés -->
                 <div class="traderzella-banner coach-kpi-5">
                     <div class="metric-item net-pnl">
-                        <div class="metric-header">P&L global <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Profit ou perte cumulé de tous les élèves depuis toujours (all-time).</span></i></div>
+                        <div class="metric-header">P&L global <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Profit ou perte cumulé depuis toujours, selon les blocs choisis en haut.</span></i></div>
                         <div class="metric-main"><div class="metric-value-large" id="coachGlobalPnl" style="font-size:1.7rem;">$0.00</div></div>
                     </div>
                     <div class="metric-item">
-                        <div class="metric-header">Élèves actifs <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Nombre d'élèves ayant tradé au moins une fois ce mois.</span></i></div>
+                        <div class="metric-header"><span id="coachActifsTitre">Élèves actifs</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Ceux qui ont tradé au moins une fois ce mois. Avec un type de compte choisi, sur ceux qui ont ce type de compte.</span></i></div>
                         <div class="metric-main"><div class="metric-value-medium" id="coachActiveStudents">0</div></div>
                     </div>
                     <div class="metric-item">
-                        <div class="metric-header">Win Rate moyen <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Moyenne du Win Rate de chaque élève actif ce mois (chaque élève compte pour 1).</span></i></div>
+                        <div class="metric-header">Checklists remplies <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Checklists d'avant séance validées ce mois.</span></i></div>
+                        <div class="metric-main"><div class="metric-value-medium" id="coachChecklists">0</div></div>
+                        <div class="coach-kpi-note" id="coachChecklistsAuj"></div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-header">Win Rate moyen <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Moyenne du Win Rate de chaque membre actif ce mois (chaque membre compte pour 1).</span></i></div>
                         <div class="metric-main">
                             <div class="metric-value-medium" id="coachGlobalWinRate">0%</div>
                             <div class="metric-bar-container"><div class="metric-bar-bg"><div class="metric-bar-fill green" id="coachWinRateBar" style="width: 0%;"></div></div></div>
                         </div>
                     </div>
                     <div class="metric-item">
-                        <div class="metric-header">Profit Factor <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Profits bruts ÷ pertes brutes, agrégés sur tous les élèves ce mois.</span></i></div>
+                        <div class="metric-header">Profit Factor <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Profits bruts ÷ pertes brutes, ce mois.</span></i></div>
                         <div class="metric-main"><div class="metric-value-medium" id="coachProfitFactor">0.00</div></div>
                     </div>
                     <div class="metric-item">
-                        <div class="metric-header">Total Trades <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Nombre total de trades exécutés par tous les élèves ce mois.</span></i></div>
+                        <div class="metric-header">Total Trades <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Nombre total de trades exécutés ce mois.</span></i></div>
                         <div class="metric-main">
                             <div class="metric-value-medium" id="coachTotalTrades">0</div>
                             <div class="metric-counters">
@@ -3847,12 +3867,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                     <label><input type="checkbox" id="coachShowR" onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Performance en RR</label>
                                     <label><input type="checkbox" id="coachShowPercent" onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Performance en %</label>
                                     <label><input type="checkbox" id="coachShowActionsErrors" checked onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Actions / Erreurs (✅/❌)</label>
-                                    <!-- 23/12 18h13 (Manu) : nombre d'élèves à cacher, élèves ou coachs, comptes financés, sans démo -->
+                                    <!-- 23/12 18h13 (Manu) : nombre d'élèves à cacher. Élèves / coachs et type de compte : blocs en haut de la page (18h30). -->
                                     <label><input type="checkbox" id="coachShowStudents" checked onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Nombre d'élèves</label>
-                                    <div class="coach-cal-choix"><b>Trades comptés</b>
-                                    <label><input type="checkbox" id="coachInclureEleves" checked onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Élèves</label>
-                                    <label><input type="checkbox" id="coachInclureCoachs" checked onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Coachs</label></div>
-                                    <fieldset class="coach-cal-choix"><legend>Comptes</legend><div><label><input type="radio" name="coachCal_comptes" value="tous" onchange="updateCoachCalendarDisplay()" checked><span>Tous</span></label><label><input type="radio" name="coachCal_comptes" value="demo" onchange="updateCoachCalendarDisplay()"><span>Démo</span></label><label><input type="radio" name="coachCal_comptes" value="finances" onchange="updateCoachCalendarDisplay()"><span>Financés</span></label></div></fieldset>
                                 </div>
                             </div>
                         </div>
@@ -3886,14 +3902,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
                 <!-- Performance par Heure — pleine largeur (FIX C) -->
                 <div class="trader-card" style="padding: 24px; margin-top: 24px;">
-                    <h2 class="text-lg font-bold mb-4 flex items-center"><i class="fas fa-clock mr-2 text-blue-600"></i>Performance par Heure (tous élèves)</h2>
+                    <h2 class="text-lg font-bold mb-4 flex items-center"><i class="fas fa-clock mr-2 text-blue-600"></i><span>Performance par Heure (<span data-coach-portee>élèves et coachs</span>)</span></h2>
                     <div style="height: 360px;"><canvas id="globalHourlyChart"></canvas></div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
                     <!-- Trader 360 Score — card dédiée avec grand radar (FIX B) -->
                     <div class="trader-card" style="padding: 24px; text-align: center;">
-                        <h2 class="text-xl font-bold mb-1" style="color: var(--color-gold, #d4af37);">Trader 360 Score — moyenne des élèves</h2>
+                        <h2 class="text-xl font-bold mb-1" style="color: var(--color-gold, #d4af37);">Trader 360 Score, moyenne (<span data-coach-portee>élèves et coachs</span>)</h2>
                         <div class="metric-value-large" id="coachT360Score" style="font-size: 2.2rem;">0.0</div>
                         <div style="font-size: 0.78rem; color: var(--aube-text-secondary, rgba(255,255,255,0.6)); margin-bottom: 6px;">moyenne simple des 6 composantes</div>
                         <div id="coachT360Radar" style="display:flex; justify-content:center;"></div>
@@ -3901,18 +3917,18 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
                     <!-- Régularité des Profits Globale -->
                     <div class="trader-card" style="padding: 24px;">
-                        <h2 class="text-xl font-bold mb-4 flex items-center">📊 Régularité des Profits (Moyenne Élèves)
-                            <i class="fas fa-info-circle ml-2 text-gray-400" style="font-size: 0.9rem; cursor: help;" title="Concentration moyenne des profits des élèves. Plus bas = plus régulier."></i>
+                        <h2 class="text-xl font-bold mb-4 flex items-center">📊 Régularité des Profits
+                            <i class="fas fa-info-circle ml-2 text-gray-400" style="font-size: 0.9rem; cursor: help;" title="Concentration moyenne des profits. Plus bas = plus régulier."></i>
                         </h2>
                         <div class="text-center mt-6">
                             <div class="text-5xl font-bold mb-2" id="globalConsistencyRatio" style="color: #f59e0b;">0%</div>
-                            <div class="text-sm text-gray-600 mb-4">moyenne de régularité des élèves</div>
+                            <div class="text-sm text-gray-600 mb-4">moyenne (<span data-coach-portee>élèves et coachs</span>)</div>
                             <div class="w-full bg-gray-200 rounded-full h-4 mb-4">
                                 <div id="globalConsistencyBar" class="h-4 rounded-full transition-all duration-500" style="width: 0%; background: linear-gradient(to right, #10b981, #f59e0b, #ef4444);"></div>
                             </div>
                             <div class="mt-4 p-4 rounded-lg consistency-interpretation-card" id="globalConsistencyInterpretation">
                                 <div class="text-sm font-semibold" id="globalConsistencyLabel" style="color: var(--aube-text-primary, #1a1208);">Excellent</div>
-                                <div class="text-xs mt-1" id="globalConsistencyDesc" style="color: var(--aube-text-secondary, rgba(0, 11, 37, 0.6));">Les profits des élèves sont bien répartis</div>
+                                <div class="text-xs mt-1" id="globalConsistencyDesc" style="color: var(--aube-text-secondary, rgba(0, 11, 37, 0.6));">Les profits sont bien répartis</div>
                             </div>
                         </div>
                     </div>
@@ -3921,7 +3937,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <!-- Engagement quotidien — checklist & journal (FIX G), pleine largeur -->
                 <div class="trader-card" style="padding: 24px; margin-top: 24px;">
                     <h2 class="text-lg font-bold mb-1 flex items-center"><i class="fas fa-clipboard-check mr-2 text-amber-600"></i>Engagement quotidien — Checklist &amp; Journal (ce mois)</h2>
-                    <div style="font-size:11px; color:var(--aube-text-secondary, rgba(255,255,255,0.55)); margin-bottom:10px;">Nb d'élèves ayant validé leur checklist et rempli leur journal chaque jour.</div>
+                    <div style="font-size:11px; color:var(--aube-text-secondary, rgba(255,255,255,0.55)); margin-bottom:10px;">Nombre de membres ayant validé leur checklist et rempli leur journal chaque jour (<span data-coach-portee>élèves et coachs</span>).</div>
                     <div style="height: 300px;"><canvas id="coachEngagementChart"></canvas></div>
                 </div>
 
@@ -3941,7 +3957,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
                     <!-- Discipline de sortie (ex-Analyse Protections, FIX D : renommage SL/TP) -->
                     <div class="trader-card" style="padding: 24px;">
-                        <h2 class="text-lg font-bold mb-4 flex items-center"><i class="fas fa-shield-alt mr-2 text-green-600"></i>Discipline de sortie (tous élèves)</h2>
+                        <h2 class="text-lg font-bold mb-4 flex items-center"><i class="fas fa-shield-alt mr-2 text-green-600"></i><span>Discipline de sortie (<span data-coach-portee>élèves et coachs</span>)</span></h2>
                         <div id="globalDisciplineContainer" class="space-y-3"><div class="text-center text-gray-500 py-6 text-sm">Chargement…</div></div>
                     </div>
                     <!-- Analyse des Protections — types réels (FIX D : parse trades.protections) -->
@@ -6390,9 +6406,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="form-group">
                     <label>Type de compte</label>
                     <select id="accountType" required>
-                        <option value="demo">Demo</option>
-                        <option value="funded">Funded</option>
+                        <option value="">Choisir...</option>
+                        <option value="demo">Démo</option>
                         <option value="challenge">Challenge</option>
+                        <option value="funded">Financé</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -6480,9 +6497,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="form-group">
                     <label>Type de compte</label>
                     <select id="editAccountType" required>
-                        <option value="demo">Demo</option>
-                        <option value="funded">Funded</option>
+                        <option value="demo">Démo</option>
                         <option value="challenge">Challenge</option>
+                        <option value="funded">Financé</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -18261,8 +18278,8 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
     <script src="/assets/export-pdf.js" defer></script>
-    <script src="/assets/coach-dashboard.js?v=20261223c" defer></script>
-    <script src="/assets/coach-dashboard-customizer.js" defer></script>
+    <script src="/assets/coach-dashboard.js?v=20261223d" defer></script>
+    <script src="/assets/coach-dashboard-customizer.js?v=20261223" defer></script>
     <script>
         // ===== Mot de passe oublié (login) — 100% client, aucun endpoint =====
         // Délégation d'événement au niveau document : robuste quel que soit l'ordre de montage
