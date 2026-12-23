@@ -2560,7 +2560,7 @@
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261217a"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=381"></script>
+<script src="/assets/appli-trader360.js?v=382"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=15" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -5127,7 +5127,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <!-- Répartition par actif (camembert, Manu 11/12) -->
                     <div class="metric-item" id="assetPieCard">
                         <div class="metric-header">
-                            Répartition<span class="t360-titre-long"> par actif</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.</span></i>
+                            Répartition<span class="t360-titre-long"> par actif</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.<span id="assetPieLegendeI" style="display: block; margin-top: 6px;"></span></span></i>
                         </div>
                         <!-- Hauteur fixe : la carte ne grandit pas et ne décale pas les autres (Manu 11/12) -->
                         <div class="metric-main pie-main" style="align-self: stretch; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; height: 118px; overflow: hidden;">
@@ -14593,7 +14593,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     const p = r[1] / total;
                     let s0 = start * 2 * Math.PI - Math.PI / 2 + gapA / 2, s1 = (start + p) * 2 * Math.PI - Math.PI / 2 - gapA / 2;
                     if (p >= 0.9999) { s0 = -Math.PI / 2; s1 = 1.5 * Math.PI - 0.0001; }
-                    if (s1 > s0) {
+                    // Un seul actif : anneau complet (l arc de 360 degrés se déformait).
+                    if (p >= 0.9999) out += `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${rgba(colors[i], 0.16)}" stroke-width="${SW}"></circle>` + [r0, r1].map(r => `<circle cx="21" cy="21" r="${r}" fill="none" stroke="${rgba(colors[i], 0.6)}" stroke-width="0.45"></circle>`).join('');
+                    else if (s1 > s0) {
                         const large = (s1 - s0) > Math.PI ? 1 : 0;
                         const d = `M ${pt(r1, s0)} A ${r1} ${r1} 0 ${large} 1 ${pt(r1, s1)} L ${pt(r0, s1)} A ${r0} ${r0} 0 ${large} 0 ${pt(r0, s0)} Z`;
                         out += `<path d="${d}" fill="${rgba(colors[i], 0.16)}" stroke="${rgba(colors[i], 0.6)}" stroke-width="0.45" stroke-linejoin="round"></path>`;
@@ -14610,6 +14612,25 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             out += `<text x="21" y="25.6" text-anchor="middle" style="font-size: 2.3px; letter-spacing: .45px; fill: ${txt}; opacity: .6;">TRADES</text>`;
             svg.innerHTML = out;
             leg.innerHTML = total ? rows.map((r, i) => `<div style="display:flex;align-items:center;gap:7px;white-space:nowrap;"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${colors[i]};"></span>${window.escapeHtml ? window.escapeHtml(r[0]) : r[0]}</div>`).join('') : '<span style="opacity:.6;">Aucun trade</span>';
+            // La légende complète est toujours dans le « i » ; dans le bloc, seulement si elle tient en entier (Manu 23/12 01h00).
+            const legI = document.getElementById('assetPieLegendeI');
+            if (legI) legI.innerHTML = rows.map((r, i) => `<span style="display:flex;align-items:center;gap:8px;padding:2px 0;"><span style="flex:0 0 auto;width:11px;height:11px;border-radius:3px;background:${colors[i]};"></span><span>${window.escapeHtml ? window.escapeHtml(r[0]) : r[0]} : ${Math.round(r[1] / total * 100)} %, ${r[1]} trade${r[1] > 1 ? 's' : ''}</span></span>`).join('');
+            window.ajusterLegendeActifs();
+            if (!svg._legendeSuivie && window.ResizeObserver) { svg._legendeSuivie = new ResizeObserver(() => window.ajusterLegendeActifs()); svg._legendeSuivie.observe(svg.parentElement); }
+        };
+        // Tient en entier = chaque actif visible dans le bloc et aucun ne touche l anneau. Sinon la légende s efface.
+        window.ajusterLegendeActifs = function () {
+            const svg = document.getElementById('assetPieSvg'), leg = document.getElementById('assetPieLegend');
+            if (!svg || !leg || !svg.getClientRects().length) return;
+            leg.style.display = 'flex';
+            const c = svg.parentElement.getBoundingClientRect(), a = svg.getBoundingClientRect();
+            const cx = a.left + a.width / 2, cy = a.top + a.height / 2, R = a.width / 2 * 0.97;
+            const tient = a.top >= c.top - 1 && a.bottom <= c.bottom + 1 && [...leg.children].every(e => {
+                const b = e.getBoundingClientRect();
+                const dx = Math.max(b.left - cx, 0, cx - b.right), dy = Math.max(b.top - cy, 0, cy - b.bottom);
+                return b.left >= c.left - 1 && b.right <= c.right + 1 && b.top >= c.top - 1 && b.bottom <= c.bottom + 1 && Math.hypot(dx, dy) >= R;
+            });
+            if (!tient) leg.style.display = 'none';
         };
         window.updateDashboard = function() {
             console.log("  → updateDashboard() appelée");
