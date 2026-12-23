@@ -1,5 +1,7 @@
 /* IMPORT TRADOVATE (Manu, 22/12/2026) : un bouton à côté de l import CSV, dans le Journal des trades.
-   Il n apparaît que si le serveur répond « disponible » (aujourd hui : les coachs seulement, Manu 22/12).
+   Il marche si le serveur répond « disponible » (aujourd hui : Manu, Nadir et Club, Manu 22/12). Les autres voient les deux
+   boutons grisés, « Bientôt disponible » écrit dedans (Manu 23/12 18h38). ⚠️ Sur l adresse d essai (preview), tout le monde
+   est traité comme un membre, coachs compris : Manu veut voir ce que verra un membre. Le vrai site n est pas concerné.
    Il ouvre l extension Chrome « Journal Trader 360 » ; le membre se connecte à Tradovate ou à TopstepX, choisit la période et
    autorise. Cette autorisation suffit (Manu 22/12) : les trades nouveaux s ajoutent tout seuls quand chaque compte est
    reconnu par son numéro. Seul un compte non reconnu fait poser la question « dans quel compte ? ». */
@@ -138,6 +140,14 @@
 
   // On attend la connexion du membre aussi longtemps qu il faut (avant, le bouton abandonnait après 60 secondes)
   let essais = 0;
+  function bientot(csv) {
+    for (const nom of Object.keys(PLATEFORMES)) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.disabled = true; b.id = 'itvBouton' + (nom === 'Tradovate' ? '' : nom); b.className = csv.className + ' itv-bientot';
+      b.innerHTML = LOGO(nom, 'width:20px;height:20px') + '<span>Import ' + nom + '<small>Bientôt disponible</small></span>';
+      csv.insertAdjacentElement('afterend', b);
+    }
+  }
   // Logos fournis par Manu (fichiers du 22/12), jamais redessinés : le X vient de son image TopstepX, posé dans un rond.
   const LOGO = (nom, style) => '<img src="' + PLATEFORMES[nom].logo + '" alt="" style="' + style + '">';
   const t = setInterval(async () => {
@@ -146,8 +156,10 @@
     if (!csv || !window.currentUser || !window.supabaseClient || occupe) return;
     occupe = true;
     try {
-      if (!(await api('tv-etat')).disponible) { clearInterval(t); return; }
+      const essai = /\.vercel\.app$/.test(location.hostname);
+      const ouvert = (await api('tv-etat')).disponible && !essai;
       clearInterval(t);
+      if (!ouvert) { bientot(csv); return; }
       // Dans le Journal des trades, et en rond à côté du pignon du calendrier (Manu 22/12 19h15)
       const pignon = document.querySelector('button.cal-tete__ico[onclick="toggleCalendarSettings()"]');
       for (const nom of Object.keys(PLATEFORMES)) {
