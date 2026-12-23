@@ -103,6 +103,8 @@ body.dark-mode #mainApp #checklistSeance .cs-num { background: var(--cs-or); col
 #mainApp #checklistSeance .cs-ouvrir[hidden] { display: none; }
 #mainApp #checklistSeance .cs-ouvrir img { flex: none; width: 26px; height: 26px; border-radius: 50%; }
 #mainApp #checklistSeance .cs-ouvrir:hover { transform: translateY(-1px); border-color: var(--cs-or); background: var(--cs-survol); }
+#mainApp #checklistSeance .cs-ouvrir--bleu, #mainApp #checklistSeance .cs-ouvrir--bleu:hover { background: #267fff; border-color: #267fff; color: #000; }
+#mainApp #checklistSeance .cs-ouvrir--blanc, #mainApp #checklistSeance .cs-ouvrir--blanc:hover { background: #fff; border-color: rgba(0,0,0,.22); color: #000; }
 #mainApp #checklistSeance .cs-ouvrir:focus-visible { outline: 2px solid var(--cs-or); outline-offset: 3px; }
 /* Le PDF de la formation, sous « Alertes erreurs redondantes » */
 #mainApp .cs-pdf { display: flex; align-items: center; gap: 14px; margin-top: 28px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(185, 138, 46, .45); text-decoration: none; color: inherit; transition: transform .35s cubic-bezier(0.16, 1, 0.3, 1), background-color .35s cubic-bezier(0.16, 1, 0.3, 1); }

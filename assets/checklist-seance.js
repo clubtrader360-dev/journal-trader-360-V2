@@ -40,8 +40,9 @@
   const NB = POINTS.length;
   // Les plateformes s ouvrent d ici, une fois la checklist validée (Manu, 23/12/2026, 18h08).
   const PLATEFORMES = [
-    ['Tradovate', 'https://trader.tradovate.com/', '/assets/marque/tradovate-rond.png'],
-    ['TopstepX', 'https://topstepx.com/', '/assets/marque/topstepx-rond.png'],
+    // Dernier champ : le fond du bloc, à la couleur de la marque, écriture noire (Manu, 23/12/2026, 19h50)
+    ['Tradovate', 'https://trader.tradovate.com/', '/assets/marque/tradovate-rond.png', 'bleu'],
+    ['TopstepX', 'https://topstepx.com/', '/assets/marque/topstepx-rond.png', 'blanc'],
   ];
   const CLE_JOUR = (d) => 't360.checklist.v2.' + d;
 
@@ -149,7 +150,7 @@
         </div>
         ${vue ? '' : `<div class="cs-blocs" data-blocs>
           <button type="button" class="cs-btn" data-valider>Valider ma checklist</button>
-          ${PLATEFORMES.map(([nom, url, logo]) => `<a class="cs-ouvrir" href="${url}" target="_blank" rel="noopener" hidden><img src="${logo}" alt="" width="26" height="26">Ouvrir ${nom}</a>`).join('')}
+          ${PLATEFORMES.map(([nom, url, logo, fond]) => `<a class="cs-ouvrir cs-ouvrir--${fond}" href="${url}" target="_blank" rel="noopener" hidden><img src="${logo}" alt="" width="26" height="26">Ouvrir ${nom}</a>`).join('')}
         </div>`}
       </div>`;
     maj();
