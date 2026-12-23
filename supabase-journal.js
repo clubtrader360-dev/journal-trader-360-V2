@@ -400,6 +400,13 @@
         updateJournalStats(entries);
     }
     
+    // Nouvelle séance : la date du jour (heure de Paris) d'office, ou le jour cliqué dans le calendrier (Manu, 23/12, 12h52)
+    window.ajouterSeance = function (date) {
+        window.showAddNoteModal();
+        document.getElementById('noteDate').value = date || aujourdhui();
+        window.majChecklistFormulaire();
+    };
+
     // ===== HEURES DE SÉANCE (Manu, 23/12, 12h33) : une séance dure 2 h, la fin se remplit seule et reste modifiable =====
     const plusDeuxHeures = (h) => { const [a, b] = h.split(':').map(Number); return String((a + 2) % 24).padStart(2, '0') + ':' + String(b).padStart(2, '0'); };
     function poserHeures(debut, fin) {
@@ -466,7 +473,7 @@
                 window.showSection('dailyjournal');
                 window.selectedJournalDate = jour;
                 window.afficherSeancesDuJour(jour);
-                if (b.dataset.j === 'ajouter') { window.showAddNoteModal(); document.getElementById('noteDate').value = jour; window.majChecklistFormulaire(); }
+                if (b.dataset.j === 'ajouter') window.ajouterSeance(jour);
                 else window.scrollTo({ top: 0 });
             });
         }
