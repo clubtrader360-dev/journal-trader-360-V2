@@ -105,10 +105,12 @@ const verifs = [
 // Un seul « Bonjour » : salutation d'ouverture retirée, et refusée si elle restait.
 const { sansSalutation } = await import('../api/_lib/brief-gras.js');
 const { controlerProse } = await import('../api/_lib/brief-garde.js');
+const { agendaFort } = await import('../api/_lib/brief-cycle.js');
 verifs.push(
   ['salutation · « Bonjour à toi. » retiré', JSON.stringify(sansSalutation(['Bonjour à toi. Wall Street rouvre.']).intro), JSON.stringify(['Wall Street rouvre.'])],
   ['salutation · « Bonjour, » retiré', JSON.stringify(sansSalutation(['Bonjour, la séance est courte.']).intro), JSON.stringify(['La séance est courte.'])],
   ['salutation · texte sans salutation intact', JSON.stringify(sansSalutation(['Wall Street rouvre. Bonjour.']).intro), JSON.stringify(['Wall Street rouvre. Bonjour.'])],
+  ['agenda · 3 étoiles seulement', JSON.stringify(agendaFort([{ theme: 'a', impact: 2 }, { theme: 'b', impact: 3 }, { theme: 'c', impact: 1 }]).map((x) => x.theme)), JSON.stringify(['b'])],
   ['salutation · contrôle refuse', String(controlerProse({ intro: 'Bonjour à toi, la séance…' }).some((m) => m.startsWith('salutation'))), 'true'],
 );
 let okG = true;
