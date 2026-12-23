@@ -2372,3 +2372,7 @@ body:not(.dark-mode) .menu-ck__ico { color: #8A6512; }
 html body #mainAppSidebar nav .menu-mode .sidebar-vacation-toggle { display: grid !important; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
 .menu-mode .vacation-label--pause { justify-self: end; }
 .menu-mode__droite { display: inline-flex; align-items: center; gap: 8px; justify-self: start; white-space: nowrap; }
+
+/* 23/12 17h57 (Manu) : Checklist démarre à gauche, icône et texte à l'aplomb de Tableau de bord. */
+.menu-ck { justify-content: flex-start; gap: 15px; margin-left: -8px; width: calc(100% + 8px); }
+@media (max-width: 1023.98px) { html.t360-appli .menu-ck { padding-left: 0; margin-top: 14px; } } /* appli : sous le bouton aux trois traits */
