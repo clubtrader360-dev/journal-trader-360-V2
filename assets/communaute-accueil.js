@@ -436,7 +436,7 @@
         ${rond('journal', `${dayWin()}<small>%</small>`, 'Day win')}
         ${formation ? rond('formation', certifie ? '<svg class="ac-st__cert" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 18v28L32 60 8 46V18Z"/><path d="m22 33 7 7 14-15"/></svg>' : pctFormation == null ? '—' : `${pctFormation}<small>%</small>`, 'Formation') : ''}
         ${rond('journal', wr0 == null ? '—' : `${wr0}<small>%</small>`, 'Win rate')}
-        ${rond('journal', `<span class="ac-evo" data-ac-evo>${courbeEvolution()}</span>`, 'Évolution', '', 'ac-st--evo')}
+        ${rond('journal', `<span class="ac-evo" data-ac-evo>${courbeEvolution()}</span>`, 'P&L et DD', '', 'ac-st--evo')}
         ${[['profitFactorValue', 'Profit factor'], ['avgWinLossValue', 'Gain / perte'], ['rrAtteintsValue', 'RR atteints'], ['tradesMethodeValue', 'Méthode']].map(([id, nom]) => blocJournal(id, nom)).join('')}
       </section>` : '';
     const kpis = stories ? '' : accompagne ? `
@@ -468,7 +468,7 @@
         </div>
         ${''/* 23/12 16h41 (Manu) : à la place du bloc Journal, le graphe « Évolution P&L et Drawdown » du journal, sans rien d autre. */}
         <div class="ac-card ac-kpi2 ac-kpi2--evo">
-          <div class="ac-kpi2__tete"><span class="ac-l">P&amp;L et Drawdown</span>${infoI('En vert, ton P&L cumulé. En rouge, ton drawdown, la baisse depuis ton dernier plus haut. Par jour, sur tes 30 derniers jours de trading.')}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-evo__long">P&amp;L et Drawdown</span><span class="ac-evo__court">P&amp;L et DD</span></span>${infoI('En vert, ton P&L cumulé. En rouge, ton drawdown, la baisse depuis ton dernier plus haut. Par jour, sur tes 30 derniers jours de trading.')}</div>
           <div class="ac-evo" data-ac-evo>${courbeEvolution()}</div>
         </div>
         ${formation ? `<button type="button" class="ac-card ac-kpi2 ac-kpi2--lien" data-cm-quitter-vers="formation">
@@ -1149,7 +1149,7 @@
     const cleOrdre = 't360-stories-ordre-' + ((ctx.S && ctx.S.moi && ctx.S.moi.id) || '');
     if (rang) {
       let ordre = []; try { ordre = JSON.parse(localStorage.getItem(cleOrdre) || '[]'); } catch (er) { ordre = []; }
-      ordre = ordre.map((x) => (x === 'Journal' ? 'Évolution' : x)); // 23/12 : le graphe prend la place du bloc Journal
+      ordre = ordre.map((x) => (x === 'Journal' || x === 'Évolution' ? 'P&L et DD' : x)); // 23/12 : le graphe prend la place du bloc Journal
       if (ordre.length) {
         const pos = (el) => { const i = ordre.indexOf(el.dataset.acSt); return i < 0 ? 999 : i; };
         [...rang.querySelectorAll('[data-ac-st]')].map((el, i) => [el, pos(el), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(([el]) => rang.appendChild(el));

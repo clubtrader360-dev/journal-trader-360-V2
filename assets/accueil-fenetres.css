@@ -75,7 +75,6 @@ html:not(.t360-appli) body:not(.dark-mode) #communauteApp .ac--v2 .ac-kpis2 .ac-
 html.t360-appli #communauteApp .ac-st--evo .ac-evo { width: 54px; height: 38px; }
 html.t360-appli #communauteApp .ac-st--evo .ac-evo path { stroke-width: 1.7; }
 html.t360-appli #communauteApp .ac-st--evo .ac-evo .ac-evo__vide { font-size: 20px; opacity: 1; }
-@media (max-width: 700px) {
-  html:not(.t360-appli) body #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--evo.ac-kpi2--evo .ac-kpi2__tete { padding: 0 !important; gap: 5px !important; }
-  html:not(.t360-appli) body #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--evo.ac-kpi2--evo .ac-kpi2__tete .ac-l { font-size: 14px !important; }
-}
+/* 16h48 (Manu) : « P&L et DD » sur téléphone, le titre entier dépasse. */
+#communauteApp .ac-evo__court { display: none; }
+@media (max-width: 700px) { #communauteApp .ac-evo__long { display: none; } #communauteApp .ac-evo__court { display: inline; } }
