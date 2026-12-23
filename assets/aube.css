@@ -2383,15 +2383,24 @@ html body #mainAppSidebar nav .menu-mode .sidebar-vacation-toggle { display: fle
 .coach-perim-groupe > span { font-size: 14px; font-weight: 600; color: #6b5a2e; }
 body.dark-mode .coach-perim-groupe > span { color: #c9b98a; }
 .coach-perim-groupe > div { display: flex; gap: 8px; }
-.coach-perim-groupe--4 > div { display: grid; grid-template-columns: repeat(2, minmax(118px, 1fr)); }
+.coach-cal-settings { min-width: 290px; }
 .coach-perim button { min-width: 84px; min-height: 42px; padding: 8px 16px; border-radius: 12px; border: 1px solid rgba(201,162,75,.45); background: transparent; color: #14120d; font: 600 14.5px/1.2 Inter, sans-serif; cursor: pointer; transition: background-color .3s cubic-bezier(0.16, 1, 0.3, 1), border-color .3s cubic-bezier(0.16, 1, 0.3, 1); }
 body.dark-mode .coach-perim button { color: #f4f1ea; }
+.coach-perim button small, .coach-perim-groupe > span small { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; color: inherit; opacity: .82; white-space: nowrap; }
+.coach-perim button small:empty { display: none; }
+.coach-perim--pignon .coach-perim-groupe > span small { display: inline; margin-left: 6px; }
 .coach-perim button:hover { background: rgba(212,175,55,.12); }
 .coach-perim button[aria-pressed="true"], body.dark-mode .coach-perim button[aria-pressed="true"] { background: linear-gradient(180deg, #f3d585, #d4af37); border-color: #d4af37; color: #120e07; }
 .coach-perim button:focus-visible { outline: 2px solid #d4af37; outline-offset: 3px; }
+.coach-perim--pignon { display: block; margin: 10px 0 0; }
+.coach-perim--pignon .coach-perim-groupe { display: block; padding: 10px 0 0; margin-bottom: 10px; border-top: 1px solid rgba(201,162,75,.28); }
+.coach-perim--pignon .coach-perim-groupe > span { display: block; margin-bottom: 8px; font-size: 12.5px; }
+.coach-perim--pignon .coach-perim-groupe > div { display: grid; grid-template-columns: repeat(3, 1fr); }
+.coach-perim--pignon .coach-perim-groupe--4 > div { grid-template-columns: repeat(2, 1fr); }
+.coach-perim--pignon button { min-width: 0; min-height: 38px; padding: 6px 8px; font-size: 13.5px; }
 .coach-perim-erreur { margin: 0 0 14px; font-size: 14px; font-weight: 600; color: #ef4444; }
 .coach-kpi-note { margin-top: 4px; font-size: 13px; color: #6b5a2e; }
 body.dark-mode .coach-kpi-note { color: #c9b98a; }
-@media (max-width: 760px) { .coach-perim-groupe { width: 100%; flex-wrap: wrap; gap: 6px; } .coach-perim-groupe > span { width: 100%; } .coach-perim-groupe > div { width: 100%; } .coach-perim button { flex: 1; min-width: 0; padding: 8px 6px; } }
+@media (max-width: 760px) { .coach-perim-groupe { width: 100%; flex-wrap: wrap; gap: 6px; } .coach-perim-groupe > span { width: 100%; } .coach-perim-groupe > div { width: 100%; } .coach-perim button { flex: 1; min-width: 0; padding: 8px 4px; font-size: 13px; } }
 .coach-cal-filtre { margin: -6px 0 12px; text-align: center; font-size: 13px; font-weight: 600; color: #ac862b; }
 body.dark-mode .coach-cal-filtre { color: #e8b84b; }

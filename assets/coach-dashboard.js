@@ -241,15 +241,15 @@
       if (sb && u) await sb.from('user_preferences').upsert({ user_id: u, coach_calendar_display: prefs, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
     } catch (e) { console.warn('[COACH-DASH] save prefs', e); }
   }
-  /* Les blocs de choix en haut de la page */
+  /* Les blocs de choix : en haut de la page et dans l engrenage du calendrier, toujours identiques */
   function majBlocs() {
-    document.querySelectorAll('#coachPerimetre [data-qui], #coachPerimetre [data-comptes]').forEach(function (b) {
+    document.querySelectorAll('.coach-perim [data-qui], .coach-perim [data-comptes]').forEach(function (b) {
       var actif = b.dataset.qui ? prefs.qui === b.dataset.qui : prefs.comptes === b.dataset.comptes;
       b.setAttribute('aria-pressed', actif ? 'true' : 'false');
     });
   }
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('#coachPerimetre button');
+    var b = e.target.closest && e.target.closest('.coach-perim button');
     if (!b) return;
     if (b.dataset.qui) prefs.qui = b.dataset.qui; else prefs.comptes = b.dataset.comptes;
     majBlocs();
@@ -340,6 +340,21 @@
     var couleur = function (id, v) { var el = document.getElementById(id); if (el) el.style.color = v >= 0 ? '#10b981' : '#ef4444'; };
     document.querySelectorAll('#coachDashboard [data-coach-portee]').forEach(function (el) { el.textContent = portee(); });
     document.querySelectorAll('#coachDashboard [data-coach-qui]').forEach(function (el) { el.textContent = qui(); });
+
+    // Combien ont tradé ce mois sur chaque type de compte (Manu, 23/12 18h44). Suit le choix « Membres », pas le choix
+    // « Comptes » : les quatre nombres restent visibles. ⚠️ Un membre peut avoir plusieurs types, la somme dépasse le total.
+    var parType = { tous: {}, demo: {}, challenge: {}, finances: {} };
+    base.trades.forEach(function (t) {
+      if (dateOf(t).slice(0, 7) !== mKey || !membreGarde(t.user_id) || !(prefs.qui === 'coachs' || estEleve(t.user_id))) return;
+      parType.tous[t.user_id] = 1;
+      var ty = (base.comptes[t.account_id] || {}).type;
+      Object.keys(TYPES).forEach(function (k) { if (TYPES[k] === ty) parType[k][t.user_id] = 1; });
+    });
+    document.querySelectorAll('.coach-perim [data-comptes]').forEach(function (b) {
+      var nb = Object.keys(parType[b.dataset.comptes]).length, mot = prefs.qui === 'coachs' ? 'coach' : 'élève';
+      b.querySelector('[data-nb]').textContent = nb + ' ' + mot + (nb > 1 ? 's' : '');
+    });
+    document.querySelectorAll('.coach-perim [data-coach-mois]').forEach(function (el) { el.textContent = 'tradés en ' + MONTHS_FR[calDate.getMonth()].toLowerCase(); });
 
     // Les 6 chiffres du haut
     var compte = function (u) { return prefs.qui === 'coachs' || estEleve(u); };
