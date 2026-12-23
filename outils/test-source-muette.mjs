@@ -221,7 +221,7 @@ await cas('10. Échéance, le modèle écrit à la main la valeur manquante → 
   assert.equal(r.secours, true, 'la prose fautive est partie');
   const c = envois[0];
   assert.ok(!c.includes('7 182,78 points') && !c.includes('Wall Street hier'), 'la prose refusée est partie');
-  assert.ok(c.includes('Agenda indisponible ce matin') && !c.includes('Pas d\'événement macro'), 'agenda de secours absent ou faux');
+  assert.ok(c.includes('Agenda indisponible ce matin') && !c.includes('Pas d\'annonce forte'), 'agenda de secours absent ou faux');
   assert.ok(!c.includes('Actualité éco') && !c.includes('psychologie du jour') && !c.includes('Culture de marché'), 'prose non vérifiée dans le secours');
   assert.ok(c.includes('7&nbsp;250 · 7&nbsp;200 · 7&nbsp;150 · 7&nbsp;100'), 'niveaux psychologiques du code absents');
   assert.ok(c.includes('Marché fermé aujourd\'hui, États-Unis'), 'jour férié des calendriers absent du secours');

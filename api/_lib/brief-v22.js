@@ -237,14 +237,14 @@ function blocAgenda(agenda, ferie) {
     ? pile([[`<b>${esc(ferie.titre)}</b>${ferie.texte ? ` ${esc(ferie.texte)}` : ''}`, 12]], 0, PROSE)
     : '';
   // Brief de secours (données seules) : l'agenda n'a pas été vérifié, on le DIT. Jamais
-  // « Pas d'événement macro aujourd'hui », qui serait une affirmation fausse.
+  // « Pas d'annonce forte aujourd'hui », qui serait une affirmation fausse.
   if (agenda === null) {
     return titre + lignesFerie
       + '<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="background:#f4f4f6; border:1px solid #dcdce2; border-radius:8px; padding:8px 14px; font-size:16px; line-height:1.5; color:#5a5040;">Agenda indisponible ce matin. Consulte le calendrier économique avant l\'ouverture.</td></tr></table>';
   }
   if (!agenda.length) {
     return titre + lignesFerie
-      + '<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="background:#f4f4f6; border:1px solid #dcdce2; border-radius:8px; padding:8px 14px; font-size:16px; line-height:1.5; color:#5a5040;">Pas d\'événement macro aujourd\'hui.</td></tr></table>';
+      + '<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="background:#f4f4f6; border:1px solid #dcdce2; border-radius:8px; padding:8px 14px; font-size:16px; line-height:1.5; color:#5a5040;">Pas d\'annonce forte aujourd\'hui.</td></tr></table>';
   }
   const lignes = agenda.map((a, i) => {
     const b = i === agenda.length - 1 ? ' ' : 'border-bottom:1px solid #eee6cf; ';
