@@ -246,7 +246,7 @@
     { id: 'm05-l12', titre: "Bonus : la méthode Trader 360 et ta checklist avant séance",
       video: null, provisoire: true, minutes: 11, bonus: true,
       description: "Toute la méthode Trader 360 reprise étape par étape, en 11 minutes. Télécharge ta checklist avant séance, imprime-la et passe-la avant chaque séance.",
-      fichier: { url: '/assets/formation/checklist-avant-seance-trader360.pdf', libelle: 'Télécharger ta checklist avant séance (PDF)' } },
+      fichier: { url: '/assets/formation/checklist-avant-seance-trader360.pdf?v=20261223', libelle: 'Télécharger ta checklist avant séance (PDF)' } },
   ],
   '06': [
     { id: 'm06-l0', titre: "Renforcer ta psychologie de trader",

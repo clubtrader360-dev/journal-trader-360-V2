@@ -1075,10 +1075,9 @@
         .account-info { flex: 1; min-width: 0; }
         .account-name { font-weight: 600; font-size: 14px; color: var(--sidebar-text); }
         .account-size { font-size: 12px; color: var(--sidebar-text-muted); }
-        /* Compte (Manu 11/12) : nom + crayon tout à droite, puis type en pastille et solde */
+        /* Compte (Manu 22/12) : nom + crayon tout à droite, puis solde et type en pastille juste à droite */
         .acc-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .acc-row1 .account-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .acc-row1 .acc-type { flex-shrink: 0; }
         .acc-row1 .account-edit-btn { margin-left: auto; }
         .acc-row1 .account-edit-btn { flex-shrink: 0; padding: 4px 6px; font-size: 12px; margin-right: -14px; }
         .acc-row2 { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
@@ -1377,12 +1376,12 @@
         /* Flat navy background + V1 width */
         #mainApp .sidebar {
             background: #000B25;
-            width: 250px;
+            width: 262px; max-width: 86vw; /* 23/12 17h15 (Manu) : 292 trop large ; marges de 20 à 14 pour garder l'air devant les boutons */
         }
 
         /* Nav items: V1 padding + border 4px */
         #mainApp .sidebar-item {
-            padding: 16px 20px;
+            padding: 16px 14px;
             border-left-width: 4px;
         }
         #mainApp .sidebar-item:hover {
@@ -1836,11 +1835,11 @@
             gap: 5px;
         }
         .vacation-label i { font-size: 11px; opacity: 0.8; }
-        /* État via classe .is-paused sur le wrapper (le label gauche précède le toggle → pas de ~ fiable) */
-        .sidebar-vacation-toggle:not(.is-paused) .vacation-label-left  { color: #10b981; font-weight: 600; }
-        .sidebar-vacation-toggle:not(.is-paused) .vacation-label-right { opacity: 0.45; }
-        .sidebar-vacation-toggle.is-paused .vacation-label-right { color: #ac862b; font-weight: 600; }
-        .sidebar-vacation-toggle.is-paused .vacation-label-left  { opacity: 0.45; }
+        /* L'état vit sur le bloc (.is-paused). Le curseur est « active » en mode Trading. */
+        .sidebar-vacation-toggle:not(.is-paused) .vacation-label--trading { color: #10b981; font-weight: 600; }
+        .sidebar-vacation-toggle:not(.is-paused) .vacation-label--pause { opacity: 0.45; }
+        .sidebar-vacation-toggle.is-paused .vacation-label--pause { color: #ac862b; font-weight: 600; }
+        .sidebar-vacation-toggle.is-paused .vacation-label--trading { opacity: 0.45; }
         .vacation-toggle {
             position: relative;
             width: 50px; height: 26px;
@@ -2374,6 +2373,24 @@
         }
     </style>
 
+    <!-- Paramètres, en fenêtre (Manu, 23/12, 17h11). Modèle : réglages Apple et Linear, une ligne par sujet. -->
+    <div id="parametresModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="parametresTitre" onclick="if(event.target===this)window.fermerParametres()">
+        <div class="modal-content par-fenetre">
+            <div class="par-tete"><h2 id="parametresTitre">Paramètres</h2><button type="button" class="par-x" onclick="window.fermerParametres()" aria-label="Fermer">&times;</button></div>
+            <button type="button" class="par-ligne" onclick="window.fermerParametres(); window.personnaliserDashboard && window.personnaliserDashboard()">
+                <span class="par-ico"><i class="fas fa-table-columns" aria-hidden="true"></i></span>
+                <span class="par-corps"><span class="par-titre">Réglage du tableau de bord et disposition des colonnes</span><span class="par-desc">Affiche, masque ou déplace tes blocs.</span></span>
+                <i class="fas fa-chevron-right par-fleche" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="par-ligne pq-carte" onclick="window.ouvrirPourquoi && window.ouvrirPourquoi()" aria-haspopup="dialog">
+                <span class="par-ico"><i class="fas fa-bullseye" aria-hidden="true"></i></span>
+                <span class="par-corps"><span class="par-titre">Mon Pourquoi</span><span class="par-desc" data-pq="texte">Écris la raison qui te pousse à trader.</span></span>
+                <img class="par-photo" data-pq="image" src="" alt="" hidden>
+                <i class="fas fa-chevron-right par-fleche" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+
     <!-- Modal Édition Mon Pourquoi -->
     <div id="editMotivationModal" class="modal">
         <div class="modal-content" style="max-width: 700px;">
@@ -2454,6 +2471,27 @@
         </div>
     </div>
 
+    <!-- Mon Pourquoi, en fenêtre, ouverte depuis Paramètres (Manu, 23/12) -->
+    <div id="pourquoiModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="pourquoiTitre">
+        <div class="modal-content" style="max-width: 640px;">
+            <span class="close" onclick="closeModal('pourquoiModal')">&times;</span>
+            <h2 class="pq-titre" id="pourquoiTitre"><i class="fas fa-bullseye" aria-hidden="true"></i>Mon Pourquoi</h2>
+            <p class="pq-citation">« Celui qui a un pourquoi peut supporter presque n'importe quel comment. »<span>Friedrich Nietzsche</span></p>
+            <div id="motivationDisplay" class="hidden">
+                <div id="motivationImageContainer" class="hidden"><img id="motivationDisplayImage" class="pq-photo" src="" alt="Ta photo de motivation"></div>
+                <p id="motivationDisplayText" class="pq-texte"></p>
+                <div class="pq-bas">
+                    <label><input type="checkbox" id="showOnLoginCheckbox" onchange="updateShowOnLogin()"><span>Afficher à chaque connexion</span></label>
+                    <button type="button" class="pq-btn" onclick="closeModal('pourquoiModal'); openEditMotivationModal()"><i class="fas fa-pen" aria-hidden="true"></i>Modifier</button>
+                </div>
+            </div>
+            <div id="motivationEmpty">
+                <p class="pq-texte">Ton « Pourquoi » est la raison profonde qui te pousse à trader. Ajoute une photo et un texte, tu les retrouveras dans les moments difficiles.</p>
+                <div class="pq-bas"><button type="button" class="pq-btn" onclick="closeModal('pourquoiModal'); openEditMotivationModal()"><i class="fas fa-plus" aria-hidden="true"></i>Créer mon Pourquoi</button></div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Affichage Mon Pourquoi (à la connexion) -->
     <div id="motivationWelcomeModal" class="modal">
         <div class="modal-content" style="max-width: 700px;">
@@ -2519,10 +2557,11 @@
 <script src="/assets/coach-view.js"></script>
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261216b"></script>
-<script src="/supabase-trades.js?v=20261222q"></script>
-<script src="/supabase-journal.js?v=20261223g"></script>
+<script src="/supabase-trades.js?v=20261222r"></script>
+<script src="/assets/tenue-journal.js?v=20261223"></script>
+<script src="/supabase-journal.js?v=20261223m"></script>
 <script src="/supabase-payouts.js"></script>
-<script src="/supabase-motivation.js?v=20261220a"></script>
+<script src="/supabase-motivation.js?v=20261223b"></script>
 <script src="/supabase-account-costs.js"></script>
 <script src="/supabase-daily-fees.js"></script>
 <script src="/supabase-coach.js"></script>
@@ -2549,9 +2588,9 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=388"></script>
+<script src="/assets/appli-trader360.js?v=441"></script>
 <script src="/supabase-tradovate.js"></script>
-<script src="/assets/import-tradovate.js?v=15" defer></script>
+<script src="/assets/import-tradovate.js?v=18" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
 <!-- prompt-ia.js chargé UNIQUEMENT pour les élèves (voir supabase-auth.js) -->
 
@@ -2596,6 +2635,10 @@ function showAddAccountModal() {
 
             console.log('[UI] Données formulaire extraites:', accountData);
 
+        if (!accountData.type) { // 23/12 18h32 (Manu) : plus de « Démo » présélectionné, chacun choisit
+            alert('❌ Choisis le type du compte : démo, challenge ou financé.');
+            return;
+        }
         if (!accountData.prop_firm) {
             alert('❌ Choisis la prop firm du compte.');
             return;
@@ -2634,7 +2677,7 @@ function showAddAccountModal() {
 
             nameInput.value = '';
             sizeInput.value = ''; ['accountNumero', 'accountStartDate', 'accountStartBalance'].forEach(i => { const c = document.getElementById(i); if (c) c.value = ''; });
-            typeSelect.value = 'demo';
+            typeSelect.value = '';
 
             console.log('[UI] ✅ Formulaire réinitialisé');
         }
@@ -3363,6 +3406,10 @@ console.log('[OK] Fonctions modales exposées globalement');
 
         console.log('[UI] Données formulaire extraites:', accountData);
 
+        if (!accountData.type) { // 23/12 18h32 (Manu) : plus de « Démo » présélectionné, chacun choisit
+            alert('❌ Choisis le type du compte : démo, challenge ou financé.');
+            return;
+        }
         if (!accountData.prop_firm) {
             alert('❌ Choisis la prop firm du compte.');
             return;
@@ -3401,7 +3448,7 @@ console.log('[OK] Fonctions modales exposées globalement');
 
         nameInput.value = '';
         sizeInput.value = ''; ['accountNumero', 'accountStartDate', 'accountStartBalance'].forEach(i => { const c = document.getElementById(i); if (c) c.value = ''; });
-        typeSelect.value = 'demo';
+        typeSelect.value = '';
 
         console.log('[UI] ✅ Formulaire réinitialisé');
     }
@@ -3532,7 +3579,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261218d">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261223s">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="preload" as="image" href="/assets/marque/t360-logo-metal.png?v=3">
@@ -3543,10 +3590,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <link rel="stylesheet" href="/assets/formation-live.css">
     <!-- Le journal au style de l espace membre (14/10) : une peau, chargee en DERNIER,
          qui ne touche ni a la structure ni a l interieur des cartes. -->
-    <link rel="stylesheet" href="/assets/journal-or.css?v=20261218h">
-    <link rel="stylesheet" href="/assets/journal-quotidien.css?v=20261223h">
-    <link rel="stylesheet" href="/assets/checklist-seance.css">
-    <link rel="stylesheet" href="/assets/communaute.css?v=20261223e">
+    <link rel="stylesheet" href="/assets/journal-or.css?v=20261223z">
+    <link rel="stylesheet" href="/assets/journal-quotidien.css?v=20261223k">
+    <link rel="stylesheet" href="/assets/checklist-seance.css?v=20261223c">
+    <link rel="stylesheet" href="/assets/communaute.css?v=20261223s">
+    <link rel="stylesheet" href="/assets/accueil-fenetres.css?v=428">
     <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
     <!-- L ARRIVÉE SUR L ACCUEIL (03/12, Nadir : « sur ordi, ça affiche d abord le journal, puis
          ça passe sur l accueil »). Posé AVANT tout rendu : le voile de chargement (#cxVoile)
@@ -3753,29 +3801,41 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         <div role="main" tabindex="-1" class="flex-1 p-8 bg-gray-50 main-content">
             <!-- Dashboard Global -->
             <div id="coachDashboard" class="section">
-                <!-- #33 — 5 KPI agrégés -->
+                <!-- 23/12 18h30 (Manu) : le périmètre de TOUTE la page, en petits blocs visibles -->
+                <div id="coachPerimetre" class="coach-perim">
+                    <div class="coach-perim-groupe" role="group" aria-label="Membres"><span>Membres</span><div><button type="button" data-qui="tous" aria-pressed="true">Tous</button><button type="button" data-qui="eleves" aria-pressed="false">Élèves</button><button type="button" data-qui="coachs" aria-pressed="false">Coachs</button></div></div>
+                    <div class="coach-perim-groupe" role="group" aria-label="Comptes"><span>Comptes<small data-coach-mois></small></span><div><button type="button" data-comptes="tous" aria-pressed="true">Tous<small data-nb></small></button><button type="button" data-comptes="demo" aria-pressed="false">Démo<small data-nb></small></button><button type="button" data-comptes="challenge" aria-pressed="false">Challenge<small data-nb></small></button><button type="button" data-comptes="finances" aria-pressed="false">Financés<small data-nb></small></button></div></div>
+                </div>
+                <p id="coachPerimetreErreur" class="coach-perim-erreur" role="alert" hidden>Les données n'ont pas pu être chargées. Recharge la page.</p>
+
+                <!-- #33 — 6 KPI agrégés -->
                 <div class="traderzella-banner coach-kpi-5">
                     <div class="metric-item net-pnl">
-                        <div class="metric-header">P&L global <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Profit ou perte cumulé de tous les élèves depuis toujours (all-time).</span></i></div>
+                        <div class="metric-header">P&L global <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Profit ou perte cumulé depuis toujours, selon les blocs choisis en haut.</span></i></div>
                         <div class="metric-main"><div class="metric-value-large" id="coachGlobalPnl" style="font-size:1.7rem;">$0.00</div></div>
                     </div>
                     <div class="metric-item">
-                        <div class="metric-header">Élèves actifs <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Nombre d'élèves ayant tradé au moins une fois ce mois.</span></i></div>
+                        <div class="metric-header"><span id="coachActifsTitre">Élèves actifs</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Ceux qui ont tradé au moins une fois ce mois. Avec un type de compte choisi, sur ceux qui ont ce type de compte.</span></i></div>
                         <div class="metric-main"><div class="metric-value-medium" id="coachActiveStudents">0</div></div>
                     </div>
                     <div class="metric-item">
-                        <div class="metric-header">Win Rate moyen <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Moyenne du Win Rate de chaque élève actif ce mois (chaque élève compte pour 1).</span></i></div>
+                        <div class="metric-header">Checklists remplies <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Checklists d'avant séance validées ce mois.</span></i></div>
+                        <div class="metric-main"><div class="metric-value-medium" id="coachChecklists">0</div></div>
+                        <div class="coach-kpi-note" id="coachChecklistsAuj"></div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-header">Win Rate moyen <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Moyenne du Win Rate de chaque membre actif ce mois (chaque membre compte pour 1).</span></i></div>
                         <div class="metric-main">
                             <div class="metric-value-medium" id="coachGlobalWinRate">0%</div>
                             <div class="metric-bar-container"><div class="metric-bar-bg"><div class="metric-bar-fill green" id="coachWinRateBar" style="width: 0%;"></div></div></div>
                         </div>
                     </div>
                     <div class="metric-item">
-                        <div class="metric-header">Profit Factor <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Profits bruts ÷ pertes brutes, agrégés sur tous les élèves ce mois.</span></i></div>
+                        <div class="metric-header">Profit Factor <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Profits bruts ÷ pertes brutes, ce mois.</span></i></div>
                         <div class="metric-main"><div class="metric-value-medium" id="coachProfitFactor">0.00</div></div>
                     </div>
                     <div class="metric-item">
-                        <div class="metric-header">Total Trades <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Nombre total de trades exécutés par tous les élèves ce mois.</span></i></div>
+                        <div class="metric-header">Total Trades <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Nombre total de trades exécutés ce mois.</span></i></div>
                         <div class="metric-main">
                             <div class="metric-value-medium" id="coachTotalTrades">0</div>
                             <div class="metric-counters">
@@ -3808,10 +3868,18 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                     <label><input type="checkbox" id="coachShowR" onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Performance en RR</label>
                                     <label><input type="checkbox" id="coachShowPercent" onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Performance en %</label>
                                     <label><input type="checkbox" id="coachShowActionsErrors" checked onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Actions / Erreurs (✅/❌)</label>
+                                    <!-- 23/12 18h13 (Manu) : nombre d'élèves à cacher. Élèves / coachs et type de compte : blocs en haut de la page (18h30). -->
+                                    <label><input type="checkbox" id="coachShowStudents" checked onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Nombre d'élèves</label>
+                                    <!-- 23/12 18h42 (Manu) : les mêmes choix que les blocs du haut, reliés entre eux -->
+                                    <div class="coach-perim coach-perim--pignon">
+                                        <div class="coach-perim-groupe" role="group" aria-label="Membres"><span>Membres</span><div><button type="button" data-qui="tous" aria-pressed="true">Tous</button><button type="button" data-qui="eleves" aria-pressed="false">Élèves</button><button type="button" data-qui="coachs" aria-pressed="false">Coachs</button></div></div>
+                                        <div class="coach-perim-groupe coach-perim-groupe--4" role="group" aria-label="Comptes"><span>Comptes<small data-coach-mois></small></span><div><button type="button" data-comptes="tous" aria-pressed="true">Tous<small data-nb></small></button><button type="button" data-comptes="demo" aria-pressed="false">Démo<small data-nb></small></button><button type="button" data-comptes="challenge" aria-pressed="false">Challenge<small data-nb></small></button><button type="button" data-comptes="finances" aria-pressed="false">Financés<small data-nb></small></button></div></div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
+                        <p id="coachCalFiltre" class="coach-cal-filtre" aria-live="polite" hidden></p>
                         <!-- Header jours -->
                         <div class="grid grid-cols-7 gap-2 mb-3">
                             <div class="text-center font-semibold text-gray-600 text-xs py-1">Dim</div>
@@ -3840,14 +3908,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
                 <!-- Performance par Heure — pleine largeur (FIX C) -->
                 <div class="trader-card" style="padding: 24px; margin-top: 24px;">
-                    <h2 class="text-lg font-bold mb-4 flex items-center"><i class="fas fa-clock mr-2 text-blue-600"></i>Performance par Heure (tous élèves)</h2>
+                    <h2 class="text-lg font-bold mb-4 flex items-center"><i class="fas fa-clock mr-2 text-blue-600"></i><span>Performance par Heure (<span data-coach-portee>élèves et coachs</span>)</span></h2>
                     <div style="height: 360px;"><canvas id="globalHourlyChart"></canvas></div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
                     <!-- Trader 360 Score — card dédiée avec grand radar (FIX B) -->
                     <div class="trader-card" style="padding: 24px; text-align: center;">
-                        <h2 class="text-xl font-bold mb-1" style="color: var(--color-gold, #d4af37);">Trader 360 Score — moyenne des élèves</h2>
+                        <h2 class="text-xl font-bold mb-1" style="color: var(--color-gold, #d4af37);">Trader 360 Score, moyenne (<span data-coach-portee>élèves et coachs</span>)</h2>
                         <div class="metric-value-large" id="coachT360Score" style="font-size: 2.2rem;">0.0</div>
                         <div style="font-size: 0.78rem; color: var(--aube-text-secondary, rgba(255,255,255,0.6)); margin-bottom: 6px;">moyenne simple des 6 composantes</div>
                         <div id="coachT360Radar" style="display:flex; justify-content:center;"></div>
@@ -3855,18 +3923,18 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
                     <!-- Régularité des Profits Globale -->
                     <div class="trader-card" style="padding: 24px;">
-                        <h2 class="text-xl font-bold mb-4 flex items-center">📊 Régularité des Profits (Moyenne Élèves)
-                            <i class="fas fa-info-circle ml-2 text-gray-400" style="font-size: 0.9rem; cursor: help;" title="Concentration moyenne des profits des élèves. Plus bas = plus régulier."></i>
+                        <h2 class="text-xl font-bold mb-4 flex items-center">📊 Régularité des Profits
+                            <i class="fas fa-info-circle ml-2 text-gray-400" style="font-size: 0.9rem; cursor: help;" title="Concentration moyenne des profits. Plus bas = plus régulier."></i>
                         </h2>
                         <div class="text-center mt-6">
                             <div class="text-5xl font-bold mb-2" id="globalConsistencyRatio" style="color: #f59e0b;">0%</div>
-                            <div class="text-sm text-gray-600 mb-4">moyenne de régularité des élèves</div>
+                            <div class="text-sm text-gray-600 mb-4">moyenne (<span data-coach-portee>élèves et coachs</span>)</div>
                             <div class="w-full bg-gray-200 rounded-full h-4 mb-4">
                                 <div id="globalConsistencyBar" class="h-4 rounded-full transition-all duration-500" style="width: 0%; background: linear-gradient(to right, #10b981, #f59e0b, #ef4444);"></div>
                             </div>
                             <div class="mt-4 p-4 rounded-lg consistency-interpretation-card" id="globalConsistencyInterpretation">
                                 <div class="text-sm font-semibold" id="globalConsistencyLabel" style="color: var(--aube-text-primary, #1a1208);">Excellent</div>
-                                <div class="text-xs mt-1" id="globalConsistencyDesc" style="color: var(--aube-text-secondary, rgba(0, 11, 37, 0.6));">Les profits des élèves sont bien répartis</div>
+                                <div class="text-xs mt-1" id="globalConsistencyDesc" style="color: var(--aube-text-secondary, rgba(0, 11, 37, 0.6));">Les profits sont bien répartis</div>
                             </div>
                         </div>
                     </div>
@@ -3875,7 +3943,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <!-- Engagement quotidien — checklist & journal (FIX G), pleine largeur -->
                 <div class="trader-card" style="padding: 24px; margin-top: 24px;">
                     <h2 class="text-lg font-bold mb-1 flex items-center"><i class="fas fa-clipboard-check mr-2 text-amber-600"></i>Engagement quotidien — Checklist &amp; Journal (ce mois)</h2>
-                    <div style="font-size:11px; color:var(--aube-text-secondary, rgba(255,255,255,0.55)); margin-bottom:10px;">Nb d'élèves ayant validé leur checklist et rempli leur journal chaque jour.</div>
+                    <div style="font-size:11px; color:var(--aube-text-secondary, rgba(255,255,255,0.55)); margin-bottom:10px;">Nombre de membres ayant validé leur checklist et rempli leur journal chaque jour (<span data-coach-portee>élèves et coachs</span>).</div>
                     <div style="height: 300px;"><canvas id="coachEngagementChart"></canvas></div>
                 </div>
 
@@ -3895,7 +3963,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
                     <!-- Discipline de sortie (ex-Analyse Protections, FIX D : renommage SL/TP) -->
                     <div class="trader-card" style="padding: 24px;">
-                        <h2 class="text-lg font-bold mb-4 flex items-center"><i class="fas fa-shield-alt mr-2 text-green-600"></i>Discipline de sortie (tous élèves)</h2>
+                        <h2 class="text-lg font-bold mb-4 flex items-center"><i class="fas fa-shield-alt mr-2 text-green-600"></i><span>Discipline de sortie (<span data-coach-portee>élèves et coachs</span>)</span></h2>
                         <div id="globalDisciplineContainer" class="space-y-3"><div class="text-center text-gray-500 py-6 text-sm">Chargement…</div></div>
                     </div>
                     <!-- Analyse des Protections — types réels (FIX D : parse trades.protections) -->
@@ -4545,30 +4613,75 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();Acces.entrer('formation')}">
                     <i class="fas fa-graduation-cap mr-3" aria-hidden="true"></i>Formation
                 </div>
+                <!-- 23/12 17h39 (Manu) : la checklist du jour à la place du curseur Trading / Pause, avec le stylo de l'Accueil. Coche quand elle est validée. -->
+                <button type="button" class="menu-ck" id="menuChecklist" onclick="showSection('checklist'); if (window.innerWidth < 1024) window.closeSidebar();" aria-label="Remplir la checklist du jour">
+                    <i class="fas fa-clipboard-check menu-ck__ico" aria-hidden="true"></i><span>Checklist</span>
+                    <span class="menu-ck__rond" aria-hidden="true"><svg class="menu-ck__stylo" viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg><svg class="menu-ck__coche" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+                </button>
+            </div>
+
+            <nav class="mt-6">
+                <div class="sidebar-item active" data-section="dashboard" onclick="showSection('dashboard')">
+                    <i class="fas fa-tachometer-alt mr-3"></i>Tableau de bord
+                </div>
+                <div class="sidebar-item" data-section="tradelog" onclick="showSection('tradelog')">
+                    <i class="fas fa-list mr-3"></i>Journal des Trades
+                </div>
+                <div class="sidebar-item" data-section="dailyjournal" onclick="showSection('dailyjournal')">
+                    <i class="fas fa-book mr-3"></i>Journal Quotidien
+                </div>
+                <!-- 23/12 17h56 (Manu) : la Checklist est en haut du menu, plus dans la liste. -->
+                <div class="sidebar-item" data-section="accounting" onclick="showSection('accounting')">
+                    <i class="fas fa-wallet mr-3"></i>Comptabilité
+                </div>
+                <!-- 16/12 (Manu) : plus de rubrique Replays dans le journal. Les replays s'ouvrent depuis
+                     Communauté > Résultats et replay des séances (carte « Voir le replay » de chaque séance). -->
+                <!-- 23/12 17h19 (Manu) : plus de rubrique Mon Profil. La page s'ouvre par la photo > « Réglages du compte ». -->
+                <!-- Analyse IA : une seule entrée ; la fenêtre propose d'abord d'exporter le journal (période à cocher) -->
+                <select id="exportPeriodSelect" aria-hidden="true" tabindex="-1" style="display: none;">
+                    <option value="all">Tout l'historique</option>
+                    <option value="last7">7 derniers jours</option>
+                    <option value="last30">30 derniers jours</option>
+                    <option value="thisMonth">Mois en cours</option>
+                    <option value="lastMonth">Mois précédent</option>
+                </select>
+                <div class="sidebar-item" onclick="window.openIAModal()">
+                    <i class="fas fa-brain mr-3"></i>Analyse IA
+                </div>
+                <!-- Paramètres (Manu, 23/12, 17h11) : une fenêtre, pas une page -->
+                <div class="sidebar-item" id="menuParametres" onclick="window.ouvrirParametres()">
+                    <i class="fas fa-cog mr-3" style="color: #ac862b;"></i>Paramètres
+                </div>
+                <div id="sidebarDashActions" style="display: none; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 20px 6px;">
+                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('add')"><i class="fas fa-plus"></i> Métrique</button>
+                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('reset')">Restaurer l'origine</button>
+                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('cancel')">Annuler</button>
+                        <button type="button" class="dash-btn dash-btn-gold" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('save')">Sauvegarder</button>
+                    </div>
+                <!-- Trading / Pause, entre Paramètres et Comptes actifs (Manu, 23/12, 17h39) -->
+                <div class="menu-mode">
                 <!-- Mode Pause (vacances) — #59 -->
                 <div class="sidebar-vacation-toggle" style="margin-top: 18px; padding: 10px 20px; display: flex; align-items: center; gap: 10px; justify-content: center;">
-                    <span class="vacation-label vacation-label-left" id="vacationLabelLeft">
-                        <i class="fas fa-chart-line" aria-hidden="true"></i> Trading
-                    </span>
-                    <div class="vacation-toggle" id="vacationToggle" role="switch" aria-checked="false" tabindex="0"
-                         onclick="toggleVacationMode()" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleVacationMode();}"
-                         aria-label="Basculer entre mode Trading et mode Pause">
-                        <div class="vacation-toggle-slider"></div>
-                    </div>
-                    <span class="vacation-label vacation-label-right" id="vacationLabelRight">
+                    <!-- 23/12 17h47 (Manu) : Pause à gauche, Trading à droite. Trading enclenché = curseur à droite. En base, vacation_mode ne change pas de sens. -->
+                    <span class="vacation-label vacation-label--pause">
                         Pause <i class="fas fa-umbrella-beach" aria-hidden="true"></i>
                     </span>
-                    <button type="button" class="jq-i jq-i--pause" aria-label="À quoi sert le mode Pause" aria-expanded="false" aria-controls="jqAidePause">i</button>
+                    <div class="vacation-toggle active" id="vacationToggle" role="switch" aria-checked="true" tabindex="0"
+                         onclick="toggleVacationMode()" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleVacationMode();}"
+                         aria-label="Mode Trading">
+                        <div class="vacation-toggle-slider"></div>
+                    </div>
+                    <span class="menu-mode__droite"><span class="vacation-label vacation-label--trading">Trading</span>
+                    <button type="button" class="jq-i jq-i--pause" aria-label="À quoi sert le mode Pause" aria-expanded="false" aria-controls="jqAidePause">i</button></span>
                 </div>
                 <div class="vacation-active-banner" id="vacationActiveBanner" aria-live="polite" style="margin: 0 20px;">
                     🌴 Mode Pause actif — tu n'apparaîtras pas comme inactif côté coach
                 </div>
                 <!-- Manu 23/12, 15h08 : un petit « i » à côté de Pause -->
                 <p class="jq-aide jq-aide--pause" id="jqAidePause" role="note" hidden>À mettre quand tu arrêtes de trader quelques jours. Tu n'es plus compté comme inactif, le brief et le rapport sont suspendus. Tes chiffres ne bougent pas.</p>
-            </div>
-
-            <!-- Accounts Section -->
-            <div class="p-4 border-b border-gray-700">
+                </div>
+                <!-- Comptes actifs : juste sous Paramètres, à place fixe (Manu, 23/12, 16h58) -->
+                <div id="activeAccountsBlock" class="menu-comptes-actifs">
                 <!-- Section Compte actif (avec accordion + drop zone) -->
                 <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('active')">
                     <h3 class="font-semibold sidebar-section-title" style="white-space: nowrap; font-size: 0.9375rem; display: flex; align-items: center;">
@@ -4582,7 +4695,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             .acc-hbtn input { width: 14px; height: 14px; margin: 0; accent-color: #ac862b; cursor: pointer; }
                             .acc-hbtn[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; white-space: nowrap; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 6px; background: #111; color: #f4e4c1; border: 1px solid rgba(212,175,55,0.35); z-index: 80; pointer-events: none; }
                         </style>
-                        <label class="acc-hbtn" data-tip="Tout cocher">
+                        <label class="acc-hbtn acc-tout-cocher" data-tip="Tout cocher">
                             <input type="checkbox" id="selectAllSidebarAccounts" onchange="toggleAllSidebarAccounts(this.checked)">
                         </label>
                         <button type="button" class="acc-hbtn" id="accountsMenuBtn" onmouseenter="window.openAccountsMenu(this)" onmouseleave="window.closeAccountsMenuSoon()" onclick="event.stopPropagation(); window.toggleAccountsMenu(event)"><i class="fas fa-bars" style="font-size: 12px;"></i></button>
@@ -4600,57 +4713,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                      ondragover="handleDragOver(event)" ondrop="handleDrop(event, 'active')" ondragleave="handleDragLeave(event)">
                     <!-- Accounts will be populated here -->
                 </div>
-                
-
-            </div>
-            
-            <nav class="mt-6">
-                <div class="sidebar-item active" data-section="dashboard" onclick="showSection('dashboard')">
-                    <i class="fas fa-tachometer-alt mr-3"></i>Tableau de bord
-                </div>
-                <div class="sidebar-item" data-section="tradelog" onclick="showSection('tradelog')">
-                    <i class="fas fa-list mr-3"></i>Journal des Trades
-                </div>
-                <div class="sidebar-item" data-section="dailyjournal" onclick="showSection('dailyjournal')">
-                    <i class="fas fa-book mr-3"></i>Journal Quotidien
-                </div>
-                <div class="sidebar-item" data-section="checklist" onclick="showSection('checklist')">
-                    <i class="fas fa-clipboard-check mr-3"></i>Checklist
-                </div>
-                <div class="sidebar-item" data-section="accounting" onclick="showSection('accounting')">
-                    <i class="fas fa-wallet mr-3"></i>Comptabilité
-                </div>
-                <!-- 16/12 (Manu) : plus de rubrique Replays dans le journal. Les replays s'ouvrent depuis
-                     Communauté > Résultats et replay des séances (carte « Voir le replay » de chaque séance). -->
-                <div class="sidebar-item" data-section="myProfile" onclick="showSection('myProfile')">
-                    <i class="fas fa-user-cog mr-3"></i>Mon Profil
-                </div>
-                <!-- Analyse IA : une seule entrée ; la fenêtre propose d'abord d'exporter le journal (période à cocher) -->
-                <select id="exportPeriodSelect" aria-hidden="true" tabindex="-1" style="display: none;">
-                    <option value="all">Tout l'historique</option>
-                    <option value="last7">7 derniers jours</option>
-                    <option value="last30">30 derniers jours</option>
-                    <option value="thisMonth">Mois en cours</option>
-                    <option value="lastMonth">Mois précédent</option>
-                </select>
-                <div class="sidebar-item" onclick="window.openIAModal()" style="margin-top: 10px;">
-                    <i class="fas fa-brain mr-3"></i>Analyse IA
-                </div>
-                <!-- Paramètres (ex « Personnaliser mon dashboard ») : les 4 actions s'affichent dessous en mode édition -->
-                <div class="sidebar-item" onclick="window.personnaliserDashboard && window.personnaliserDashboard()">
-                    <i class="fas fa-cog mr-3" style="color: #ac862b;"></i>Paramètres
-                </div>
-                <div id="sidebarDashActions" style="display: none; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 20px 6px;">
-                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('add')"><i class="fas fa-plus"></i> Métrique</button>
-                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('reset')">Restaurer l'origine</button>
-                        <button type="button" class="dash-btn dash-btn-ghost" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('cancel')">Annuler</button>
-                        <button type="button" class="dash-btn dash-btn-gold" style="font-size: 11px; padding: 6px 4px; justify-content: center;" onclick="window.dashAct && window.dashAct('save')">Sauvegarder</button>
-                    </div>
-                <div class="sidebar-item" data-section="motivation" onclick="showSection('motivation')">
-                    <i class="fas fa-bullseye mr-3" style="color: #ac862b;"></i>Mon Pourquoi
                 </div>
                 <!-- Section Compte inactif, ex « Comptes Cramés » (Nadir, 27/10) - TOUJOURS VISIBLE -->
-                <div id="blownAccountsSection" style="display: block; margin: 10px 20px 0; padding-top: 12px; padding-bottom: 6px; border-top: 1px solid var(--sidebar-divider); border-bottom: 1px solid var(--sidebar-divider);">
+                <div id="blownAccountsSection" style="display: block; margin: 10px 14px 0; padding-top: 12px; padding-bottom: 6px; border-top: 1px solid var(--sidebar-divider); border-bottom: 1px solid var(--sidebar-divider);">
                     <div class="flex justify-between items-center mb-3 cursor-pointer" onclick="toggleAccountsSection('blown')"
                          ondragover="event.preventDefault()" ondrop="handleDrop(event, 'blown')">
                         <h3 class="font-semibold sidebar-section-title" style="white-space: nowrap; font-size: 0.9375rem; display: flex; align-items: center;">
@@ -4686,10 +4751,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                 <div id="logoutBtn" class="sidebar-item logoutBtn" data-action="logout" style="display: none !important; margin-top: 20px; border-top: 1px solid var(--sidebar-divider); padding-top: 20px;">
                     <i class="fas fa-sign-out-alt mr-3"></i>Déconnexion
-                </div>
-                <!-- Connexion API : pas encore disponible, non cliquable -->
-                <div class="sidebar-item" aria-disabled="true" style="opacity: .45; cursor: default; pointer-events: none;">
-                    <i class="fas fa-plug mr-3"></i>Connexion API <span style="font-size: 11px; margin-left: 4px;">(bientôt)</span>
                 </div>
 
                 <!-- Réseaux Trader 360 (mêmes liens que les mails) -->
@@ -4887,7 +4948,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <!-- Avg win/loss trade -->
                     <div class="metric-item">
                         <div class="metric-header">
-                            Avg win/loss<span class="t360-titre-long"> trade</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Le ratio entre le gain moyen par trade gagnant et la perte moyenne par trade perdant. Un ratio > 1 signifie que vos gains moyens dépassent vos pertes moyennes.</span></i>
+                            Avg win/loss <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Calculé par trade. En vert, votre gain moyen sur un trade gagnant. En rouge, votre perte moyenne sur un trade perdant. Le grand chiffre divise le gain moyen par la perte moyenne. Au-dessus de 1, un trade gagnant vous rapporte en moyenne plus que ce qu'un trade perdant vous coûte.</span></i>
                         </div>
                         <div class="metric-main">
                             <div class="metric-value-medium" id="avgWinLossValue">0.00</div>
@@ -4902,17 +4963,18 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </div>
                     </div>
 
-                    <!-- RR1/RR2 Atteint -->
+                    <!-- Tenue du journal (Manu 23/12, 14h42), à la place de RR1/RR2 qui devient un gros bloc plus bas. Calcul : assets/tenue-journal.js -->
                     <div class="metric-item">
                         <div class="metric-header">
-                            RR1/RR2<span class="t360-hors-appli"> atteint</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Nombre de trades où vous avez atteint RR1 ou RR2 pendant le trade. Cela permet d'identifier les opportunités où vous auriez pu optimiser votre sortie.</span></i>
+                            <span class="t360-titre-long">Tenue du journal</span><span class="t360-titre-court">Tenue</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Note sur 100 de la tenue de votre journal. 40 points si le journal est rempli chaque jour où vous tradez. 20 points si la checklist est validée ces jours-là. 25 points pour des séances détaillées : texte, émotions avant et après, points positifs ou erreurs, capture. 15 points pour des trades détaillés : setup, stop, méthode cochée.</span></i>
                         </div>
                         <div class="metric-main">
-                            <div class="metric-value-medium" id="rrAtteintsValue">0 trades</div>
-                            <!-- Deux petits carrés verts, RR1 et RR2 (Manu 11/12) -->
-                            <div class="kpi-squares">
-                                <div class="kpi-sq kpi-sq-ok"><span>RR1</span><b id="rr1Count">0</b></div>
-                                <div class="kpi-sq kpi-sq-ok"><span>RR2</span><b id="rr2Count">0</b></div>
+                            <div class="metric-value-medium" id="tenueJournalValue">—</div>
+                            <div class="metric-bar-container">
+                                <div class="metric-bar-bg">
+                                    <div class="metric-bar-fill green" id="tenueJournalBar" style="width: 0%;"></div>
+                                </div>
+                                <!-- Comme Profit factor : ni « Journal 0/0 » ni « Checklist 0/0 » (Manu 23/12, 19h48) -->
                             </div>
                         </div>
                     </div>
@@ -4932,7 +4994,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <!-- Répartition par actif (camembert, Manu 11/12) -->
                     <div class="metric-item" id="assetPieCard">
                         <div class="metric-header">
-                            Répartition<span class="t360-titre-long"> par actif</span> <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Part de vos trades sur chaque actif.<span id="assetPieLegendeI" style="display: block; margin-top: 6px;"></span></span></i>
+                            Répartition <i class="fas fa-info-circle info-icon" style="color: #ccc;"><span class="tooltip">Répartition par actif. Chaque part montre le pourcentage de vos trades pris sur cet actif.<span id="assetPieLegendeI" style="display: block; margin-top: 6px;"></span></span></i>
                         </div>
                         <!-- Hauteur fixe : la carte ne grandit pas et ne décale pas les autres (Manu 11/12) -->
                         <div class="metric-main pie-main" style="align-self: stretch; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; height: 118px; overflow: hidden;">
@@ -5008,6 +5070,24 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                                 <input type="checkbox" id="calShowSun" onchange="window.applyCalendarWeekend()" class="mr-2" style="accent-color: #ac862b;">
                                                 <span class="text-sm">Afficher le dimanche</span>
                                             </label>
+                                            <!-- Ronds d'import à côté du calendrier, éteints par défaut (Manu, 23/12, 17h25). Lignes montrées par import-tradovate.js
+                                                 aux seuls membres qui ont l'import. -->
+                                            <label class="flex items-center cursor-pointer hover:bg-gray-50 p-2 rounded" data-import-calendrier style="display: none;">
+                                                <input type="checkbox" id="calImportTopstepX" onchange="window.appliquerImportsCalendrier()" class="mr-2" style="accent-color: #ac862b;">
+                                                <span class="text-sm">Import TopstepX</span>
+                                            </label>
+                                            <label class="flex items-center cursor-pointer hover:bg-gray-50 p-2 rounded" data-import-calendrier style="display: none;">
+                                                <input type="checkbox" id="calImportTradovate" onchange="window.appliquerImportsCalendrier()" class="mr-2" style="accent-color: #ac862b;">
+                                                <span class="text-sm">Import Tradovate</span>
+                                            </label>
+                                            <script>
+                                                window.appliquerImportsCalendrier = function () {
+                                                    [['calImportTopstepX', 'itvRondTopstepX'], ['calImportTradovate', 'itvRond']].forEach(function (x) {
+                                                        var c = document.getElementById(x[0]), b = document.getElementById(x[1]);
+                                                        if (b) b.style.display = c && c.checked ? '' : 'none';
+                                                    });
+                                                };
+                                            </script>
                                         </div>
                                     </div>
                                 </div>
@@ -5350,6 +5430,21 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             </div>
                         </div>
                         
+                        <!-- RR1/RR2 atteint : ancienne petite carte du haut, devenue un bloc à part (Manu 23/12, 14h42) -->
+                        <div class="trader-card p-4 mt-6">
+                            <h3 class="text-lg font-semibold mb-4 flex items-center">
+                                <i class="fas fa-bullseye text-green-600 mr-2"></i>
+                                RR1/RR2 atteint <i class="fas fa-info-circle info-icon" style="color: #ccc; margin-left: 8px;"><span class="tooltip">Nombre de trades où vous avez atteint RR1 ou RR2 pendant le trade. Cela permet d'identifier les opportunités où vous auriez pu optimiser votre sortie.</span></i>
+                            </h3>
+                            <div class="rr-bloc">
+                                <div class="metric-value-medium" id="rrAtteintsValue">0 trades</div>
+                                <div class="kpi-squares">
+                                    <div class="kpi-sq kpi-sq-ok"><span>RR1</span><b id="rr1Count">0</b></div>
+                                    <div class="kpi-sq kpi-sq-ok"><span>RR2</span><b id="rr2Count">0</b></div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Tendance/Contre-tendance Analysis Module -->
                         <div class="trader-card p-4 mt-6">
                             <h3 class="text-lg font-semibold mb-4 flex items-center">
@@ -5383,7 +5478,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <h3 class="text-lg font-semibold mb-2 flex items-center">
                             Trader 360 Score <i class="fas fa-info-circle info-icon text-gray-400 ml-2"><span class="tooltip">Score global évaluant votre performance de trading sur plusieurs critères : win rate, profit factor, consistency, et gestion du risque.</span></i>
                         </h3>
-                        <div class="chart-container" style="height: 335px; display: flex; align-items: center; justify-content: center; margin-top: -18px;">
+                        <div class="chart-container" style="height: 335px; display: flex; align-items: center; justify-content: center; margin: -18px -16px 0; width: calc(100% + 32px); max-width: none;">
                             <canvas id="traderScoreChart"></canvas>
                         </div>
                         <div class="mt-1 text-center">
@@ -5577,7 +5672,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         window.applyMantraPos();
                         ['traderScoreChart', 'dailyPnlChart', 'durationChart'].forEach(function (id) { var c = card(id); if (c) side2.appendChild(c); });
                         // Taille au choix des cartes de la colonne du calendrier : en long ou en carré (Manu 11/12)
-                        var SIZE_IDS = ['pnlDrawdownChart', 'tradeTimeChart', 'consistencyRatio', 'dailyPnlChart', 'durationChart', 'traderScoreChart', 'mantraText', 'recentTradesContainer', 'trendAnalysisContainer', 'protectionAnalysisContainer', 'warningsBanner'];
+                        var SIZE_IDS = ['pnlDrawdownChart', 'tradeTimeChart', 'consistencyRatio', 'dailyPnlChart', 'durationChart', 'traderScoreChart', 'mantraText', 'recentTradesContainer', 'trendAnalysisContainer', 'protectionAnalysisContainer', 'rrAtteintsValue', 'warningsBanner'];
                         var cardOf = function (id) { var e = document.getElementById(id); if (!e) return null; return id === 'warningsBanner' ? e : (e.closest('.trader-card') || e); };
                         SIZE_IDS.forEach(function (id) {
                             var c = cardOf(id); if (!c) return;
@@ -5591,7 +5686,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             h.appendChild(b);
                         });
                         // Une carte posée sous le calendrier garde sa taille de carré, elle ne s'étire pas toute seule (Manu 11/12)
-                        var SIZE_DEFAULTS = { pnlDrawdownChart: 'sq', tradeTimeChart: 'sq', consistencyRatio: 'sq', dailyPnlChart: 'sq', durationChart: 'sq', traderScoreChart: 'sq', mantraText: 'long', recentTradesContainer: 'sq', trendAnalysisContainer: 'sq', protectionAnalysisContainer: 'sq', warningsBanner: 'sq' };
+                        var SIZE_DEFAULTS = { pnlDrawdownChart: 'sq', tradeTimeChart: 'sq', consistencyRatio: 'sq', dailyPnlChart: 'sq', durationChart: 'sq', traderScoreChart: 'sq', mantraText: 'long', recentTradesContainer: 'sq', trendAnalysisContainer: 'sq', protectionAnalysisContainer: 'sq', rrAtteintsValue: 'sq', warningsBanner: 'sq' };
                         window.T360CardSizes = Object.assign({}, SIZE_DEFAULTS, window.T360CardSizes || {});
                         window.applyCardSizes = function () {
                             SIZE_IDS.forEach(function (id) {
@@ -6044,93 +6139,16 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             </div>
                         </div>
 
+                        <!-- 23/12 18h09 (Manu) : le PDF de la formation, le même fichier que le bonus du module 5 -->
+                        <a class="cs-pdf" href="/assets/formation/checklist-avant-seance-trader360.pdf?v=20261223" target="_blank" rel="noopener">
+                            <i class="fas fa-file-pdf" aria-hidden="true"></i>
+                            <span><b>Checklist avant séance</b><small>Le PDF de la formation, à imprimer</small></span>
+                        </a>
+
                     </div>
                 </div>
             </div>
             </div>
-
-            <!-- Section Mon Pourquoi -->
-            <div id="motivation" class="section hidden">
-        <div class="container mx-auto px-4 py-8" style="min-height: calc(100vh - 100px);">
-            <div class="max-w-5xl mx-auto">
-                <!-- Header avec icône dorée -->
-                <div class="flex items-center gap-4 mb-6">
-                    <div class="w-20 h-20 rounded-full flex items-center justify-center" style="background: linear-gradient(135deg, #ac862b 0%, #d4af37 100%); box-shadow: 0 6px 20px rgba(172, 134, 43, 0.4);">
-                        <i class="fas fa-bullseye text-white text-4xl"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-4xl font-bold" style="color: #ac862b;">MON POURQUOI</h1>
-                        <p class="text-gray-600 text-lg mt-2">Ma motivation profonde pour réussir dans le trading</p>
-                    </div>
-                </div>
-
-                <!-- Citation inspirante -->
-                <div class="bg-gradient-to-r from-[#ac862b]/10 to-[#d4af37]/10 border-l-4 border-[#ac862b] p-6 rounded-xl mb-8 shadow-sm">
-                    <p class="text-xl text-gray-800 italic text-center font-medium leading-relaxed">
-                        "Celui qui a un pourquoi peut supporter presque n'importe quel comment."
-                    </p>
-                    <p class="text-sm text-gray-600 text-center mt-3">— Friedrich Nietzsche</p>
-                </div>
-
-                <!-- Affichage de la motivation -->
-                <div id="motivationDisplay" class="hidden">
-                    <div class="bg-white rounded-2xl shadow-2xl overflow-hidden pourquoi-glass-card" style="border: 4px solid #ac862b;">
-                        <!-- Image -->
-                        <div id="motivationImageContainer" class="hidden">
-                            <img id="motivationDisplayImage" src="" alt="Mon Pourquoi" class="w-full" style="max-height: 500px; object-fit: cover;">
-                        </div>
-                        
-                        <!-- Texte -->
-                        <div class="p-10">
-                            <div class="flex items-start gap-6 mb-8">
-                                <div class="flex-shrink-0">
-                                    <i class="fas fa-quote-left text-5xl text-[#ac862b] opacity-20"></i>
-                                </div>
-                                <div class="flex-1">
-                                    <p id="motivationDisplayText" class="text-2xl text-gray-800 leading-relaxed whitespace-pre-wrap font-light"></p>
-                                </div>
-                                <div class="flex-shrink-0">
-                                    <i class="fas fa-quote-right text-5xl text-[#ac862b] opacity-20"></i>
-                                </div>
-                            </div>
-                            
-                            <!-- Options -->
-                            <div class="pt-6 border-t-2 border-gray-200 flex flex-col md:flex-row items-center justify-between gap-4">
-                                <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-3 rounded-lg transition-all">
-                                    <input type="checkbox" id="showOnLoginCheckbox" onchange="updateShowOnLogin()" class="w-6 h-6 accent-[#ac862b] cursor-pointer">
-                                    <span class="text-gray-700 font-medium text-lg">✨ Afficher à chaque connexion</span>
-                                </label>
-                                <button onclick="openEditMotivationModal()" class="px-8 py-3 rounded-xl font-semibold text-lg transition-all shadow-lg hover:shadow-xl" style="background: #ac862b; color: white;">
-                                    <i class="fas fa-edit mr-2"></i>Modifier mon Pourquoi
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- État vide (première fois) - VISIBLE PAR DÉFAUT -->
-                <div id="motivationEmpty">
-                    <div class="bg-white rounded-2xl shadow-2xl p-16 text-center" style="border: 4px dashed #ac862b;">
-                        <div class="w-32 h-32 mx-auto mb-8 rounded-full flex items-center justify-center animate-pulse" style="background: linear-gradient(135deg, #ac862b 0%, #d4af37 100%); box-shadow: 0 8px 30px rgba(172, 134, 43, 0.5);">
-                            <i class="fas fa-bullseye text-white text-6xl"></i>
-                        </div>
-                        <h2 class="text-4xl font-bold text-gray-900 mb-4">Définissez votre "Pourquoi"</h2>
-                        <p class="text-xl text-gray-600 mb-4 max-w-3xl mx-auto leading-relaxed">
-                            <strong style="color: #ac862b;">Votre "Pourquoi"</strong> est la raison profonde qui vous pousse à trader.
-                        </p>
-                        <p class="text-lg text-gray-600 mb-10 max-w-3xl mx-auto leading-relaxed">
-                            Ajoutez une <strong>photo</strong> (votre famille, vos objectifs, vos rêves) et un <strong>texte</strong> 
-                            qui vous rappelleront pourquoi vous faites tout ça. Dans les moments difficiles, c'est cette motivation 
-                            qui vous aidera à tenir le cap.
-                        </p>
-                        <button onclick="openEditMotivationModal()" class="px-12 py-4 rounded-xl font-bold text-xl transition-all shadow-xl hover:shadow-2xl transform hover:scale-105" style="background: linear-gradient(135deg, #ac862b 0%, #d4af37 100%); color: white;">
-                            <i class="fas fa-plus-circle mr-3"></i>Créer mon Pourquoi
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- Section Connexions (Tradovate) -->
     <div id="connections" class="section hidden">
@@ -6232,37 +6250,25 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Mon Profil (élève) — infos + changement d'email -->
     <div id="myProfile" class="section hidden">
         <div class="section-header">
-            <h1>Mon Profil</h1>
-            <p class="text-gray-600">Tes informations et l'adresse qui reçoit tes rapports.</p>
+            <h1>Réglages du compte</h1>
         </div>
 
-        <div class="profile-grid">
-            <!-- Card 1 : Mes infos (lecture seule) -->
-            <div class="trader-card p-6 profile-card">
-                <h2 class="profile-card-title"><i class="fas fa-id-card mr-2"></i>Mes infos</h2>
-                <div class="profile-field">
-                    <div class="profile-label">Nom</div>
-                    <div class="profile-value" id="profileName">—</div>
+        <div class="profil-pile">
+            <!-- Infos et email dans le même bloc (Manu, 23/12, 17h11) -->
+            <div class="trader-card profile-card profil-bloc">
+                <h2 class="par-titre">Mes infos</h2>
+                <div class="profil-trio">
+                    <div><div class="profile-label">Nom</div><div class="profile-value" id="profileName">—</div></div>
+                    <div><div class="profile-label">Statut</div><div class="profile-value"><span id="profileStatus" class="profile-badge">—</span></div></div>
+                    <div><div class="profile-label">Date d'inscription</div><div class="profile-value" id="profileJoined">—</div></div>
                 </div>
-                <div class="profile-field">
-                    <div class="profile-label">Statut</div>
-                    <div class="profile-value"><span id="profileStatus" class="profile-badge">—</span></div>
-                </div>
-                <div class="profile-field">
-                    <div class="profile-label">Date d'inscription</div>
-                    <div class="profile-value" id="profileJoined">—</div>
-                </div>
-            </div>
-
-            <!-- Card 2 : Email de réception des rapports (éditable) -->
-            <div class="trader-card p-6 profile-card">
-                <h2 class="profile-card-title"><i class="fas fa-envelope mr-2"></i>Email de réception des rapports</h2>
-                <p class="profile-hint">C'est ton adresse de <strong>réception des rapports</strong> (brief matinal + rapport hebdo) ET <strong>l'adresse que tu utilises pour te connecter au journal</strong>. Changer cet email modifie les deux : les mails partent tout de suite au nouvel email, le login change après validation d'un lien de confirmation.</p>
-
+                <div class="profil-email">
+                <div id="profileEmailBloc">
+                <h3 class="par-titre">Email de réception des rapports</h3>
+                <p class="par-desc">Cette adresse reçoit le brief et le rapport de la semaine. Elle sert aussi à te connecter au journal.</p>
                 <!-- Mode lecture -->
                 <div id="profileEmailView" class="profile-email-view">
                     <div class="profile-field">
-                        <div class="profile-label">Email actuel</div>
                         <div class="profile-value profile-email-current" id="profileEmailCurrent">—</div>
                     </div>
                     <button type="button" class="profile-btn profile-btn-ghost" id="profileEmailEditBtn">
@@ -6275,6 +6281,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <label class="profile-label" for="profileEmailInput">Nouvelle adresse email</label>
                     <input type="email" id="profileEmailInput" class="profile-input" autocomplete="email"
                            placeholder="ton.nouvel.email@exemple.com">
+                    <p class="par-desc">Les mails partent tout de suite à la nouvelle adresse. Ta connexion change quand tu cliques sur le lien de confirmation.</p>
                     <div class="profile-actions">
                         <button type="button" class="profile-btn profile-btn-gold" id="profileEmailSaveBtn">Enregistrer</button>
                         <button type="button" class="profile-btn profile-btn-ghost" id="profileEmailCancelBtn">Annuler</button>
@@ -6301,19 +6308,24 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         </button>
                     </div>
                 </div>
-
-                <!-- #19 — Documents légaux (consultation à tout moment) -->
-                <div class="profile-legal-card">
-                    <div class="profile-legal-title"><i class="fas fa-scale-balanced" style="margin-right:8px;"></i>Documents légaux</div>
-                    <div class="profile-legal-links">
-                        <a href="/mentions-legales.html" target="_blank" rel="noopener">Mentions légales</a>
-                        <a href="/cgv.html" target="_blank" rel="noopener">CGV</a>
-                        <a href="/confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a>
-                        <a href="/cgu.html" target="_blank" rel="noopener">CGU</a>
-                    </div>
+                </div>
                 </div>
             </div>
+
+            <button type="button" class="trader-card profile-card par-ligne pq-carte" onclick="window.ouvrirPourquoi && window.ouvrirPourquoi()" aria-haspopup="dialog">
+                <span class="par-ico"><i class="fas fa-bullseye" aria-hidden="true"></i></span>
+                <span class="par-corps"><span class="par-titre">Mon Pourquoi</span><span class="par-desc" data-pq="texte">Écris la raison qui te pousse à trader.</span></span>
+                <img class="par-photo" data-pq="image" src="" alt="" hidden>
+                <i class="fas fa-chevron-right par-fleche" aria-hidden="true"></i>
+            </button>
+
         </div>
+        <nav class="t360-legal" aria-label="Documents légaux">
+            <a href="/mentions-legales.html" target="_blank" rel="noopener">Mentions légales</a>
+            <a href="/cgv.html" target="_blank" rel="noopener">CGV</a>
+            <a href="/cgu.html" target="_blank" rel="noopener">CGU</a>
+            <a href="/confidentialite.html" target="_blank" rel="noopener">Confidentialité</a>
+        </nav>
     </div>
 
     <!-- Modal : Vidéos du jour (Replays), 16/12/2026 : plus large, date en titre, sujets de chaque vidéo. -->
@@ -6402,9 +6414,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="form-group">
                     <label>Type de compte</label>
                     <select id="accountType" required>
-                        <option value="demo">Demo</option>
-                        <option value="funded">Funded</option>
+                        <option value="">Choisir...</option>
+                        <option value="demo">Démo</option>
                         <option value="challenge">Challenge</option>
+                        <option value="funded">Financé</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -6492,9 +6505,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 <div class="form-group">
                     <label>Type de compte</label>
                     <select id="editAccountType" required>
-                        <option value="demo">Demo</option>
-                        <option value="funded">Funded</option>
+                        <option value="demo">Démo</option>
                         <option value="challenge">Challenge</option>
+                        <option value="funded">Financé</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -6830,8 +6843,13 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <div class="form-group"><label for="noteFin">Fin</label><input type="time" id="noteFin"></div>
                 </div>
                 
-                <div id="jqChecklist" aria-live="polite"></div>
-                <label class="jq-c jq-pasdetrade"><input type="checkbox" id="noTradeToday"><span>Pas de trade ce jour-là</span></label>
+                <!-- Deux blocs à cocher : rouge ou neutre, puis vert (Manu, 23/12, 15h59) -->
+                <div class="jq-duo">
+                    <div id="jqChecklist" aria-live="polite"></div>
+                    <label class="jq-tuile"><input type="checkbox" id="noTradeToday"><i aria-hidden="true"></i><span>Pas de trade ce jour-là</span></label>
+                </div>
+                <!-- Les deux plateformes, comme dans la checklist (Manu, 23/12, 19h58 à 20h00). Remplies par assets/import-tradovate.js -->
+                <div id="jqPlateformes" class="jq-plateformes"></div>
                 <div class="form-group">
                     <label for="noteText">Ta séance</label>
                     <details class="jq-memo">
@@ -6847,6 +6865,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <textarea data-mic-dictation="true" data-mic-silence="15000" data-mic-bouton="jqDicter" id="noteText" rows="6" placeholder="Exemple : 9h21, achat, retournement sur la CV. Risque 3,75 points. Protection à BE sur la Bollinger haute. Sortie BE. Théorique +1R." required></textarea>
                     <p class="jq-astuce" id="jqAstuce" role="status">Parle, le texte s'écrit tout seul. Tu peux le corriger avant d'enregistrer.</p>
                 </div>
+                <!-- Les trades du jour choisi, modifiables ici : c'est le journal des trades, rien n'est recopié (Manu, 23/12, 19h58) -->
+                <div id="jqTrades" class="form-group" aria-live="polite"></div>
                 <div class="form-group">
                     <div class="jq-2">
                         <div class="jq-ph">
@@ -6917,6 +6937,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         <label class="jq-c" title="Sorti sur mon objectif (RR1/RR2)"><input type="checkbox" class="positive-checkbox" value="Sorti sur mon objectif (RR1/RR2)" onchange="updatePositiveCount()"><span>Objectif touché</span></label>
                         <label class="jq-c" title="Laissé courir mes gains"><input type="checkbox" class="positive-checkbox" value="Laissé courir mes gains" onchange="updatePositiveCount()"><span>Laissé courir</span></label>
                         <label class="jq-c" title="Arrêté après X pertes (respect règle)"><input type="checkbox" class="positive-checkbox" value="Arrêté après X pertes (respect règle)" onchange="updatePositiveCount()"><span>Arrêté à temps</span></label>
+                        <label class="jq-c" title="Scalper plus : plus de trades que d'habitude, prévu dans ma méthode. La journée ne compte pas en overtrading."><input type="checkbox" class="positive-checkbox" value="Scalper plus" onchange="updatePositiveCount()"><span>Scalper plus</span></label>
                     </div>
                 </fieldset>
                 <fieldset class="form-group jq-choix jq-choix--error">
@@ -8139,18 +8160,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 const nav = document.querySelector('#mainApp nav');
                 const accList = document.getElementById('accountsList');
                 if (nav && accList && accList.parentElement) {
-                    // Bloc « Compte actif » regroupé une fois (le bloc Compte inactif vit désormais dans le menu, à place fixe)
-                    let act = document.getElementById('activeAccountsBlock');
-                    if (!act) {
-                        const par = accList.parentElement;
-                        act = document.createElement('div');
-                        act.id = 'activeAccountsBlock';
-                        [...par.children].forEach(k => act.appendChild(k));
-                        par.appendChild(act);
-                    }
-                    const accPar = act.parentElement;
-                    const sel = '.sidebar-item[data-section]:not([data-section="connections"]), #activeAccountsBlock';
-                    out.push({ key: 'menu-comptes', el: accPar, sel, group: 'menu' });
+                    // Comptes actifs, Paramètres et Comptes désactivés sont à place fixe (Manu, 23/12, 16h58)
+                    const sel = '.sidebar-item[data-section]:not([data-section="connections"])';
                     out.push({ key: 'menu', el: nav, sel, group: 'menu' });
                 }
                 // Pages du journal
@@ -8203,7 +8214,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 });
                 const st = document.createElement('style');
                 st.textContent = '.t360-drag-ghost { opacity: .45; outline: 2px solid var(--t360-lisere, rgba(232,184,75,.45)); outline-offset: 2px; } .sortable-chosen { cursor: grabbing !important; }'
-                    + ' body.t360-layout-edit #mainApp nav .sidebar-item[data-section], body.t360-layout-edit #activeAccountsBlock, body.t360-layout-edit #blownAccountsSection { outline: 2px solid var(--t360-lisere, rgba(232,184,75,.45)); outline-offset: -2px; border-radius: 10px; cursor: grab; }';
+                    + ' body.t360-layout-edit #mainApp nav .sidebar-item[data-section], body.t360-layout-edit #blownAccountsSection { outline: 2px solid var(--t360-lisere, rgba(232,184,75,.45)); outline-offset: -2px; border-radius: 10px; cursor: grab; }';
                 document.head.appendChild(st);
                 // Mode « Personnaliser » du tableau de bord : les titres du menu se déplacent tout de suite (sans appui long)
                 const dash = document.getElementById('dashboard');
@@ -8377,7 +8388,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     panel.style.right = 'auto'; panel.style.bottom = 'auto';
                 } else if (on && !wasOn) {
                     // Position par défaut : juste à droite de « Paramètres », dans le menu de gauche
-                    const it = document.querySelector('.sidebar-item[onclick*="personnaliserDashboard"]');
+                    const it = document.getElementById('menuParametres');
                     if (it) {
                         const r = it.getBoundingClientRect();
                         const x = Math.min(window.innerWidth - panel.offsetWidth - 4, r.right + 10);
@@ -8411,11 +8422,18 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     .some((q) => { const x = document.querySelector(q); if (!x) return false; const st = getComputedStyle(x); return st.display !== 'none' && st.visibility !== 'hidden' && x.getClientRects().length > 0; });   // offsetParent est nul pour un panneau en position fixe
                 const onJournal = !dessus && shown(document.getElementById('mainApp')) && shown(d) && !(d.classList.contains('hidden'));
                 b.classList.toggle('mdb-on', onJournal);
+                // 23/12 16h59 (Manu) : on n'est plus sur le tableau de bord, le petit panneau « Paramètres » se ferme.
+                if (!onJournal && document.body.classList.contains('t360-dash-edit') && window.quitterReglagesDashboard) window.quitterReglagesDashboard();
             }, 400);
+            // Et tout de suite au clic sur une autre ligne du menu (y compris Analyse IA, qui s'ouvre par-dessus).
+            document.addEventListener('click', (e) => {
+                const it = e.target && e.target.closest && e.target.closest('.sidebar-item');
+                if (it && !/personnaliserDashboard/.test(it.getAttribute('onclick') || '') && window.quitterReglagesDashboard) window.quitterReglagesDashboard();
+            }, true);
         })();
         // ===== Réglages d'affichage enregistrés par compte utilisateur (retrouvés à chaque connexion) =====
         (function () {
-            const IDS = ['showPnl', 'showTradeCount', 'showWinRate', 'showRR', 'showPercent', 'showPoints', 'showActionsErrors', 'calShowSat', 'calShowSun', 'colShowFees', 'colShowSetup', 'colShowMethode', 'colShowRR', 'colShowBE', 'tlShowLong', 'tlShowShort'];
+            const IDS = ['showPnl', 'showTradeCount', 'showWinRate', 'showRR', 'showPercent', 'showPoints', 'showActionsErrors', 'calShowSat', 'calShowSun', 'calImportTopstepX', 'calImportTradovate', 'colShowFees', 'colShowSetup', 'colShowMethode', 'colShowRR', 'colShowBE', 'tlShowLong', 'tlShowShort'];
             let loaded = false, timer = null;
             window.saveJournalDisplay = function () {
                 if (!loaded) return;
@@ -8440,6 +8458,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         Object.keys(v.checks || {}).forEach(id => { const el = document.getElementById(id); if (el) el.checked = !!v.checks[id]; });
                         if (window.setAssetExcl) window.setAssetExcl(v.assetExcl || []);
                         if (window.applyCalendarWeekend) window.applyCalendarWeekend();
+                        if (window.appliquerImportsCalendrier) window.appliquerImportsCalendrier();
                         if (window.applyTradeCols) window.applyTradeCols();
                         window.T360Layout = v.layout || {};
                         if (window.appliquerPnlDepuis) window.appliquerPnlDepuis(v.pnlDepuis);
@@ -9710,7 +9729,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // Auto-close drawer when navigating from inside the sidebar (mobile only)
         document.addEventListener('click', function(e) {
             if (!isMobileViewport()) return;
-            const link = e.target.closest('.sidebar .sidebar-item, .sidebar .share-btn, .sidebar a[href]');
+            const link = e.target.closest('.sidebar .sidebar-item, .share-dropdown-item, .sidebar a[href]')   /* 23/12 : le bouton Partager ouvre un choix, il ne referme plus le menu ; le choix, si */;
             if (!link) return;
             // Don't close if user clicked an inline control inside an account row
             if (e.target.closest('.account-delete-btn, .account-edit-btn, .account-checkbox, [onclick*="toggleAccountsSection"], [onclick*="showAddAccountModal"]')) return;
@@ -10598,11 +10617,11 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <div class="account-info" style="flex: 1; min-width: 0;">
                                 <div class="acc-row1">
                                     <div class="account-name">${window.escapeHtml(account.name)}</div>
-                                    <span class="acc-type">${window.escapeHtml(account.type)}</span>
                                     <button onclick="editAccountName(${accountIdNum})" class="account-edit-btn" title="Modifier"><i class="fas fa-pen"></i></button>
                                 </div>
                                 <div class="acc-row2">
                                     <span class="acc-bal">${Math.round(Number(account.current_balance)||0).toLocaleString('fr-FR')} $</span>
+                                    <span class="acc-type">${window.escapeHtml(account.type)}</span>
                                 </div>
                             </div>
                 </div>
@@ -11107,6 +11126,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (section === 'active') {
                 const list = document.getElementById('accountsList');
                 const chevron = document.getElementById('activeAccountsChevron');
+                // Bloc fermé : la case « Tout cocher » disparaît avec la liste (Manu, 23/12, 17h11)
+                document.getElementById('activeAccountsBlock')?.classList.toggle('est-ferme', list.style.display !== 'none');
                 
                 if (list.style.display === 'none') {
                     list.style.display = 'block';
@@ -11515,6 +11536,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 return;
             }
 
+            // Mon Pourquoi n'est plus une page : l'ancienne adresse ouvre la fenêtre sur le tableau de bord (Manu, 23/12)
+            const versPourquoi = sectionName === 'motivation';
+            if (versPourquoi) sectionName = 'dashboard';
+            if (versPourquoi) setTimeout(() => window.ouvrirPourquoi && window.ouvrirPourquoi(), 0);
+            // Paramètres est une fenêtre : on reste sur la page en cours (Manu, 23/12, 17h11)
+            if (sectionName === 'parametres') { window.ouvrirParametres(); return; }
             const target = document.getElementById(sectionName);
             if (!target) {
                 console.warn('[UI] Section inconnue:', sectionName);
@@ -11566,25 +11593,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 if (typeof updateChecklistKPIs === 'function') {
                     updateChecklistKPIs();
                 }
-            } else if (sectionName === 'motivation') {
-                console.log('[UI] Section Mon Pourquoi - Chargement...');
-                console.log('[UI] window.loadMotivation existe ?', typeof window.loadMotivation);
-                if (typeof window.loadMotivation === 'function') {
-                    await window.loadMotivation();
-                    console.log('[UI] ✅ Motivation chargée');
-                } else {
-                    console.error('[UI] ❌ window.loadMotivation non trouvée - Affichage état vide par défaut');
-                    // Forcer l'affichage de l'état vide
-                    const emptyDiv = document.getElementById('motivationEmpty');
-                    const displayDiv = document.getElementById('motivationDisplay');
-                    if (emptyDiv) {
-                        emptyDiv.classList.remove('hidden');
-                        console.log('[UI] État vide affiché manuellement');
-                    }
-                    if (displayDiv) {
-                        displayDiv.classList.add('hidden');
-                    }
-                }
             } else if (sectionName === 'connections') {
                 console.log('[UI] Section Connexions - Refresh état Tradovate...');
                 if (typeof window.tradovateRefreshStatusUI === 'function') {
@@ -11594,9 +11602,18 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 window.loadStudentReplays && window.loadStudentReplays();
             } else if (sectionName === 'myProfile') {
                 window.loadMyProfile && window.loadMyProfile();
+                window.majCartePourquoi && window.majCartePourquoi();
             }
         }
         window.showSection = showSection;
+
+        // Fenêtre Paramètres : réglage du tableau de bord et Mon Pourquoi.
+        window.ouvrirParametres = function () {
+            window.majCartePourquoi && window.majCartePourquoi();
+            document.getElementById('parametresModal').style.display = 'block';
+            if (window.innerWidth < 1024 && typeof window.closeSidebar === 'function') window.closeSidebar();
+        };
+        window.fermerParametres = function () { document.getElementById('parametresModal').style.display = 'none'; };
 
         // ============================================================
         // Mon Profil élève — infos readonly + changement d'email (avec confirmation Supabase)
@@ -11627,6 +11644,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const pendingStored = (function () { try { return localStorage.getItem('profile_email_pending'); } catch (_) { return null; } })();
             if (pendingStored) profileShowPending(pendingStored); else profileHidePending();
         };
+
 
         function profileShowPending(email) {
             const card = document.getElementById('profileEmailPending');
@@ -11812,6 +11830,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             // /journal → dashboard, /journal/tradelog → tradelog ; /espace-coach[/x] → coach/x
             if (path === 'journal') path = 'dashboard';
             else if (path.startsWith('journal/')) path = path.slice(8);
+            const versParametres = path === 'parametres'; if (versParametres) path = 'dashboard';   // ancienne adresse
             if (path === 'espace-coach') path = 'coach/dashboard';
             else if (path.startsWith('espace-coach/')) path = 'coach/' + path.slice(13);
 
@@ -11834,8 +11853,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
             // Trader
             if (!isMainVisible) return false; // pas connecté → ignorer
-            if (document.getElementById(path) && typeof showSection === 'function') {
+            if ((document.getElementById(path) || path === 'motivation') && typeof showSection === 'function') {
                 showSection(path);
+                if (versParametres) window.ouvrirParametres();
                 return true;
             }
             return false;
@@ -13615,15 +13635,15 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const toggle = document.getElementById('vacationToggle');
             const wrapper = document.querySelector('.sidebar-vacation-toggle');
             if (!toggle || !wrapper) return;
-            toggle.classList.toggle('active', isVacation);
-            toggle.setAttribute('aria-checked', isVacation ? 'true' : 'false');
+            toggle.classList.toggle('active', !isVacation);   // curseur à droite = Trading
+            toggle.setAttribute('aria-checked', isVacation ? 'false' : 'true');
             wrapper.classList.toggle('is-paused', isVacation);
         }
         async function toggleVacationMode() {
             const toggle = document.getElementById('vacationToggle');
             if (!toggle) return;
-            const wasActive = toggle.classList.contains('active');
-            const newValue = !wasActive;
+            const enPause = document.querySelector('.sidebar-vacation-toggle').classList.contains('is-paused');
+            const newValue = !enPause; // vacation_mode : true = Pause
             applyVacationUI(newValue); // optimistic
             try {
                 const sb = window.supabaseClient;
@@ -13636,7 +13656,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 console.log(`[VACATION] Mode ${newValue ? 'Pause' : 'Trading'} sauvegardé`);
             } catch (e) {
                 console.error('[VACATION] Erreur sauvegarde:', e);
-                applyVacationUI(wasActive); // rollback
+                applyVacationUI(enPause); // rollback
                 alert('⚠️ Impossible de sauvegarder le mode Pause. Réessaie.');
             }
         }
@@ -13923,6 +13943,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         };
         // Fonction pour mettre à jour la bannière TradersZella
         window.updateBanner = function() {
+            window.majTenueJournal();
             // ✅ Utiliser les trades filtrés par comptes actifs
             const filteredTrades = getFilteredTrades();
             console.log('[BANNER] Trades filtrés:', filteredTrades.length, 'sur', trades.length, 'total');
@@ -15320,6 +15341,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             // 10. Surtrading : journées avec > 10 trades
             const tradesByDay = {};
             recent.forEach(t => { const d = tradeDateOf(t); if (d) tradesByDay[d] = (tradesByDay[d] || 0) + 1; });
+            // 23/12 16h46 (Manu) : une journée cochée « Scalper plus » dans la séance fait partie de la méthode, pas du surtrading.
+            const joursScalp = new Set((Array.isArray(window.journalEntries) ? window.journalEntries : []).filter(e => Array.isArray(e.positive_points) && e.positive_points.includes('Scalper plus')).map(e => String(e.entry_date).slice(0, 10)));
+            Object.keys(tradesByDay).forEach(d => { if (joursScalp.has(String(d).slice(0, 10))) delete tradesByDay[d]; });
             const overTradingDays = Object.entries(tradesByDay).filter(([, c]) => c > 4);
             if (overTradingDays.length >= 2) {
                 const maxDay = Object.entries(tradesByDay).sort((a, b) => b[1] - a[1])[0];
@@ -15444,7 +15468,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             traderScoreChart = new Chart(ctx, {
                 type: 'radar',
                 data: {
-                    labels: ['Taux de réussite', 'Régularité', 'Profit factor', 'Drawdown max', 'Gain / perte moyen', 'Récupération'],
+                    labels: ['Taux de réussite', 'Régularité', 'Profit factor', 'Drawdown max', 'Gain / perte moyen', 'Tenue du journal'],
                     datasets: [{
                         label: 'Trader 360 Score',
                         data: [75, 68, 82, 45, 70, 60],
@@ -15482,12 +15506,19 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 showLabelBackdrop: false,
                                 backdropColor: 'transparent',
                                 color: () => document.body.classList.contains('dark-mode') ? '#ffffff' : '#1f2937',
-                                font: { size: 13, weight: '600' },
+                                // petit hexagone : des chiffres plus petits et moins nombreux, sinon ils se chevauchent
+                                callback: function (v) { return this.chart.width < 340 && v % 40 ? '' : v; },
+                                font: (c) => ({ size: c.chart.width < 340 ? 11 : 13, weight: '600' }),
                                 z: 1
                             },
                             pointLabels: {
                                 color: () => document.body.classList.contains('dark-mode') ? '#f4e4c1' : '#2d281f',
-                                font: { size: 14, weight: '600' },
+                                // 23/12 18h49 (Manu) : quand la fenêtre se raccourcit, les noms passent à la ligne au lieu d être rognés
+                                callback: function (nom) {
+                                    if (this.chart.width >= 460) return nom;
+                                    return { 'Gain / perte moyen': ['Gain /', 'perte', 'moyen'], 'Tenue du journal': ['Tenue', 'du', 'journal'] }[nom] || nom.replace('Taux de ', 'Taux de\n').replace(/ (factor|max)$/, '\n$1').split('\n');
+                                },
+                                font: (c) => ({ size: c.chart.width < 200 ? 10 : c.chart.width < 300 ? 12 : 14, weight: '600' }),
                                 padding: 3
                             }
                         }
@@ -15767,6 +15798,23 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
         // FONCTIONS DE MISE À JOUR DES GRAPHIQUES
         // ==========================================
         
+        // Tenue du journal (Manu 23/12). null tant que le journal ou les checklists ne sont pas lus : jamais un faux zéro.
+        function suiviJournal() {
+            return Array.isArray(window.journalEntries) && Array.isArray(window.T360Checklists) ? { entrees: window.journalEntries, checklists: window.T360Checklists } : null;
+        }
+        // La petite carte du haut. `aussiLeScore` : le journal vient de changer, l hexagone se recalcule aussi.
+        window.majTenueJournal = function(aussiLeScore) {
+            const t = window.T360Tenue.calculer(getFilteredTrades(), suiviJournal());
+            const mettre = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+            mettre('tenueJournalValue', t ? Math.round(t.note) + '/100' : '—');
+            const b = document.getElementById('tenueJournalBar'); if (b) b.style.width = (t ? t.note : 0) + '%';
+            if (!aussiLeScore) return;
+            if (window.aubeRenderSparklines) window.aubeRenderSparklines(); // la petite courbe suit le journal
+            const ouverts = accounts.filter(a => a.active === true).map(a => a.id);
+            const l = accounts.length ? trades.filter(x => ouverts.includes(x.accountId)) : trades;
+            if (l.length) updateTraderScoreChart(l);
+        };
+
         // Le chiffre ET la jauge du score Trader 360, toujours ensemble.
         function afficherScore360(v) {
             const n = Math.max(0, Math.min(100, Number(v) || 0));
@@ -15776,7 +15824,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             if (bar) bar.style.width = n + '%';
             // 20/12 (Manu) : l Accueil montre ce même score (bloc à la place de Méthode). On le publie ici,
             // et on le garde sur l appareil pour l afficher dès l ouverture suivante.
-            if (!window.T360TradesCharges) return; // trades pas encore chargés : on garde le dernier vrai score
+            if (!window.T360TradesCharges || !suiviJournal()) return; // trades ou journal pas encore chargés : on garde le dernier vrai score
             try {
                 const d = (typeof traderScoreChart !== 'undefined' && traderScoreChart && traderScoreChart.data) ? traderScoreChart.data.datasets[0].data.map(Number) : [0, 0, 0, 0, 0, 0];
                 window.T360Score = { note: n, axes: d };
@@ -15809,6 +15857,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             }
             
             const accountScores = [];
+            const tenue = window.T360Tenue.calculer(filteredTrades, suiviJournal());
+            const tenueNote = tenue ? tenue.note : null;
             
             activeAccounts.forEach(account => {
                 const accountTrades = filteredTrades.filter(t => t.accountId === account.id);
@@ -15872,28 +15922,8 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 const drawdownPct = totalProfit > 0 ? (maxDrawdown / totalProfit) * 100 : 0;
                 const drawdownScore = Math.max(0, 100 - drawdownPct);
             
-                // 6. RECOVERY FACTOR (Total Profit / Max Drawdown)
-                const recoveryFactor = maxDrawdown > 0 ? totalProfit / maxDrawdown : (totalProfit > 0 ? 5 : 0);
-                const recoveryScore = Math.min(100, (recoveryFactor / 5) * 100);
-                
-                // SCORE GLOBAL pour ce compte
-                const weights = {
-                    winRate: 0.20,
-                    profitFactor: 0.25,
-                    avgRatio: 0.20,
-                    consistency: 0.15,
-                    drawdown: 0.10,
-                    recovery: 0.10
-                };
-                
-                const accountScore = (
-                    winRate * weights.winRate +
-                    profitFactorScore * weights.profitFactor +
-                    avgRatioScore * weights.avgRatio +
-                    consistencyScore * weights.consistency +
-                    drawdownScore * weights.drawdown +
-                    recoveryScore * weights.recovery
-                );
+                // 6. TENUE DU JOURNAL, à la place de la Récupération (Manu 23/12). Poids et calcul : assets/tenue-journal.js
+                const accountScore = window.T360Tenue.score({ winRate, profitFactor: profitFactorScore, avgRatio: avgRatioScore, consistency: consistencyScore, drawdown: drawdownScore, journal: tenueNote });
                 
                 // Stocker les métriques de ce compte
                 accountScores.push({
@@ -15904,7 +15934,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     avgRatioScore,
                     consistencyScore,
                     drawdownScore,
-                    recoveryScore,
                     globalScore: accountScore
                 });
             });
@@ -15915,7 +15944,6 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             const avgAvgRatioScore = accountScores.reduce((sum, a) => sum + a.avgRatioScore, 0) / accountScores.length;
             const avgConsistencyScore = accountScores.reduce((sum, a) => sum + a.consistencyScore, 0) / accountScores.length;
             const avgDrawdownScore = accountScores.reduce((sum, a) => sum + a.drawdownScore, 0) / accountScores.length;
-            const avgRecoveryScore = accountScores.reduce((sum, a) => sum + a.recoveryScore, 0) / accountScores.length;
             const globalScore = accountScores.reduce((sum, a) => sum + a.globalScore, 0) / accountScores.length;
             
             // Mettre à jour le graphique radar avec les MOYENNES
@@ -15925,7 +15953,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 avgProfitFactorScore.toFixed(1),
                 avgDrawdownScore.toFixed(1),
                 avgAvgRatioScore.toFixed(1),
-                avgRecoveryScore.toFixed(1)
+                (tenueNote || 0).toFixed(1)
             ];
             traderScoreChart.update();
             
@@ -15938,7 +15966,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             console.log('  Avg Ratio:', avgAvgRatioScore.toFixed(1) + ' pts');
             console.log('  Consistency:', avgConsistencyScore.toFixed(1) + ' pts');
             console.log('  Drawdown:', avgDrawdownScore.toFixed(1) + ' pts');
-            console.log('  Recovery:', avgRecoveryScore.toFixed(1) + ' pts');
+            console.log('  Tenue du journal:', tenueNote == null ? 'pas lue' : tenueNote.toFixed(1) + ' pts');
             console.log("  ");
             console.log('  [SUCCESS] SCORE GLOBAL MOYEN:', globalScore.toFixed(1) + '/100');
         }
@@ -16926,6 +16954,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
             const monthKey = new Date().toISOString().slice(0, 7); // YYYY-MM courant
             const scoreFn = window.coachStudentScore;
+            const suivi = window.supabaseClient && window.coachLireSuivi ? await window.coachLireSuivi(window.supabaseClient) : null; // Tenue du journal (23/12)
 
             window.coachStudentsRows = studentsData.map((sd, index) => {
                 const u = sd.user || {};
@@ -16936,7 +16965,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 let num = 0, denom = 0;
                 monthTrades.forEach(t => { const p = parseFloat(t.pnl) || 0; if (t.is_break_even === true || p === 0) return; denom++; if (p > 0) num++; });
                 const monthWR = denom > 0 ? Math.round((num / denom) * 100) : null;
-                const sc = (typeof scoreFn === 'function') ? scoreFn(trades, accounts) : null; // T360 all-time (score global)
+                const sc = (typeof scoreFn === 'function') ? scoreFn(trades, accounts, window.coachSuiviDe(suivi, u.uuid)) : null; // T360 all-time (score global)
                 const last = lastMap.get(u.uuid) || null;
                 const rel = coachRelTime(last);
                 const status = coachStatusOf(rel.days);
@@ -17752,19 +17781,29 @@ const SHARE_PALETTE = {
 // ---- UX dropdown ----
 function toggleShareDropdown(event) {
     event.stopPropagation();
-    const menu = document.getElementById('shareDropdownMenu');
-    if (!menu) return;
-    const isOpen = menu.style.display !== 'none';
-    menu.style.display = isOpen ? 'none' : 'block';
-    if (!isOpen) {
-        const closeHandler = (e) => {
-            if (!e.target.closest('.share-dropdown-wrapper')) {
-                menu.style.display = 'none';
-                document.removeEventListener('click', closeHandler);
-            }
-        };
-        setTimeout(() => document.addEventListener('click', closeHandler), 0);
-    }
+    const menu = document.getElementById('shareDropdownMenu'), bouton = document.getElementById('shareDropdownToggle');
+    if (!menu || !bouton) return;
+    if (menu.style.display !== 'none') { menu.style.display = 'none'; return; }
+    // 23/12 17h15 (Manu) : le choix s'ouvrait sous le bouton, coupé par le bas du menu. Il sort du menu et s'affiche
+    // à côté (ordinateur) ou au-dessus (téléphone), toujours en entier à l'écran.
+    if (menu.parentElement !== document.body) document.body.appendChild(menu);
+    menu.classList.add('est-a-cote');
+    menu.style.display = 'block';
+    const b = bouton.getBoundingClientRect(), h = menu.offsetHeight, w = menu.offsetWidth;
+    const aCote = window.innerWidth >= 1024;
+    const bord = document.getElementById('mainAppSidebar').getBoundingClientRect().right;
+    const y = aCote ? b.bottom - h : b.top - h - 8;
+    menu.style.left = Math.max(8, Math.min(aCote ? bord + 8 : b.left, window.innerWidth - w - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + 'px';
+    const barre = document.getElementById('mainAppSidebar');
+    menu.dataset.defile = barre.scrollTop;
+    if (menu.dataset.branche) return;   // écouteurs posés une seule fois
+    menu.dataset.branche = '1';
+    const fermer = () => { menu.style.display = 'none'; };
+    document.addEventListener('click', (e) => { if (!e.target.closest('#shareDropdownMenu, #shareDropdownToggle')) fermer(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermer(); });
+    let large = window.innerWidth; window.addEventListener('resize', () => { if (window.innerWidth !== large) { large = window.innerWidth; fermer(); } });   // le clavier ou la barre d'adresse du téléphone ne ferment rien
+    barre.addEventListener('scroll', () => { if (Math.abs(barre.scrollTop - menu.dataset.defile) > 30) fermer(); });
 }
 
 // ---- Helpers métier (mêmes formules qu'updateMonthlyMetrics : cohérence dashboard) ----
@@ -18110,10 +18149,10 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
 
     <!-- "Bourse à l'Aube" — fond multi-couches (bougies + ticker + particules) + chorégraphie -->
     <script src="/assets/partage-perf.js" defer></script>
-    <script src="/assets/mic-dictation.js?v=20261223a" defer></script>
+    <script src="/assets/mic-dictation.js?v=20261223z" defer></script>
     <script src="/assets/candles-bg.js" defer></script>
     <script src="/assets/aube-bg.js" defer></script>
-    <script src="/assets/aube.js?v=20261223a" defer></script>
+    <script src="/assets/aube.js?v=20261223f" defer></script>
     <!-- #33 FIX F — Modale drill-down d'une alerte "Points à surveiller" -->
     <div id="alertDetailModal" class="view-modal" style="display:none;">
         <div class="view-modal-content" style="max-width: 620px;">
@@ -18204,13 +18243,13 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
 
-    <script src="/assets/dashboard-customizer.js?v=20261211z3" defer></script>
+    <script src="/assets/dashboard-customizer.js?v=20261223d" defer></script>
     <!-- Export PDF « analyse IA » : jsPDF (cdnjs, cohérent avec la stack vanilla) +
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
     <script src="/assets/export-pdf.js" defer></script>
-    <script src="/assets/coach-dashboard.js" defer></script>
-    <script src="/assets/coach-dashboard-customizer.js" defer></script>
+    <script src="/assets/coach-dashboard.js?v=20261223g" defer></script>
+    <script src="/assets/coach-dashboard-customizer.js?v=20261223" defer></script>
     <script>
         // ===== Mot de passe oublié (login) — 100% client, aucun endpoint =====
         // Délégation d'événement au niveau document : robuste quel que soit l'ordre de montage
@@ -18285,18 +18324,8 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         };
     </script>
 
-    <!-- #19 — Footer commun (liens légaux) -->
-    <footer class="app-footer">
-      <div class="app-footer-inner">
-        <div class="app-footer-links">
-          <a href="/mentions-legales.html">Mentions légales</a>
-          <a href="/cgv.html">CGV</a>
-          <a href="/confidentialite.html">Confidentialité</a>
-          <a href="/cgu.html">CGU</a>
-        </div>
-        <div class="app-footer-copyright">© 2026 TRADER 360 · Tous droits réservés</div>
-      </div>
-    </footer>
+    <!-- 23/12 17h20 (Manu) : plus de pied de page légal dans le journal, il datait de l'époque où le journal était à part.
+         Les quatre liens restent sur l'écran de connexion, dans la Formation et dans « Réglages du compte ». -->
 
     <!-- #19 — Modal de re-acceptation légale (bloquant, non dismissible) -->
     <div id="legalUpdateModal" class="legal-modal-overlay" style="display:none;">
@@ -18403,13 +18432,14 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
     </script>
     <!-- 30/11/2026 : la checklist avant séance (9 points du PDF de la formation). Chargée en DERNIER :
          elle remplace updateChecklistKPIs / checkTodayChecklistValidation / validateChecklist de l ancienne. -->
-    <script src="/assets/checklist-seance.js?v=20261130"></script>
+    <script src="/assets/checklist-seance.js?v=20261223e"></script>
     <!-- 01/12/2026 : LA COMMUNAUTÉ (remplacera Discord). Espace plein écran ouvert depuis la barre
          latérale du journal et de l espace coach, et depuis l en-tête de la formation. -->
     <script src="/assets/communaute-emoji.js?v=20261216b"></script>
     <script src="/assets/communaute-vocal.js?v=20261216b"></script>
     <script src="/assets/communaute-profil.js?v=20261221c"></script>
-    <script src="/assets/communaute-accueil.js?v=20261223p387"></script>
+    <script src="/assets/communaute-accueil.js?v=441"></script>
+    <script src="/assets/accueil-fenetres.js?v=406"></script>
     <script src="/assets/carte-france.js?v=20261204i"></script>
     <script src="/assets/communaute-salons.js?v=20261221b"></script>
     <script src="/assets/communaute-admin.js?v=20261212q"></script>
@@ -18454,23 +18484,23 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
         </div>
     </div>
     <div id="iaModal" style="display: none; position: fixed; inset: 0; z-index: 10050; background: rgba(0,0,0,0.55); align-items: center; justify-content: center;" onclick="if (event.target === this) this.style.display='none'">
-        <div style="background: var(--surface, #14161c); color: inherit; border: 1px solid rgba(212,175,55,0.4); border-radius: 14px; padding: 20px 22px; width: min(420px, 92vw); box-shadow: 0 16px 48px rgba(0,0,0,0.45);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <h3 style="font-size: 16px; font-weight: 700; margin: 0;"><i class="fas fa-brain" style="color: #d4af37; margin-right: 8px;"></i>Analyse IA</h3>
+        <div style="background: var(--surface, #14161c); color: inherit; border: 1px solid rgba(212,175,55,0.4); border-radius: 16px; padding: 26px 28px; width: min(520px, 94vw); box-shadow: 0 16px 48px rgba(0,0,0,0.45);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h3 style="font-size: 20px; font-weight: 700; margin: 0;"><i class="fas fa-brain" style="color: #d4af37; margin-right: 8px;"></i>Analyse IA</h3>
                 <button type="button" onclick="document.getElementById('iaModal').style.display='none'" style="background: transparent; border: none; font-size: 18px; cursor: pointer; color: inherit; opacity: .7;">✕</button>
             </div>
-            <p style="font-size: 13px; line-height: 1.45; margin: 0 0 12px;">Avant de faire ton analyse IA, exporte ton journal en PDF, puis donne ce fichier à l'analyste.</p>
-            <div style="font-size: 12px; font-weight: 600; margin-bottom: 6px;">Période à exporter</div>
-            <div id="iaPeriods" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-bottom: 14px; font-size: 13px;">
+            <p style="font-size: 15px; line-height: 1.5; margin: 0 0 18px;">Avant de faire ton analyse IA, exporte ton journal en PDF, puis donne ce fichier à l'analyste.</p>
+            <div style="font-size: 14px; font-weight: 600; margin-bottom: 10px;">Période à exporter</div>
+            <div id="iaPeriods" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-bottom: 22px; font-size: 15px;">
                 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="all" checked style="accent-color: #ac862b;">Tout l'historique</label>
                 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="last7" style="accent-color: #ac862b;">7 derniers jours</label>
                 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="last30" style="accent-color: #ac862b;">30 derniers jours</label>
                 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="thisMonth" style="accent-color: #ac862b;">Mois en cours</label>
                 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;"><input type="radio" name="iaPeriod" value="lastMonth" style="accent-color: #ac862b;">Mois précédent</label>
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                <button type="button" class="trader-btn-secondary" style="justify-content: center; font-size: 13px;" onclick="window.iaExport()"><i class="fas fa-file-pdf" style="margin-right: 6px;"></i>1. Exporter le PDF</button>
-                <button type="button" class="trader-btn" style="justify-content: center; font-size: 13px;" onclick="window.open('https://chatgpt.com/g/g-69690516bf0c819184d382d2dd56d04c-analyste-journal-de-trading', '_blank')"><i class="fas fa-brain" style="margin-right: 6px;"></i>2. Ouvrir l'analyse IA</button>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px;">
+                <button type="button" class="trader-btn-secondary" style="display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; padding: 10px 12px; margin: 0; font-size: 14px;" onclick="window.iaExport()"><i class="fas fa-file-pdf" style="margin-right: 6px;"></i>1. Exporter le PDF</button>
+                <button type="button" class="trader-btn" style="display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; padding: 10px 12px; margin: 0; font-size: 14px;" onclick="window.open('https://chatgpt.com/g/g-69690516bf0c819184d382d2dd56d04c-analyste-journal-de-trading', '_blank')"><i class="fas fa-brain" style="margin-right: 6px;"></i>2. Ouvrir l'analyse IA</button>
             </div>
         </div>
     </div>

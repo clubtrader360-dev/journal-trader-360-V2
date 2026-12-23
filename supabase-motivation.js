@@ -89,6 +89,7 @@
         console.log('[MOTIVATION] displayMotivationSection() - START');
         console.log('[MOTIVATION] currentMotivation:', currentMotivation);
         
+        majCartePourquoi();
         const displayDiv = document.getElementById('motivationDisplay');
         const emptyDiv = document.getElementById('motivationEmpty');
         
@@ -134,6 +135,20 @@
             displayDiv.classList.add('hidden');
             emptyDiv.classList.remove('hidden');
         }
+    }
+
+    // Le bloc « Mon Pourquoi » de Paramètres et des réglages du compte : un aperçu (Manu, 23/12).
+    function majCartePourquoi() {
+        const m = currentMotivation, t = m && String(m.motivation_text || '').trim(), url = m && m.motivation_image_url;
+        document.querySelectorAll('[data-pq="texte"]').forEach((e) => { e.textContent = t || (url ? 'Ta photo de motivation.' : 'Écris la raison qui te pousse à trader.'); });
+        document.querySelectorAll('[data-pq="image"]').forEach((e) => { e.hidden = !url; if (url) e.src = url; else e.removeAttribute('src'); });
+    }
+
+    // Ouvre la fenêtre sur ce qui est déjà chargé à la connexion.
+    function ouvrirPourquoi() {
+        displayMotivationSection();
+        const f = document.getElementById('pourquoiModal');
+        if (f) f.style.display = 'block';
     }
 
     // Date du jour en heure de Paris (pas en UTC : après minuit, on change bien de jour).
@@ -459,6 +474,8 @@
 
     // ===== EXPORT DES FONCTIONS =====
     window.loadMotivation = loadMotivation;
+    window.majCartePourquoi = majCartePourquoi;
+    window.ouvrirPourquoi = ouvrirPourquoi;
     window.openEditMotivationModal = openEditMotivationModal;
     window.previewMotivationImage = previewMotivationImage;
     window.removeMotivationImage = removeMotivationImage;

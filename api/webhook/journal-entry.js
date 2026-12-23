@@ -104,11 +104,13 @@ async function computeUserColX(sb, uuid) {
   if (joursBourse > SEUIL_VIDE) return { value: JOURNAL_VIDE, lastDay, joursBourse };
   if (joursBourse > SEUIL_NON_REMPLI) return { value: JOURNAL_NON_REMPLI, lastDay, joursBourse };
 
-  const [{ data: trades }, { data: accounts }] = await Promise.all([
-    sb.from('trades').select('pnl, account_id, trade_date').eq('user_id', uuid).limit(10000),
+  const [{ data: trades }, { data: accounts }, { data: entrees }, { data: checklists }] = await Promise.all([
+    sb.from('trades').select('pnl, account_id, trade_date, setup, stop_loss, is_methode, is_hors_methode').eq('user_id', uuid).limit(10000),
     sb.from('accounts').select('id, active').eq('user_id', uuid),
+    sb.from('journal_entries').select('entry_date, content, emotion_before, emotion_after, positive_points, errors_committed, image_url').eq('user_id', uuid),
+    sb.from('checklist_validations').select('validation_date').eq('user_id', uuid),
   ]);
-  const { globalScore } = computeT360Score(trades || [], accounts || []);
+  const { globalScore } = computeT360Score(trades || [], accounts || [], { entrees, checklists });
   return { value: globalScore.toFixed(1), lastDay, joursBourse };
 }
 

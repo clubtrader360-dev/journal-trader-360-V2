@@ -49,6 +49,25 @@
     journal: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="k-f" d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path class="k-p" d="M14.5 3.5v4h4z"/><path class="k-t" d="M9 12.5h6M9 16h4"/></svg></span>',
     methode: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><circle class="k-f" cx="12" cy="12" r="8.5"/><circle class="k-o" cx="12" cy="12" r="4.5"/><circle class="k-p" cx="12" cy="12" r="1.8"/></svg></span>',
   };
+  /* Le graphe « Évolution P&L et Drawdown » du journal, en petit : mêmes chiffres (publiés par aube.js), P&L cumulé en
+     vert, drawdown en rouge, le zéro en pointillés. Moins de deux jours de trading : un tiret. */
+  function courbeEvolution() {
+    let e = window.T360Evolution;
+    if (!e) { try { e = JSON.parse(localStorage.getItem('t360.evolution.' + (window.currentUser && window.currentUser.uuid)) || 'null'); } catch (x) { e = null; } }
+    const eq = e && Array.isArray(e.equity) ? e.equity.map(Number) : [], dd = e && Array.isArray(e.drawdown) ? e.drawdown.map(Number) : [];
+    if (eq.length < 2 || dd.length !== eq.length || eq.concat(dd).some((v) => !isFinite(v))) return '<span class="ac-evo__vide">—</span>';
+    const L = 300, H = 100, M = 5, haut = Math.max(0, ...eq), bas = Math.min(0, ...eq, ...dd), k = haut - bas || 1;
+    const X = (i) => i * L / (eq.length - 1), Y = (v) => M + (haut - v) / k * (H - 2 * M);
+    // Courbe monotone : elle passe par chaque jour et n invente ni creux ni sommet entre deux.
+    const trace = (v) => {
+      const n = v.length, h = L / (n - 1), y = v.map(Y), d = y.slice(1).map((q, i) => (q - y[i]) / h);
+      const m = y.map((_, i) => i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+      return y.map((q, i) => i === 0 ? `M0 ${q.toFixed(2)}` : `C${(X(i - 1) + h / 3).toFixed(2)} ${(y[i - 1] + m[i - 1] * h / 3).toFixed(2)} ${(X(i) - h / 3).toFixed(2)} ${(q - m[i] * h / 3).toFixed(2)} ${X(i).toFixed(2)} ${q.toFixed(2)}`).join('');
+    };
+    const z = Y(0).toFixed(2), a = trace(eq), b = trace(dd), aire = (t) => `${t}L${L} ${z}L0 ${z}Z`;
+    return `<svg viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" role="img" aria-label="Évolution du P&amp;L cumulé et du drawdown"><path class="ac-evo__zero" d="M0 ${z}H${L}"/><path class="ac-evo__fp" d="${aire(a)}"/><path class="ac-evo__fd" d="${aire(b)}"/><path class="ac-evo__d" d="${b}"/><path class="ac-evo__p" d="${a}"/></svg>`;
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('t360-evolution', () => document.querySelectorAll('#communauteApp [data-ac-evo]').forEach((el) => { el.innerHTML = courbeEvolution(); }));
   const I = {
     check: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
     copie: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
@@ -191,7 +210,7 @@
     const qs = t.questions || [];
     const seance = (t.seance || [])[0] || null;
     const parents = qs.map((q) => q.id).concat(seance ? [seance.id] : []);
-    if (parents.length) suite.push(sur(c.from('communaute_messages').select('parent_id, auteur_nom, auteur_role, created_at, contenu').in('parent_id', parents).eq('supprime', false).order('created_at', { ascending: true })).then((v) => { t.reponses = v || []; }));
+    if (parents.length) suite.push(sur(c.from('communaute_messages').select('parent_id, user_id, auteur_nom, auteur_role, created_at, contenu').in('parent_id', parents).eq('supprime', false).order('created_at', { ascending: true })).then((v) => { t.reponses = v || []; }));
     const comptes = t.comptes || [];
     if (comptes.length) suite.push(sur(c.from('trades').select('account_id, pnl').eq('user_id', moi).in('account_id', comptes.map((x) => x.id)).limit(10000)).then((v) => { t.tradesComptes = v || []; }));
     await Promise.all(suite.map((x) => limite(x).catch(() => null)));
@@ -411,7 +430,7 @@
         ${rond('journal', `${dayWin()}<small>%</small>`, 'Day win')}
         ${formation ? rond('formation', certifie ? '<svg class="ac-st__cert" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 18v28L32 60 8 46V18Z"/><path d="m22 33 7 7 14-15"/></svg>' : pctFormation == null ? '—' : `${pctFormation}<small>%</small>`, 'Formation') : ''}
         ${rond('journal', wr0 == null ? '—' : `${wr0}<small>%</small>`, 'Win rate')}
-        ${rond('journal', `${st.n}<small>j</small>`, 'Journal')}
+        ${rond('journal', `<span class="ac-evo" data-ac-evo>${courbeEvolution()}</span>`, 'P&L et DD', '', 'ac-st--evo')}
         ${[['profitFactorValue', 'Profit factor'], ['avgWinLossValue', 'Gain / perte'], ['rrAtteintsValue', 'RR atteints'], ['tradesMethodeValue', 'Méthode']].map(([id, nom]) => blocJournal(id, nom)).join('')}
       </section>` : '';
     const kpis = stories ? '' : accompagne ? `
@@ -428,7 +447,7 @@
         ${''/* 20/12 09h45 (Manu) : le bloc Méthode laisse la place au Trader 360 Score du journal : l hexagone avec
              ses niveaux et la note, sans les noms des axes (ils sont dans le « i »). */}
         <div class="ac-card ac-kpi2 ac-kpi2--score" data-ac-score>
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trader 360 Score</span><span class="ac-l__court">Score</span></span>${infoI('Ta note de trader sur 100, calculée dans ton journal : taux de réussite, régularité, profit factor, drawdown max, gain / perte moyen et récupération.')}</div>
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Trader 360 Score</span><span class="ac-l__court">Score</span></span>${infoI('Ta note de trader sur 100, calculée dans ton journal : taux de réussite, régularité, profit factor, drawdown max, gain / perte moyen et tenue du journal.')}</div>
           ${scoreHexa()}
         </div>
         ${''/* 20/12 10h13 (Manu) : bloc Win rate, présenté comme le bloc Formation (anneau or), avec le taux de
@@ -441,10 +460,10 @@
           <div class="ac-kpi2__tete"><span class="ac-l">Win rate</span>${infoI('Part de tes trades gagnants, calculée dans ton journal.')}</div>
           ${anneauOr(winRate(), 'de trades gagnants', 'ac-anneau--win')}
         </div>
-        <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Journal rempli</span><span class="ac-l__court">Journal</span></span>${infoI(`Jours d’affilée où ton journal est rempli. Record : ${st.record} jour${st.record > 1 ? 's' : ''}.`)}${KI.journal}</div>
-          <div class="ac-v ac-num"><span class="ac-n">${st.n}<small class="ac-unite">jour${st.n > 1 ? 's' : ''}</small></span></div>
-          <div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div>
+        ${''/* 23/12 16h41 (Manu) : à la place du bloc Journal, le graphe « Évolution P&L et Drawdown » du journal, sans rien d autre. */}
+        <div class="ac-card ac-kpi2 ac-kpi2--evo">
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-evo__long">P&amp;L et Drawdown</span><span class="ac-evo__court">P&amp;L et DD</span></span>${infoI('En vert, ton P&L cumulé. En rouge, ton drawdown, la baisse depuis ton dernier plus haut. Par jour, sur tes 30 derniers jours de trading.')}</div>
+          <div class="ac-evo" data-ac-evo>${courbeEvolution()}</div>
         </div>
         ${formation ? `<button type="button" class="ac-card ac-kpi2 ac-kpi2--lien" data-cm-quitter-vers="formation">
           <div class="ac-kpi2__tete"><span class="ac-l">Formation</span>${infoI(certifie ? 'Examen final réussi : tu es Trader 360 certifié.' : pctFormation == null ? 'Ta progression dans la formation. Ouvre ta formation pour commencer.' : `Tu as fait ${pctFormation} % de ta formation.`)}${KI.formation}</div>
@@ -491,6 +510,7 @@
           <div class="ac-q__bas"><span class="ac-quiet" data-ac-q-etat>Réponse dans la journée, avec une notification.</span><button type="button" class="ac-btn-l" data-ac-q-envoyer>Envoyer</button></div>
         </div>
       </div>`;
+
 
     const carteTrades = `
       <div class="ac-card">
@@ -726,9 +746,14 @@
     // avec sa petite flèche (image assets/brief-vignette-sombre.png, tirée de brief-header-v3.jpg). Toucher la vignette ouvre le brief.
     const carteBrief = `<div class="ac-card ac-tuile ac-brief"><div class="ac-in">
         <div class="ac-ligne3"><div class="ac-ligne3__txt"><div class="ac-k">${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : 'Le brief du jour'}</div><p class="ac-aff2__p">Les zones à surveiller sur le S&amp;P 500, l’agenda économique,<br>la volatilité et le contexte de marché, avant l’ouverture.</p></div>
-          <button type="button" class="ac-vign ac-vign--brief" data-cm-aller="brief" aria-label="Lire le brief du jour"><img src="/assets/brief-vignette-sombre.png" alt="" width="420" height="155"><i class="ac-vign__fl">${I.fleche}</i></button></div>
-        ${carteAffiliation}
+          <button type="button" class="ac-vign ac-vign--brief" data-t360-fenetre="brief" aria-label="Lire le brief du jour"><img src="/assets/brief-vignette-sombre.png" alt="" width="420" height="155"><i class="ac-vign__fl">${I.fleche}</i></button></div>
+        ${''/* 23/12 16h42 (Manu) : brief et rapport hebdo dans le même bloc, un trait or entre les deux. */}
+        <i class="ac-trait-or" aria-hidden="true"></i>
+        <div class="ac-ligne3"><div class="ac-ligne3__txt"><div class="ac-k">Ton rapport hebdo</div><p class="ac-aff2__p">Ton score, ton axe prioritaire et ton plan d’action,<br>chaque dimanche à 18h si tu as tradé dans la semaine.</p></div>
+          <button type="button" class="ac-vign ac-vign--brief" data-t360-fenetre="rapports" aria-label="Lire mon dernier rapport de la semaine"><img src="/assets/rapport-vignette-sombre.png?v=2" alt="" width="420" height="155"><i class="ac-vign__fl">${I.fleche}</i></button></div>
       </div></div>`;
+    // 23/12 16h19 (Manu) : le lien d affiliation a son petit bloc, juste sous « À surveiller aujourd hui ».
+    const carteLienAff = `<div class="ac-card ac-tuile ac-affil"><div class="ac-in">${carteAffiliation}</div></div>`;
 
     /* CARRÉ COACHING (07/12, Manu et Nadir) : après chaque coaching où le membre a pris la parole, la salle live
        range ici, toute seule, ce qui s'est dit pour lui et ses consignes. Le dernier en entier, les précédents repliés. */
@@ -787,6 +812,7 @@
       eco: { titre: 'À surveiller aujourd’hui', html: carteEco },
       codes: { titre: 'Codes promo prop firms', html: carteCodes },
       brief: { titre: 'Le brief du jour', html: carteBrief },
+      affil: { titre: 'Ton lien d’affiliation', html: carteLienAff },
       seance: { titre: 'Résumé de la dernière séance', html: carteSeance },
       coaching: { titre: 'Coaching', html: carteCoaching },
       questions: { titre: 'Tes questions', html: carteQuestions },
@@ -798,6 +824,7 @@
       codes: { titre: 'Codes promo prop firms', html: carteCodes },
       formation: { titre: 'Ta formation', html: carteFormation },
       brief: { titre: 'Le brief du jour', html: carteBrief },
+      affil: { titre: 'Ton lien d’affiliation', html: carteLienAff },
     };
     const dispo = disposition(ctx, Object.keys(blocs));
     const edition = !!ctx.edition;
@@ -872,8 +899,8 @@
     // « À surveiller aujourd hui » à gauche, brief puis codes promo à droite, le planning en pleine largeur dessous.
     // v5 : les dispositions enregistrées avant (v4) sont ignorées, tout le monde repart de celle-ci.
     v: 5,
-    ordre: ['annonce', 'kpis', 'live', 'eco', 'brief', 'codes', 'formation', 'planning', 'seance', 'coaching', 'salons', 'questions', 'trades'],
-    col: { annonce: 'large', kpis: 'large', live: 'g', eco: 'g', brief: 'd', codes: 'd', formation: 'g', planning: 'large', seance: 'g', coaching: 'd', salons: 'g', questions: 'g', trades: 'd' },
+    ordre: ['annonce', 'kpis', 'live', 'eco', 'affil', 'brief', 'codes', 'formation', 'planning', 'seance', 'coaching', 'salons', 'questions', 'trades'],
+    col: { annonce: 'large', kpis: 'large', live: 'g', eco: 'g', affil: 'g', brief: 'd', codes: 'd', formation: 'g', planning: 'large', seance: 'g', coaching: 'd', salons: 'g', questions: 'g', trades: 'd' },
     masques: [],
   };
   let _dispo = null;
@@ -881,8 +908,14 @@
     const d = _dispo || ORIGINE;
     // Un bloc nouveau (absent de la disposition enregistrée) prend sa place d origine.
     const ordre = d.ordre.filter((x) => ids.includes(x));
-    ids.forEach((x) => { if (!ordre.includes(x)) ordre.splice(Math.max(0, ORIGINE.ordre.indexOf(x)), 0, x); });
-    return { ordre, col: { ...ORIGINE.col, ...(d.col || {}) }, masques: (d.masques || []).filter((x) => ids.includes(x)) };
+    // 23/12 : le lien d affiliation suit « À surveiller », même colonne, où que le membre les ait mis.
+    const col = { ...ORIGINE.col, ...(d.col || {}) }, SUIT = { affil: 'eco' };
+    ids.forEach((x) => {
+      if (ordre.includes(x)) return;
+      const avant = ordre.indexOf(SUIT[x]);
+      if (avant >= 0) { ordre.splice(avant + 1, 0, x); if (!d.col || !d.col[x]) col[x] = col[SUIT[x]]; } else ordre.splice(Math.max(0, ORIGINE.ordre.indexOf(x)), 0, x);
+    });
+    return { ordre, col, masques: (d.masques || []).filter((x) => ids.includes(x)) };
   }
   async function chargerDisposition(moi) {
     if (_dispo !== null) return;
@@ -1090,6 +1123,7 @@
     const cleOrdre = 't360-stories-ordre-' + ((ctx.S && ctx.S.moi && ctx.S.moi.id) || '');
     if (rang) {
       let ordre = []; try { ordre = JSON.parse(localStorage.getItem(cleOrdre) || '[]'); } catch (er) { ordre = []; }
+      ordre = ordre.map((x) => (x === 'Journal' || x === 'Évolution' ? 'P&L et DD' : x)); // 23/12 : le graphe prend la place du bloc Journal
       if (ordre.length) {
         const pos = (el) => { const i = ordre.indexOf(el.dataset.acSt); return i < 0 ? 999 : i; };
         [...rang.querySelectorAll('[data-ac-st]')].map((el, i) => [el, pos(el), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(([el]) => rang.appendChild(el));
@@ -1598,28 +1632,29 @@
 (function () {
   if (typeof MutationObserver === 'undefined' || typeof window === 'undefined' || !window.addEventListener) return;
   var ro = null, suivi = null;
+  // 23/12 16h19 (Manu) : à droite de « Prochain live », le bloc brief + rapport hebdo fait sa hauteur (16h42 : un seul bloc). « À surveiller » + le lien d affiliation font ensemble la hauteur des codes promo.
   function caler() {
-    var live = document.querySelector('#communauteApp .ac-card.ac-live');
-    var brief = document.querySelector('#communauteApp .ac-card.ac-brief');
-    if (!brief) return;
-    // 20/12 11h26 (Manu) : « À surveiller aujourd hui » (gauche) et « Codes promo » (droite) font aussi la même hauteur.
-    var eco = document.querySelector('#communauteApp .ac-card.ac-eco2'), codes = document.querySelector('#communauteApp .ac-card.ac-codes2');
-    if (eco && codes) {
-      eco.style.minHeight = ''; codes.style.minHeight = '';
-      var ce = eco.closest('.ac-col'), cc = codes.closest('.ac-col');
-      if (!document.documentElement.classList.contains('t360-appli') && ce && cc && ce !== cc && Math.abs(eco.getBoundingClientRect().left - codes.getBoundingClientRect().left) >= 40) {
-        var h = Math.ceil(Math.max(eco.getBoundingClientRect().height, codes.getBoundingClientRect().height)) + 'px';
-        eco.style.minHeight = h; codes.style.minHeight = h;
-      }
+    var q = function (c) { return document.querySelector('#communauteApp .ac-card.' + c); };
+    var live = q('ac-live'), brief = q('ac-brief'), eco = q('ac-eco2'), affil = q('ac-affil'), codes = q('ac-codes2');
+    // Hauteurs ramenées à l échelle 1 : avec le zoom de la page, elles étaient comptées deux fois (brief plus haut que le live, 23/12 17h32).
+    var ref = live || brief || eco || codes, zoom = ref && ref.offsetHeight ? ref.getBoundingClientRect().height / ref.offsetHeight : 1;
+    var R = function (e) { var q = e.getBoundingClientRect(); return { left: q.left / zoom, top: q.top / zoom, bottom: q.bottom / zoom, height: q.height / zoom }; };
+    var cote = function (x, y) { return x && y && x.closest('.ac-col') && y.closest('.ac-col') && x.closest('.ac-col') !== y.closest('.ac-col') && Math.abs(R(x).left - R(y).left) >= 40; };
+    // « y juste sous x » dans la même colonne, sans autre bloc entre les deux.
+    var suite = function (x, y) { var bx = x && x.closest('.ac-bloc'), by = y && y.closest('.ac-bloc'); return !!(bx && by && bx.nextElementSibling === by); };
+    [live, eco, codes].forEach(function (e) { if (e) e.style.minHeight = ''; });
+    if (brief) { brief.style.height = ''; brief.classList.remove('ac-brief--cale'); }
+    if (document.documentElement.classList.contains('t360-appli')) return;
+    if (cote(eco, codes)) {
+      var bas = suite(eco, affil) ? affil : eco, pile = R(bas).bottom - R(eco).top, h = Math.ceil(Math.max(pile, R(codes).height));
+      eco.style.minHeight = Math.ceil(R(eco).height + h - pile) + 'px'; codes.style.minHeight = h + 'px';
     }
-    brief.style.height = ''; brief.classList.remove('ac-brief--cale');
-    if (!live || document.documentElement.classList.contains('t360-appli')) return;
-    var cl = live.closest('.ac-col'), cb = brief.closest('.ac-col');
-    if (!cl || !cb || cl === cb) return;
-    var rl = live.getBoundingClientRect(), rb = cb.getBoundingClientRect();
-    if (Math.abs(rl.left - rb.left) < 40) return; // colonnes empilées (petit écran)
-    brief.style.setProperty("height", Math.round(rl.height) + "px", "important");
-    brief.classList.add('ac-brief--cale');
+    if (!cote(live, brief)) return;
+    // Deux moitiés égales : la hauteur se règle sur le texte le plus long des deux, sinon il frôle le trait or.
+    var tx = [].map.call(brief.querySelectorAll('.ac-ligne3__txt'), function (e) { return R(e).height; }), plus = tx.length === 2 ? Math.abs(tx[0] - tx[1]) : 0;
+    var haut = Math.ceil(Math.max(R(live).height, R(brief).height + plus));
+    if (haut > R(live).height + 1) live.style.minHeight = haut + 'px';
+    brief.style.setProperty('height', R(live).height + 'px', 'important'); brief.classList.add('ac-brief--cale');
   }
   function brancher() {
     var live = document.querySelector('#communauteApp .ac-card.ac-live');

@@ -22,13 +22,13 @@
   }
 
   // KPI head + bloc Score = blocs masquables (catalogue).
-  var KPI_IDS = ['net-pnl', 'trade-win', 'day-win', 'profit-factor', 'avg-winloss', 'rr1-rr2', 'trades-method', 'trades-no-method'];
+  var KPI_IDS = ['net-pnl', 'trade-win', 'day-win', 'profit-factor', 'avg-winloss', 'tenue-journal', 'trades-method', 'trades-no-method'];
   var LABELS = {
     'net-pnl': 'Net P&L', 'trade-win': 'Trade win %', 'day-win': 'Day win %', 'profit-factor': 'Profit factor',
-    'avg-winloss': 'Avg win/loss', 'rr1-rr2': 'RR1/RR2 atteint', 'trades-method': 'Trades dans la méthode',
-    'trades-no-method': 'Répartition par actif', 'trader-score': 'Trader 360 Score'
+    'avg-winloss': 'Avg win/loss', 'tenue-journal': 'Tenue du journal', 'rr1-rr2': 'RR1/RR2 atteint', 'trades-method': 'Trades dans la méthode',
+    'trades-no-method': 'Répartition', 'trader-score': 'Trader 360 Score'
   };
-  var CATALOG = KPI_IDS.concat(['trader-score']);
+  var CATALOG = KPI_IDS.concat(['trader-score', 'rr1-rr2']);
   // Rien n est masqué par défaut : le Trader 360 Score s affiche (Nadir, 27/10/2026).
   var DEFAULT_HIDDEN = [];
   // ⚠️ VERSION 2 DES DISPOSITIONS. Jusqu au 27/10, le Score était masqué PAR DÉFAUT, donc
@@ -43,11 +43,22 @@
   // Modèle par défaut pour tout le monde = disposition de Manu sauvegardée le 11/12 à 17h38 (validée à 17h38).
   var DEFAULT_LAYOUT = { version: 3, hidden: [], containers: {
     'rows': ['kpi-banner', 'grid-main'],
-    'kpi-head': ['net-pnl', 'trade-win', 'day-win', 'profit-factor', 'avg-winloss', 'trades-method', 'trades-no-method', 'rr1-rr2'],
+    'kpi-head': ['net-pnl', 'trade-win', 'day-win', 'profit-factor', 'avg-winloss', 'trades-method', 'trades-no-method', 'tenue-journal'],
     'left-col': ['trade-time', 'consistency', 'daily-pnl', 'duration'],
-    'side-stack': ['trader-score', 'points-watch', 'pnl-dd', 'protection', 'trend', 'recent-trades'],
+    'side-stack': ['trader-score', 'points-watch', 'pnl-dd', 'protection', 'trend', 'recent-trades', 'rr1-rr2'],
     'side-stack-2': []
   } };
+  // 23/12 (Manu) : la carte « Tenue du journal » prend la place de « RR1/RR2 », qui devient un gros bloc en bas. Une
+  // disposition enregistrée avant garde tout le reste : seule cette carte change de zone.
+  function tenueALaPlaceDesRR(layout) {
+    if (!layout || !layout.containers) return layout;
+    var k = layout.containers['kpi-head'];
+    if (!k || k.indexOf('rr1-rr2') < 0) return layout;
+    var c = Object.assign({}, layout.containers);
+    c['kpi-head'] = k.map(function (id) { return id === 'rr1-rr2' ? 'tenue-journal' : id; });
+    c['side-stack'] = (c['side-stack'] || []).concat('rr1-rr2');
+    return Object.assign({}, layout, { containers: c });
+  }
   function hiddenOf(layout) {
     if (!layout || !Array.isArray(layout.hidden)) return DEFAULT_HIDDEN;
     if ((Number(layout.version) || 1) < 2) return layout.hidden.filter(function (id) { return id !== 'trader-score'; });
@@ -104,6 +115,7 @@
     tagSide(document.getElementById('recentTradesContainer'), 'recent-trades');
     tagSide(document.getElementById('protectionAnalysisContainer'), 'protection');
     tagSide(document.getElementById('trendAnalysisContainer'), 'trend');
+    tagSide(document.getElementById('rrAtteintsValue'), 'rr1-rr2');
 
     // Grille charts (cellules directes)
     function tagCell(node, id) { var c = closestCard(node); if (c) { c.setAttribute('data-block-id', id); c.setAttribute('data-chartcell', '1'); } }
@@ -145,6 +157,7 @@
   }
   function applyLayout(layout) {
     var c = containers();
+    layout = tenueALaPlaceDesRR(layout);
     // Pas de disposition, ou une disposition d avant le 11/12 : on part du modèle par défaut
     // (les blocs masqués par l élève restent masqués).
     // Rangement perso de l élève (v3) : sur téléphone, son ordre passe avant l ordre par défaut (11/12)
@@ -371,6 +384,15 @@
       leaveEdit();
     });
   }
+  // 23/12 16h59 (Manu) : aller dans une autre rubrique ferme les réglages tout de suite, comme si on les avait fermés.
+  // Ce qui a été déplacé est enregistré ; si rien n'a bougé, on n'écrit rien.
+  window.quitterReglagesDashboard = function () {
+    if (!_editMode) return;
+    var layout = serialize(), change = JSON.stringify(layout) !== JSON.stringify(_snapshot);
+    leaveEdit();
+    if (!change) return;
+    persist(layout).then(function (ok) { if (ok) _saved = layout; toast(ok ? 'Disposition sauvegardée' : 'Échec de la sauvegarde'); });
+  };
   function resetDefault() {
     if (!window.confirm('Restaurer la disposition par défaut du dashboard ?')) return;
     persist(null).then(function () {

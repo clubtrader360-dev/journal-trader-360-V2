@@ -42,7 +42,7 @@ try {
 }
 
 import { generateWeeklyReportHTML, generatePassiveReportHTML, generateFormationReportHTML, formatDate } from './_lib/weekly-expert-system.js';
-import { resumeEleve, genererRapportCoachs } from './_lib/rapport-coachs.js';
+import { resumeEleve, genererRapportCoachs, joursAvant } from './_lib/rapport-coachs.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://zgihbpgoorymomtsbxpz.supabase.co';
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
@@ -110,19 +110,24 @@ async function countTradesInWeek(supabase, uuid, startDateStr, endDateStr) {
   return count || 0;
 }
 
-export async function buildUserReport(supabase, user, period, { preview = false } = {}) {
+export async function buildUserReport(supabase, user, period, { preview = false, genereLe = null, sombre = false } = {}) {
   const { startDateStr, endDateStr } = period;
   const uid = user.uuid; // toutes les tables référencent user_id = auth uuid
 
-  const [{ data: trades }, { data: journalEntries }, { data: accounts }, { data: historicalTrades }] = await Promise.all([
+  // Tenue du journal : la semaine du rapport et celle d avant (le rapport des coachs compare les deux).
+  const avant = joursAvant(startDateStr, 7);
+  const [{ data: trades }, { data: journalEntries }, { data: accounts }, { data: historicalTrades }, { data: entrees }, { data: checklists }] = await Promise.all([
     supabase.from('trades').select('*').eq('user_id', uid).gte('trade_date', startDateStr).lte('trade_date', endDateStr),
     supabase.from('journal_entries').select('*').eq('user_id', uid).gte('entry_date', startDateStr).lte('entry_date', endDateStr),
     supabase.from('accounts').select('id, name, active, risk_per_trade, initial_balance').eq('user_id', uid),
-    supabase.from('trades').select('pnl, trade_date, account_id, is_break_even').eq('user_id', uid).lt('trade_date', startDateStr),
+    supabase.from('trades').select('pnl, trade_date, account_id, is_break_even, setup, stop_loss, is_methode, is_hors_methode').eq('user_id', uid).lt('trade_date', startDateStr),
+    supabase.from('journal_entries').select('entry_date, content, emotion_before, emotion_after, positive_points, errors_committed, image_url').eq('user_id', uid).gte('entry_date', avant).lte('entry_date', endDateStr),
+    supabase.from('checklist_validations').select('validation_date').eq('user_id', uid).gte('validation_date', avant).lte('validation_date', endDateStr),
   ]);
 
   const weekTrades = trades || [];
   const weekJournal = journalEntries || [];
+  const suivi = { entrees, checklists };
 
   // Seul le manque de trades empêche de construire un rapport chiffré.
   // Un journal vide est désormais TOLÉRÉ : le rapport part en version « actif chiffres »
@@ -133,15 +138,17 @@ export async function buildUserReport(supabase, user, period, { preview = false 
     user,
     trades: weekTrades,
     journalEntries: weekJournal,
+    suivi,
     accounts: accounts || [],
     historicalTrades: historicalTrades || [],
     startDate: startDateStr,
     endDate: endDateStr,
     radarMode: preview ? 'datauri' : 'cid', // preview navigateur = data URI ; email = CID attachment
+    sombre, genereLe, // relecture dans l Accueil : la date d envoi d origine (sinon aujourd hui)
   });
   // Le résumé destiné au rapport des coachs, calculé sur les MÊMES données.
   const resume = resumeEleve({
-    user, trades: weekTrades, journalEntries: weekJournal, accounts: accounts || [],
+    user, trades: weekTrades, journalEntries: weekJournal, suivi, accounts: accounts || [],
     historicalTrades: historicalTrades || [], startDate: startDateStr,
   });
   return { html, attachments, resume };

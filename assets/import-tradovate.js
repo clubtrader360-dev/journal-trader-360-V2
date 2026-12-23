@@ -1,5 +1,6 @@
 /* IMPORT TRADOVATE (Manu, 22/12/2026) : un bouton à côté de l import CSV, dans le Journal des trades.
-   Il n apparaît que si le serveur répond « disponible » (aujourd hui : les coachs seulement, Manu 22/12).
+   Il marche si le serveur répond « disponible » (Manu, Nadir, Club et Élève Démo, Manu 23/12 20h01). Sur l adresse
+   de preview, tout le monde voit la vue d un élève normal. Tous les autres voient les boutons grisés, « Bientôt disponible » dedans (Manu 23/12 18h38).
    Il ouvre l extension Chrome « Journal Trader 360 » ; le membre se connecte à Tradovate ou à TopstepX, choisit la période et
    autorise. Cette autorisation suffit (Manu 22/12) : les trades nouveaux s ajoutent tout seuls quand chaque compte est
    reconnu par son numéro. Seul un compte non reconnu fait poser la question « dans quel compte ? ». */
@@ -136,8 +137,27 @@
     } catch (e) { cadre('<p class="err">L’import n’a pas marché. ' + esc(e.message) + '</p>', FERMER); } finally { occupe = false; }
   }
 
+  // Dans « Ajouter une séance », sous la checklist (Manu 23/12 19h58 à 20h00) : « Importer Tradovate » et « Importer
+  // TopstepX ». Grisés, « Bientôt disponible », comme dans le Journal des trades. Avec l import, aux couleurs des marques :
+  // un clic lance la synchronisation et les trades arrivent sous le texte de la séance.
+  let importOuvert = false;
+  function blocsSeance() {
+    const z = document.getElementById('jqPlateformes'); if (!z) return;
+    z.innerHTML = Object.keys(PLATEFORMES).map((nom) => '<button type="button" class="jq-pf jq-pf--' + (importOuvert ? nom.toLowerCase() : 'bientot') + '" data-pf="' + nom + '"' + (importOuvert ? '' : ' disabled') + '><img src="' + PLATEFORMES[nom].logo + '" alt="" width="26" height="26"><span>Importer ' + nom + (importOuvert ? '' : '<small>Bientôt disponible</small>') + '</span></button>').join('');
+    z.onclick = (e) => { const a = e.target.closest('[data-pf]'); if (a && importOuvert) ouvrir(a.dataset.pf); };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', blocsSeance); else blocsSeance();
+
   // On attend la connexion du membre aussi longtemps qu il faut (avant, le bouton abandonnait après 60 secondes)
   let essais = 0;
+  function bientot(csv) {
+    for (const nom of Object.keys(PLATEFORMES)) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.disabled = true; b.id = 'itvBouton' + (nom === 'Tradovate' ? '' : nom); b.className = csv.className + ' itv-bientot';
+      b.innerHTML = LOGO(nom, 'width:20px;height:20px') + '<span>Import ' + nom + '<small>Bientôt disponible</small></span>';
+      csv.insertAdjacentElement('afterend', b);
+    }
+  }
   // Logos fournis par Manu (fichiers du 22/12), jamais redessinés : le X vient de son image TopstepX, posé dans un rond.
   const LOGO = (nom, style) => '<img src="' + PLATEFORMES[nom].logo + '" alt="" style="' + style + '">';
   const t = setInterval(async () => {
@@ -146,8 +166,11 @@
     if (!csv || !window.currentUser || !window.supabaseClient || occupe) return;
     occupe = true;
     try {
-      if (!(await api('tv-etat')).disponible) { clearInterval(t); return; }
+      const essai = /\.vercel\.app$/.test(location.hostname); // la preview montre toujours la vue d un élève normal (Manu 23/12 20h03)
+      const ouvert = (await api('tv-etat')).disponible && !essai;
       clearInterval(t);
+      importOuvert = ouvert; blocsSeance();
+      if (!ouvert) { bientot(csv); return; }
       // Dans le Journal des trades, et en rond à côté du pignon du calendrier (Manu 22/12 19h15)
       const pignon = document.querySelector('button.cal-tete__ico[onclick="toggleCalendarSettings()"]');
       for (const nom of Object.keys(PLATEFORMES)) {
@@ -162,6 +185,9 @@
         r.style.cssText = 'padding:0;overflow:hidden'; r.innerHTML = LOGO(nom, 'width:100%;height:100%;display:block');
         r.addEventListener('click', () => ouvrir(nom)); pignon.insertAdjacentElement('afterend', r); // même ordre au calendrier : TopstepX puis Tradovate (Manu 23/12 0h05)
       }
+      // Ronds du calendrier : au choix de chacun dans la roue, éteints par défaut (Manu 23/12 17h25). Le Journal des trades garde ses boutons.
+      document.querySelectorAll('[data-import-calendrier]').forEach((l) => { l.style.display = ''; });
+      if (window.appliquerImportsCalendrier) window.appliquerImportsCalendrier();
       dire('pret'); // l extension sait que le journal est prêt, et remet les trades lus en attente
     } catch (e) { console.warn('[IMPORT TRADOVATE]', e.message); essais += 1; if (essais > 5) clearInterval(t); } finally { occupe = false; }
   }, 1000);

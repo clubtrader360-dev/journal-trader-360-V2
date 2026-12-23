@@ -10,9 +10,10 @@
 
   var calDate = new Date();
   var MONTHS_FR = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
-  var prefs = { showDollar: true, showR: false, showPercent: false, showActionsErrors: true };
+  // qui : 'tous' | 'eleves' | 'coachs' ; comptes : 'tous' | 'demo' | 'challenge' | 'finances' (blocs en haut de page, Manu, 23/12/2026, 18h30)
+  var prefs = { showDollar: true, showR: false, showPercent: false, showActionsErrors: true, showStudents: true, qui: 'tous', comptes: 'tous' };
   // Caches construits à chaque loadCoachDashboard (pour re-render rapide au toggle filtre)
-  var cache = { dailyDollar: {}, dailyR: {}, dailyPct: {}, dailyActions: {}, dailyErrors: {} };
+  var cache = { dailyDollar: {}, dailyR: {}, dailyPct: {}, dailyActions: {}, dailyErrors: {}, eleves: {} };
 
   function pnlOf(t) { return parseFloat(t.pnl) || 0; }
   function monthKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
@@ -26,8 +27,11 @@
     return denom > 0 ? Math.round((num / denom) * 100) : 0;
   }
 
-  function studentScore(trades, accounts) {
-    var active = (accounts || []).filter(function (a) { return a.active !== false; });
+  // `suivi` = { entrees, checklists } du membre : la Tenue du journal remplace la Récupération (Manu, 23/12/2026).
+  function studentScore(trades, accounts, suivi) {
+    var active = (accounts || []).filter(function (a) { return a.active !== false; }), ouverts = {};
+    active.forEach(function (a) { ouverts[a.id] = 1; });
+    var tenue = window.T360Tenue.calculer(trades.filter(function (t) { return ouverts[t.account_id]; }), suivi), journal = tenue ? tenue.note : null;
     var rows = [];
     active.forEach(function (acc) {
       var at = trades.filter(function (t) { return t.account_id === acc.id; });
@@ -53,25 +57,42 @@
       at.forEach(function (t) { cum += pnlOf(t); maxP = Math.max(maxP, cum); maxDD = Math.max(maxDD, maxP - cum); });
       var totProfit = Math.abs(cum);
       var ddScore = Math.max(0, 100 - (totProfit > 0 ? (maxDD / totProfit) * 100 : 0));
-      var recF = maxDD > 0 ? totProfit / maxDD : (totProfit > 0 ? 5 : 0);
-      var recScore = Math.min(100, (recF / 5) * 100);
-      var w = { winRate: 0.20, profitFactor: 0.25, avgRatio: 0.20, consistency: 0.15, drawdown: 0.10, recovery: 0.10 };
-      var g = wr * w.winRate + pfScore * w.profitFactor + avgRatioScore * w.avgRatio + consScore * w.consistency + ddScore * w.drawdown + recScore * w.recovery;
-      rows.push({ winRate: wr, profitFactor: pfScore, avgRatio: avgRatioScore, consistency: consScore, drawdown: ddScore, recovery: recScore, global: g });
+      var b = { winRate: wr, profitFactor: pfScore, avgRatio: avgRatioScore, consistency: consScore, drawdown: ddScore, journal: journal };
+      b.global = window.T360Tenue.score(b);
+      rows.push(b);
     });
     if (!rows.length) return null;
     var avg = function (k) { return rows.reduce(function (s, r) { return s + r[k]; }, 0) / rows.length; };
-    return { global: avg('global'), components: { winRate: avg('winRate'), profitFactor: avg('profitFactor'), avgRatio: avg('avgRatio'), consistency: avg('consistency'), drawdown: avg('drawdown'), recovery: avg('recovery') } };
+    return { global: avg('global'), components: { winRate: avg('winRate'), profitFactor: avg('profitFactor'), avgRatio: avg('avgRatio'), consistency: avg('consistency'), drawdown: avg('drawdown'), journal: avg('journal') } };
   }
   // #33 commit 4 — réutilisé par la table élèves premium (T360 Score par élève).
   window.coachStudentScore = studentScore;
+  /** Journaux et checklists de tout le monde, rangés par membre. null si la lecture échoue. Gardé 5 minutes : changer de
+      mois ou ouvrir « Mes Élèves » ne relit pas tous les journaux. */
+  var suiviLu = null, suiviLe = 0;
+  async function lireSuivi(sb) {
+    if (suiviLu && Date.now() - suiviLe < 300000) return suiviLu;
+    try {
+      var r = await Promise.all([
+        toutLire(function (o) { return sb.from('journal_entries').select('id, user_id, entry_date, content, emotion_before, emotion_after, positive_points, errors_committed, image_url', o).order('id', { ascending: true }); }),
+        toutLire(function (o) { return sb.from('checklist_validations').select('user_id, validation_date', o).order('validation_date', { ascending: true }).order('user_id', { ascending: true }); })
+      ]), m = {};
+      r.forEach(function (l, i) { l.forEach(function (x) { (m[x.user_id] = m[x.user_id] || { entrees: [], checklists: [] })[i ? 'checklists' : 'entrees'].push(x); }); });
+      suiviLu = m; suiviLe = Date.now();
+      return m;
+    } catch (e) { console.warn('[COACH-DASH] tenue du journal non lue', e); return null; }
+  }
+  window.coachLireSuivi = lireSuivi;
+  /** Le suivi d un membre : vide s il n a rien rempli, null si on n a pas pu lire. */
+  function suiviDe(tous, u) { return tous ? tous[u] || { entrees: [], checklists: [] } : null; }
+  window.coachSuiviDe = suiviDe;
 
   // Radar SVG. opts.mini = true → compact, sans labels.
   function radarSVG(c, opts) {
     opts = opts || {};
     var mini = !!opts.mini;
-    var axes = [c.winRate, c.consistency, c.profitFactor, c.drawdown, c.avgRatio, c.recovery].map(function (v) { return Math.round(v || 0); });
-    var labels = ['Win %', 'Consistency', 'Profit factor', 'Max drawdown', 'Avg win/loss', 'Recovery factor'];
+    var axes = [c.winRate, c.consistency, c.profitFactor, c.drawdown, c.avgRatio, c.journal].map(function (v) { return Math.round(v || 0); });
+    var labels = ['Win %', 'Consistency', 'Profit factor', 'Max drawdown', 'Avg win/loss', 'Tenue du journal'];
     var size = mini ? 90 : 300;
     var box = mini ? 220 : 360;
     var cx = box / 2, cy = box / 2, R = mini ? 88 : 100;
@@ -97,6 +118,53 @@
     }
     return '<svg viewBox="0 0 ' + box + ' ' + box + '" width="' + size + '" height="' + size + '" style="max-width:100%;height:auto;" role="img" aria-label="Radar T360">' + grid + spokes + poly + dots + labelTxt + '</svg>';
   }
+
+  /* ── UNE SEULE SOURCE POUR TOUTE LA PAGE (Manu, 23/12/2026, 18h30) ─────────────
+     Les blocs « Membres » et « Comptes » en haut du dashboard pilotent TOUS les chiffres.
+     ⛔ Avant : le P&L et le nombre de trades venaient d une vue SQL (élèves + coachs + compte
+     de démonstration), le win rate, le score et les graphes des seuls élèves. Deux périmètres
+     sur le même écran. Tout part maintenant de `base`, filtré une fois par `selection()`.
+     Le compte « Élève Démo » de l équipe n est jamais compté. */
+  var ELEVE_DEMO = '885acd22-932f-4ae9-b915-58cb2f700ecc';
+  var TYPES = { demo: 'demo', challenge: 'challenge', finances: 'funded' };
+  var base = null; // { trades, comptes, membres, journaux, checklists } ; null = pas pu être lu
+
+  async function toutLire(requete) {
+    var PAGE = 1000, r = await requete({ count: 'exact' }).range(0, PAGE - 1);
+    if (r.error) throw r.error;
+    var out = r.data || [], total = r.count, suite = [], de;
+    if (total == null) { // sans le total : page après page
+      for (de = PAGE; out.length === de; de += PAGE) { r = await requete({}).range(de, de + PAGE - 1); if (r.error) throw r.error; out = out.concat(r.data || []); }
+      return out;
+    }
+    for (de = PAGE; de < total; de += PAGE) suite.push(requete({}).range(de, de + PAGE - 1));
+    (await Promise.all(suite)).forEach(function (x) { if (x.error) throw x.error; out = out.concat(x.data || []); });
+    return out;
+  }
+  async function chargerBase(sb, debut, fin) {
+    var r = await Promise.all([
+      toutLire(function (o) { return sb.from('trades').select('id, user_id, account_id, trade_date, pnl, is_break_even, entry_time, exit_time, stop_loss, take_profit, protections, setup, is_methode, is_hors_methode', o).order('id', { ascending: true }); }),
+      toutLire(function (o) { return sb.from('accounts').select('id, user_id, type, active, risk_per_trade, initial_balance', o).order('id', { ascending: true }); }),
+      toutLire(function (o) { return sb.from('users').select('uuid, role, status, name, email', o).order('uuid', { ascending: true }); }),
+      toutLire(function (o) { return sb.from('journal_entries').select('id, user_id, entry_date, positive_points, errors_committed', o).gte('entry_date', debut).lt('entry_date', fin).order('id', { ascending: true }); }),
+      toutLire(function (o) { return sb.from('checklist_validations').select('user_id, validation_date, items_checked, total_items', o).gte('validation_date', debut).lt('validation_date', fin).order('validation_date', { ascending: true }).order('user_id', { ascending: true }); }),
+      lireSuivi(sb)
+    ]);
+    var comptes = {}, membres = {};
+    r[1].forEach(function (a) { comptes[a.id] = a; });
+    r[2].forEach(function (u) { membres[u.uuid] = u; });
+    return { trades: r[0].filter(function (t) { return dateOf(t); }), comptes: comptes, membres: membres, journaux: r[3], checklists: r[4], suivi: r[5] };
+  }
+  function estEleve(u) { return (base.membres[u] || {}).role === 'student'; }
+  function membreGarde(u) {
+    var m = base.membres[u];
+    if (!m || u === ELEVE_DEMO) return false;
+    return prefs.qui === 'eleves' ? m.role === 'student' : prefs.qui === 'coachs' ? m.role !== 'student' : true;
+  }
+  function compteGarde(a) { return prefs.comptes === 'tous' || !!a && a.type === TYPES[prefs.comptes]; }
+  function dollars(v) { return (v >= 0 ? '+$' : '-$') + Math.abs(v).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function qui() { return { eleves: 'élèves', coachs: 'coachs' }[prefs.qui] || 'élèves et coachs'; }
+  function portee() { return qui() + ({ demo: ', comptes démo', challenge: ', comptes challenge', finances: ', comptes financés' }[prefs.comptes] || ''); }
 
   function fmtCell(iso) {
     var lines = '';
@@ -128,6 +196,8 @@
     var grid = document.getElementById('globalCalendarGrid');
     var label = document.getElementById('globalCalendarMonthYear');
     if (!grid) return;
+    var rappel = document.getElementById('coachCalFiltre');
+    if (rappel) { rappel.textContent = portee().charAt(0).toUpperCase() + portee().slice(1); rappel.hidden = prefs.qui === 'tous' && prefs.comptes === 'tous'; }
     if (label) label.textContent = MONTHS_FR[calDate.getMonth()] + ' ' + calDate.getFullYear();
     var y = calDate.getFullYear(), m = calDate.getMonth();
     var firstDow = new Date(y, m, 1).getDay();
@@ -142,7 +212,8 @@
       if (hasTrades) { var p = rec.total_pnl; cls += p > 0 ? ' bg-green-100 text-green-800' : (p < 0 ? ' bg-red-200 text-red-900' : ' bg-gray-100'); }
       else cls += ' text-gray-400';
       var inner = '<div class="font-semibold">' + d + '</div>' + (hasTrades || (cache.dailyActions[iso] || cache.dailyErrors[iso]) ? fmtCell(iso) : '');
-      if (hasTrades && rec.active_students) inner += '<div class="coach-cal-students" style="font-size:11px;font-weight:700;">' + rec.active_students + ' élève' + (rec.active_students > 1 ? 's' : '') + '</div>';
+      var nbEleves = hasTrades && prefs.showStudents ? cache.eleves[iso] || 0 : 0;
+      if (nbEleves) inner += '<div class="coach-cal-students" style="font-size:11px;font-weight:700;">' + nbEleves + ' élève' + (nbEleves > 1 ? 's' : '') + '</div>';
       html += '<div class="' + cls + '">' + inner + '</div>';
     }
     grid.innerHTML = html;
@@ -155,10 +226,13 @@
       var r = await sb.from('user_preferences').select('coach_calendar_display').eq('user_id', u).maybeSingle();
       if (!r.error && r.data && r.data.coach_calendar_display) prefs = Object.assign(prefs, r.data.coach_calendar_display);
     } catch (e) { /* defaults */ }
-    ['showDollar', 'showR', 'showPercent', 'showActionsErrors'].forEach(function (k) {
+    ['showDollar', 'showR', 'showPercent', 'showActionsErrors', 'showStudents'].forEach(function (k) {
       var el = document.getElementById('coach' + k.charAt(0).toUpperCase() + k.slice(1));
       if (el) el.checked = !!prefs[k];
     });
+    if (['tous', 'eleves', 'coachs'].indexOf(prefs.qui) < 0) prefs.qui = 'tous';
+    if (['tous', 'demo', 'challenge', 'finances'].indexOf(prefs.comptes) < 0) prefs.comptes = 'tous';
+    majBlocs();
   }
 
   window.toggleCoachCalendarSettings = function (ev) {
@@ -178,143 +252,164 @@
     prefs.showR = !!(document.getElementById('coachShowR') || {}).checked;
     prefs.showPercent = !!(document.getElementById('coachShowPercent') || {}).checked;
     prefs.showActionsErrors = !!(document.getElementById('coachShowActionsErrors') || {}).checked;
+    prefs.showStudents = !!(document.getElementById('coachShowStudents') || {}).checked;
     renderCalendar();
+    await garderPrefs();
+  };
+  async function garderPrefs() {
     try {
       var sb = window.supabaseClient, u = window.currentUser && window.currentUser.uuid;
       if (sb && u) await sb.from('user_preferences').upsert({ user_id: u, coach_calendar_display: prefs, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
     } catch (e) { console.warn('[COACH-DASH] save prefs', e); }
-  };
+  }
+  /* Les blocs de choix : en haut de la page et dans l engrenage du calendrier, toujours identiques */
+  function majBlocs() {
+    document.querySelectorAll('.coach-perim [data-qui], .coach-perim [data-comptes]').forEach(function (b) {
+      var actif = b.dataset.qui ? prefs.qui === b.dataset.qui : prefs.comptes === b.dataset.comptes;
+      b.setAttribute('aria-pressed', actif ? 'true' : 'false');
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.coach-perim button');
+    if (!b) return;
+    if (b.dataset.qui) prefs.qui = b.dataset.qui; else prefs.comptes = b.dataset.comptes;
+    majBlocs();
+    if (base) afficher();
+    garderPrefs();
+  });
 
   window.loadCoachDashboard = async function () {
+    var sb = window.supabaseClient;
+    if (!sb) return;
+    var alerte = document.getElementById('coachPerimetreErreur');
     try {
-      var sb = window.supabaseClient;
-      var mKey = monthKey(calDate);
       await loadPrefs();
-
-      cache = { dailyDollar: {}, dailyR: {}, dailyPct: {}, dailyActions: {}, dailyErrors: {} };
-      var monthPnl = 0, monthTrades = 0, monthWins = 0, monthLosses = 0, monthGross = 0, monthLoss = 0;
-
-      // $ : vue SQL agrégée
-      if (sb) {
-        var res = await sb.from('coach_daily_aggregate').select('*');
-        if (!res.error && res.data) res.data.forEach(function (r) {
-          cache.dailyDollar[r.trade_date] = r;
-          if (String(r.trade_date).slice(0, 7) === mKey) {
-            monthPnl += parseFloat(r.total_pnl) || 0; monthTrades += parseInt(r.total_trades) || 0;
-            monthWins += parseInt(r.wins) || 0; monthLosses += parseInt(r.losses) || 0;
-          }
-        });
-      }
-
-      // Données par élève → R/% par jour + T360 + Win Rate moyen + PF mois + active students
-      var students = (typeof window.getAllStudentsData === 'function') ? await window.getAllStudentsData() : [];
-      var wrSum = 0, wrCount = 0, scoreSum = 0, scoreCount = 0, activeMonth = 0;
-      var compAcc = { winRate: 0, profitFactor: 0, avgRatio: 0, consistency: 0, drawdown: 0, recovery: 0 };
-      students.forEach(function (s) {
-        var trades = (s.data && s.data.trades) || [];
-        var accounts = (s.data && s.data.accounts) || [];
-        var accById = {}; accounts.forEach(function (a) { accById[a.id] = a; });
-        trades.forEach(function (t) {
-          var d = dateOf(t); if (!d) return;
-          var acc = accById[t.account_id];
-          var risk = acc && acc.risk_per_trade ? parseFloat(acc.risk_per_trade) : 0;
-          var initial = acc && acc.initial_balance ? parseFloat(acc.initial_balance) : 0;
-          if (risk > 0) cache.dailyR[d] = (cache.dailyR[d] || 0) + pnlOf(t) / risk;
-          if (initial > 0) cache.dailyPct[d] = (cache.dailyPct[d] || 0) + (pnlOf(t) / initial) * 100;
-        });
-        var monthT = trades.filter(function (t) { return tradeMonthKey(t) === mKey; });
-        if (monthT.length > 0) {
-          activeMonth++; wrSum += winRate(monthT); wrCount++;
-          monthT.forEach(function (t) { var p = pnlOf(t); if (p > 0) monthGross += p; else if (p < 0) monthLoss += Math.abs(p); });
-        }
-        var sc = studentScore(trades, accounts);
-        if (sc) { scoreSum += sc.global; scoreCount++; Object.keys(compAcc).forEach(function (k) { compAcc[k] += sc.components[k]; }); }
-      });
-
-      // Actions/Erreurs + Engagement par jour (journal_entries, RLS coach).
-      // ⚠️ SCOPÉ au mois affiché : sans filtre, Supabase plafonne à 1000 lignes (les plus anciennes)
-      // → le mois courant manquait (bug 2b-iv : ~3 élèves au lieu de ~22).
-      var dailyJournal = {}, dailyChecklist = {};
-      if (sb) {
-        var mStart = mKey + '-01';
-        var nextM = new Date(calDate.getFullYear(), calDate.getMonth() + 1, 1);
-        var mEnd = nextM.getFullYear() + '-' + String(nextM.getMonth() + 1).padStart(2, '0') + '-01';
-        try {
-          var jr = await sb.from('journal_entries').select('user_id, entry_date, positive_points, errors_committed').gte('entry_date', mStart).lt('entry_date', mEnd);
-          if (!jr.error && jr.data) {
-            var seenJ = {}; // distinct user par jour
-            jr.data.forEach(function (e) {
-              var d = String(e.entry_date).slice(0, 10);
-              if (Array.isArray(e.positive_points) && e.positive_points.length) cache.dailyActions[d] = (cache.dailyActions[d] || 0) + 1;
-              if (Array.isArray(e.errors_committed) && e.errors_committed.length) cache.dailyErrors[d] = (cache.dailyErrors[d] || 0) + 1;
-              var k = d + '|' + e.user_id; if (!seenJ[k]) { seenJ[k] = 1; dailyJournal[d] = (dailyJournal[d] || 0) + 1; }
-            });
-          }
-        } catch (e) { console.warn('[COACH-DASH] journal fetch', e); }
-        // Validations checklist (table dédiée #33, RLS coach). PK (user_id, validation_date)
-        // → 1 ligne max / élève / jour, pas de dédup nécessaire. Historique vide avant le
-        // déploiement de la persistance (normal) puis s'enrichit dès aujourd'hui.
-        try {
-          var cv = await sb.from('checklist_validations').select('user_id, validation_date').gte('validation_date', mStart).lt('validation_date', mEnd);
-          if (!cv.error && cv.data) {
-            cv.data.forEach(function (e) {
-              var d = String(e.validation_date).slice(0, 10);
-              dailyChecklist[d] = (dailyChecklist[d] || 0) + 1;
-            });
-          }
-        } catch (e) { console.warn('[COACH-DASH] checklist fetch', e); }
-      }
-
-      renderCalendar();
-      // Réévalue l'état des flèches après CHAQUE rendu : au premier chargement,
-      // calDate vaut le mois courant, le bouton › doit donc être désactivé d'emblée.
-      if (window.updateCoachCalNavState) window.updateCoachCalNavState();
-
-      // KPIs
-      var set = function (id, val) { var el = document.getElementById(id); if (el) el.textContent = val; };
-      var fmt$ = function (v) { return (v >= 0 ? '+$' : '-$') + Math.abs(v).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
-      var heroEl = document.getElementById('coachHeroPnl');
-      if (heroEl) { heroEl.textContent = fmt$(monthPnl); heroEl.style.color = monthPnl >= 0 ? '#10b981' : '#ef4444'; }
-      set('coachHeroMonthLabel', MONTHS_FR[calDate.getMonth()] + ' ' + calDate.getFullYear());
-      set('coachHeroSub', activeMonth + ' élève' + (activeMonth > 1 ? 's' : '') + ' actif' + (activeMonth > 1 ? 's' : '') + ' ce mois');
-      set('coachActiveStudents', activeMonth + ' / ' + students.length);
-
-      var avgWR = wrCount > 0 ? Math.round(wrSum / wrCount) : 0;
-      set('coachGlobalWinRate', avgWR + '%');
-      var bar = document.getElementById('coachWinRateBar'); if (bar) bar.style.width = Math.min(100, avgWR) + '%';
-      var pf = monthLoss > 0 ? (monthGross / monthLoss) : (monthGross > 0 ? 99.99 : 0);
-      var pfStr = pf >= 99.99 ? '∞' : pf.toFixed(2);
-      set('coachProfitFactor', pfStr);
-      set('coachTotalTrades', monthTrades.toLocaleString('fr-FR'));
-      set('coachTotalWins', monthWins); set('coachTotalLosses', monthLosses);
-      var avgScore = scoreCount > 0 ? (scoreSum / scoreCount) : 0;
-      set('coachT360Score', avgScore.toFixed(1));
-
-      // 5 KPI mois sous calendrier
-      set('coachMonthNetPnl', monthTrades > 0 ? fmt$(monthPnl) : '—');
-      set('coachMonthWinRate', wrCount > 0 ? avgWR + '%' : '—');
-      set('coachMonthPF', monthTrades > 0 ? pfStr : '—');
-      set('coachMonthTrades', monthTrades > 0 ? monthTrades.toLocaleString('fr-FR') : '—');
-      set('coachMonthAvg', monthTrades > 0 ? fmt$(monthPnl / monthTrades) : '—');
-
-      // P&L global ALL-TIME (somme de l'agrégat journalier complet)
-      var allTimePnl = 0; Object.keys(cache.dailyDollar).forEach(function (k) { allTimePnl += parseFloat(cache.dailyDollar[k].total_pnl) || 0; });
-      var gp = document.getElementById('coachGlobalPnl');
-      if (gp) { gp.textContent = fmt$(allTimePnl); gp.style.color = allTimePnl >= 0 ? '#10b981' : '#ef4444'; }
-
-      // Grand radar T360 dans la card dédiée (FIX B 2b-iii)
-      var comps = null;
-      if (scoreCount > 0) { comps = {}; Object.keys(compAcc).forEach(function (k) { comps[k] = compAcc[k] / scoreCount; }); }
-      var big = document.getElementById('coachT360Radar');
-      if (big) big.innerHTML = comps ? radarSVG(comps, { mini: false }) : '<div style="color:var(--aube-text-secondary,rgba(255,255,255,0.6));padding:30px;">Aucune donnée élève</div>';
-
-      // Charts secondaires + régularité + protections + alertes (agrégation front)
-      renderSecondary(students, mKey, comps ? comps.consistency : 0);
-      window.renderCoachEngagement(dailyJournal, dailyChecklist);
-
-      console.log('[COACH-DASH] ✅ all-time ' + fmt$(allTimePnl) + ' · mois ' + fmt$(monthPnl) + ' · WR ' + avgWR + '% · T360 ' + avgScore.toFixed(1) + ' (' + scoreCount + ' élèves)');
-    } catch (e) { console.error('[COACH-DASH] ❌', e); }
+      var suivant = new Date(calDate.getFullYear(), calDate.getMonth() + 1, 1);
+      base = null;
+      base = await chargerBase(sb, monthKey(calDate) + '-01', monthKey(suivant) + '-01');
+      if (alerte) alerte.hidden = true;
+      afficher();
+    } catch (e) {
+      console.error('[COACH-DASH] ❌', e);
+      if (alerte) alerte.hidden = false;
+    }
+    // Réévalue l'état des flèches après CHAQUE rendu : au premier chargement,
+    // calDate vaut le mois courant, le bouton › doit donc être désactivé d'emblée.
+    if (window.updateCoachCalNavState) window.updateCoachCalNavState();
   };
+
+  /** Recalcule toute la page à partir de `base` et des deux choix. Aucune requête. */
+  function afficher() {
+    var mKey = monthKey(calDate), auj = new Date(), iso = monthKey(auj) + '-' + String(auj.getDate()).padStart(2, '0');
+    cache = { dailyDollar: {}, dailyR: {}, dailyPct: {}, dailyActions: {}, dailyErrors: {}, eleves: {}, scalp: {} };
+    var parMembre = {}, vus = {}, duMois = {}, total = 0;
+    var m = { net: 0, n: 0, gagnants: 0, perdants: 0, gains: 0, pertes: 0 };
+
+    base.trades.forEach(function (t) {
+      var a = base.comptes[t.account_id];
+      if (!membreGarde(t.user_id) || !compteGarde(a)) return;
+      var d = dateOf(t), p = pnlOf(t), k = d + '|' + t.user_id;
+      var j = cache.dailyDollar[d] = cache.dailyDollar[d] || { total_pnl: 0, total_trades: 0 };
+      j.total_pnl += p; j.total_trades++; total += p;
+      var risque = a ? parseFloat(a.risk_per_trade) || 0 : 0, depart = a ? parseFloat(a.initial_balance) || 0 : 0;
+      if (risque > 0) cache.dailyR[d] = (cache.dailyR[d] || 0) + p / risque;
+      if (depart > 0) cache.dailyPct[d] = (cache.dailyPct[d] || 0) + (p / depart) * 100;
+      if (!vus[k] && estEleve(t.user_id)) { vus[k] = 1; cache.eleves[d] = (cache.eleves[d] || 0) + 1; }
+      (parMembre[t.user_id] = parMembre[t.user_id] || []).push(t);
+      if (d.slice(0, 7) !== mKey) return;
+      (duMois[t.user_id] = duMois[t.user_id] || []).push(t);
+      m.net += p; m.n++;
+      if (p > 0) { m.gagnants++; m.gains += p; } else if (p < 0) { m.perdants++; m.pertes -= p; }
+    });
+
+    // Membres du périmètre, avec leurs trades et leurs comptes filtrés
+    var comptesDe = {};
+    Object.keys(base.comptes).forEach(function (id) { var a = base.comptes[id]; if (compteGarde(a)) (comptesDe[a.user_id] = comptesDe[a.user_id] || []).push(a); });
+    var membres = Object.keys(parMembre).map(function (u) { return { user: base.membres[u], data: { trades: parMembre[u], accounts: comptesDe[u] || [] } }; });
+
+    // Checklists et journaux : pas liés à un compte. Avec un choix de comptes, on garde les membres
+    // qui ont tradé ce mois-ci sur ce type de compte.
+    var garde = function (u) { return membreGarde(u) && (prefs.comptes === 'tous' || !!duMois[u]); };
+    var parJourJournal = {}, parJourChecklist = {}, vuJ = {}, checklists = 0, checklistsAuj = 0;
+    base.journaux.forEach(function (e) {
+      if (!garde(e.user_id)) return;
+      var d = String(e.entry_date).slice(0, 10), k = d + '|' + e.user_id;
+      if (Array.isArray(e.positive_points) && e.positive_points.length) cache.dailyActions[d] = (cache.dailyActions[d] || 0) + 1;
+      if (Array.isArray(e.positive_points) && e.positive_points.indexOf('Scalper plus') >= 0) cache.scalp[k] = 1; // 23/12 : jamais du surtrading
+      if (Array.isArray(e.errors_committed) && e.errors_committed.length) cache.dailyErrors[d] = (cache.dailyErrors[d] || 0) + 1;
+      if (!vuJ[k]) { vuJ[k] = 1; parJourJournal[d] = (parJourJournal[d] || 0) + 1; }
+    });
+    base.checklists.forEach(function (c) {
+      if (!garde(c.user_id) || c.items_checked < c.total_items) return;
+      var d = String(c.validation_date).slice(0, 10);
+      parJourChecklist[d] = (parJourChecklist[d] || 0) + 1; checklists++;
+      if (d === iso) checklistsAuj++;
+    });
+
+    // Moyennes par membre
+    var ids = Object.keys(duMois);
+    var wr = ids.length ? Math.round(ids.reduce(function (x, u) { return x + winRate(duMois[u]); }, 0) / ids.length) : 0;
+    var comps = null, somme = 0, nbScores = 0, acc = { winRate: 0, profitFactor: 0, avgRatio: 0, consistency: 0, drawdown: 0, journal: 0 };
+    membres.forEach(function (x) {
+      if (x.user.status !== 'active') return;
+      var sc = studentScore(x.data.trades, x.data.accounts, suiviDe(base.suivi, x.user.uuid));
+      if (sc) { somme += sc.global; nbScores++; Object.keys(acc).forEach(function (k) { acc[k] += sc.components[k]; }); }
+    });
+    if (nbScores) { comps = {}; Object.keys(acc).forEach(function (k) { comps[k] = acc[k] / nbScores; }); }
+
+    var set = function (id, val) { var el = document.getElementById(id); if (el) el.textContent = val; };
+    var couleur = function (id, v) { var el = document.getElementById(id); if (el) el.style.color = v >= 0 ? '#10b981' : '#ef4444'; };
+    document.querySelectorAll('#coachDashboard [data-coach-portee]').forEach(function (el) { el.textContent = portee(); });
+    document.querySelectorAll('#coachDashboard [data-coach-qui]').forEach(function (el) { el.textContent = qui(); });
+
+    // Combien ont tradé ce mois sur chaque type de compte (Manu, 23/12 18h44). Suit le choix « Membres », pas le choix
+    // « Comptes » : les quatre nombres restent visibles. ⚠️ Un membre peut avoir plusieurs types, la somme dépasse le total.
+    var parType = { tous: {}, demo: {}, challenge: {}, finances: {} };
+    base.trades.forEach(function (t) {
+      if (dateOf(t).slice(0, 7) !== mKey || !membreGarde(t.user_id) || !(prefs.qui === 'coachs' || estEleve(t.user_id))) return;
+      parType.tous[t.user_id] = 1;
+      var ty = (base.comptes[t.account_id] || {}).type;
+      Object.keys(TYPES).forEach(function (k) { if (TYPES[k] === ty) parType[k][t.user_id] = 1; });
+    });
+    document.querySelectorAll('.coach-perim [data-comptes]').forEach(function (b) {
+      var nb = Object.keys(parType[b.dataset.comptes]).length, mot = prefs.qui === 'coachs' ? 'coach' : 'élève';
+      b.querySelector('[data-nb]').textContent = nb + ' ' + mot + (nb > 1 ? 's' : '');
+    });
+    document.querySelectorAll('.coach-perim [data-coach-mois]').forEach(function (el) { el.textContent = 'tradés en ' + MONTHS_FR[calDate.getMonth()].toLowerCase(); });
+
+    // Les 6 chiffres du haut
+    var compte = function (u) { return prefs.qui === 'coachs' || estEleve(u); };
+    var actifs = ids.filter(compte).length;
+    var possibles = Object.keys(base.membres).filter(function (u) {
+      if (!membreGarde(u) || !compte(u) || base.membres[u].status !== 'active') return false;
+      return prefs.qui === 'coachs' || prefs.comptes !== 'tous' ? !!comptesDe[u] : true;
+    }).length;
+    var pf = m.pertes > 0 ? (m.gains / m.pertes).toFixed(2) : m.gains > 0 ? '∞' : '0.00';
+    set('coachGlobalPnl', dollars(total)); couleur('coachGlobalPnl', total);
+    set('coachActifsTitre', prefs.qui === 'coachs' ? 'Coachs actifs' : 'Élèves actifs');
+    set('coachActiveStudents', actifs + ' / ' + possibles);
+    set('coachChecklists', checklists.toLocaleString('fr-FR'));
+    set('coachChecklistsAuj', mKey === monthKey(auj) ? 'dont ' + checklistsAuj + ' aujourd’hui' : '');
+    set('coachGlobalWinRate', wr + '%');
+    var bar = document.getElementById('coachWinRateBar'); if (bar) bar.style.width = Math.min(100, wr) + '%';
+    set('coachProfitFactor', pf);
+    set('coachTotalTrades', m.n.toLocaleString('fr-FR'));
+    set('coachTotalWins', m.gagnants); set('coachTotalLosses', m.perdants);
+    set('coachT360Score', (nbScores ? somme / nbScores : 0).toFixed(1));
+
+    // Les 5 chiffres du mois sous le calendrier
+    set('coachMonthNetPnl', m.n ? dollars(m.net) : '—');
+    set('coachMonthWinRate', m.n ? wr + '%' : '—');
+    set('coachMonthPF', m.n ? pf : '—');
+    set('coachMonthTrades', m.n ? m.n.toLocaleString('fr-FR') : '—');
+    set('coachMonthAvg', m.n ? dollars(m.net / m.n) : '—');
+    renderCalendar();
+
+    var big = document.getElementById('coachT360Radar');
+    if (big) big.innerHTML = comps ? radarSVG(comps, { mini: false }) : '<div style="color:var(--aube-text-secondary,rgba(255,255,255,0.6));padding:30px;">Aucune donnée pour ce choix</div>';
+    renderSecondary(membres, mKey, comps ? comps.consistency : 0);
+    window.renderCoachEngagement(parJourJournal, parJourChecklist);
+  }
 
   // ===== Charts secondaires (Chart.js) + régularité + protections + Points à surveiller =====
   var charts = {};
@@ -341,7 +436,7 @@
     var bar = document.getElementById('globalConsistencyBar'); if (bar) bar.style.width = Math.min(100, ratio) + '%';
     var lbl = document.getElementById('globalConsistencyLabel'), desc = document.getElementById('globalConsistencyDesc');
     if (lbl && desc) {
-      if (ratio <= 40) { lbl.textContent = 'Excellent'; desc.textContent = 'Profits bien répartis chez les élèves'; }
+      if (ratio <= 40) { lbl.textContent = 'Excellent'; desc.textContent = 'Profits bien répartis'; }
       else if (ratio <= 60) { lbl.textContent = 'Correct'; desc.textContent = 'Régularité moyenne'; }
       else { lbl.textContent = 'À surveiller'; desc.textContent = 'Profits trop concentrés sur peu de jours'; }
     }
@@ -437,7 +532,7 @@
       if (!trades.length) return;
       var monthPnl = trades.reduce(function (a, t) { return a + (parseFloat(t.pnl) || 0); }, 0);
       var byDay = {}; trades.forEach(function (t) { var d = String(t.trade_date || t.date).slice(0, 10); (byDay[d] = byDay[d] || []).push(t); });
-      var overDays = Object.keys(byDay).filter(function (d) { return byDay[d].length > 4; });
+      var overDays = Object.keys(byDay).filter(function (d) { return byDay[d].length > 4 && !(cache.scalp && cache.scalp[d + '|' + (s.user && s.user.uuid)]); });
       if (overDays.length >= 1) alertCache.surtrading.push({ name: name, pnl: monthPnl, n: overDays.length, unit: 'journée(s) >4 trades' });
       var sorted = trades.slice().sort(function (a, b) { return (String(a.trade_date) + (a.entry_time || '')).localeCompare(String(b.trade_date) + (b.entry_time || '')); });
       var lossesArr = sorted.filter(function (t) { return (parseFloat(t.pnl) || 0) < 0; });
@@ -477,7 +572,7 @@
         cont.innerHTML = shown.map(function (k) {
           var m = alertMeta[k];
           return '<div class="clickable" data-alert="' + k + '" onclick="window.openCoachAlertDetail(\'' + k + '\')" style="background:rgba(255,255,255,0.04);border-left:4px solid ' + m.sev + ';border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:12px;">'
-            + '<span style="font-size:20px;pointer-events:none;">' + m.icon + '</span><span style="font-weight:500;flex:1;pointer-events:none;">' + alertCache[k].length + ' élève(s) — ' + m.title + ' ce mois</span>'
+            + '<span style="font-size:20px;pointer-events:none;">' + m.icon + '</span><span style="font-weight:500;flex:1;pointer-events:none;">' + alertCache[k].length + ' membre(s) — ' + m.title + ' ce mois</span>'
             + '<span style="color:var(--color-gold,#d4af37);font-size:12px;pointer-events:none;">détail ›</span></div>';
         }).join('');
       } else { banner.style.display = 'none'; }
@@ -491,7 +586,7 @@
     var m = data.meta[key], list = data.cache[key] || [];
     var modal = document.getElementById('alertDetailModal');
     if (!modal || !m) return;
-    document.getElementById('alertDetailTitle').textContent = m.title + ' — ' + (list.length) + ' élève(s)';
+    document.getElementById('alertDetailTitle').textContent = m.title + ' — ' + (list.length) + ' membre(s)';
     document.getElementById('alertDetailDesc').textContent = m.crit;
     var fmt$ = function (v) { return (v >= 0 ? '+$' : '-$') + Math.abs(v).toLocaleString('fr-FR', { maximumFractionDigits: 0 }); };
     var rows = list.slice().sort(function (a, b) { return b.n - a.n; }).map(function (e) {
@@ -546,9 +641,9 @@
       ] },
       options: { responsive: true, maintainAspectRatio: false,
         plugins: { legend: { display: true, labels: { color: axisColor } },
-          tooltip: { callbacks: { title: function (it) { return 'Jour ' + it[0].label; }, label: function (ctx) { return ctx.dataset.label + ' : ' + ctx.parsed.y + ' élève(s)'; } } } },
+          tooltip: { callbacks: { title: function (it) { return 'Jour ' + it[0].label; }, label: function (ctx) { return ctx.dataset.label + ' : ' + ctx.parsed.y + ' membre(s)'; } } } },
         scales: { x: { ticks: { color: axisColor, maxRotation: 0, autoSkip: true }, grid: { display: false } },
-                  y: { beginAtZero: true, title: { display: true, text: "Nb d'élèves", color: axisColor }, ticks: { color: axisColor, precision: 0 }, grid: { color: gridColor } } } }
+                  y: { beginAtZero: true, title: { display: true, text: "Nb de membres", color: axisColor }, ticks: { color: axisColor, precision: 0 }, grid: { color: gridColor } } } }
     });
   };
 
