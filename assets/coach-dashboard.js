@@ -10,7 +10,7 @@
 
   var calDate = new Date();
   var MONTHS_FR = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
-  // qui : 'tous' | 'eleves' | 'coachs' ; comptes : 'tous' | 'sans-demo' | 'finances' (Manu, 23/12/2026, 18h13)
+  // qui : 'tous' | 'eleves' | 'coachs' | 'aucun' (deux cases, Élèves et Coachs) ; comptes : 'tous' | 'sans-demo' | 'finances' (Manu, 23/12/2026, 18h13)
   var prefs = { showDollar: true, showR: false, showPercent: false, showActionsErrors: true, showStudents: true, qui: 'tous', comptes: 'tous' };
   // Caches construits à chaque loadCoachDashboard (pour re-render rapide au toggle filtre)
   var cache = { dailyDollar: {}, dailyR: {}, dailyPct: {}, dailyActions: {}, dailyErrors: {} };
@@ -136,7 +136,7 @@
   function membreGarde(u) {
     if (prefs.qui === 'eleves') return estEleve(u);
     if (prefs.qui === 'coachs') return brut.roles[u] === 'coach' || brut.roles[u] === 'admin';
-    return true;
+    return prefs.qui !== 'aucun';
   }
   function tradeGarde(t) {
     if (!membreGarde(t.user_id)) return false;
@@ -223,7 +223,7 @@
     vue = vueCalendrier();
     var rappel = document.getElementById('coachCalFiltre');
     if (rappel) {
-      var quoi = [{ eleves: 'Élèves seulement', coachs: 'Coachs seulement' }[prefs.qui], { 'sans-demo': 'sans les comptes démo', finances: 'comptes financés seulement' }[prefs.comptes]].filter(Boolean).join(', ');
+      var quoi = [{ eleves: 'Sans les coachs', coachs: 'Sans les élèves', aucun: 'Ni élèves ni coachs' }[prefs.qui], { 'sans-demo': 'sans les comptes démo', finances: 'comptes financés seulement' }[prefs.comptes]].filter(Boolean).join(', ');
       rappel.textContent = vue.erreur ? 'Le filtre n’a pas pu être appliqué. Recharge la page.' : quoi.charAt(0).toUpperCase() + quoi.slice(1);
       rappel.hidden = !quoi;
     }
@@ -260,10 +260,11 @@
       var el = document.getElementById('coach' + k.charAt(0).toUpperCase() + k.slice(1));
       if (el) el.checked = !!prefs[k];
     });
-    ['qui', 'comptes'].forEach(function (k) {
-      var el = document.querySelector('#coachCalendarSettings input[name="coachCal_' + k + '"][value="' + prefs[k] + '"]');
-      if (el) el.checked = true; else prefs[k] = 'tous';
-    });
+    var el = document.querySelector('#coachCalendarSettings input[name="coachCal_comptes"][value="' + prefs.comptes + '"]');
+    if (el) el.checked = true; else prefs.comptes = 'tous';
+    var cE = document.getElementById('coachInclureEleves'), cC = document.getElementById('coachInclureCoachs');
+    if (cE) cE.checked = prefs.qui !== 'coachs' && prefs.qui !== 'aucun';
+    if (cC) cC.checked = prefs.qui !== 'eleves' && prefs.qui !== 'aucun';
   }
 
   window.toggleCoachCalendarSettings = function (ev) {
@@ -284,7 +285,9 @@
     prefs.showPercent = !!(document.getElementById('coachShowPercent') || {}).checked;
     prefs.showActionsErrors = !!(document.getElementById('coachShowActionsErrors') || {}).checked;
     prefs.showStudents = !!(document.getElementById('coachShowStudents') || {}).checked;
-    ['qui', 'comptes'].forEach(function (k) { prefs[k] = (document.querySelector('#coachCalendarSettings input[name="coachCal_' + k + '"]:checked') || {}).value || 'tous'; });
+    prefs.comptes = (document.querySelector('#coachCalendarSettings input[name="coachCal_comptes"]:checked') || {}).value || 'tous';
+    var e = !!(document.getElementById('coachInclureEleves') || {}).checked, c = !!(document.getElementById('coachInclureCoachs') || {}).checked;
+    prefs.qui = e && c ? 'tous' : e ? 'eleves' : c ? 'coachs' : 'aucun';
     renderCalendar();
     try {
       var sb = window.supabaseClient, u = window.currentUser && window.currentUser.uuid;

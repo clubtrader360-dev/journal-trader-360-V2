@@ -2587,7 +2587,7 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=429"></script>
+<script src="/assets/appli-trader360.js?v=430"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=16" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -3570,7 +3570,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Polish layer — premium navy+gold. Chargé EN DERNIER (override propre). Additif. -->
     <!-- "Bourse à l'Aube" — tokens centraux puis couche DA (EN DERNIER, override propre, dual-theme) -->
     <link rel="stylesheet" href="/assets/tokens-aube.css">
-    <link rel="stylesheet" href="/assets/aube.css?v=20261223l">
+    <link rel="stylesheet" href="/assets/aube.css?v=20261223m">
     <!-- Lot connexion (14/10/2026) : les deux ecrans partages, #authScreen et #choixEspace,
          au style de l espace membre. ⛔ Ne touche ni #mainApp ni #coachApp. -->
     <link rel="preload" as="image" href="/assets/marque/t360-logo-metal.png?v=3">
@@ -3849,7 +3849,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                     <label><input type="checkbox" id="coachShowActionsErrors" checked onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Actions / Erreurs (✅/❌)</label>
                                     <!-- 23/12 18h13 (Manu) : nombre d'élèves à cacher, élèves ou coachs, comptes financés, sans démo -->
                                     <label><input type="checkbox" id="coachShowStudents" checked onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Nombre d'élèves</label>
-                                    <fieldset class="coach-cal-choix"><legend>Trades comptés</legend><div><label><input type="radio" name="coachCal_qui" value="tous" onchange="updateCoachCalendarDisplay()" checked><span>Tous</span></label><label><input type="radio" name="coachCal_qui" value="eleves" onchange="updateCoachCalendarDisplay()"><span>Élèves</span></label><label><input type="radio" name="coachCal_qui" value="coachs" onchange="updateCoachCalendarDisplay()"><span>Coachs</span></label></div></fieldset>
+                                    <div class="coach-cal-choix"><b>Trades comptés</b>
+                                    <label><input type="checkbox" id="coachInclureEleves" checked onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Élèves</label>
+                                    <label><input type="checkbox" id="coachInclureCoachs" checked onchange="updateCoachCalendarDisplay()" style="accent-color:#ac862b;"> Coachs</label></div>
                                     <fieldset class="coach-cal-choix"><legend>Comptes</legend><div><label><input type="radio" name="coachCal_comptes" value="tous" onchange="updateCoachCalendarDisplay()" checked><span>Tous</span></label><label><input type="radio" name="coachCal_comptes" value="sans-demo" onchange="updateCoachCalendarDisplay()"><span>Sans démo</span></label><label><input type="radio" name="coachCal_comptes" value="finances" onchange="updateCoachCalendarDisplay()"><span>Financés</span></label></div></fieldset>
                                 </div>
                             </div>
@@ -18259,7 +18261,7 @@ console.log('[SHARE] ✅ Fonction sharePerformance() exposée');
          module de rendu texte natif. Aucun html2canvas : le PDF doit rester du TEXTE. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
     <script src="/assets/export-pdf.js" defer></script>
-    <script src="/assets/coach-dashboard.js?v=20261223" defer></script>
+    <script src="/assets/coach-dashboard.js?v=20261223b" defer></script>
     <script src="/assets/coach-dashboard-customizer.js" defer></script>
     <script>
         // ===== Mot de passe oublié (login) — 100% client, aucun endpoint =====
