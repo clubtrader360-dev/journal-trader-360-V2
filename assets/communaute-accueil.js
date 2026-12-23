@@ -49,6 +49,25 @@
     journal: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="k-f" d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path class="k-p" d="M14.5 3.5v4h4z"/><path class="k-t" d="M9 12.5h6M9 16h4"/></svg></span>',
     methode: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><circle class="k-f" cx="12" cy="12" r="8.5"/><circle class="k-o" cx="12" cy="12" r="4.5"/><circle class="k-p" cx="12" cy="12" r="1.8"/></svg></span>',
   };
+  /* Le graphe « Évolution P&L et Drawdown » du journal, en petit : mêmes chiffres (publiés par aube.js), P&L cumulé en
+     vert, drawdown en rouge, le zéro en pointillés. Moins de deux jours de trading : un tiret. */
+  function courbeEvolution() {
+    let e = window.T360Evolution;
+    if (!e) { try { e = JSON.parse(localStorage.getItem('t360.evolution.' + (window.currentUser && window.currentUser.uuid)) || 'null'); } catch (x) { e = null; } }
+    const eq = e && Array.isArray(e.equity) ? e.equity.map(Number) : [], dd = e && Array.isArray(e.drawdown) ? e.drawdown.map(Number) : [];
+    if (eq.length < 2 || dd.length !== eq.length || eq.concat(dd).some((v) => !isFinite(v))) return '<span class="ac-evo__vide">—</span>';
+    const L = 300, H = 100, M = 5, haut = Math.max(0, ...eq), bas = Math.min(0, ...eq, ...dd), k = haut - bas || 1;
+    const X = (i) => i * L / (eq.length - 1), Y = (v) => M + (haut - v) / k * (H - 2 * M);
+    // Courbe monotone : elle passe par chaque jour et n invente ni creux ni sommet entre deux.
+    const trace = (v) => {
+      const n = v.length, h = L / (n - 1), y = v.map(Y), d = y.slice(1).map((q, i) => (q - y[i]) / h);
+      const m = y.map((_, i) => i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+      return y.map((q, i) => i === 0 ? `M0 ${q.toFixed(2)}` : `C${(X(i - 1) + h / 3).toFixed(2)} ${(y[i - 1] + m[i - 1] * h / 3).toFixed(2)} ${(X(i) - h / 3).toFixed(2)} ${(q - m[i] * h / 3).toFixed(2)} ${X(i).toFixed(2)} ${q.toFixed(2)}`).join('');
+    };
+    const z = Y(0).toFixed(2), a = trace(eq), b = trace(dd), aire = (t) => `${t}L${L} ${z}L0 ${z}Z`;
+    return `<svg viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" role="img" aria-label="Évolution du P&amp;L cumulé et du drawdown"><path class="ac-evo__zero" d="M0 ${z}H${L}"/><path class="ac-evo__fp" d="${aire(a)}"/><path class="ac-evo__fd" d="${aire(b)}"/><path class="ac-evo__d" d="${b}"/><path class="ac-evo__p" d="${a}"/></svg>`;
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('t360-evolution', () => document.querySelectorAll('#communauteApp [data-ac-evo]').forEach((el) => { el.innerHTML = courbeEvolution(); }));
   // Question du jour : EN ATTENTE (Manu, 23/12, 16h05), « on le fera peut-être plus tard ». Repasser à true pour la remettre.
   const QUESTION_JOUR = false;
   const I = {
@@ -417,7 +436,7 @@
         ${rond('journal', `${dayWin()}<small>%</small>`, 'Day win')}
         ${formation ? rond('formation', certifie ? '<svg class="ac-st__cert" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 18v28L32 60 8 46V18Z"/><path d="m22 33 7 7 14-15"/></svg>' : pctFormation == null ? '—' : `${pctFormation}<small>%</small>`, 'Formation') : ''}
         ${rond('journal', wr0 == null ? '—' : `${wr0}<small>%</small>`, 'Win rate')}
-        ${rond('journal', `${st.n}<small>j</small>`, 'Journal')}
+        ${rond('journal', `<span class="ac-evo" data-ac-evo>${courbeEvolution()}</span>`, 'Évolution', '', 'ac-st--evo')}
         ${[['profitFactorValue', 'Profit factor'], ['avgWinLossValue', 'Gain / perte'], ['rrAtteintsValue', 'RR atteints'], ['tradesMethodeValue', 'Méthode']].map(([id, nom]) => blocJournal(id, nom)).join('')}
       </section>` : '';
     const kpis = stories ? '' : accompagne ? `
@@ -447,10 +466,10 @@
           <div class="ac-kpi2__tete"><span class="ac-l">Win rate</span>${infoI('Part de tes trades gagnants, calculée dans ton journal.')}</div>
           ${anneauOr(winRate(), 'de trades gagnants', 'ac-anneau--win')}
         </div>
-        <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Journal rempli</span><span class="ac-l__court">Journal</span></span>${infoI(`Jours d’affilée où ton journal est rempli. Record : ${st.record} jour${st.record > 1 ? 's' : ''}.`)}${KI.journal}</div>
-          <div class="ac-v ac-num"><span class="ac-n">${st.n}<small class="ac-unite">jour${st.n > 1 ? 's' : ''}</small></span></div>
-          <div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div>
+        ${''/* 23/12 16h41 (Manu) : à la place du bloc Journal, le graphe « Évolution P&L et Drawdown » du journal, sans rien d autre. */}
+        <div class="ac-card ac-kpi2 ac-kpi2--evo">
+          <div class="ac-kpi2__tete"><span class="ac-l">P&amp;L et Drawdown</span>${infoI('En vert, ton P&L cumulé. En rouge, ton drawdown, la baisse depuis ton dernier plus haut. Par jour, sur tes 30 derniers jours de trading.')}</div>
+          <div class="ac-evo" data-ac-evo>${courbeEvolution()}</div>
         </div>
         ${formation ? `<button type="button" class="ac-card ac-kpi2 ac-kpi2--lien" data-cm-quitter-vers="formation">
           <div class="ac-kpi2__tete"><span class="ac-l">Formation</span>${infoI(certifie ? 'Examen final réussi : tu es Trader 360 certifié.' : pctFormation == null ? 'Ta progression dans la formation. Ouvre ta formation pour commencer.' : `Tu as fait ${pctFormation} % de ta formation.`)}${KI.formation}</div>
@@ -1128,6 +1147,7 @@
     const cleOrdre = 't360-stories-ordre-' + ((ctx.S && ctx.S.moi && ctx.S.moi.id) || '');
     if (rang) {
       let ordre = []; try { ordre = JSON.parse(localStorage.getItem(cleOrdre) || '[]'); } catch (er) { ordre = []; }
+      ordre = ordre.map((x) => (x === 'Journal' ? 'Évolution' : x)); // 23/12 : le graphe prend la place du bloc Journal
       if (ordre.length) {
         const pos = (el) => { const i = ordre.indexOf(el.dataset.acSt); return i < 0 ? 999 : i; };
         [...rang.querySelectorAll('[data-ac-st]')].map((el, i) => [el, pos(el), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(([el]) => rang.appendChild(el));
