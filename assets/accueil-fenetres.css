@@ -1,0 +1,54 @@
+/* Grandes fenêtres « Le brief » et « Mes rapports », et leur vignette dans l Accueil (23/12/2026, Manu). */
+html.t360-fen-ouverte, html.t360-fen-ouverte body { overflow: hidden; }
+.t360-fen { --f-fond: #111114; --f-carte: #1b1b20; --f-encre: #f4f1ea; --f-doux: #b3aea3; --f-ligne: rgba(232,184,75,.22); --f-or: #e8b84b;
+  width: min(1040px, 94vw); height: min(1100px, 92vh); height: min(1100px, 92dvh); max-width: none; max-height: none; margin: auto; padding: 0; border: 1px solid rgba(232,184,75,.45); border-radius: 20px; overflow: hidden;
+  background: var(--f-fond); color: var(--f-encre); font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; box-shadow: 0 40px 90px -30px rgba(0,0,0,.8); }
+body:not(.dark-mode) .t360-fen { --f-fond: #faf5ea; --f-carte: #fffdf8; --f-encre: #1b1710; --f-doux: #6b6353; --f-ligne: rgba(154,106,20,.24); --f-or: #8c6414; }
+.t360-fen::backdrop { background: rgba(0,0,0,.72); }
+.t360-fen[open] { animation: t360-fen-entre .28s cubic-bezier(.16,1,.3,1); }
+@keyframes t360-fen-entre { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+.t360-fen__boite { display: flex; flex-direction: column; height: 100%; }
+.t360-fen__tete { flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 18px 14px 24px; border-bottom: 1px solid var(--f-ligne); }
+.t360-fen__noms { flex: 1; min-width: 0; }
+.t360-fen__noms p { margin: 0 0 3px; font-size: 13px; font-weight: 600; color: var(--f-or); }
+.t360-fen__noms h2 { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; color: var(--f-encre); }
+.t360-fen button { font: inherit; cursor: pointer; }
+.t360-fen__tous { flex: none; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--f-or); background: transparent; color: var(--f-encre); font-size: 14px !important; font-weight: 650 !important; }
+.t360-fen__tous[hidden] { display: none; }
+.t360-fen__x { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 12px; border: 0; background: transparent; color: var(--f-encre); }
+.t360-fen__x svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; fill: none; }
+.t360-fen__tous:hover, .t360-fen__x:hover { background: rgba(232,184,75,.14); }
+.t360-fen button:focus-visible { outline: 2px solid var(--f-or); outline-offset: 2px; }
+.t360-fen__corps { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 18px 24px 28px; }
+.t360-fen__corps iframe { display: block; width: 100%; height: 600px; border: 0; border-radius: 12px; background: transparent; }
+.t360-fen__note, .t360-fen__pied { margin: 0 0 14px; font-size: 14px; color: var(--f-doux); }
+.t360-fen__pied { margin: 16px 0 0; font-size: 12px; text-align: center; }
+.t360-fen__mot { margin: 18vh auto 0; max-width: 420px; text-align: center; font-size: 16px; line-height: 1.6; color: var(--f-doux); }
+.t360-fen__mot .t360-fen__tous { margin-top: 14px; }
+.t360-fen__mois + .t360-fen__mois { margin-top: 26px; }
+.t360-fen__mois h3 { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--f-encre); }
+.t360-fen__puces { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.t360-fen__puces button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--f-ligne); background: var(--f-carte); color: var(--f-encre); font-size: 14.5px; text-align: left; }
+.t360-fen__puces button:hover, .t360-fen__puces button[aria-current] { border-color: var(--f-or); }
+.t360-fen__puces em { font-style: normal; font-size: 12px; font-weight: 650; color: var(--f-or); white-space: nowrap; }
+@media (max-width: 700px) {
+  .t360-fen { width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; }
+  .t360-fen__tete { padding: calc(env(safe-area-inset-top, 0px) + 10px) 8px 10px 16px; gap: 4px; }
+  .t360-fen__noms h2 { font-size: 16.5px; }
+  .t360-fen__noms p { font-size: 12px; }
+  .t360-fen__tous { padding: 0 12px; font-size: 13px !important; }
+  .t360-fen__corps { padding: 12px 10px calc(env(safe-area-inset-bottom, 0px) + 20px); }
+  .t360-fen__puces { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .t360-fen[open] { animation: none; } }
+
+/* La vignette, sœur de celle du brief : fond foncé, entourage or, petite flèche. */
+#communauteApp .ac-rhexa { width: 30px; height: 30px; fill: none; stroke: #e8b84b; stroke-width: 2; stroke-linejoin: round; flex: none; }
+#communauteApp .ac-rhexa .ac-rhexa__v { fill: rgba(232,184,75,.3); stroke-width: 1.6; }
+#communauteApp .ac--v2 .ac-kpis2 .ac-vign.ac-vign--rapport { display: flex; align-items: center; justify-content: center; gap: 9px; width: min(100%, 158px); height: 62px; margin: 4px auto 0; padding: 0 14px 0 10px; overflow: visible; background: #14151a; border-color: rgba(232,184,75,.6); }
+#communauteApp .ac-vr { display: flex; flex-direction: column; text-align: left; line-height: 1.2; }
+#communauteApp .ac-vr b { font-size: 15px; font-weight: 750; color: #fff3c4; }
+#communauteApp .ac-vr small { font-size: 11.5px; color: #d8c89a; white-space: nowrap; }
+#communauteApp .ac-vign--rapport .ac-vign__fl { right: -8px !important; bottom: -8px !important; }
+html.t360-appli #communauteApp .ac-st--rapport .ac-rhexa { width: 32px; height: 32px; }
+html.t360-appli body:not(.dark-mode) #communauteApp .ac-st--rapport .ac-rhexa { stroke: #9a6a14; }

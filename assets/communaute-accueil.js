@@ -49,6 +49,8 @@
     journal: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="k-f" d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/><path class="k-p" d="M14.5 3.5v4h4z"/><path class="k-t" d="M9 12.5h6M9 16h4"/></svg></span>',
     methode: '<svg class="ac-kpi2__ic ac-kpi2__ic--site" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg><span class="ac-kpi2__ic ac-kpi2__ic--app" aria-hidden="true"><svg viewBox="0 0 24 24"><circle class="k-f" cx="12" cy="12" r="8.5"/><circle class="k-o" cx="12" cy="12" r="4.5"/><circle class="k-p" cx="12" cy="12" r="1.8"/></svg></span>',
   };
+  // La vignette du rapport de la semaine : l hexagone du Trader 360 Score, au trait or.
+  const RAPPORT_HEXA = '<svg class="ac-rhexa" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 41.3 14v20L24 44 6.7 34V14z"/><path class="ac-rhexa__v" d="M24 11 35 17.6 37 31.5 24 36 13.5 30 11 16.5z"/></svg>';
   const I = {
     check: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-6"/></svg>',
     copie: '<svg class="ac-i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
@@ -415,7 +417,8 @@
         ${rond('journal', `${dayWin()}<small>%</small>`, 'Day win')}
         ${formation ? rond('formation', certifie ? '<svg class="ac-st__cert" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 18v28L32 60 8 46V18Z"/><path d="m22 33 7 7 14-15"/></svg>' : pctFormation == null ? '—' : `${pctFormation}<small>%</small>`, 'Formation') : ''}
         ${rond('journal', wr0 == null ? '—' : `${wr0}<small>%</small>`, 'Win rate')}
-        ${rond('journal', `${st.n}<small>j</small>`, 'Journal')}
+        ${''/* 23/12 15h14 (Manu) : le rond « Journal » devient « Rapport » : il ouvre le dernier rapport de la semaine. */}
+        <button type="button" class="ac-st ac-st--rapport" data-ac-st="Rapport" data-t360-fenetre="rapports" aria-label="Lire mon dernier rapport de la semaine"><span class="ac-st__rond"><span class="ac-st__in">${RAPPORT_HEXA}</span></span><span class="ac-st__l">Rapport</span></button>
         ${[['profitFactorValue', 'Profit factor'], ['avgWinLossValue', 'Gain / perte'], ['rrAtteintsValue', 'RR atteints'], ['tradesMethodeValue', 'Méthode']].map(([id, nom]) => blocJournal(id, nom)).join('')}
       </section>` : '';
     const kpis = stories ? '' : accompagne ? `
@@ -445,10 +448,11 @@
           <div class="ac-kpi2__tete"><span class="ac-l">Win rate</span>${infoI('Part de tes trades gagnants, calculée dans ton journal.')}</div>
           ${anneauOr(winRate(), 'de trades gagnants', 'ac-anneau--win')}
         </div>
-        <div class="ac-card ac-kpi2">
-          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Journal rempli</span><span class="ac-l__court">Journal</span></span>${infoI(`Jours d’affilée où ton journal est rempli. Record : ${st.record} jour${st.record > 1 ? 's' : ''}.`)}${KI.journal}</div>
-          <div class="ac-v ac-num"><span class="ac-n">${st.n}<small class="ac-unite">jour${st.n > 1 ? 's' : ''}</small></span></div>
-          <div class="ac-h">record : ${st.record} jour${st.record > 1 ? 's' : ''}</div>
+        ${''/* 23/12 15h14 (Manu) : le bloc « Journal rempli » laisse la place au rapport de la semaine. Une vignette
+             comme celle du brief ouvre le dernier rapport dans une grande fenêtre (assets/accueil-fenetres.js). */}
+        <div class="ac-card ac-kpi2 ac-kpi2--rapport">
+          <div class="ac-kpi2__tete"><span class="ac-l"><span class="ac-l__long">Rapport de la semaine</span><span class="ac-l__court">Rapport</span></span>${infoI('Ton rapport de la semaine : ton score, ton axe prioritaire et ton plan d’action. Un nouveau rapport paraît chaque dimanche à 18h si tu as pris au moins un trade dans la semaine. Tu y retrouves aussi tous les précédents.')}${KI.journal}</div>
+          <button type="button" class="ac-vign ac-vign--rapport" data-t360-fenetre="rapports" aria-label="Lire mon dernier rapport de la semaine">${RAPPORT_HEXA}<span class="ac-vr"><b>Rapport</b><small>de la semaine</small></span><i class="ac-vign__fl">${I.fleche}</i></button>
         </div>
         ${formation ? `<button type="button" class="ac-card ac-kpi2 ac-kpi2--lien" data-cm-quitter-vers="formation">
           <div class="ac-kpi2__tete"><span class="ac-l">Formation</span>${infoI(certifie ? 'Examen final réussi : tu es Trader 360 certifié.' : pctFormation == null ? 'Ta progression dans la formation. Ouvre ta formation pour commencer.' : `Tu as fait ${pctFormation} % de ta formation.`)}${KI.formation}</div>
@@ -747,7 +751,7 @@
     // avec sa petite flèche (image assets/brief-vignette-sombre.png, tirée de brief-header-v3.jpg). Toucher la vignette ouvre le brief.
     const carteBrief = `<div class="ac-card ac-tuile ac-brief"><div class="ac-in">
         <div class="ac-ligne3"><div class="ac-ligne3__txt"><div class="ac-k">${jourSemaine === 0 || jourSemaine === 6 ? 'Le dernier brief de la semaine' : 'Le brief du jour'}</div><p class="ac-aff2__p">Les zones à surveiller sur le S&amp;P 500, l’agenda économique,<br>la volatilité et le contexte de marché, avant l’ouverture.</p></div>
-          <button type="button" class="ac-vign ac-vign--brief" data-cm-aller="brief" aria-label="Lire le brief du jour"><img src="/assets/brief-vignette-sombre.png" alt="" width="420" height="155"><i class="ac-vign__fl">${I.fleche}</i></button></div>
+          <button type="button" class="ac-vign ac-vign--brief" data-t360-fenetre="brief" aria-label="Lire le brief du jour"><img src="/assets/brief-vignette-sombre.png" alt="" width="420" height="155"><i class="ac-vign__fl">${I.fleche}</i></button></div>
         ${carteAffiliation}
       </div></div>`;
 
@@ -1112,6 +1116,7 @@
     const cleOrdre = 't360-stories-ordre-' + ((ctx.S && ctx.S.moi && ctx.S.moi.id) || '');
     if (rang) {
       let ordre = []; try { ordre = JSON.parse(localStorage.getItem(cleOrdre) || '[]'); } catch (er) { ordre = []; }
+      ordre = ordre.map((x) => (x === 'Journal' ? 'Rapport' : x)); // 23/12 : le rond Journal est devenu Rapport, il garde sa place
       if (ordre.length) {
         const pos = (el) => { const i = ordre.indexOf(el.dataset.acSt); return i < 0 ? 999 : i; };
         [...rang.querySelectorAll('[data-ac-st]')].map((el, i) => [el, pos(el), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(([el]) => rang.appendChild(el));

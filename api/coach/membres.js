@@ -1076,6 +1076,17 @@ async function briefDuJour(jour) {
   return val;
 }
 
+/** Toutes les dates de l archive publique, la plus récente en premier (fenêtre du brief, 23/12, Manu). */
+let _briefsListe = { le: 0, val: null };
+async function briefsListe() {
+  if (_briefsListe.val && Date.now() - _briefsListe.le < 10 * 60 * 1000) return _briefsListe.val;
+  const r = await fetch(`${BRIEF_SITE}/brief/`, { signal: AbortSignal.timeout(8000) });
+  const jours = r.ok ? [...new Set([...(await r.text()).matchAll(/\/brief\/(\d{4}-\d{2}-\d{2})\//g)].map((x) => x[1]))].sort().reverse() : [];
+  if (!jours.length) throw new Error('index des briefs illisible');
+  _briefsListe = { le: Date.now(), val: jours };
+  return jours;
+}
+
 /* ══ CALENDRIER ÉCONOMIQUE DU JOUR (Accueil de l application, 01/12/2026) ══ */
 const FF_URL = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
 let _ffCache = { le: 0, donnees: null };
@@ -2136,6 +2147,11 @@ export default async function handler(req, res) {
     }
     // Le brief du jour LU DANS L APPLICATION (Nadir, 02/12) : on reprend le courriel archivé sur le
     // site (trader360.fr/brief/AAAA-MM-JJ, bloc #courriel), sans l habillage du site. Public, comme l archive.
+    if (c0.action === 'briefs_liste') {
+      res.setHeader('Cache-Control', 'no-store');
+      try { return res.status(200).json({ ok: true, action: 'briefs_liste', resultat: await briefsListe() }); }
+      catch (e) { console.error('[BRIEFS LISTE] :', e.message); return res.status(200).json({ ok: true, action: 'briefs_liste', resultat: [] }); }
+    }
     if (c0.action === 'brief_du_jour') {
       try {
         const r = await briefDuJour(String(c0.jour || ''));

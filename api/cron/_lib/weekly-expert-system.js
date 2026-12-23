@@ -550,7 +550,7 @@ function buildLogo(mode) {
 
 // radarMode : 'cid' (email — img cid: + attachment, Gmail-safe) ou 'datauri' (preview navigateur).
 // Retourne { html, attachments } (attachments vide en mode datauri).
-function generateWeeklyReportHTML({ user, trades, journalEntries, accounts, historicalTrades, startDate, endDate, radarMode = 'cid' }) {
+function generateWeeklyReportHTML({ user, trades, journalEntries, accounts, historicalTrades, startDate, endDate, radarMode = 'cid', genereLe = null }) {
   const totalTrades = trades.length;
   const totalPnl = trades.reduce((s, t) => s + pnlOf(t), 0);
   const winRate = computeWinRate(trades);
@@ -656,7 +656,7 @@ ${noJournalNotice}
       </div>
 
       <div style="text-align:center; margin-top:24px; padding-top:20px; border-top:1px solid rgba(212,175,55,0.30); color:${PALETTE.textMuted}; font-size:11px;">
-        Trader 360 · rapport généré le ${formatDate(new Date().toISOString().split('T')[0])}<br>
+        Trader 360 · rapport généré le ${formatDate(genereLe || new Date().toISOString().split('T')[0])}<br>
         <em>Le trading comporte des risques de perte en capital.</em>
       </div>
 
