@@ -10,7 +10,7 @@
 
   var calDate = new Date();
   var MONTHS_FR = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
-  // qui : 'tous' | 'eleves' | 'coachs' | 'aucun' (deux cases, Élèves et Coachs) ; comptes : 'tous' | 'sans-demo' | 'finances' (Manu, 23/12/2026, 18h13)
+  // qui : 'tous' | 'eleves' | 'coachs' | 'aucun' (deux cases, Élèves et Coachs) ; comptes : 'tous' | 'demo' | 'finances' (Manu, 23/12/2026, 18h27)
   var prefs = { showDollar: true, showR: false, showPercent: false, showActionsErrors: true, showStudents: true, qui: 'tous', comptes: 'tous' };
   // Caches construits à chaque loadCoachDashboard (pour re-render rapide au toggle filtre)
   var cache = { dailyDollar: {}, dailyR: {}, dailyPct: {}, dailyActions: {}, dailyErrors: {} };
@@ -143,7 +143,7 @@
     if (prefs.comptes === 'tous') return true;
     if (t.user_id === ELEVE_DEMO) return false;
     var type = (brut.comptes[t.account_id] || {}).type;
-    return prefs.comptes === 'finances' ? type === 'funded' : type !== 'demo';
+    return type === (prefs.comptes === 'finances' ? 'funded' : 'demo');
   }
   /** Ce que le calendrier affiche, selon les filtres. */
   function vueCalendrier() {
@@ -223,7 +223,7 @@
     vue = vueCalendrier();
     var rappel = document.getElementById('coachCalFiltre');
     if (rappel) {
-      var quoi = [{ eleves: 'Sans les coachs', coachs: 'Sans les élèves', aucun: 'Ni élèves ni coachs' }[prefs.qui], { 'sans-demo': 'sans les comptes démo', finances: 'comptes financés seulement' }[prefs.comptes]].filter(Boolean).join(', ');
+      var quoi = [{ eleves: 'Sans les coachs', coachs: 'Sans les élèves', aucun: 'Ni élèves ni coachs' }[prefs.qui], { demo: 'comptes démo seulement', finances: 'comptes financés seulement' }[prefs.comptes]].filter(Boolean).join(', ');
       rappel.textContent = vue.erreur ? 'Le filtre n’a pas pu être appliqué. Recharge la page.' : quoi.charAt(0).toUpperCase() + quoi.slice(1);
       rappel.hidden = !quoi;
     }
