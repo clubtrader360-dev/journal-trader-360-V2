@@ -58,7 +58,7 @@
         // Validation
         if (!noteDate || !noteText) {
             console.error('[JOURNAL] ❌ Champs obligatoires manquants');
-            alert('⚠️ Veuillez remplir la date et le texte de la note.');
+            alert('Il manque la date ou le récit de ta séance.');
             return { data: null, error: 'Missing required fields' };
         }
         
@@ -120,6 +120,12 @@
             }
         }
         
+        // Image retirée dans le formulaire : elle est retirée de la séance (23/12/2026)
+        const retiree = (n) => { const i = document.getElementById(n); return !!(i && i.dataset.retiree); };
+        if (isEditing && retiree('noteImage')) imageUrl = null;
+        const image2Retiree = isEditing && retiree('noteImage2');
+        if (image2Retiree) imageUrl2 = null;
+
         // ✅ Si une nouvelle image est uploadée, elle remplace l'ancienne
         if (imageFile) {
             console.log('[JOURNAL] 📤 Upload de l\'image:', imageFile.name);
@@ -209,7 +215,7 @@
         };
         
         // ✅ Ajouter image_url_2 UNIQUEMENT si elle existe (pour compatibilité)
-        if (imageUrl2) {
+        if (imageUrl2 || image2Retiree) {
             noteData.image_url_2 = imageUrl2;
         }
         
@@ -234,7 +240,7 @@
                 error = result.error;
                 
                 if (!error) {
-                    alert('✅ Note modifiée avec succès !');
+                    alert('Séance modifiée.');
                 }
             } else {
                 // MODE AJOUT : Insert
@@ -250,7 +256,7 @@
                 error = result.error;
                 
                 if (!error) {
-                    alert('✅ Note ajoutée avec succès !');
+                    alert('Séance enregistrée.');
                 }
             }
             
@@ -303,7 +309,7 @@
             // Réinitialiser le texte du bouton
             const submitBtn = modal?.querySelector('.trader-btn');
             if (submitBtn) {
-                submitBtn.textContent = 'Ajouter la Note';
+                submitBtn.textContent = 'Enregistrer la séance';
             }
             
             // Rafraîchir l'affichage
@@ -376,168 +382,91 @@
         }
 
         if (!entries || entries.length === 0) {
-            container.innerHTML = '<p class="text-gray-500 text-center py-8">Aucune note ajoutée. Commencez par ajouter une entrée.</p>';
+            container.innerHTML = '<p class="text-gray-500 text-center py-8">Aucune séance pour l\'instant. Ajoute la première.</p>';
             return;
         }
 
-        container.innerHTML = entries.map(entry => {
-            const stars = '⭐'.repeat(entry.session_rating || 0);
-            const hasEmotions = entry.emotion_before || entry.emotion_after;
-            
-            // Badge "Pas de trade" si no_trade est vrai
-            const noTradeBadge = entry.no_trade ? `
-                <span class="inline-flex items-center gap-1 px-3 py-1 bg-gray-100 text-gray-700 text-xs font-medium rounded-full border border-gray-300">
-                    🚫 Pas de trade
-                </span>
-            ` : '';
-            
-            // DEBUG : Log pour chaque entrée
-            console.log('[JOURNAL] 🖼️ Affichage note ID:', entry.id, 'Image URL:', entry.image_url, 'No Trade:', entry.no_trade);
-            
-            // ✅ NOUVEAU : Récupérer les trades de la même date
-            const dayTrades = window.trades ? window.trades.filter(trade => trade.date === entry.entry_date) : [];
-            console.log(`[JOURNAL] 📊 Trades du ${entry.entry_date}:`, dayTrades.length);
-            
-            // Générer le HTML des trades si présents
-            let tradesHtml = '';
-            if (dayTrades.length > 0) {
-                const totalPnl = dayTrades.reduce((sum, t) => sum + (t.pnl || 0), 0);
-                const totalPnlClass = totalPnl >= 0 ? 'text-green-600' : 'text-red-600';
-                
-                tradesHtml = `
-                    <div class="mt-4 pt-4 border-t border-gray-200">
-                        <div class="flex justify-between items-center mb-2">
-                            <h5 class="text-sm font-semibold text-gray-700">
-                                📊 Trades du jour (${dayTrades.length})
-                            </h5>
-                            <span class="text-sm font-bold ${totalPnlClass}">
-                                ${totalPnl >= 0 ? '+' : ''}${totalPnl.toFixed(2)} $
-                            </span>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-xs">
-                                <thead>
-                                    <tr>
-                                        <th class="px-2 py-1 text-left text-gray-500">Heure</th>
-                                        <th class="px-2 py-1 text-left text-gray-500">Type</th>
-                                        <th class="px-2 py-1 text-left text-gray-500">Symbole</th>
-                                        <th class="px-2 py-1 text-right text-gray-500">Entrée</th>
-                                        <th class="px-2 py-1 text-right text-gray-500">Sortie</th>
-                                        <th class="px-2 py-1 text-center text-gray-500">Qty</th>
-                                        <th class="px-2 py-1 text-right text-gray-500">P&L</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    ${dayTrades.map(trade => {
-                                        const pnlClass = trade.pnl >= 0 ? 'text-green-600' : 'text-red-600';
-                                        const typeClass = trade.type && trade.type.toUpperCase().includes('LONG') ? 'text-blue-600' : 'text-orange-600';
-                                        return `
-                                            <tr class="border-b border-gray-100 hover:bg-gray-50">
-                                                <td class="px-2 py-1">${window.escapeHtml(trade.entryTime || '-')}</td>
-                                                <td class="px-2 py-1 ${typeClass} font-medium">${window.escapeHtml(trade.type || '-')}</td>
-                                                <td class="px-2 py-1 font-medium">${window.escapeHtml(trade.symbol)}</td>
-                                                <td class="px-2 py-1 text-right">${window.escapeHtml(trade.entryPrice)}</td>
-                                                <td class="px-2 py-1 text-right">${window.escapeHtml(trade.exitPrice)}</td>
-                                                <td class="px-2 py-1 text-center">${window.escapeHtml(trade.quantity)}</td>
-                                                <td class="px-2 py-1 text-right font-semibold ${pnlClass}">
-                                                    ${trade.pnl >= 0 ? '+' : ''}${trade.pnl.toFixed(2)}$
-                                                </td>
-                                            </tr>
-                                        `;
-                                    }).join('')}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                `;
-            }
-            
-            return `
-                <div class="border-b pb-4 mb-4 last:border-b-0">
-                    <div class="flex justify-between items-start mb-2">
-                        <div class="flex-1">
-                            <div class="flex items-center gap-3 mb-1">
-                                <h4 class="font-semibold text-gray-800">${window.escapeHtml(entry.entry_date)}</h4>
-                                ${noTradeBadge}
-                            </div>
-                            ${stars ? `<span class="text-sm text-gray-500">${stars}</span>` : ''}
-                        </div>
-                        <div class="flex gap-2">
-                            <button class="btn-view-journal text-gray-700 hover:text-gray-900 px-2 py-1 rounded hover:bg-gray-50" title="Voir" data-entry-id="${window.escapeHtml(entry.id)}">
-                                👁️
-                            </button>
-                            <button class="btn-edit-journal px-2 py-1 rounded hover:bg-blue-50" style="color: #000B25;" title="Modifier" data-entry-id="${window.escapeHtml(entry.id)}">
-                                ✏️
-                            </button>
-                            <button class="btn-delete-journal text-red-600 hover:text-red-800 px-2 py-1 rounded hover:bg-red-50" title="Supprimer" data-entry-id="${window.escapeHtml(entry.id)}">
-                                🗑️
-                            </button>
-                        </div>
-                    </div>
-                    ${hasEmotions ? `
-                        <div class="text-sm text-gray-600 mb-2">
-                            ${entry.emotion_before ? `Avant: ${window.escapeHtml(entry.emotion_before)}` : ''}
-                            ${entry.emotion_before && entry.emotion_after ? ' | ' : ''}
-                            ${entry.emotion_after ? `Après: ${window.escapeHtml(entry.emotion_after)}` : ''}
-                        </div>
-                    ` : ''}
-                    <p class="text-gray-700 whitespace-pre-wrap">${window.escapeHtml(entry.content)}</p>
-                    ${entry.image_url ? `
-                        <div class="mt-3">
-                            <img src="${window.escapeHtml(entry.image_url)}" alt="Note image" class="max-w-full h-48 object-contain border rounded" title="Image de la note" onerror="this.style.display='none'; console.error('[JOURNAL] Erreur chargement image principale')">
-                        </div>
-                    ` : ''}
-                    ${entry.image_url_2 ? `
-                        <div class="mt-3">
-                            <img src="${window.escapeHtml(entry.image_url_2)}" alt="Note image 2" class="max-w-full h-48 object-contain border rounded" title="Image 2 de la note" onerror="this.style.display='none'; console.error('[JOURNAL] Erreur chargement image secondaire')">
-                        </div>
-                    ` : ''}
-                    ${tradesHtml}
-                </div>
-            `;
-        }).join('');
-        
-        // Attacher les événements après le rendu HTML
-        attachJournalEventListeners();
-        
+        container.innerHTML = entries.map(carteSeance).join('');
+        brancherSeances(container);
+
         // Mettre à jour les statistiques
         updateJournalStats(entries);
     }
     
-    // ===== FONCTION ATTACHEMENT ÉVÉNEMENTS =====
-    function attachJournalEventListeners() {
-        console.log('[JOURNAL] Attachement des événements...');
-        
-        // Boutons Voir
-        document.querySelectorAll('.btn-view-journal').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const entryId = this.getAttribute('data-entry-id');
-                console.log('[JOURNAL] Clic sur Voir, ID:', entryId);
-                viewJournalEntry(entryId);
-            });
-        });
-        
-        // Boutons Modifier
-        document.querySelectorAll('.btn-edit-journal').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const entryId = this.getAttribute('data-entry-id');
-                console.log('[JOURNAL] Clic sur Modifier, ID:', entryId);
-                editJournalEntry(entryId);
-            });
-        });
-        
-        // Boutons Supprimer
-        document.querySelectorAll('.btn-delete-journal').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const entryId = this.getAttribute('data-entry-id');
-                console.log('[JOURNAL] Clic sur Supprimer, ID:', entryId);
-                deleteJournalEntry(entryId);
-            });
-        });
-        
-        console.log('[JOURNAL] ✅ Événements attachés');
+    // ===== RENDU D'UNE SÉANCE (23/12/2026, Manu 11h48) =====
+    const E = (v) => window.escapeHtml(v == null ? '' : v);
+    const jourFR = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, String(d).slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }));
+    // Le gras tapé **comme ça** s'affiche en gras. Le texte est échappé AVANT.
+    const texteRiche = (t) => E(String(t || '').trim()).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    const etoilesNote = (n) => n ? `<span class="jq-et" role="img" aria-label="${n} sur 5">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>` : '';
+    const argent = (v) => (v >= 0 ? '+' : '-') + Math.abs(v).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
+    const tradesDuJour = (d) => (Array.isArray(window.trades) ? window.trades : []).filter(t => String(t.date || '').slice(0, 10) === d).sort((a, b) => String(a.entryTime).localeCompare(String(b.entryTime)));
+
+    function carteSeance(e) {
+        const id = E(e.id);
+        const trades = tradesDuJour(e.entry_date);
+        const total = trades.reduce((s, t) => s + (Number(t.pnl) || 0), 0);
+        const emo = [e.emotion_before, e.emotion_after].filter(Boolean).map(E).join(' → ');
+        const images = [e.image_url, e.image_url_2].filter(Boolean);
+        const claude = window.SeanceClaude && window.SeanceClaude.autorise();
+        return `<article class="jq-s" data-seance="${id}">
+            <div class="jq-s__h">
+                <div><h4 class="jq-s__d">${E(jourFR(e.entry_date))}</h4>
+                    <div class="jq-s__m">${etoilesNote(e.session_rating)}${emo ? `<span>${emo}</span>` : ''}${e.no_trade ? '<span class="jq-pas">Pas de trade</span>' : ''}</div></div>
+                <div class="jq-s__a">
+                    <button type="button" data-jq="modifier" aria-label="Modifier cette séance" title="Modifier"><i class="fas fa-pen" aria-hidden="true"></i></button>
+                    <button type="button" data-jq="supprimer" aria-label="Supprimer cette séance" title="Supprimer"><i class="fas fa-trash" aria-hidden="true"></i></button>
+                    ${claude ? `<button type="button" class="jq-claude" data-jq="claude" aria-label="Envoyer cette séance à Claude" title="Envoyer à Claude pour compléter les trades">${window.SeanceClaude.icone}</button>` : ''}
+                </div>
+            </div>
+            <p class="jq-t jq-t--court">${texteRiche(e.content)}</p>
+            <button type="button" class="jq-lire" data-jq="lire" hidden>Lire la suite</button>
+            ${images.length ? `<div class="jq-im">${images.map((u, i) => `<img src="${E(u)}" alt="Image ${i + 1} de la séance" loading="lazy" data-jq="image">`).join('')}</div>` : ''}
+            ${trades.length ? `<details class="jq-tr"><summary><span>${trades.length} trade${trades.length > 1 ? 's' : ''}</span><b class="jq-n ${total >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(total)}</b></summary><ul>${trades.map(t => `<li><span class="jq-n">${E(t.entryTime || '')}</span><span>${E(t.symbol)} ${E(t.type || t.direction || '')}<small class="jq-n">${E(t.quantity)} × ${E(t.entryPrice)} → ${E(t.exitPrice)}</small></span><b class="jq-n ${t.pnl >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(Number(t.pnl) || 0)}</b></li>`).join('')}</ul></details>` : ''}
+        </article>`;
     }
-    
+
+    // Un seul écouteur par conteneur, quel que soit le nombre de séances.
+    function brancherSeances(zone) {
+        mesurerTextes(zone);
+        zone.querySelectorAll('.jq-im img').forEach(im => im.addEventListener('error', () => im.remove()));
+        if (zone.dataset.jqBranche) return;
+        zone.dataset.jqBranche = '1';
+        zone.addEventListener('click', (ev) => {
+            const b = ev.target.closest('[data-jq]'); if (!b) return;
+            const carte = b.closest('[data-seance]'); const id = carte.dataset.seance;
+            if (b.dataset.jq === 'modifier') editJournalEntry(id);
+            else if (b.dataset.jq === 'supprimer') deleteJournalEntry(id);
+            else if (b.dataset.jq === 'image') window.viewImageZoom && window.viewImageZoom(b.src);
+            else if (b.dataset.jq === 'lire') { const court = carte.querySelector('.jq-t').classList.toggle('jq-t--court'); b.textContent = court ? 'Lire la suite' : 'Réduire'; }
+            else if (b.dataset.jq === 'claude') { const e = (window.journalEntries || []).find(x => String(x.id) === id); if (e) window.SeanceClaude.envoyer(e, tradesDuJour(e.entry_date)); }
+        });
+    }
+    // « Lire la suite » seulement si le texte est vraiment coupé. Section masquée = hauteur nulle : remesuré à l'ouverture.
+    function mesurerTextes(zone) {
+        zone.querySelectorAll('.jq-t--court').forEach(t => { const b = t.parentElement.querySelector('.jq-lire'); if (b && t.clientHeight) b.hidden = t.scrollHeight <= t.clientHeight + 2; });
+    }
+
+    // Clic sur un jour du calendrier
+    window.afficherSeancesDuJour = function (date) {
+        const zone = document.getElementById('journalEntries'); if (!zone) return;
+        const l = (window.journalEntries || []).filter(e => e.entry_date === date);
+        zone.innerHTML = `<div class="jq-filtre"><span>${E(jourFR(date))}</span><div class="jq-s__a"><button type="button" onclick="navigateJournalDate(-1)" aria-label="Jour précédent"><i class="fas fa-chevron-left"></i></button><button type="button" onclick="navigateJournalDate(1)" aria-label="Jour suivant"><i class="fas fa-chevron-right"></i></button><button type="button" style="width:auto;padding:0 12px" onclick="clearJournalFilter()">Tout voir</button></div></div>`
+            + (l.length ? l.map(carteSeance).join('') : '<p class="text-gray-500 text-center py-8">Aucune séance notée ce jour-là.</p>');
+        brancherSeances(zone);
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const i = document.querySelector('.jq-i'); const aide = document.getElementById('jqAide'); const zone = document.getElementById('journalEntries');
+        if (i && aide) {
+            const poser = (o) => { aide.hidden = !o; i.setAttribute('aria-expanded', String(o)); };
+            i.addEventListener('click', (e) => { e.stopPropagation(); poser(aide.hidden); });
+            document.addEventListener('click', () => poser(false));
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') poser(false); });
+        }
+        if (zone && window.ResizeObserver) { let l = 0; new ResizeObserver(() => { const n = zone.clientWidth; if (n && n !== l) { l = n; mesurerTextes(zone); } }).observe(zone); }
+    });
+
     // ===== FONCTION MISE À JOUR STATISTIQUES =====
     function updateJournalStats(entries) {
         const totalEntries = document.getElementById('totalEntries');
@@ -575,7 +504,7 @@
             return { data: null, error: 'User not logged in' };
         }
         
-        if (!confirm('Êtes-vous sûr de vouloir supprimer cette note ?')) {
+        if (!confirm('Supprimer cette séance ? Tes trades ne sont pas touchés.')) {
             return { data: null, error: 'Cancelled by user' };
         }
         
@@ -593,7 +522,7 @@
             }
             
             console.log('[JOURNAL] ✅ Note supprimée');
-            alert('✅ Note supprimée avec succès');
+            alert('Séance supprimée.');
             
             // Rafraîchir l'affichage
             await loadJournalEntries();
@@ -882,6 +811,11 @@ ${data.content}
                 }
             }
             
+            // Deuxième image + marqueurs « retirée » remis à zéro
+            ['noteImage', 'noteImage2'].forEach(n => { const i = document.getElementById(n); if (i) { i.value = ''; delete i.dataset.retiree; } });
+            const vue2 = document.getElementById('imagePreview2');
+            if (vue2) { if (data.image_url_2) document.getElementById('previewImg2').src = data.image_url_2; vue2.classList.toggle('hidden', !data.image_url_2); }
+
             // Ouvrir la modale en mode édition
             const modal = document.getElementById('addNoteModal');
             if (modal) {
@@ -892,7 +826,7 @@ ${data.content}
             // Changer le texte du bouton
             const submitBtn = modal.querySelector('.trader-btn');
             if (submitBtn) {
-                submitBtn.textContent = 'Modifier la Note';
+                submitBtn.textContent = 'Enregistrer la séance';
             }
             
         } catch (err) {
