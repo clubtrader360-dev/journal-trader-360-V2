@@ -54,6 +54,8 @@
         const selectedErrors = Array.from(
             document.querySelectorAll('.error-checkbox:checked')
         ).map(cb => cb.value);
+        // Anciens choix qui ne sont plus proposés : gardés en modification (ils étaient perdus à l'enregistrement).
+        if (isEditing) { selectedPositives.push(...(modal._anciensPlus || [])); selectedErrors.push(...(modal._anciensMoins || [])); }
         
         // Validation
         if (!noteDate || !noteText) {
@@ -362,8 +364,10 @@
             // ✅ Stocker dans window.journalEntries pour le calendrier
             window.journalEntries = data;
             
-            // Afficher les entrées dans le DOM
+            await chargerChecklists();
+            // Afficher les entrées dans le DOM (le jour choisi dans le calendrier reste affiché)
             displayJournalEntries(data);
+            if (window.selectedJournalDate) window.afficherSeancesDuJour(window.selectedJournalDate);
             
             return { data, error: null };
         } catch (err) {
@@ -402,6 +406,77 @@
     const argent = (v) => (v >= 0 ? '+' : '-') + Math.abs(v).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
     const tradesDuJour = (d) => (Array.isArray(window.trades) ? window.trades : []).filter(t => String(t.date || '').slice(0, 10) === d).sort((a, b) => String(a.entryTime).localeCompare(String(b.entryTime)));
 
+    // ===== CHECKLIST DU JOUR, DÉTECTÉE (23/12/2026, Manu 12h12) : lue dans checklist_validations, jamais modifiable ici =====
+    const CHECKLIST_DEPUIS = '2026-06-29'; // premier jour enregistré : avant, on ne sait pas, donc on ne dit rien
+    let checklists = null; // null = pas lu : on n'affiche jamais « non faite » sur une panne
+    async function chargerChecklists() {
+        try {
+            const { data, error } = await supabase.from('checklist_validations').select('validation_date, items_checked, total_items, validated_at').eq('user_id', window.currentUser.uuid);
+            if (error || !Array.isArray(data)) return;
+            checklists = new Map(data.map(l => [l.validation_date, l]));
+        } catch (err) { console.warn('[JOURNAL] checklist non lue :', err); }
+    }
+    const heureParis = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
+    const aujourdhui = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+    function etatChecklist(date) {
+        if (!checklists || !date || date < CHECKLIST_DEPUIS || date > aujourdhui()) return null;
+        const l = checklists.get(date);
+        // Sans heure saisie, un trade porte 00:00 : on ne compare pas avec lui.
+        const premier = tradesDuJour(date).map(t => t.entryTime).filter(h => h && h !== '00:00').sort()[0] || '';
+        if (!l) return date === aujourdhui() && !premier ? { c: 'attente', t: 'Checklist pas encore faite' } : { c: 'non', t: 'Checklist non faite' };
+        const h = l.validated_at ? heureParis(l.validated_at) : '';
+        const a = h ? ' à ' + h.replace(':', 'h') : '';
+        if (l.items_checked < l.total_items) return { c: 'attente', t: `Checklist incomplète, ${l.items_checked} sur ${l.total_items}` };
+        if (h && premier && h > premier) return { c: 'attente', t: `Checklist faite après le premier trade${a}` };
+        return { c: 'oui', t: (premier ? 'Checklist faite avant la séance' : 'Checklist faite') + a };
+    }
+    const ligneChecklist = (date) => { const k = etatChecklist(date); return k ? `<p class="jq-ck jq-ck--${k.c}"><i class="fas ${k.c === 'oui' ? 'fa-circle-check' : k.c === 'non' ? 'fa-circle-xmark' : 'fa-clock'}" aria-hidden="true"></i>${E(k.t)}</p>` : ''; };
+    window.etatChecklistDuJour = etatChecklist;
+    // Même ligne dans le formulaire, selon la date choisie.
+    window.majChecklistFormulaire = function () { const z = document.getElementById('jqChecklist'); if (z) z.innerHTML = ligneChecklist(document.getElementById('noteDate').value); };
+
+    // ===== FENÊTRE DU JOUR (clic dans le calendrier, Manu 12h12) =====
+    const pastilles = (l, c, titre) => (l && l.length) ? `<div class="jq-j__b"><h5>${titre}</h5><div class="jq-cs">${l.map(x => `<span class="jq-pa jq-pa--${c}">${E(x)}</span>`).join('')}</div></div>` : '';
+    const listeTrades = (trades) => trades.map(t => `<li><span class="jq-n">${E(t.entryTime || '')}</span><span>${E(t.symbol)} ${E(t.type || t.direction || '')}<small class="jq-n">${E(t.quantity)} × ${E(t.entryPrice)} → ${E(t.exitPrice)}</small></span><b class="jq-n ${t.pnl >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(Number(t.pnl) || 0)}</b></li>`).join('');
+    window.ouvrirJour = async function (date, trades, pnl) {
+        let d = document.getElementById('jqJour');
+        if (!d) {
+            d = document.createElement('dialog'); d.id = 'jqJour'; d.setAttribute('aria-labelledby', 'jqJourTitre'); document.body.appendChild(d);
+            d.addEventListener('click', (ev) => {
+                if (ev.target === d || ev.target.closest('[data-j=fermer]')) { d.close(); return; }
+                const im = ev.target.closest('img'); if (im) { d.close(); if (window.viewImageZoom) window.viewImageZoom(im.src); return; }
+                const b = ev.target.closest('[data-j]'); if (!b) return;
+                d.close();
+                const jour = d.dataset.jour;
+                if (b.dataset.j === 'claude') { const e = (window.journalEntries || []).find(x => String(x.id) === b.dataset.id); if (e) window.SeanceClaude.envoyer(e, tradesDuJour(jour)); return; }
+                window.showSection('dailyjournal');
+                window.selectedJournalDate = jour;
+                window.afficherSeancesDuJour(jour);
+                if (b.dataset.j === 'ajouter') { window.showAddNoteModal(); document.getElementById('noteDate').value = jour; window.majChecklistFormulaire(); }
+                else window.scrollTo({ top: 0 });
+            });
+        }
+        d.dataset.jour = date;
+        const dessiner = () => {
+            const l = (window.journalEntries || []).filter(e => e.entry_date === date);
+            const claude = window.SeanceClaude && window.SeanceClaude.autorise();
+            d.innerHTML = `<div class="jq-j__h"><h3 id="jqJourTitre">${E(jourFR(date))}</h3><button type="button" data-j="fermer" aria-label="Fermer">×</button></div>
+                <div class="jq-j__c">${ligneChecklist(date)}
+                ${trades.length ? `<p class="jq-j__p jq-n ${pnl >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(pnl)}</p>` : '<p class="jq-j__v">Aucun trade ce jour-là.</p>'}
+                ${l.map(e => { const emo = [e.emotion_before, e.emotion_after].filter(Boolean).map(E).join(' → '); const im = [e.image_url, e.image_url_2].filter(Boolean);
+                    return `<div class="jq-j__s">${claude ? `<button type="button" class="jq-claude" data-j="claude" data-id="${E(e.id)}" aria-label="Envoyer cette séance à Claude" title="Envoyer à Claude pour compléter les trades">${window.SeanceClaude.icone}</button>` : ''}
+                    <div class="jq-s__m">${etoilesNote(e.session_rating)}${emo ? `<span>${emo}</span>` : ''}${e.no_trade ? '<span class="jq-pas">Pas de trade</span>' : ''}</div>
+                    <p class="jq-t">${texteRiche(e.content)}</p>${im.length ? `<div class="jq-im">${im.map((u, i) => `<img src="${E(u)}" alt="Image ${i + 1} de la séance">`).join('')}</div>` : ''}
+                    ${pastilles(e.positive_points, 'plus', 'Bien fait')}${pastilles(e.errors_committed, 'moins', 'Erreurs')}</div>`; }).join('') || '<p class="jq-j__v">Séance pas encore racontée.</p>'}
+                ${trades.length ? `<div class="jq-tr jq-j__t"><h5>${trades.length} trade${trades.length > 1 ? 's' : ''}</h5><ul>${listeTrades(trades)}</ul></div>` : ''}</div>
+                <div class="jq-j__f"><button type="button" class="trader-btn" data-j="${l.length ? 'voir' : 'ajouter'}">${l.length ? 'Voir dans le journal quotidien' : 'Ajouter la séance'}</button></div>`;
+        };
+        trades = [...trades].sort((a, b) => String(a.entryTime).localeCompare(String(b.entryTime)));
+        dessiner(); if (!d.open) d.showModal(); d.querySelector('.jq-j__c').scrollTop = 0;
+        // Séances ou checklist pas encore lues (calendrier ouvert en premier) : on lit puis on complète.
+        if (!checklists || !window.journalEntries) { await loadJournalEntries(); if (d.open && d.dataset.jour === date) dessiner(); }
+    };
+
     function carteSeance(e) {
         const id = E(e.id);
         const trades = tradesDuJour(e.entry_date);
@@ -419,10 +494,11 @@
                     ${claude ? `<button type="button" class="jq-claude" data-jq="claude" aria-label="Envoyer cette séance à Claude" title="Envoyer à Claude pour compléter les trades">${window.SeanceClaude.icone}</button>` : ''}
                 </div>
             </div>
+            ${ligneChecklist(e.entry_date)}
             <p class="jq-t jq-t--court">${texteRiche(e.content)}</p>
             <button type="button" class="jq-lire" data-jq="lire" hidden>Lire la suite</button>
             ${images.length ? `<div class="jq-im">${images.map((u, i) => `<img src="${E(u)}" alt="Image ${i + 1} de la séance" loading="lazy" data-jq="image">`).join('')}</div>` : ''}
-            ${trades.length ? `<details class="jq-tr"><summary><span>${trades.length} trade${trades.length > 1 ? 's' : ''}</span><b class="jq-n ${total >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(total)}</b></summary><ul>${trades.map(t => `<li><span class="jq-n">${E(t.entryTime || '')}</span><span>${E(t.symbol)} ${E(t.type || t.direction || '')}<small class="jq-n">${E(t.quantity)} × ${E(t.entryPrice)} → ${E(t.exitPrice)}</small></span><b class="jq-n ${t.pnl >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(Number(t.pnl) || 0)}</b></li>`).join('')}</ul></details>` : ''}
+            ${trades.length ? `<details class="jq-tr"><summary><span>${trades.length} trade${trades.length > 1 ? 's' : ''}</span><b class="jq-n ${total >= 0 ? 'jq-plus' : 'jq-moins'}">${argent(total)}</b></summary><ul>${listeTrades(trades)}</ul></details>` : ''}
         </article>`;
     }
 
@@ -457,8 +533,12 @@
     };
 
     document.addEventListener('DOMContentLoaded', () => {
-        const i = document.querySelector('.jq-i'); const aide = document.getElementById('jqAide'); const zone = document.getElementById('journalEntries');
-        if (i && aide) {
+        const zone = document.getElementById('journalEntries');
+        const nd = document.getElementById('noteDate'); if (nd) nd.addEventListener('change', window.majChecklistFormulaire);
+        const am = document.getElementById('addNoteModal');
+        if (am) { let vu = false; new MutationObserver(() => { const o = am.style.display === 'block'; if (o && !vu) { am.querySelector('.modal-content').scrollTop = 0; window.majChecklistFormulaire(); if (window.currentUser) chargerChecklists().then(window.majChecklistFormulaire); } vu = o; }).observe(am, { attributes: true, attributeFilter: ['style'] }); }
+        for (const i of document.querySelectorAll('.jq-i')) {
+            const aide = document.getElementById(i.getAttribute('aria-controls')); if (!aide) continue;
             const poser = (o) => { aide.hidden = !o; i.setAttribute('aria-expanded', String(o)); };
             i.addEventListener('click', (e) => { e.stopPropagation(); poser(aide.hidden); });
             document.addEventListener('click', () => poser(false));
@@ -819,6 +899,9 @@ ${data.content}
             // Ouvrir la modale en mode édition
             const modal = document.getElementById('addNoteModal');
             if (modal) {
+                const connus = new Set([...document.querySelectorAll('.positive-checkbox, .error-checkbox')].map(c => c.value));
+                modal._anciensPlus = (data.positive_points || []).filter(v => !connus.has(v));
+                modal._anciensMoins = (data.errors_committed || []).filter(v => !connus.has(v));
                 modal.dataset.editingId = id; // Stocker l'ID (converti) pour la sauvegarde
                 modal.style.display = 'block';
             }

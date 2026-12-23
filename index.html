@@ -2519,7 +2519,7 @@
 <script src="/assets/legal-version.js"></script>
 <script src="/supabase-auth.js?v=20261222a"></script>
 <script src="/supabase-trades.js?v=20261222r"></script>
-<script src="/supabase-journal.js?v=20261223a"></script>
+<script src="/supabase-journal.js?v=20261223d"></script>
 <script src="/supabase-payouts.js"></script>
 <script src="/supabase-motivation.js?v=20261220a"></script>
 <script src="/supabase-account-costs.js"></script>
@@ -2545,9 +2545,9 @@
 <script src="/assets/formation-live.js"></script>
 <script src="/assets/salle-live-bloc.js?v=20261204i"></script>
 <script src="/assets/admin-fil.js?v=20261223a"></script>
-<script src="/assets/seance-claude.js?v=1"></script>
+<script src="/assets/seance-claude.js?v=2"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=389"></script>
+<script src="/assets/appli-trader360.js?v=390"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=15" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -3542,7 +3542,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
     <!-- Le journal au style de l espace membre (14/10) : une peau, chargee en DERNIER,
          qui ne touche ni a la structure ni a l interieur des cartes. -->
     <link rel="stylesheet" href="/assets/journal-or.css?v=20261218h">
-    <link rel="stylesheet" href="/assets/journal-quotidien.css?v=20261223a">
+    <link rel="stylesheet" href="/assets/journal-quotidien.css?v=20261223d">
     <link rel="stylesheet" href="/assets/checklist-seance.css">
     <link rel="stylesheet" href="/assets/communaute.css?v=20261223e">
     <link rel="stylesheet" href="/assets/replays.css?v=20261216d">
@@ -5623,13 +5623,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
 
             <!-- Section Journal des Trades -->
             <div id="tradelog" class="section hidden">
-                <div class="flex justify-between items-center mb-8">
-                    <div>
-                        <h1 class="text-3xl font-bold text-gray-800 mb-2">Journal des Trades</h1>
-                        <p class="text-gray-600">Gérez vos positions SP500</p>
+                <div class="jq-tete jq-tete--trades">
+                    <div class="jq-titre">
+                        <h1>Journal des trades</h1>
+                        <button type="button" class="jq-i" aria-label="À quoi sert le journal des trades" aria-expanded="false" aria-controls="jqAideTrades">i</button>
+                        <p class="jq-aide" id="jqAideTrades" role="note" hidden>Toutes tes positions, à trier et à compléter. L'import de fichier se fait depuis l'ordinateur.</p>
                     </div>
-                    <div class="flex gap-3">
-                        <div style="position: relative;">
+                    <div class="jq-actions">
+                        <div class="jq-reglage" style="position: relative;">
                             <button onclick="window.toggleAssetFilterLog(event)" class="trader-btn-secondary" title="Filtrer par actif">
                                 <i class="fas fa-cog"></i><span id="assetFilterLogLabel" style="display: none;"></span>
                             </button>
@@ -5659,10 +5660,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                                 </div>
                             </div>
                         </div>
-                        <button onclick="showAddTradeModal()" class="trader-btn-secondary">
-                            <i class="fas fa-plus mr-2"></i>Ajouter un Trade
+                        <button onclick="showAddTradeModal()" class="trader-btn-secondary jq-ajout">
+                            <i class="fas fa-plus" aria-hidden="true"></i>Ajouter un trade
                         </button>
-                        <button onclick="showImportCSVModal()" class="trader-btn">
+                        <button onclick="showImportCSVModal()" class="trader-btn jq-import">
                             <i class="fas fa-file-csv mr-2"></i>Importer CSV
                         </button>
                     </div>
@@ -5695,7 +5696,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             <tbody id="tradesTableBody">
                                 <tr>
                                     <td colspan="17" class="px-6 py-4 text-center text-gray-500">
-                                        Aucun trade enregistré. Cliquez sur "Ajouter un Trade" pour commencer.
+                                        Aucun trade enregistré. Touche « Ajouter un trade » pour commencer.
                                     </td>
                                 </tr>
                             </tbody>
@@ -6836,10 +6837,29 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     <input type="date" id="noteDate" required>
                 </div>
                 
+                <div id="jqChecklist" aria-live="polite"></div>
+                <label class="jq-c jq-pasdetrade"><input type="checkbox" id="noTradeToday"><span>Pas de trade ce jour-là</span></label>
                 <div class="form-group">
                     <label for="noteText">Ta séance</label>
-                    <textarea data-mic-dictation="true" data-mic-silence="15000" data-mic-bouton="jqDicter" id="noteText" rows="6" placeholder="Raconte : le contexte, tes entrées, les bougies, tes protections, ce que tu as bien fait, tes erreurs" required></textarea>
+                    <details class="jq-memo" open>
+                        <summary>Quoi dire, dans l'ordre</summary>
+                        <b>Le contexte</b>
+                        <ul><li>Tendance, annonces, zones du jour</li></ul>
+                        <b>Pour chaque position</b>
+                        <ul>
+                            <li><strong>Heure</strong>, achat ou vente</li>
+                            <li><strong>Zone</strong> CV, VWAP, MM20, pivot, liquidité</li>
+                            <li><strong>Type</strong> retournement, pullback, cassure, range</li>
+                            <li><strong>Risque</strong> en points</li>
+                            <li><strong>Protection</strong> où et quand</li>
+                            <li><strong>RR atteint</strong> TP, SL ou BE</li>
+                            <li><strong>RR théorique</strong> sans la protection</li>
+                        </ul>
+                        <b>Pour finir</b>
+                        <ul><li>Signaux non pris et pourquoi</li><li>Bilan réel, bilan théorique</li><li>La leçon du jour</li></ul>
+                    </details>
                     <button type="button" class="jq-dicter" id="jqDicter"><i class="fas fa-microphone" aria-hidden="true"></i><span>Dicter ma séance</span></button>
+                    <textarea data-mic-dictation="true" data-mic-silence="15000" data-mic-bouton="jqDicter" id="noteText" rows="6" placeholder="Exemple : 9h21, achat, retournement sur la CV. Risque 3,75 points. Protection à BE sur la Bollinger haute. Sortie BE. Théorique +1R." required></textarea>
                     <p class="jq-astuce" id="jqAstuce" role="status">Parle, le texte s'écrit tout seul. Tu peux le corriger avant d'enregistrer.</p>
                 </div>
                 <div class="form-group">
@@ -6892,293 +6912,53 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                 
                 </div>
-                <div class="form-group">
-                    <label class="flex items-center justify-between mb-2">
-                        <span class="flex items-center gap-2">
-                            <span>✅</span>
-                            <span>Points Positifs</span>
-                        </span>
-                        <span id="positivePointsCount" class="text-sm px-2 py-1 rounded" style="background: #10b981; color: white; font-weight: 600;">(0)</span>
-                    </label>
-                    
-                    <!-- Discipline -->
-                    <div class="accordion-category mb-2" style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                        <div class="accordion-header" onclick="toggleAccordion('positive-discipline')" style="display: flex; align-items: center; padding: 12px 16px; background: #f9fafb; cursor: pointer; user-select: none;">
-                            <span id="chevron-positive-discipline" style="margin-right: 8px; font-size: 14px; transition: transform 0.2s;">▶</span>
-                            <span style="font-weight: 500; flex: 1;">Discipline</span>
-                            <span id="badge-positive-discipline" class="text-xs px-2 py-1 rounded" style="background: #10b981; color: white; display: none;"></span>
-                        </div>
-                        <div id="positive-discipline" class="accordion-content" style="display: none; padding: 12px 16px; background: white;">
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Respecté mon plan de trading à 100%" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Respecté mon plan de trading à 100%</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Pas tradé quand marché non conforme" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Pas tradé quand marché non conforme</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Arrêté après X pertes (respect règle)" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Arrêté après X pertes (respect règle)</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Resté calme et discipliné" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Resté calme et discipliné</span>
-                            </label>
-                        </div>
+                <fieldset class="form-group jq-choix jq-choix--positive">
+                    <legend>Ce que j'ai bien fait <span id="positivePointsCount" class="jq-nb">(0)</span></legend>
+                    <div class="jq-cs">
+                        <label class="jq-c" title="Respecté mon plan de trading à 100%"><input type="checkbox" class="positive-checkbox" value="Respecté mon plan de trading à 100%" onchange="updatePositiveCount()"><span>Plan respecté</span></label>
+                        <label class="jq-c" title="Resté calme et discipliné"><input type="checkbox" class="positive-checkbox" value="Resté calme et discipliné" onchange="updatePositiveCount()"><span>Calme</span></label>
+                        <label class="jq-c" title="Bonne lecture du marché"><input type="checkbox" class="positive-checkbox" value="Bonne lecture du marché" onchange="updatePositiveCount()"><span>Bonne lecture</span></label>
+                        <label class="jq-c" title="Patient avant l'entrée"><input type="checkbox" class="positive-checkbox" value="Patient avant l'entrée" onchange="updatePositiveCount()"><span>Patient</span></label>
+                        <label class="jq-c" title="Entrée au bon moment"><input type="checkbox" class="positive-checkbox" value="Entrée au bon moment" onchange="updatePositiveCount()"><span>Bonne entrée</span></label>
+                        <label class="jq-c" title="État d'esprit optimal"><input type="checkbox" class="positive-checkbox" value="État d'esprit optimal" onchange="updatePositiveCount()"><span>Bon mental</span></label>
+                        <label class="jq-c" title="Confiant dans mon analyse"><input type="checkbox" class="positive-checkbox" value="Confiant dans mon analyse" onchange="updatePositiveCount()"><span>Confiant</span></label>
+                        <label class="jq-c" title="Bonne gestion de mon trade"><input type="checkbox" class="positive-checkbox" value="Bonne gestion de mon trade" onchange="updatePositiveCount()"><span>Bonne gestion</span></label>
+                        <label class="jq-c" title="Pas stressé pendant le trade"><input type="checkbox" class="positive-checkbox" value="Pas stressé pendant le trade" onchange="updatePositiveCount()"><span>Pas de stress</span></label>
+                        <label class="jq-c" title="Taille de position parfaite"><input type="checkbox" class="positive-checkbox" value="Taille de position parfaite" onchange="updatePositiveCount()"><span>Bonne taille</span></label>
+                        <label class="jq-c" title="Laissé respirer mon trade"><input type="checkbox" class="positive-checkbox" value="Laissé respirer mon trade" onchange="updatePositiveCount()"><span>Laissé respirer</span></label>
+                        <label class="jq-c" title="Accepté la perte sereinement"><input type="checkbox" class="positive-checkbox" value="Accepté la perte sereinement" onchange="updatePositiveCount()"><span>Perte acceptée</span></label>
+                        <label class="jq-c" title="Pas tradé quand marché non conforme"><input type="checkbox" class="positive-checkbox" value="Pas tradé quand marché non conforme" onchange="updatePositiveCount()"><span>Su ne pas trader</span></label>
+                        <label class="jq-c" title="Bien analysé le contexte HTF"><input type="checkbox" class="positive-checkbox" value="Bien analysé le contexte HTF" onchange="updatePositiveCount()"><span>Contexte HTF vu</span></label>
+                        <label class="jq-c" title="Sorti sur mon objectif (RR1/RR2)"><input type="checkbox" class="positive-checkbox" value="Sorti sur mon objectif (RR1/RR2)" onchange="updatePositiveCount()"><span>Objectif touché</span></label>
+                        <label class="jq-c" title="Laissé courir mes gains"><input type="checkbox" class="positive-checkbox" value="Laissé courir mes gains" onchange="updatePositiveCount()"><span>Laissé courir</span></label>
+                        <label class="jq-c" title="Arrêté après X pertes (respect règle)"><input type="checkbox" class="positive-checkbox" value="Arrêté après X pertes (respect règle)" onchange="updatePositiveCount()"><span>Arrêté à temps</span></label>
                     </div>
-                    
-                    <!-- Exécution -->
-                    <div class="accordion-category mb-2" style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                        <div class="accordion-header" onclick="toggleAccordion('positive-execution')" style="display: flex; align-items: center; padding: 12px 16px; background: #f9fafb; cursor: pointer; user-select: none;">
-                            <span id="chevron-positive-execution" style="margin-right: 8px; font-size: 14px; transition: transform 0.2s;">▶</span>
-                            <span style="font-weight: 500; flex: 1;">Exécution</span>
-                            <span id="badge-positive-execution" class="text-xs px-2 py-1 rounded" style="background: #10b981; color: white; display: none;"></span>
-                        </div>
-                        <div id="positive-execution" class="accordion-content" style="display: none; padding: 12px 16px; background: white;">
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Bonne gestion de mon trade" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Bonne gestion de mon trade</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Patient avant l'entrée" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Patient avant l'entrée</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Entrée au bon moment" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Entrée au bon moment</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Laissé respirer mon trade" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Laissé respirer mon trade (pas micro-managé)</span>
-                            </label>
-                        </div>
+                </fieldset>
+                <fieldset class="form-group jq-choix jq-choix--error">
+                    <legend>Mes erreurs <span id="errorsCount" class="jq-nb">(0)</span></legend>
+                    <div class="jq-cs">
+                        <label class="jq-c" title="Entrée trop tôt"><input type="checkbox" class="error-checkbox" value="Entrée trop tôt" onchange="updateErrorsCount()"><span>Entrée trop tôt</span></label>
+                        <label class="jq-c" title="Sortir trop tôt"><input type="checkbox" class="error-checkbox" value="Sortir trop tôt" onchange="updateErrorsCount()"><span>Sortie trop tôt</span></label>
+                        <label class="jq-c" title="Mauvaise lecture du marché"><input type="checkbox" class="error-checkbox" value="Mauvaise lecture du marché" onchange="updateErrorsCount()"><span>Mauvaise lecture</span></label>
+                        <label class="jq-c" title="Overtrading (trop de trades)"><input type="checkbox" class="error-checkbox" value="Overtrading (trop de trades)" onchange="updateErrorsCount()"><span>Overtrading</span></label>
+                        <label class="jq-c" title="Trade hors de ma zone/setup"><input type="checkbox" class="error-checkbox" value="Trade hors de ma zone/setup" onchange="updateErrorsCount()"><span>Hors zone</span></label>
+                        <label class="jq-c" title="Revenge trading"><input type="checkbox" class="error-checkbox" value="Revenge trading" onchange="updateErrorsCount()"><span>Revenge trading</span></label>
+                        <label class="jq-c" title="Entrée trop tard"><input type="checkbox" class="error-checkbox" value="Entrée trop tard" onchange="updateErrorsCount()"><span>Entrée trop tard</span></label>
+                        <label class="jq-c" title="Trade en tilt émotionnel"><input type="checkbox" class="error-checkbox" value="Trade en tilt émotionnel" onchange="updateErrorsCount()"><span>Tilt</span></label>
+                        <label class="jq-c" title="Mauvais état d'esprit"><input type="checkbox" class="error-checkbox" value="Mauvais état d'esprit" onchange="updateErrorsCount()"><span>Mauvais mental</span></label>
+                        <label class="jq-c" title="Je n'ai pas accepté ma perte"><input type="checkbox" class="error-checkbox" value="Je n'ai pas accepté ma perte" onchange="updateErrorsCount()"><span>Perte refusée</span></label>
+                        <label class="jq-c" title="FOMO (pris un trade par peur)"><input type="checkbox" class="error-checkbox" value="FOMO (pris un trade par peur)" onchange="updateErrorsCount()"><span>FOMO</span></label>
+                        <label class="jq-c" title="Taille de position trop grande"><input type="checkbox" class="error-checkbox" value="Taille de position trop grande" onchange="updateErrorsCount()"><span>Taille trop grande</span></label>
+                        <label class="jq-c" title="Pas confiant dans mon analyse"><input type="checkbox" class="error-checkbox" value="Pas confiant dans mon analyse" onchange="updateErrorsCount()"><span>Pas confiant</span></label>
+                        <label class="jq-c" title="Stop loss trop large"><input type="checkbox" class="error-checkbox" value="Stop loss trop large" onchange="updateErrorsCount()"><span>Stop trop large</span></label>
+                        <label class="jq-c" title="Très stressé pendant le trade"><input type="checkbox" class="error-checkbox" value="Très stressé pendant le trade" onchange="updateErrorsCount()"><span>Très stressé</span></label>
+                        <label class="jq-c" title="Déplacé mon stop loss"><input type="checkbox" class="error-checkbox" value="Déplacé mon stop loss" onchange="updateErrorsCount()"><span>Stop déplacé</span></label>
+                        <label class="jq-c" title="Ignoré le contexte HTF"><input type="checkbox" class="error-checkbox" value="Ignoré le contexte HTF" onchange="updateErrorsCount()"><span>Contexte HTF ignoré</span></label>
+                        <label class="jq-c" title="Trade sur news sans préparation"><input type="checkbox" class="error-checkbox" value="Trade sur news sans préparation" onchange="updateErrorsCount()"><span>News pas préparée</span></label>
+                        <label class="jq-c" title="Pas mis de stop loss"><input type="checkbox" class="error-checkbox" value="Pas mis de stop loss" onchange="updateErrorsCount()"><span>Pas de stop</span></label>
                     </div>
-                    
-                    <!-- Risk Management -->
-                    <div class="accordion-category mb-2" style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                        <div class="accordion-header" onclick="toggleAccordion('positive-risk')" style="display: flex; align-items: center; padding: 12px 16px; background: #f9fafb; cursor: pointer; user-select: none;">
-                            <span id="chevron-positive-risk" style="margin-right: 8px; font-size: 14px; transition: transform 0.2s;">▶</span>
-                            <span style="font-weight: 500; flex: 1;">Risk Management</span>
-                            <span id="badge-positive-risk" class="text-xs px-2 py-1 rounded" style="background: #10b981; color: white; display: none;"></span>
-                        </div>
-                        <div id="positive-risk" class="accordion-content" style="display: none; padding: 12px 16px; background: white;">
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Taille de position parfaite" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Taille de position parfaite</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Laissé courir mes gains" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Laissé courir mes gains</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Sorti sur mon objectif (RR1/RR2)" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Sorti sur mon objectif (RR1/RR2)</span>
-                            </label>
-                        </div>
-                    </div>
-                    
-                    <!-- Analyse -->
-                    <div class="accordion-category mb-2" style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                        <div class="accordion-header" onclick="toggleAccordion('positive-analyse')" style="display: flex; align-items: center; padding: 12px 16px; background: #f9fafb; cursor: pointer; user-select: none;">
-                            <span id="chevron-positive-analyse" style="margin-right: 8px; font-size: 14px; transition: transform 0.2s;">▶</span>
-                            <span style="font-weight: 500; flex: 1;">Analyse</span>
-                            <span id="badge-positive-analyse" class="text-xs px-2 py-1 rounded" style="background: #10b981; color: white; display: none;"></span>
-                        </div>
-                        <div id="positive-analyse" class="accordion-content" style="display: none; padding: 12px 16px; background: white;">
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Bonne lecture du marché" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Bonne lecture du marché</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Bien analysé le contexte HTF" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Bien analysé le contexte HTF</span>
-                            </label>
-                        </div>
-                    </div>
-                    
-                    <!-- Mental -->
-                    <div class="accordion-category mb-2" style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                        <div class="accordion-header" onclick="toggleAccordion('positive-mental')" style="display: flex; align-items: center; padding: 12px 16px; background: #f9fafb; cursor: pointer; user-select: none;">
-                            <span id="chevron-positive-mental" style="margin-right: 8px; font-size: 14px; transition: transform 0.2s;">▶</span>
-                            <span style="font-weight: 500; flex: 1;">Mental</span>
-                            <span id="badge-positive-mental" class="text-xs px-2 py-1 rounded" style="background: #10b981; color: white; display: none;"></span>
-                        </div>
-                        <div id="positive-mental" class="accordion-content" style="display: none; padding: 12px 16px; background: white;">
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="État d'esprit optimal" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">État d'esprit optimal</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Pas stressé pendant le trade" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Pas stressé pendant le trade</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Confiant dans mon analyse" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Confiant dans mon analyse</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="positive-checkbox" value="Accepté la perte sereinement" onchange="updatePositiveCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #10b981;">
-                                <span style="font-size: 14px;">Accepté la perte sereinement</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="flex items-center justify-between mb-2">
-                        <span class="flex items-center gap-2">
-                            <span>❌</span>
-                            <span>Erreurs Commises</span>
-                        </span>
-                        <span id="errorsCount" class="text-sm px-2 py-1 rounded" style="background: #ef4444; color: white; font-weight: 600;">(0)</span>
-                    </label>
-                    
-                    <!-- Discipline -->
-                    <div class="accordion-category mb-2" style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                        <div class="accordion-header" onclick="toggleAccordion('error-discipline')" style="display: flex; align-items: center; padding: 12px 16px; background: #f9fafb; cursor: pointer; user-select: none;">
-                            <span id="chevron-error-discipline" style="margin-right: 8px; font-size: 14px; transition: transform 0.2s;">▶</span>
-                            <span style="font-weight: 500; flex: 1;">Discipline</span>
-                            <span id="badge-error-discipline" class="text-xs px-2 py-1 rounded" style="background: #ef4444; color: white; display: none;"></span>
-                        </div>
-                        <div id="error-discipline" class="accordion-content" style="display: none; padding: 12px 16px; background: white;">
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Revenge trading" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Revenge trading</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="FOMO (pris un trade par peur)" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">FOMO (pris un trade par peur)</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Overtrading (trop de trades)" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Overtrading (trop de trades)</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Trade en tilt émotionnel" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Trade en tilt émotionnel</span>
-                            </label>
-                        </div>
-                    </div>
-                    
-                    <!-- Exécution -->
-                    <div class="accordion-category mb-2" style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                        <div class="accordion-header" onclick="toggleAccordion('error-execution')" style="display: flex; align-items: center; padding: 12px 16px; background: #f9fafb; cursor: pointer; user-select: none;">
-                            <span id="chevron-error-execution" style="margin-right: 8px; font-size: 14px; transition: transform 0.2s;">▶</span>
-                            <span style="font-weight: 500; flex: 1;">Exécution</span>
-                            <span id="badge-error-execution" class="text-xs px-2 py-1 rounded" style="background: #ef4444; color: white; display: none;"></span>
-                        </div>
-                        <div id="error-execution" class="accordion-content" style="display: none; padding: 12px 16px; background: white;">
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Entrée trop tôt" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Entrée trop tôt</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Entrée trop tard" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Entrée trop tard</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Sortir trop tôt" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Sortir trop tôt</span>
-                            </label>
-                        </div>
-                    </div>
-                    
-                    <!-- Mental -->
-                    <div class="accordion-category mb-2" style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                        <div class="accordion-header" onclick="toggleAccordion('error-mental')" style="display: flex; align-items: center; padding: 12px 16px; background: #f9fafb; cursor: pointer; user-select: none;">
-                            <span id="chevron-error-mental" style="margin-right: 8px; font-size: 14px; transition: transform 0.2s;">▶</span>
-                            <span style="font-weight: 500; flex: 1;">Mental</span>
-                            <span id="badge-error-mental" class="text-xs px-2 py-1 rounded" style="background: #ef4444; color: white; display: none;"></span>
-                        </div>
-                        <div id="error-mental" class="accordion-content" style="display: none; padding: 12px 16px; background: white;">
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Mauvais état d'esprit" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Mauvais état d'esprit</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Très stressé pendant le trade" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Très stressé pendant le trade</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Pas confiant dans mon analyse" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Pas confiant dans mon analyse</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Je n'ai pas accepté ma perte" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Je n'ai pas accepté ma perte</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Risk Management -->
-                    <div class="accordion-category mb-2" style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                        <div class="accordion-header" onclick="toggleAccordion('error-risk')" style="display: flex; align-items: center; padding: 12px 16px; background: #f9fafb; cursor: pointer; user-select: none;">
-                            <span id="chevron-error-risk" style="margin-right: 8px; font-size: 14px; transition: transform 0.2s;">▶</span>
-                            <span style="font-weight: 500; flex: 1;">Risk Management</span>
-                            <span id="badge-error-risk" class="text-xs px-2 py-1 rounded" style="background: #ef4444; color: white; display: none;"></span>
-                        </div>
-                        <div id="error-risk" class="accordion-content" style="display: none; padding: 12px 16px; background: white;">
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Taille de position trop grande" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Taille de position trop grande</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Stop loss trop large" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Stop loss trop large</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Pas mis de stop loss" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Pas mis de stop loss</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Déplacé mon stop loss" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Déplacé mon stop loss (dans le mauvais sens)</span>
-                            </label>
-                        </div>
-                    </div>
-                    
-                    <!-- Analyse -->
-                    <div class="accordion-category mb-2" style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                        <div class="accordion-header" onclick="toggleAccordion('error-analyse')" style="display: flex; align-items: center; padding: 12px 16px; background: #f9fafb; cursor: pointer; user-select: none;">
-                            <span id="chevron-error-analyse" style="margin-right: 8px; font-size: 14px; transition: transform 0.2s;">▶</span>
-                            <span style="font-weight: 500; flex: 1;">Analyse</span>
-                            <span id="badge-error-analyse" class="text-xs px-2 py-1 rounded" style="background: #ef4444; color: white; display: none;"></span>
-                        </div>
-                        <div id="error-analyse" class="accordion-content" style="display: none; padding: 12px 16px; background: white;">
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Trade hors de ma zone/setup" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Trade hors de ma zone/setup</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Mauvaise lecture du marché" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Mauvaise lecture du marché</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Ignoré le contexte HTF" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Ignoré le contexte HTF</span>
-                            </label>
-                            <label style="display: flex; align-items: center; padding: 6px 0; cursor: pointer;">
-                                <input type="checkbox" class="error-checkbox" value="Trade sur news sans préparation" onchange="updateErrorsCount()" style="margin-right: 8px; width: 18px; height: 18px; cursor: pointer; accent-color: #ef4444;">
-                                <span style="font-size: 14px;">Trade sur news sans préparation</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="form-group mt-4">
-                    <label class="flex items-center gap-3 p-4 border-2 border-[#ac862b] rounded-lg cursor-pointer hover:bg-[#ac862b]/5 transition-all" style="display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;text-align:left;">
-                        <input type="checkbox" id="noTradeToday" class="w-5 h-5 accent-[#ac862b] cursor-pointer" style="flex:none;margin:0;">
-                        <span class="flex items-center gap-2 font-medium" style="display:inline-flex;flex-direction:row;align-items:center;flex:1;">
-                            <span>🚫</span>
-                            <span>Pas de trade aujourd'hui (marché non propice)</span>
-                        </span>
-                    </label>
-                    <p class="text-sm text-gray-500 mt-2 ml-1">
-                        Cochez cette case si vous n'avez pas tradé aujourd'hui pour une raison stratégique (marché non propice, conditions inadaptées, etc.)
-                    </p>
-                </div>
-                
-                <div class="flex gap-4 mt-6">
+                </fieldset>
+                <div class="jq-pied">
                     <button type="button" onclick="addNote()" class="trader-btn flex-1">Enregistrer la séance</button>
                     <button type="button" onclick="closeModal('addNoteModal')" class="trader-btn-secondary flex-1">Annuler</button>
                 </div>
@@ -11781,6 +11561,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 console.log('[UI] Section Trade Log - Mise à jour...');
                 updateTradesTable();
             } else if (sectionName === 'dailyjournal') {
+                window.selectedJournalDate = null; // ouvert par le menu = toutes les séances ; la fenêtre du jour repose sa date juste après
                 console.log('[UI] Section Journal Quotidien - Chargement des notes...');
                 updateJournalEntries();
             } else if (sectionName === 'checklist') {
@@ -13044,7 +12825,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
             } else if (modalId === 'addNoteModal') {
                 const form = document.getElementById('noteForm');
                 if (form) form.reset();
-                removeImage();
+                // 23/12/2026 : removeImage() sans argument plantait ici, la fenêtre gardait images et étoiles d'une fois sur l'autre.
+                removeImage('noteImage', 'imagePreview'); removeImage('noteImage2', 'imagePreview2');
+                ['noteImage', 'noteImage2'].forEach(n => { delete document.getElementById(n).dataset.retiree; });
+                updatePositiveCount(); updateErrorsCount();
                 resetStarRating();
                 setCurrentDate();
             } else if (modalId === 'addAccountModal') {
@@ -14725,7 +14509,7 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                         tooltipHTML += '</ul>';
                     }
                     
-                    tooltipHTML += `<div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(172, 134, 43, 0.3); font-size: 10px; color: #d1d5db; text-align: center; font-style: italic;">Cliquer pour ouvrir le journal</div>`;
+                    tooltipHTML += `<div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(172, 134, 43, 0.3); font-size: 10px; color: #d1d5db; text-align: center; font-style: italic;">Cliquer pour voir la journée</div>`;
                     
                     // Ajouter une classe spéciale pour gérer le positionnement du tooltip
                     dayElement.classList.add('calendar-day-with-tooltip');
@@ -14760,27 +14544,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     });
                 }
                 
-                // CLICK HANDLER: Ouvrir le Daily Journal à la date cliquée
+                // Clic sur un jour : fenêtre avec tout le détail (23/12/2026, Manu 12h12). Le journal quotidien s'ouvre depuis cette fenêtre.
                 if (isCurrentMonth) {
-                    dayElement.addEventListener('click', () => {
-                        // Sauvegarder la date sélectionnée
-                        window.selectedJournalDate = dateString;
-                        
-                        // Passer à la section Daily Journal
-                        showSection('dailyjournal');
-                        
-                        // Pré-remplir la date dans le formulaire de note
-                        const noteDate = document.getElementById('noteDate');
-                        if (noteDate) {
-                            noteDate.value = dateString;
-                        }
-                        
-                        // Filtrer et afficher les notes de cette date
-                        filterJournalByDate(dateString);
-                        
-                        // Afficher les trades de cette date
-                        displayTradesForDate(dateString, dayTrades);
-                    });
+                    dayElement.addEventListener('click', () => { if (window.ouvrirJour) window.ouvrirJour(dateString, dayTrades, dayPnl); });
                 }
                 
                 // ✅ Afficher TOUS les jours (même ceux hors du mois, grisés)

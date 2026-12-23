@@ -1,7 +1,7 @@
 /* JOURNAL QUOTIDIEN (Manu, 23/12/2026, 11h48 et 11h49) : en-tête, liste des séances, formulaire à dicter, étoile Claude.
    Or = accent. Vert et rouge réservés aux résultats. Un seul easing. */
-#dailyjournal, #addNoteModal, #viewNoteModal { --jq-or: #d4af37; --jq-doux: rgba(236,236,238,.66); --jq-trait: rgba(255,255,255,.10); --jq-fond: rgba(255,255,255,.04); --jq-e: cubic-bezier(0.16,1,0.3,1); }
-body:not(.dark-mode) #dailyjournal, body:not(.dark-mode) #addNoteModal, body:not(.dark-mode) #viewNoteModal { --jq-or: #8A6512; --jq-doux: rgba(45,40,31,.72); --jq-trait: rgba(45,40,31,.14); --jq-fond: rgba(45,40,31,.035); }
+#dailyjournal, #tradelog, #jqJour, #addNoteModal, #viewNoteModal { --jq-or: #d4af37; --jq-doux: rgba(236,236,238,.66); --jq-trait: rgba(255,255,255,.10); --jq-fond: rgba(255,255,255,.04); --jq-e: cubic-bezier(0.16,1,0.3,1); }
+body:not(.dark-mode) #dailyjournal, body:not(.dark-mode) #tradelog, body:not(.dark-mode) #jqJour, body:not(.dark-mode) #addNoteModal, body:not(.dark-mode) #viewNoteModal { --jq-or: #8A6512; --jq-doux: rgba(45,40,31,.72); --jq-trait: rgba(45,40,31,.14); --jq-fond: rgba(45,40,31,.035); }
 .jq-tete { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
 .jq-titre { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .jq-titre h1 { font-size: 30px; line-height: 1.2; font-weight: 800; margin: 0; white-space: nowrap; }
@@ -77,3 +77,96 @@ body:not(.dark-mode) .jq-aide { background: #FFFCF6; color: #2D281F !important; 
 #addNoteModal .jq-dicter span { color: inherit !important; }
 #addNoteModal .jq-dicter ~ .jq-astuce { min-height: 38px; }
 #addNoteModal .mic-indicator { display: none !important; }
+
+/* 23/12, 12h10 (Manu) : « plus simple à remplir, cocher directement ». Plus de menus à ouvrir : chaque choix est une
+   pastille visible, un toucher coche. Ordre = les plus cochés par les membres d abord. */
+#addNoteModal .jq-choix { border: 0; padding: 0; margin: 0 0 20px; min-width: 0; }
+#addNoteModal .jq-choix legend { padding: 0; margin-bottom: 10px; font-size: 15px; font-weight: 700; }
+#addNoteModal .jq-nb { margin-left: 4px; padding: 1px 8px; border-radius: 99px; font-size: 12.5px; }
+.jq-cs { display: flex; flex-wrap: wrap; gap: 8px; }
+#addNoteModal .jq-c { position: relative; display: inline-flex; margin: 0; cursor: pointer; }
+#addNoteModal .jq-c input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+#addNoteModal .jq-c span { display: inline-flex !important; align-items: center; min-height: 42px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--jq-trait); background: var(--jq-fond); font-size: 14.5px; font-weight: 500; line-height: 1.2; transition: background .2s var(--jq-e), border-color .2s var(--jq-e); }
+#addNoteModal .jq-c input:focus-visible + span { outline: 2px solid var(--jq-or); outline-offset: 2px; }
+#addNoteModal .jq-c input:checked + span { font-weight: 700; border-color: var(--jq-or); background: rgba(212,175,55,.18); color: var(--jq-or) !important; }
+#addNoteModal .jq-c input:checked + span::before { content: '✓'; margin-right: 7px; }
+#addNoteModal .jq-choix--positive input:checked + span { border-color: #10b981; background: rgba(16,185,129,.16); color: #34d399 !important; }
+#addNoteModal .jq-choix--error input:checked + span { border-color: #ef4444; background: rgba(239,68,68,.16); color: #f87171 !important; }
+body:not(.dark-mode) #addNoteModal .jq-choix--positive input:checked + span { color: #047857 !important; }
+body:not(.dark-mode) #addNoteModal .jq-choix--error input:checked + span { color: #b91c1c !important; }
+#addNoteModal label.jq-pasdetrade:has(#noTradeToday) { display: inline-flex !important; margin-bottom: 18px; border: 0 !important; background: none !important; }
+#addNoteModal .modal-content { overflow-x: hidden; box-sizing: border-box; }
+#addNoteModal .jq-photo { position: relative; }
+/* « Enregistrer » reste toujours sous le pouce */
+#addNoteModal .jq-pied { position: sticky; bottom: calc(-1 * var(--jq-bas, 24px)); z-index: 5; display: flex; gap: 10px; margin: 8px calc(-1 * var(--jq-cote, 24px)) calc(-1 * var(--jq-bas, 24px)); padding: 12px var(--jq-cote, 24px) 14px; background: #0b1018; border-top: 1px solid var(--jq-trait); }
+body:not(.dark-mode) #addNoteModal .jq-pied { background: #FBF6EC; }
+#addNoteModal .jq-pied button { min-height: 48px; } #addNoteModal .jq-pied button:first-child { flex: 2; } #addNoteModal .jq-pied button:last-child { flex: 1; padding-left: 8px; padding-right: 8px; }
+@media (min-width: 640px) { #addNoteModal .modal-content { max-width: 720px; } }
+@media (max-width: 639.98px) {
+  /* Plein écran au téléphone : ni menu, ni barre, ni bouton d actualisation par-dessus */
+  #addNoteModal { padding: 0; }
+  #addNoteModal .modal-content { --jq-cote: 18px; --jq-bas: 0px; width: 100%; max-width: none; height: 100dvh; max-height: 100dvh; margin: 0; border: 0 !important; border-radius: 0; padding: calc(env(safe-area-inset-top, 0px) + 18px) 18px 0; }
+  body.dark-mode #addNoteModal .modal-content { background: #0b1018 !important; }
+  #addNoteModal .jq-pied { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
+  body:has(#addNoteModal[style*="display: block"]) :is(.sidebar-toggle, .refresh-btn, #t360Bandeau, #t360Barre) { display: none !important; }
+  body:has(#addNoteModal[style*="display: block"]) { overflow: hidden; }
+}
+#addNoteModal .jq-c span { min-height: 40px; padding: 0 13px; font-size: 14px; }
+body #addNoteModal label.jq-c.jq-pasdetrade:has(#noTradeToday) { border: 0 !important; background: none !important; }
+#addNoteModal .modal-content { max-height: 90vh !important; overflow-y: auto !important; }
+@media (max-width: 639.98px) { #addNoteModal .modal-content { max-height: 100dvh !important; } }
+/* iPhone : sans ça, le champ date garde sa largeur à lui, dépasse et fait glisser toute la fenêtre */
+#addNoteModal input[type=date] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; text-align: left; }
+#addNoteModal input[type=date]::-webkit-date-and-time-value { text-align: left; }
+/* Pense-bête : reste sous les yeux pendant la dictée */
+#addNoteModal .jq-memo { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--jq-trait); border-left: 3px solid var(--jq-or); border-radius: 12px; background: var(--jq-fond); font-size: 14.5px; line-height: 1.45; }
+#addNoteModal .jq-memo summary { cursor: pointer; font-weight: 700; color: var(--jq-or); min-height: 24px; }
+#addNoteModal .jq-memo b { display: block; margin-top: 10px; font-size: 13px; color: var(--jq-doux); }
+#addNoteModal .jq-memo ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; } #addNoteModal .jq-memo li { margin: 3px 0; color: inherit !important; } #addNoteModal .jq-memo li::marker { color: var(--jq-or); }
+
+/* Checklist détectée, en lecture seule */
+.jq-ck { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 14px; font-weight: 600; line-height: 1.35; }
+#jqChecklist .jq-ck { margin: 0 0 14px; }
+.jq-ck--oui { color: #10b981 !important; } .jq-ck--non { color: #ef4444 !important; } .jq-ck--attente { color: #e0a63a !important; }
+body:not(.dark-mode) .jq-ck--oui { color: #047857 !important; } body:not(.dark-mode) .jq-ck--non { color: #b91c1c !important; } body:not(.dark-mode) .jq-ck--attente { color: #8A5A00 !important; }
+
+/* Journal des trades */
+.jq-actions { display: flex; align-items: center; gap: 12px; }
+@media (max-width: 639.98px) {
+  .jq-import { display: none !important; }
+  .jq-tete--trades { position: relative; }
+  .jq-tete--trades .jq-reglage { position: absolute !important; right: 0; top: 0; }
+  .jq-tete--trades .jq-reglage > button { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; }
+  .jq-tete--trades .jq-actions .jq-ajout { flex: 1; }
+  #assetFilterLogBox { max-width: calc(100vw - 28px); min-width: 0 !important; width: 320px; box-sizing: border-box; }
+}
+
+/* Fenêtre du jour (calendrier) */
+#jqJour { margin: auto; padding: 0; width: min(600px, calc(100vw - 24px)); max-height: min(86dvh, 900px); box-sizing: border-box; border: 1px solid rgba(212,175,55,.35); border-radius: 18px; background: #121419; color: #f2f2f2; font: 15px/1.5 Inter, sans-serif; overflow: hidden; }
+#jqJour[open] { display: flex; flex-direction: column; animation: jq-ouvre .28s var(--jq-e); }
+@keyframes jq-ouvre { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { #jqJour[open] { animation: none; } }
+body:not(.dark-mode) #jqJour { background: #FFFCF6; color: #2D281F; }
+#jqJour::backdrop { background: rgba(0,0,0,.6); }
+#jqJour .jq-j__h { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 12px 20px; border-bottom: 1px solid var(--jq-trait); }
+#jqJour h3 { margin: 0; font-size: 18px; font-weight: 700; color: inherit; } #jqJour h3::first-letter { text-transform: uppercase; }
+#jqJour .jq-j__h button { width: 40px; height: 40px; border: 0; background: none; color: inherit; font-size: 26px; line-height: 1; cursor: pointer; }
+#jqJour .jq-j__c { overflow-y: auto; padding: 4px 20px 18px; overscroll-behavior: contain; }
+#jqJour .jq-j__p { margin: 10px 0 0; font-size: 30px; font-weight: 700; line-height: 1.2; } #jqJour .jq-j__v { margin: 12px 0 0; color: var(--jq-doux); }
+#jqJour .jq-j__s { position: relative; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--jq-trait); } #jqJour .jq-s__m { min-height: 34px; margin: 0; padding-right: 44px; }
+#jqJour .jq-claude { position: absolute; right: 0; top: 12px; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--jq-or); background: var(--jq-fond); color: var(--jq-or); cursor: pointer; }
+#jqJour .jq-et { color: var(--jq-or); }
+#jqJour h5 { margin: 16px 0 8px; font-size: 13.5px; font-weight: 700; color: var(--jq-doux); } #jqJour .jq-j__t h5 { margin: 0; padding: 11px 14px 8px; }
+#jqJour .jq-pa { padding: 5px 11px; border-radius: 99px; font-size: 13.5px; border: 1px solid; } .jq-pa--plus { border-color: rgba(16,185,129,.45) !important; background: rgba(16,185,129,.12); } .jq-pa--moins { border-color: rgba(239,68,68,.45) !important; background: rgba(239,68,68,.12); }
+#jqJour .jq-j__f { padding: 12px 20px calc(env(safe-area-inset-bottom, 0px) + 14px); border-top: 1px solid var(--jq-trait); } #jqJour .jq-j__f button { width: 100%; min-height: 48px; }
+/* Une seule zone défile : le contenu. Sinon « Enregistrer » sort de l écran */
+#addNoteModal { overflow: hidden; }
+#addNoteModal .modal-content { margin-top: 4vh; margin-bottom: 0; }
+@media (max-width: 639.98px) { #addNoteModal .modal-content { margin: 0; } }
+/* La page entière est agrandie sur certains écrans (zoom) : hauteur en % de la fenêtre, jamais en vh ni dvh */
+#addNoteModal .modal-content { max-height: 92% !important; margin-top: 0; }
+@media (max-width: 639.98px) { #addNoteModal .modal-content { height: 100%; max-height: 100% !important; } }
+#addNoteModal .jq-dicter { margin: 0 0 10px; }
+#addNoteModal .jq-ck--non { color: #f87171 !important; } #addNoteModal .jq-ck--oui { color: #34d399 !important; } #addNoteModal .jq-ck--attente { color: #e0a63a !important; }
+body:not(.dark-mode) #addNoteModal .jq-ck--non { color: #b91c1c !important; } body:not(.dark-mode) #addNoteModal .jq-ck--oui { color: #047857 !important; } body:not(.dark-mode) #addNoteModal .jq-ck--attente { color: #8A5A00 !important; }
+@media (min-width: 640px) { #addNoteModal .modal-content { --jq-cote: 28px; --jq-bas: 28px; padding: 28px !important; } }
