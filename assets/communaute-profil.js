@@ -72,10 +72,13 @@
     const u = data && data.user;
     if (!u) return false;
     P.moi = u.id; P.email = u.email || '';
-    const [me, pr, rep] = await Promise.all([
+    const [me, pr, rep, niv] = await Promise.all([
       c.from('users').select('name').eq('uuid', u.id).maybeSingle(),
       c.from('profils').select('photo_url, discord_id, discord_pseudo, discord_lie_le, prenom, nom_famille').eq('user_id', u.id).maybeSingle(),
       c.rpc('mon_profil'),
+      // 23/12 (Manu) : le niveau et ce qui manque pour le suivant. La fonction fait aussi le passage
+      // automatique (Intermédiaire, Confirmé) ; la notification de félicitations part de la base.
+      c.rpc('progression_niveau').then((x) => x, () => ({ error: true })),
     ]);
     P.nom = String((me.data && me.data.name) || '').trim() || P.email.split('@')[0];
     P.photo = (pr.data && pr.data.photo_url) || null;
@@ -83,6 +86,7 @@
     P.discord = pr.data ? { id: pr.data.discord_id, pseudo: pr.data.discord_pseudo, prouve: !!pr.data.discord_lie_le } : null;
     photos[u.id] = P.photo; lu[u.id] = Date.now(); appliquer(u.id);
     P.reperes = rep.error ? null : rep.data;
+    P.niveau = niv && !niv.error && niv.data && niv.data.actif ? niv.data : null;
     return true;
   }
 
@@ -140,6 +144,7 @@
         </div>
         ${message ? `<p class="pf-message">${esc(message)}</p>` : ''}
         ${P.reperes ? `<div class="pf-reperes">${tuiles.map(([l, v, s]) => `<div><b>${nombre(v)}</b><span>${esc(l)}</span><small>${esc(s)}</small></div>`).join('')}</div>` : ''}
+        ${P.niveau ? blocNiveau(P.niveau) : ''}
         <div class="pf-actions">
           ${accompagne ? `<button type="button" data-profil-codes><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Codes promo prop firms</button>
           <div class="pf-parrain" data-profil-parrain><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span><b>Mon lien de parrainage</b><small data-profil-parrain-lien>Chargement…</small></span></div>` : ''}
@@ -151,6 +156,39 @@
         </div>
       </div>`;
     if (accompagne) remplirParrainage();
+  }
+
+  /* ── 23/12 (Manu) : le niveau, la barre vers le suivant et ce qui manque (au clic ou par le « i ») ── */
+  const NOMS_NIVEAU = { debutant: 'Débutant', intermediaire: 'Intermédiaire', confirme: 'Confirmé' };
+  function etapesNiveau(n) {
+    if (n.rang === 1) {
+      const q = Math.min(4, n.quiz_debutant || 0); const j = Math.min(14, n.jours || 0);
+      return { suivant: 'Intermédiaire', items: [
+        { ok: q >= 4, part: q / 4, texte: q >= 4 ? 'Les 4 quiz du niveau Débutant sont réussis.' : `Réussis les quiz du niveau Débutant (${q} sur 4 pour l’instant).` },
+        { ok: j >= 14, part: j / 14, texte: j >= 14 ? 'Tes 14 premiers jours sont passés.' : `Encore ${14 - j} jour${14 - j > 1 ? 's' : ''}. Le passage se fait 14 jours après la réception de tes accès.` },
+      ] };
+    }
+    if (n.rang === 2) {
+      const q = (n.quiz_05 ? 1 : 0) + (n.quiz_06 ? 1 : 0); const s = Math.min(30, n.seances_conformes || 0);
+      return { suivant: 'Confirmé', items: [
+        { ok: q >= 2, part: q / 2, texte: q >= 2 ? 'Les quiz des modules 05 et 06 sont réussis.' : `Réussis le${q ? '' : 's'} quiz ${[!n.quiz_05 && '05', !n.quiz_06 && '06'].filter(Boolean).join(' et ')} à 80 % ou plus.` },
+        { ok: s >= 30, part: s / 30, texte: s >= 30 ? 'Tes 30 séances conformes sont faites.' : `${s} séance${s > 1 ? 's' : ''} conforme${s > 1 ? 's' : ''} sur 30. Une séance conforme, c’est un jour de trading où tous tes trades sont dans la méthode.` },
+      ] };
+    }
+    return null;
+  }
+  function blocNiveau(n) {
+    const e = etapesNiveau(n);
+    const nom = NOMS_NIVEAU[n.niveau] || 'Débutant';
+    if (!e) return `<div class="pf-niveau"><div class="pf-niveau__tete"><span>Mon niveau</span><b>${esc(nom)}</b></div><div class="pf-niveau__barre"><i style="width:100%"></i></div><p class="pf-niveau__fin">Tu as atteint le dernier niveau.</p></div>`;
+    const pct = Math.round(100 * e.items.reduce((t, x) => t + x.part, 0) / e.items.length);
+    return `<div class="pf-niveau${P.niveauDetail ? ' est-ouvert' : ''}">
+      <div class="pf-niveau__tete"><span>Mon niveau</span><b>${esc(nom)}</b>
+        <button type="button" class="pf-niveau__i" data-profil-niveau aria-expanded="${!!P.niveauDetail}" aria-label="Ce qu’il faut pour passer ${esc(e.suivant)}">i</button></div>
+      <button type="button" class="pf-niveau__barre" data-profil-niveau aria-label="Progression vers ${esc(e.suivant)}, ${pct} %"><i style="width:${pct}%"></i></button>
+      <div class="pf-niveau__bas"><span>Vers ${esc(e.suivant)}</span><span>${pct} %</span></div>
+      ${P.niveauDetail ? `<ul class="pf-niveau__liste">${e.items.map((x) => `<li class="${x.ok ? 'est-ok' : ''}">${esc(x.texte)}</li>`).join('')}</ul>` : ''}
+    </div>`;
   }
 
   async function ouvrir() {
@@ -194,6 +232,7 @@
   }
 
   function clic(e) {
+    if (e.target.closest('[data-profil-niveau]')) { P.niveauDetail = !P.niveauDetail; return rendre(); }
     if (e.target.closest('[data-profil-admin]')) { fermer(); try { window.T360Appli.ouvrirAdmin(); } catch (x) { /* rien */ } return; }
     if (e.target.closest('[data-profil-backoffice]')) { fermer(); try { window.Communaute.quitterVers('coach'); } catch (x) { /* rien */ } return; }
     const menu = document.querySelector('#t360Profil .pf-photo-menu');

@@ -4220,3 +4220,19 @@ html.t360-appli #communauteApp .ac-st__plus { display: grid !important; place-it
 #communauteApp .ac-tr-part svg { width: 18px; height: 18px; }
 #communauteApp .cs-picker__photo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; }
 #communauteApp .cs-picker__photo input { max-width: 100%; font-size: 13px; color: inherit; }
+
+/* 23/12 (Manu) : mon niveau dans le profil, la barre vers le niveau suivant, et ce qui manque au clic ou par le « i ». */
+#t360Profil .pf-niveau { margin-top: 14px; border: 1px solid var(--pf-ligne); border-radius: 12px; padding: 12px; }
+#t360Profil .pf-niveau__tete { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--pf-sourd); }
+#t360Profil .pf-niveau__tete b { color: var(--pf-or); font-size: 14px; margin-right: auto; }
+#t360Profil .pf-niveau__i { appearance: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--pf-or-bord); background: none; color: var(--pf-or); font: italic 600 12px Georgia, serif; cursor: pointer; display: grid; place-items: center; padding: 0; }
+#t360Profil .pf-niveau.est-ouvert .pf-niveau__i { background: rgba(232,184,75,.15); }
+#t360Profil .pf-niveau__barre { appearance: none; display: block; width: 100%; height: 8px; margin-top: 10px; padding: 0; border: 0; border-radius: 99px; background: rgba(232,184,75,.14); overflow: hidden; cursor: pointer; }
+#t360Profil .pf-niveau__barre i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #b88a2e, #e8b84b); transition: width .6s cubic-bezier(0.16, 1, 0.3, 1); }
+#t360Profil .pf-niveau__bas { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11.5px; color: var(--pf-sourd); font-family: 'JetBrains Mono', ui-monospace, monospace; }
+#t360Profil .pf-niveau__fin { margin: 8px 0 0; font-size: 12px; color: var(--pf-doux); }
+#t360Profil .pf-niveau__liste { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--pf-ligne); display: flex; flex-direction: column; gap: 8px; }
+#t360Profil .pf-niveau__liste li { position: relative; padding-left: 20px; font-size: 12.5px; line-height: 1.45; color: var(--pf-encre); }
+#t360Profil .pf-niveau__liste li::before { content: ''; position: absolute; left: 2px; top: 5px; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--pf-or); }
+#t360Profil .pf-niveau__liste li.est-ok { color: var(--pf-sourd); }
+#t360Profil .pf-niveau__liste li.est-ok::before { background: var(--pf-or); }
