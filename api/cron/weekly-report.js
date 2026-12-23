@@ -6,6 +6,7 @@
 // Système expert + design Bourse à l'Aube + Trader 360 Score (cf _lib/weekly-expert-system.js).
 // ========================================
 
+import { abonnementTermine } from '../_lib/fin-abonnement.js';
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -214,6 +215,8 @@ const PASSIVE_SUBJECT = `Ton rapport de la semaine — pas de data cette fois`;
  * envoyant de vrais courriels, ⛔ ce qui n est pas un banc d essai.
  */
 export async function generateForUser(supabase, user, period) {
+  // Abonnement terminé (23/12/2026) : il garde la formation, plus le rapport.
+  if (await abonnementTermine(supabase, user.uuid)) { console.log(`[WEEKLY-REPORT] ⏭️ ${user.email} : abonnement terminé, aucun rapport`); return null; }
   const [entriesWeek, tradesWeek] = await Promise.all([
     countEntriesInWeek(supabase, user.uuid, period.startDateStr, period.endDateStr),
     countTradesInWeek(supabase, user.uuid, period.startDateStr, period.endDateStr),

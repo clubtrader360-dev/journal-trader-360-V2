@@ -12,6 +12,8 @@
 // ========================================
 
 import { getSheetsClient, getSheetId } from '../coach/_lib/sheets-client.js';
+import { getServiceClient } from '../tradovate/_lib/auth.js';
+import { emailsTermines } from './fin-abonnement.js';
 import { readParcours, TITRES } from './parcours-colonnes.js';
 
 // Onglet lu en entier, plage ouverte : les membres ajoutés en bas restent visibles, les
@@ -52,7 +54,11 @@ export async function getBriefRecipients() {
   }
   const { cols, rows: values } = parcours;
 
-  const stats = { rows: values.length, inactifs: 0, no_valid_email: 0, duplicates: 0, kept: 0, coaches: 0, total: 0 };
+  // Abonnement terminé (23/12/2026) : plus de brief. ⛔ Une panne de lecture ne prive personne du brief.
+  let termines = new Set();
+  try { termines = await emailsTermines(getServiceClient()); } catch (e) { console.error('[TABLEUR-RECIPIENTS] ⚠️ fins d abonnement non lues :', e.message); }
+
+  const stats = { rows: values.length, inactifs: 0, termines: 0, no_valid_email: 0, duplicates: 0, kept: 0, coaches: 0, total: 0 };
   const seen = new Set();
   const recipients = [];
 
@@ -62,6 +68,9 @@ export async function getBriefRecipients() {
 
     const email = pickEmail(row, cols);
     if (!email) { stats.no_valid_email++; continue; }
+
+    const siens = `${row[cols[TITRES.MAIL_LB]] || ''} ${row[cols[TITRES.MAIL_PERSO]] || ''}`.toLowerCase().split(/[,;/\s]+/);
+    if (siens.some((e) => termines.has(e))) { stats.termines++; continue; }
 
     const key = email.toLowerCase();
     if (seen.has(key)) { stats.duplicates++; continue; }

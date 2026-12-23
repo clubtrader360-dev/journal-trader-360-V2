@@ -12,6 +12,7 @@
 // Toujours avec le jeton de session du membre (Authorization: Bearer …). Seule écriture : son propre fichier d'abonnement.
 import crypto from 'crypto';
 import { getServiceClient, requireUser, readJson } from '../tradovate/_lib/auth.js';
+import { abonnementTermine } from '../_lib/fin-abonnement.js';
 
 const BUCKET = 'live-files', DIR = 'push';
 const TYPES = ['live_matin', 'live_am', 'mention', 'brief', 'planning', 'replay', 'coaching', 'communaute', 'journal'];
@@ -70,6 +71,7 @@ export default async function handler(req, res) {
     }
     if (body.action === 'subscribe') {
       if (!subValide(body.sub)) return res.status(400).json({ error: 'Abonnement invalide' });
+      if (await abonnementTermine(sb, uid)) return res.status(403).json({ error: 'Ton abonnement Trader 360 est terminé.' });
       const { data: profil } = await sb.from('users').select('name, role').eq('uuid', uid).single();
       const role = profil && profil.role === 'coach' ? 'coach' : 'membre';
       const path = fichier(body.sub.endpoint);

@@ -50,11 +50,14 @@ globalThis.fetch = async (entree, o = {}) => {
   if (p === '/auth/v1/admin/generate_link') { const c = E.comptes.find((x) => x.email === corps.email); return json(200, { action_link: `https://journal.test/verify?t=${c.id}`, email_otp: '', hashed_token: 'h', redirect_to: corps.redirect_to || '', verification_type: 'recovery', ...c }); }
   const mu = p.match(/^\/auth\/v1\/admin\/users\/(.+)$/);
   if (mu && m === 'PUT') { if (E.authEnPanne) return json(500, { msg: 'panne' }); const c = E.comptes.find((x) => x.id === mu[1]); if (!c) return json(404, { msg: 'User not found' }); if (corps.ban_duration) { if (!/^(none|\d+h)$/.test(corps.ban_duration)) return json(400, { msg: 'invalid format for ban duration' }); c.bloque = corps.ban_duration !== 'none'; } return json(200, c); }
+  if (p === '/storage/v1/object/list/live-files') return json(200, Object.keys(E.fichiers || {}).map((name) => ({ name })));
+  if (p === '/storage/v1/object/live-files' && m === 'DELETE') { corps.prefixes.forEach((x) => delete E.fichiers[x.replace('push/', '')]); return json(200, []); }
+  if (p.startsWith('/storage/v1/object/live-files/push/')) return json(200, E.fichiers[p.split('/').pop()]);
   const table = p.replace('/rest/v1/', '');
   const eg = (c) => (u.searchParams.get(c) || '').replace(/^eq\./, '');
   if (table === 'acces_membre' && ['GET', 'PATCH'].includes(m)) {
     // ⛔ Avant la migration, PostgREST refuse la colonne : le double aussi.
-    if (E.sansColonne && /suspension|retractation|levee/.test(u.search + (o.body || ''))) return json(400, { code: '42703', message: 'column acces_membre.suspension does not exist' });
+    if (E.sansColonne && /suspension|retractation|levee|fin_abonnement/.test(u.search + (o.body || ''))) return json(400, { code: '42703', message: 'column acces_membre.suspension does not exist' });
     const l = E.acces.filter((x) => x.user_id === eg('user_id'));
     if (m === 'PATCH') { l.forEach((x) => Object.assign(x, corps)); return new Response(null, { status: 204 }); }
     return json(200, l.map((x) => ({ communaute_actif: false, journal_retire_le: null, suspension: null, ...x })));
@@ -209,6 +212,20 @@ r = await appel({ action: 'niveau', user_id: c8.id, niveau: 'confirme' }); dire(
 r = await signer(bon); dire(r.statut === 409, 'signer après les 14 jours : inutile, dit au membre', r.d.motif);
 r = await appel({ action: 'niveau', user_id: 'ancien-1'.length ? c6.id : '', niveau: 'intermediaire' }); dire(r.statut === 200, 'commande d octobre : délai passé, niveau libre');
 E.sansColonne = true; r = await appel({ action: 'niveau', user_id: c8.id, niveau: 'intermediaire' }); E.sansColonne = false; dire(r.statut === 200, 'migration absente : le back-office marche comme avant');
+
+console.log('— abonnement terminé : tout sauf la formation');
+const ab = COMMANDES[8]; c8.created_at = ab.created_at; E.fichiers = { 'a.json': { uid: c8.id }, 'b.json': { uid: 'autre' } };
+Object.assign(a8(), { formation_actif: true, journal_actif: true, communaute_actif: true });
+r = await appelSite({ action: 'abonnement_fin', id: 8 }, null); dire(r.statut === 401 && a8().journal_actif, 'sans clé : 401');
+r = await appelSite({ action: 'abonnement_fin', id: 8 }); dire(r.statut === 409 && a8().journal_actif, 'commande non marquée terminée : refusé');
+ab.renouvellement_arrete_le = 'x'; ab.acces_fermes_le = 'x';
+E.sansColonne = true; r = await appelSite({ action: 'abonnement_fin', id: 8 }); E.sansColonne = false; dire(r.statut === 500 && a8().journal_actif, 'migration absente : dit en erreur, rien fermé à moitié');
+r = await appelSite({ action: 'abonnement_fin', id: 8 });
+dire(r.d.resultat?.ferme && a8().formation_actif && !a8().journal_actif && !a8().communaute_actif && a8().journal_retire_le && a8().fin_abonnement_le && !c8.bloque, 'formation gardée, journal et communauté fermés, il peut encore se connecter', a8());
+dire(!E.fichiers['a.json'] && E.fichiers['b.json'], 'ses appareils ne reçoivent plus de notifications, ceux des autres oui');
+r = await appel({ action: 'droits', user_id: c8.id, journal: true }); dire(a8().journal_actif && a8().fin_abonnement_le === null, 'il revient : rouvrir le journal rend tout');
+COMMANDES[2].renouvellement_arrete_le = 'x'; COMMANDES[2].acces_fermes_le = 'x';
+r = await appelSite({ action: 'abonnement_fin', id: 2 }); dire(/existait avant/.test(r.d.resultat?.retenu || ''), 'ancien élève : jamais fermé tout seul');
 
 console.log('— mon abonnement');
 const abo = async (corps, jeton = 'jeton-eleve') => { let st = 0; let so = null; await handler({ method: 'POST', headers: { host: 'x', ...(jeton ? { authorization: `Bearer ${jeton}` } : {}) }, body: { action: 'mon_abonnement', ...corps }, query: {} }, { setHeader() {}, status(x) { st = x; return this; }, json(d) { so = d; return this; } }); return { statut: st, d: so }; };

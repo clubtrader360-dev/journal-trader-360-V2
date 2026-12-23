@@ -49,6 +49,7 @@ import { retirerMembresDesProspects } from '../_lib/prospects-membres.js';
 import crypto from 'node:crypto';
 import { PARTENAIRES, REMISES_RELEVEES_LE } from '../_lib/partenaires.js';
 import { xpTotal, xpDetail, xpMaximum, parcoursParUtilisateur } from '../_lib/formation-xp.js';
+import { retirerNotifications } from '../_lib/fin-abonnement.js';
 import { finDelai, refusNiveau, jourLong, TEXTE_LEVEE, EFFETS_LEVEE, VERSION_LEVEE } from '../_lib/delai-retractation.js';
 import { mailResultatQuiz, donneesQuiz } from '../_lib/mail-quiz.js';
 import { MODELES as MODELES_CAMPAGNE, CHAMPS as CHAMPS_CAMPAGNE, manquants as manquantsCampagne, rendreCampagne, EXPEDITEUR_ID, PREFIXE_NOM } from '../_lib/campagnes.js';
@@ -302,6 +303,7 @@ async function droits(sb, corps, coach) {
   const { error } = await sb.from('acces_membre')
     .upsert({ user_id: cible, ...champs }, { onConflict: 'user_id' });
   if (error) throw httpError(500, `ecriture refusee : ${error.message}`);
+  if (corps.journal === true || corps.communaute === true) await reprendreAbonnement(sb, cible);
   console.log(`[MEMBRES] ✅ droits ${JSON.stringify(champs)} pour ${cible} par ${coach.email}`);
   return { user_id: cible, ...champs };
 }
@@ -723,6 +725,35 @@ async function accesImpaye(sb, corps) {
 }
 
 /**
+ * ── L'ABONNEMENT EST TERMINÉ : TOUT SE FERME, SAUF LA FORMATION (Manu, 23/12/2026) ──
+ * Appelé par la tâche du matin du SITE, qui a vérifié chez Stripe. Mêmes gardes que l impayé : jamais un
+ * coach, jamais un compte plus ancien que la commande. Rien n est effacé. Rouvrir le journal ou racheter
+ * efface la date de fin, et tout revient.
+ */
+async function abonnementFin(sb, corps) {
+  const id = Number(corps.id);
+  if (!Number.isInteger(id)) throw httpError(400, 'id attendu');
+  const k = await appelSite('commande', { id }, COACH_STRIPE);
+  if (!k?.acces_fermes_le || !k.renouvellement_arrete_le) throw httpError(409, 'commande non marquée terminée');
+  const u = await compteParEmail(sb, String(k.email || '').trim().toLowerCase());
+  if (!u) return { retenu: 'aucun compte trouvé avec cette adresse' };
+  const { data: p, error } = await sb.from('users').select('role').eq('uuid', u.id).maybeSingle();
+  if (error) throw httpError(500, `profil illisible : ${error.message}`);
+  if (p && p.role !== 'student') return { retenu: 'ce compte est celui d\'un coach' };
+  if (Date.parse(k.created_at) - Date.parse(u.created_at) > 86400000) return { retenu: 'ce compte existait avant la commande : cette personne a peut-être déjà payé une formation' };
+  const maintenant = new Date().toISOString();
+  await ecrire(sb.from('acces_membre').update({ journal_actif: false, communaute_actif: false, journal_retire_le: maintenant, journal_demande_le: null, fin_abonnement_le: maintenant, updated_at: maintenant }).eq('user_id', u.id), 'droits non fermés');
+  const appareils = await retirerNotifications(sb, u.id);
+  console.log(`[FIN-ABONNEMENT] ✅ accès fermés sauf la formation pour ${u.id} (commande ${k.reference}, ${appareils} appareil(s) retiré(s))`);
+  return { ferme: true };
+}
+/** Le membre revient : la date de fin s efface. Migration absente : rien à effacer. */
+async function reprendreAbonnement(sb, uid) {
+  const { error } = await sb.from('acces_membre').update({ fin_abonnement_le: null }).eq('user_id', uid);
+  if (error && !COLONNE_ABSENTE.includes(error.code)) throw httpError(500, `fin d abonnement non effacée : ${error.message}`);
+}
+
+/**
  * OUVRIR LES ACCÈS D'UN ACHETEUR (virement reçu aujourd'hui, paiement Stripe confirmé demain).
  *   - offre de type « formation » seulement : un présentiel ne crée pas de compte ;
  *   - nouveau : `creer()`, la même fonction que « Ajouter un membre » (formation ET
@@ -748,7 +779,7 @@ async function ouvrirAccesAcheteur(sb, k, coach, origine) {
     // Le compte existe : on le retrouve, on rouvre ses droits, on renvoie le mail d'accès.
     const uid = (await compteParEmail(sb, email))?.id;
     if (!uid) throw httpError(500, 'compte annoncé existant mais introuvable');
-    await leverSuspension(sb, uid);
+    await leverSuspension(sb, uid); await reprendreAbonnement(sb, uid);
     const { error: accErr } = await sb.from('acces_membre').upsert({ user_id: uid, formation_actif: true, journal_actif: true, communaute_actif: true, journal_retire_le: null, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
     if (accErr) throw httpError(500, `droits non écrits : ${accErr.message}`);
     const lien = await lienDeConnexion(sb, email, origine);
@@ -2036,6 +2067,17 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, action: 'acces_impaye', resultat: r });
       } catch (e) {
         console.error('[IMPAYES] acces_impaye :', e.message);
+        return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
+      }
+    }
+    if (c0.action === 'abonnement_fin') {
+      if (!cleBackofficeOk(req)) return res.status(401).json({ ok: false, motif: 'clé absente ou fausse' });
+      try {
+        const r = await abonnementFin(getServiceClient(), c0);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, action: 'abonnement_fin', resultat: r });
+      } catch (e) {
+        console.error('[FIN-ABONNEMENT] abonnement_fin :', e.message);
         return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
       }
     }
