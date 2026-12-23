@@ -77,14 +77,16 @@
     const ecart = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
     const sur = (c, f) => [0, 1, 2].map((i) => c[i] * c[3] + f[i] * (1 - c[3])).concat(1);
     const fondFonce = (c) => { const [h, s, l] = tsl(c); return c[3] < 0.35 || l < 0.62 ? c : rvb(h, Math.min(s, 0.22), Math.min(0.24, 0.115 + (1 - l) * 0.45), c[3]); };
-    const texte = (c, f) => { const [h, s, l] = tsl(c); if (ecart(c, f) >= 4.5) return c; if (l < 0.22) return [240, 236, 226, c[3]]; for (let x = l; x <= 0.97; x += 0.02) { const n = rvb(h, Math.min(s, 0.75), x, c[3]); if (ecart(n, f) >= 5.5) return n; } return [240, 236, 226, c[3]]; };
+    const texte = (c, f) => { const [h, s, l] = tsl(c); if (ecart(c, f) >= 4.5) return c; if (l < 0.22) return [240, 236, 226, c[3]]; for (let x = l; x <= 0.97; x += 0.02) { const n = rvb(h, Math.min(s, 0.75), x, c[3]); if (ecart(n, f) >= 5.5) return n; } const k = [240, 236, 226, c[3]]; return ecart(k, f) > ecart(c, f) ? k : c; };
     const COTES = ['Top', 'Right', 'Bottom', 'Left'];
     const lus = [...doc.body.querySelectorAll('*')].map((el) => { const c = vue.getComputedStyle(el); return { el, fond: lire(c.backgroundColor), image: c.backgroundImage, texte: lire(c.color), bords: COTES.map((k) => (parseFloat(c[`border${k}Width`]) ? lire(c[`border${k}Color`]) : null)) }; });
     const fonds = new Map([[doc.body, FOND]]);
+    doc.documentElement.style.background = ecrire(FOND); // plus de bandes blanches autour du brief
+    let page = true; // le premier fond clair rencontré est la page elle-même : même noir que la fenêtre
     for (const x of lus) {
       const st = x.el.style, dessous = fonds.get(x.el.parentElement) || FOND;
       let f = dessous;
-      if (x.fond && x.fond[3]) { const n = fondFonce(x.fond); if (n !== x.fond) st.setProperty('background-color', ecrire(n), 'important'); f = sur(n, dessous); }
+      if (x.fond && x.fond[3]) { let n = fondFonce(x.fond); if (n !== x.fond && page) { n = FOND; page = false; } if (n !== x.fond) st.setProperty('background-color', ecrire(n), 'important'); f = sur(n, dessous); }
       if (/gradient/.test(x.image)) { let n = null; st.setProperty('background-image', x.image.replace(/rgba?\([^)]+\)/g, (t) => { const c = fondFonce(lire(t)); n = n || c; return ecrire(c); }), 'important'); if (n && n[3] > 0.35) f = sur(n, dessous); }
       fonds.set(x.el, f);
       if (x.texte) st.setProperty('color', ecrire(texte(x.texte, f)), 'important');
