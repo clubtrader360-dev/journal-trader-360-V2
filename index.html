@@ -2548,7 +2548,7 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=413"></script>
+<script src="/assets/appli-trader360.js?v=414"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=15" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -8426,7 +8426,14 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                     .some((q) => { const x = document.querySelector(q); if (!x) return false; const st = getComputedStyle(x); return st.display !== 'none' && st.visibility !== 'hidden' && x.getClientRects().length > 0; });   // offsetParent est nul pour un panneau en position fixe
                 const onJournal = !dessus && shown(document.getElementById('mainApp')) && shown(d) && !(d.classList.contains('hidden'));
                 b.classList.toggle('mdb-on', onJournal);
+                // 23/12 16h59 (Manu) : on n'est plus sur le tableau de bord, le petit panneau « Paramètres » se ferme.
+                if (!onJournal && document.body.classList.contains('t360-dash-edit') && window.quitterReglagesDashboard) window.quitterReglagesDashboard();
             }, 400);
+            // Et tout de suite au clic sur une autre ligne du menu (y compris Analyse IA, qui s'ouvre par-dessus).
+            document.addEventListener('click', (e) => {
+                const it = e.target && e.target.closest && e.target.closest('.sidebar-item');
+                if (it && !/personnaliserDashboard/.test(it.getAttribute('onclick') || '') && window.quitterReglagesDashboard) window.quitterReglagesDashboard();
+            }, true);
         })();
         // ===== Réglages d'affichage enregistrés par compte utilisateur (retrouvés à chaque connexion) =====
         (function () {

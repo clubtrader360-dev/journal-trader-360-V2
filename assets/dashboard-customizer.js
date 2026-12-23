@@ -371,6 +371,15 @@
       leaveEdit();
     });
   }
+  // 23/12 16h59 (Manu) : aller dans une autre rubrique ferme les réglages tout de suite, comme si on les avait fermés.
+  // Ce qui a été déplacé est enregistré ; si rien n'a bougé, on n'écrit rien.
+  window.quitterReglagesDashboard = function () {
+    if (!_editMode) return;
+    var layout = serialize(), change = JSON.stringify(layout) !== JSON.stringify(_snapshot);
+    leaveEdit();
+    if (!change) return;
+    persist(layout).then(function (ok) { if (ok) _saved = layout; toast(ok ? 'Disposition sauvegardée' : 'Échec de la sauvegarde'); });
+  };
   function resetDefault() {
     if (!window.confirm('Restaurer la disposition par défaut du dashboard ?')) return;
     persist(null).then(function () {
