@@ -16,6 +16,7 @@
 import crypto from 'crypto';
 import { getServiceClient, requireUser } from '../tradovate/_lib/auth.js';
 import { versFil } from './_fil.js';
+import { codeValide, lireWidget } from '../_lib/widget-coach.js';
 
 const CANAUX = [
   { cle: 'ceo', titre: 'CEO' },
@@ -63,6 +64,12 @@ async function recevoir(req, res) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'POST' && req.query && req.query.c) return recevoir(req, res);
+  // 24/12 (Manu) : le widget iPhone des coachs, lecture seule, reconnu par son code (voir _lib/widget-coach.js).
+  if (req.method === 'GET' && req.query && req.query.widget === 'coach') {
+    if (!codeValide(req.headers['x-widget-coach'])) return res.status(401).json({ error: 'Code inconnu' });
+    try { return res.status(200).json({ t360: await lireWidget(getServiceClient()) }); }
+    catch (e) { console.error('[WIDGET COACH]', e?.message || e); return res.status(500).json({ error: 'Lecture impossible' }); }
+  }
   let user;
   try { user = await requireUser(req); } catch (e) { return res.status(e.status || 401).json({ error: 'Connexion requise' }); }
   const sb = getServiceClient();
