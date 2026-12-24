@@ -1,14 +1,14 @@
 ---
 slug: vwap
 nom: VWAP
-publie_le: 2026-12-04
+publie_le: 2026-12-24
 source: brief quotidien, archive automatique
 schema: assets/culture/vwap.png
 ---
 
-Le VWAP est le prix moyen auquel un actif s'est échangé depuis l'ouverture, pondéré par le volume de chaque transaction.
-Il donne une image plus juste de la séance qu'une simple moyenne des prix, puisque les échanges les plus importants pèsent davantage.
-Beaucoup de traders et d'institutionnels utilisent le VWAP comme repère pour juger si le prix actuel est cher ou bon marché par rapport à l'activité moyenne de la journée.
-Un prix nettement au dessus du VWAP signale souvent une séance portée par les acheteurs.
-À l'inverse, un prix qui reste sous le VWAP toute la séance traduit plutôt une pression vendeuse.
-Beaucoup s'en servent pour situer leurs trades par rapport au comportement moyen du marché, sans que cela constitue un signal d'achat ou de vente.
+Le VWAP est le prix moyen d'une séance, pondéré par les volumes échangés.
+Les prix où beaucoup de contrats changent de mains pèsent donc plus lourd dans le calcul.
+Un cours au-dessus du VWAP montre que le marché traite plus haut que la moyenne du jour, ce qui traduit un avantage aux acheteurs.
+En dessous, l'avantage va plutôt aux vendeurs.
+Beaucoup de traders l'observent comme un repère d'équilibre.
+Un jour de faibles volumes comme aujourd'hui, sa lecture demande davantage de recul.
