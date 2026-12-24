@@ -18,7 +18,7 @@
 import { ajouterPivots } from '../_lib/pivots.js';
 import { createClient } from '@supabase/supabase-js';
 import { getBriefRecipients } from '../_lib/tableur-recipients.js';
-import { syncList, createCampaign, sendCampaignNow, ensureList, PROSPECTS_LIST_NAME } from '../_lib/brevo-client.js';
+import { syncList, createCampaign, envoyerUneFois, ensureList, PROSPECTS_LIST_NAME } from '../_lib/brevo-client.js';
 import { formatDateLongFr, capitaliser } from '../_lib/date-fr.js';
 import { notionDuJour } from '../_lib/culture-marche.js';
 import { insererPartenaires } from '../_lib/partenaires.js';
@@ -144,8 +144,9 @@ async function sendProspectsCampaign({ date, subject, briefHtml, dateLongFr }) {
     const { listId, listName, created } = await ensureList(PROSPECTS_LIST_NAME);
     if (created) console.log(`[DAILY-BRIEF] 📋 Liste prospects "${listName}" créée (id ${listId})`);
 
-    const campaign = await createCampaign({
-      name: `Brief T360 PROSPECTS — ${date}`,
+    const name = `Brief T360 PROSPECTS — ${date}`;
+    const campaign = await envoyerUneFois({ name, listId, creer: () => createCampaign({
+      name,
       subject, // même sujet que les membres : c'est le même brief
       htmlContent: wrapBriefHtml({
         firstName: BREVO_FIRSTNAME_TAG,
@@ -154,10 +155,9 @@ async function sendProspectsCampaign({ date, subject, briefHtml, dateLongFr }) {
         variant: 'prospects',
       }),
       listId,
-    });
-    await sendCampaignNow(campaign.campaignId);
-    console.log(`[DAILY-BRIEF] 📣 Campagne PROSPECTS ${campaign.campaignId} envoyée à la liste ${listId}`);
-    return { campaignId: campaign.campaignId, listId, listName, sent: true };
+    }) });
+    console.log(`[DAILY-BRIEF] 📣 Campagne PROSPECTS ${campaign.campaignId} ${campaign.dejaPartie ? 'déjà partie, aucun renvoi' : 'envoyée'} (liste ${listId})`);
+    return { campaignId: campaign.campaignId, listId, listName, sent: true, dejaPartie: campaign.dejaPartie };
   } catch (e) {
     // Journalisé et remonté, jamais propagé : les membres ont déjà reçu le brief.
     console.error('[DAILY-BRIEF] ⚠️ Campagne PROSPECTS échouée (sans incidence sur les membres):', e);
@@ -666,9 +666,12 @@ export default async function handler(req, res) {
         const syncReport = await syncList({ recipients, dryRun: false });
         console.log(`[DAILY-BRIEF] 🔄 Sync avant envoi: ${JSON.stringify(syncReport)}`);
 
-        // 2. Création. Tant que campaignId est null, le repli Resend reste autorisé.
-        const campaign = await createCampaign({
-          name: `Brief T360 — ${date}`,
+        // 2. Création, SAUF si Brevo a déjà une campagne du jour vers cette liste (24/12/2026,
+        //    doublon après un faux échec). Tant que campaignId est null, repli Resend autorisé.
+        // 3. Envoi, avec relecture de l'état si Brevo répond une erreur.
+        const nomMembres = `Brief T360 — ${date}`;
+        const campaign = await envoyerUneFois({ name: nomMembres, listId: syncReport.listId, surCampagne: (id) => { campaignId = id; }, creer: () => createCampaign({
+          name: nomMembres,
           subject,
           // Personnalisation déléguée à Brevo : une campagne envoie UN html unique, le
           // prénom ne peut donc pas être injecté côté serveur comme sur Resend.
@@ -687,13 +690,8 @@ export default async function handler(req, res) {
             return _h;
           })(),
           listId: syncReport.listId,
-        });
-        campaignId = campaign.campaignId;
-        console.log(`[DAILY-BRIEF] 📣 Campagne ${campaignId} créée ("${campaign.name}")`);
-
-        // 3. Envoi. À partir d'ici, PLUS AUCUN REPLI possible (cf catch).
-        await sendCampaignNow(campaignId);
-        console.log(`[DAILY-BRIEF] ✅ Campagne ${campaignId} envoyée à la liste ${syncReport.listId}`);
+        }) });
+        console.log(`[DAILY-BRIEF] ✅ Campagne ${campaignId} ("${campaign.name}") ${campaign.dejaPartie ? 'déjà partie, aucun renvoi' : 'envoyée'} (liste ${syncReport.listId})`);
 
         // 4. PROSPECTS — seulement une fois les membres servis. Isolé dans son propre
         //    try/catch : un échec ici est journalisé et remonté, mais n'interrompt rien
@@ -704,7 +702,7 @@ export default async function handler(req, res) {
         return res.status(200).json({
           ok: true, date, mode: 'brevo', dry_run: false,
           audit: _audit.audit || null,
-          members: { mode: 'brevo', campaignId, listId: syncReport.listId, recipients: syncReport.after },
+          members: { mode: 'brevo', campaignId, listId: syncReport.listId, recipients: syncReport.after, dejaPartie: campaign.dejaPartie },
           prospects,
           campaignId, listId: syncReport.listId,
           recipients: syncReport.after,
@@ -724,6 +722,16 @@ export default async function handler(req, res) {
             error: `Campagne ${campaignId} CRÉÉE mais envoi échoué : ${e.message}. ` +
                    `AUCUN repli Resend (risque de double envoi). Déclencher l'envoi à la main ` +
                    `depuis l'interface Brevo, campagne ${campaignId}.`,
+            duration_ms: Date.now() - t0,
+          });
+        }
+        // Contrôle anti-doublon illisible : on ignore si le brief est déjà parti, donc aucun
+        // repli Resend. Le run échoue, l'alerte part, le lancement de secours réessaie.
+        if (e.sansRepli) {
+          console.error('[DAILY-BRIEF] ❌ Contrôle anti-doublon impossible, rien envoyé:', e);
+          return res.status(500).json({
+            ok: false, date, mode: 'brevo', campaignId: null,
+            error: `Contrôle anti-doublon impossible, rien envoyé : ${e.message}`,
             duration_ms: Date.now() - t0,
           });
         }

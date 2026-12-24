@@ -191,6 +191,79 @@ export async function sendCampaignNow(campaignId) {
   return { campaignId, sent: true };
 }
 
+// ---- Envoi UNIQUE d'une campagne par nom et par liste (24/12/2026) ----
+// Le 24/12/2026, Brevo a répondu 500 à sendNow alors que la campagne est partie : le run
+// a conclu « non envoyé », et le run de secours a renvoyé le brief aux 91 membres.
+// Deux règles depuis :
+//   1. avant de créer, on cherche dans Brevo la campagne du même nom vers la même liste ;
+//   2. après un échec de sendNow, on relit l'état réel de la campagne avant de conclure.
+const CAMPAGNE_PARTIE = new Set(['sent', 'archive', 'queued', 'inprocess', 'inreview']);
+const normaliserStatut = (s) => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
+const RELECTURES = 6;
+const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const delaiRelecture = () => Number(process.env.BREVO_RELECTURE_MS ?? 5000);
+
+/** Campagne `name` (ou sa variante horodatée) déjà créée vers `listId` : la plus engagée, ou null. */
+export async function trouverCampagne({ name, listId }) {
+  let rep;
+  for (let i = 0; i < 3; i++) {
+    if (i) await pause(delaiRelecture());
+    rep = await brevo('/emailCampaigns?type=classic&limit=50&offset=0&sort=desc&excludeHtmlContent=true')
+      .catch((e) => ({ status: 0, body: { message: e.message } }));
+    if (rep.status >= 200 && rep.status < 300) break;
+  }
+  if (rep.status < 200 || rep.status >= 300) fail('lecture des campagnes', rep.status, rep.body);
+  const memes = ((rep.body && rep.body.campaigns) || []).filter((c) => c
+    && (c.name === name || String(c.name).startsWith(`${name} (`))
+    && ((c.recipients && c.recipients.lists) || []).map(Number).includes(Number(listId)));
+  if (!memes.length) return null;
+  const rang = (c) => { const s = normaliserStatut(c.status); return CAMPAGNE_PARTIE.has(s) ? 0 : s === 'draft' ? 2 : 1; };
+  const c = memes.sort((a, b) => rang(a) - rang(b))[0];
+  return { campaignId: c.id, name: c.name, status: c.status, partie: rang(c) === 0, brouillon: rang(c) === 2 };
+}
+
+/** sendNow, puis relecture de l'état si Brevo répond une erreur ou ne répond pas. */
+export async function envoyerEtVerifier(campaignId) {
+  try {
+    await sendCampaignNow(campaignId);
+    return { verifie: false };
+  } catch (e) {
+    console.warn(`[BREVO] sendNow ${campaignId} en erreur (${e.message}), relecture de l'état`);
+    for (let i = 0; i < RELECTURES; i++) {
+      await pause(delaiRelecture());
+      const r = await brevo(`/emailCampaigns/${campaignId}?excludeHtmlContent=true`).catch(() => null);
+      if (r && r.status >= 200 && r.status < 300 && CAMPAGNE_PARTIE.has(normaliserStatut(r.body && r.body.status))) {
+        console.warn(`[BREVO] campagne ${campaignId} bien partie malgré l'erreur (état ${r.body.status})`);
+        return { verifie: true };
+      }
+    }
+    throw e;
+  }
+}
+
+/**
+ * Envoie `name` à `listId` une seule fois. `creer()` n'est appelé que si rien n'existe ;
+ * un brouillon laissé par un run précédent est réutilisé (une campagne ne part qu'une fois).
+ * `surCampagne(id)` est appelé dès qu'une campagne existe : après lui, aucun repli permis.
+ */
+export async function envoyerUneFois({ name, listId, creer, surCampagne = () => {} }) {
+  let deja;
+  try { deja = await trouverCampagne({ name, listId }); }
+  catch (e) {
+    // Impossible de savoir si le brief est déjà parti : on n'envoie rien, par aucun canal.
+    e.sansRepli = true; throw e;
+  }
+  if (deja) {
+    surCampagne(deja.campaignId);
+    if (deja.partie) return { campaignId: deja.campaignId, name: deja.name, dejaPartie: true };
+    if (!deja.brouillon) throw new Error(`campagne ${deja.campaignId} déjà présente dans l'état « ${deja.status} »`);
+  }
+  const { campaignId, name: nom } = deja || await creer();
+  surCampagne(campaignId);
+  await envoyerEtVerifier(campaignId);
+  return { campaignId, name: nom, dejaPartie: false };
+}
+
 // ---- Synchronisation de la liste sur le tableur ----
 // recipients : sortie de getBriefRecipients() → [{ email, prenom, nom, statut, name }]
 export async function syncList({ recipients, dryRun = false }) {
