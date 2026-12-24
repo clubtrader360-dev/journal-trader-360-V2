@@ -53,7 +53,7 @@ const pose = lirePose();
 const LB = readFileSync('_contenu-formation/descriptions-chapitres-learnybox.md', 'utf8');
 
 console.log('\n  ══ 1. ⚠️ L ÉTALONNAGE DU COMPARATEUR ══');
-dire('63 chapitres sont posés', Object.keys(pose).length === 63, `${Object.keys(pose).length}`);
+dire('62 chapitres sont posés (63 avant le retrait du 4.3, 24/12/2026)', Object.keys(pose).length === 62, `${Object.keys(pose).length}`);
 {
   // ⚠️ TÉMOIN : le comparateur sait dire non.
   const a = 'Dans ce chapitre, tu vas découvrir les points pivots.';
@@ -143,11 +143,13 @@ console.log('\n  ══ 3. LES CAS PARTICULIERS, NOMMÉS ══');
   }
 
   const encarts = Object.entries(pose).filter(([, c]) => c.encart || c.sousTitre);
-  dire('⛔ DEUX chapitres portent un encart, posés tels quels',
-    encarts.length === 2, encarts.map(([, c]) => c.learnybox).join(', '));
+  // ⚠️ 24/12/2026 : le 4.3 (Discord) est retiré de la formation, son encart et son
+  // sous-titre partent avec lui. Il ne reste que l encart du 6.4.
+  dire('⛔ UN chapitre porte un encart, posé tel quel (le 4.3 est retiré)',
+    encarts.length === 1 && encarts[0][1].learnybox === '6.4', encarts.map(([, c]) => c.learnybox).join(', '));
   const avecSousTitre = encarts.filter(([, c]) => c.sousTitre);
-  dire('⛔ et 4.3 porte EN PLUS un sous-titre, distinct de l encart',
-    avecSousTitre.length === 1 && avecSousTitre[0][1].learnybox === '4.3');
+  dire('⛔ et plus aucun chapitre ne porte de sous-titre',
+    avecSousTitre.length === 0);
 }
 
 console.log('\n  ══ 4. ⛔ LE FICHIER ENGENDRÉ N A PAS ÉTÉ ÉDITÉ À LA MAIN ══');

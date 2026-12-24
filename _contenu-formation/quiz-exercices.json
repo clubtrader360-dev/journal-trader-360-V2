@@ -1879,7 +1879,7 @@
   },
   "04": {
     "illustrations": {
-      "q04-14": {
+      "q04-13": {
         "type": "bougies",
         "bougies": [
           {
@@ -1912,7 +1912,7 @@
         ],
         "legende": "La bougie de 21 h 30 : sa mèche monte à 6 958,75, son corps se ferme à 6 955,25."
       },
-      "q04-15": {
+      "q04-14": {
         "type": "bougies",
         "bande": {
           "bas": 6960,

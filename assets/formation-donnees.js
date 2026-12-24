@@ -204,8 +204,12 @@
      */
     { id: 'm04-l4', titre: "TradingView complément",
       video: null, description: null, provisoire: true, minutes: 50 },
-    { id: 'm04-l3', titre: "Rejoindre le groupe Discord",
-      video: null, description: null, provisoire: true, minutes: 12 },
+    /**
+     * ⛔ `m04-l3` « Rejoindre le groupe Discord » EST RETIRÉ (24/12/2026, décision
+     * d'Emmanuel : Discord est arrêté depuis le 17/12, la communauté est dans
+     * l'espace membre). ⚠️ L'identifiant `m04-l3` ne doit JAMAIS être réutilisé :
+     * des membres l'ont en base comme leçon terminée. Les autres ne bougent pas.
+     */
   ],
   '05': [
     { id: 'm05-l0', titre: "Introduction : appliquer la méthode Trader 360",
@@ -409,7 +413,6 @@ const CONTENU_CHAPITRES = {
   'm04-l1': { description: "Dans ce chapitre, tu vas découvrir qui affiche tes graphes et qui tient ton argent : plateforme vs broker, deux rôles complémentaires à ne pas confondre.", learnybox: "4.1" },
   'm04-l2': { description: "Dans ce chapitre, tu vas apprendre à créer ton compte TradingView, à choisir la bonne version pour débuter, et à configurer ton premier espace de travail. Objectif : être opérationnel en quelques minutes, sans te perdre dans les options inutiles.", learnybox: "4.2.1" },
   'm04-l4': { description: "Ce chapitre complète l'installation de TradingView en direct, sur un vrai graphique, au format d'un live de questions-réponses. Tu vas y poser l'indicateur Multi Pro avec les points pivots, les bandes de Bollinger et la moyenne mobile 20, ajouter la VWAP, enregistrer un modèle de graphique pour ne plus tout refaire à chaque fois, régler tes alertes et te servir du replay pour t'entraîner hors marché. Tu verras aussi comment préparer tes captures pour le journal, garder tes rectangles en favoris et mesurer ton ratio avec l'outil de position, avec la règle à retenir : un rectangle vert au moins deux fois plus grand que le rouge.", learnybox: "4.2.2" },
-  'm04-l3': { description: "---", sousTitre: "Rejoins le groupe Discord pour avoir accès à tous nos lives, replays, journal psycho…", encart: "Après cette vidéo, contacte Guillaume directement sur Discord ou envoie-nous un mail à clubtrader360@gmail.com pour nous confirmer que tu as bien terminé les modules débutants, afin que nous puissions débloquer les prochains niveaux.", learnybox: "4.3" },
   'm05-l0': { description: "Dans ce module, tu vas apprendre à appliquer la méthode TRADER 360, de la routine mentale au plan d'action, de l'analyse des tendances et des zones à l'exécution disciplinée pour transformer ton process en résultats.", learnybox: "5.0" },
   'm05-l1': { description: "Dans ce chapitre, tu apprendras à te préparer mentalement avant chaque séance de trading, avec des techniques pour te recentrer, gérer ton stress, et installer une concentration optimale. Cette étape est clé pour aborder le marché avec calme et clarté.", learnybox: "5.1" },
   'm05-l2': { description: "Ce chapitre insiste sur l'importance cruciale d'établir un plan de trading avant chaque séance. Sans plan clair et précis, tu prends le risque d'agir au hasard et de compromettre ta réussite. Apprendre à construire un plan solide est la base pour trader de manière disciplinée et efficace.", learnybox: "5.2" },

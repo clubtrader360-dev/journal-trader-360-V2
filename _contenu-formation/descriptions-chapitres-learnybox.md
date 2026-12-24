@@ -209,7 +209,7 @@ Dans ce chapitre, tu vas apprendre ce qu'est le POC (Point of Control), issu de 
 
 # Module 4 : Prendre en main ta plateforme de trading
 
-**5 chapitres, 4.0, 4.1, 4.2.1, 4.2.2, 4.3.** Concorde avec le relevé Vimeo.
+**4 chapitres, 4.0, 4.1, 4.2.1, 4.2.2.** Le 4.3 est retiré depuis le 24/12/2026.
 
 ⛔ **La question du placement de « TradingView complément » est close.** ⚠️ Il
 s'appelle **4.2.2 Installer TradingView (Complément)** et porte son propre numéro,
@@ -252,25 +252,10 @@ Ce chapitre complète l'installation de TradingView en direct, sur un vrai graph
 ⚠️ La vidéo dure plus du double de 4.2.1 : ce n'est pas un appoint, c'est un live
 complet, et la description le dit dès la première phrase.
 
-## 4.3 Rejoindre le groupe Discord
-
-**Sous-titre, affiché en petit sous le titre :**
-Rejoins le groupe Discord pour avoir accès à tous nos lives, replays, journal psycho…
-
-**Encart, affiché en grand sous le sous-titre :**
-Après cette vidéo, contacte Guillaume directement sur Discord ou envoie-nous un mail à clubtrader360@gmail.com pour nous confirmer que tu as bien terminé les modules débutants, afin que nous puissions débloquer les prochains niveaux.
-
-⛔ **Ce chapitre n'a pas de description au sens des autres**, mais deux blocs
-distincts : un sous-titre et un encart d'instruction. ⚠️ Dis comment tu les rends,
-ils ne jouent pas le même rôle.
-
-⛔ **L'encart décrit un processus LearnyBox** : déblocage manuel des niveaux
-suivants après confirmation par Discord ou par courriel. ⚠️ Ce processus n'existe
-pas dans le journal, où la progression est automatique. ⛔ **À trancher par
-Nadir** : on garde le texte tel quel, on l'adapte, ou on le retire.
-
-⚠️ Il nomme **Guillaume**, qui n'apparaît nulle part ailleurs dans le parcours.
-⛔ Relevé.
+⛔ **Le chapitre 4.3 « Rejoindre le groupe Discord » est retiré de la formation**
+(24/12/2026, décision d'Emmanuel : Discord est arrêté depuis le 17/12). Son
+sous-titre et son encart partent avec lui. ⚠️ L'identifiant `m04-l3` n'est pas
+réutilisé.
 
 ---
 

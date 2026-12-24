@@ -2009,24 +2009,6 @@
    {
     "id": "q04-11",
     "type": "choix",
-    "enonce": "À quelles heures ont lieu les lives trading sur le Discord ?",
-    "options": [
-     "8 h à 10 h, et 14 h à 16 h.",
-     "7 h à 9 h, 9 h à 11 h, et 15 h à 17 h.",
-     "9 h à 12 h seulement.",
-     "15 h 30 à 22 h."
-    ],
-    "bonne": 1,
-    "renvoi": {
-     "lecon": "m04-l3",
-     "de": 8,
-     "a": 9
-    },
-    "conseil": "Trois créneaux, et le replay de chaque live est dans le salon dédié si tu l'as manqué."
-   },
-   {
-    "id": "q04-12",
-    "type": "choix",
     "enonce": "Quel stop maximal, en points, Nadir fixe-t-il sur le S&P 500 ?",
     "options": [
      "2 points.",
@@ -2043,7 +2025,7 @@
     "conseil": "La plupart des trades tournent autour de 3,5 à 4 points. À 4,75 ou 5, le trade commence à être cher : pour garder le même risque en dollars, il faut moins de contrats."
    },
    {
-    "id": "q04-13",
+    "id": "q04-12",
     "type": "choix",
     "enonce": "Pourquoi Nadir met-il 125 $ de risque par trade ?",
     "options": [
@@ -2061,7 +2043,7 @@
     "conseil": "0,25 % par trade, donc pas plus de 0,5 % de perte par jour. Avec plus de goût du risque, 1 % par jour revient à 250 $ par trade. Deux cartouches, et une fois la seconde passée, c'est terminé."
    },
    {
-    "id": "q04-14",
+    "id": "q04-13",
     "type": "choix",
     "enonce": "Pour tracer la clôture de la veille sur la bougie de 21 h 30, on prend :",
     "options": [
@@ -2112,7 +2094,7 @@
     }
    },
    {
-    "id": "q04-15",
+    "id": "q04-14",
     "type": "vraifaux",
     "enonce": "Le rectangle vert de l'outil position doit être au moins deux fois plus grand que le rouge.",
     "options": [

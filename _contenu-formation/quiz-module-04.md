@@ -4,13 +4,18 @@
 4.2.1, 4.2.2 le live complément, 4.3).
 
 ```
-15 questions    12 a choix unique, 3 vrai / faux
-seuil 80 %      12 bonnes reponses sur 15
+14 questions    11 a choix unique, 3 vrai / faux
+seuil 80 %      12 bonnes reponses sur 14
 ```
 
 ⚠️ Aucune question sur le processus « envoie un mail pour débloquer la suite »
 du 4.3 : ce processus est celui de LearnyBox, et son sort dans le journal est à
 trancher à la bascule.
+
+⚠️ 24/12/2026 : le chapitre 4.3 « Rejoindre le groupe Discord » est retiré de la
+formation (décision d'Emmanuel, Discord arrêté le 17/12). Sa question, l'ancienne
+Q11 sur les horaires des lives sur Discord, est retirée avec lui. Le quiz passe de
+15 à 14 questions, les questions suivantes remontent d'un rang.
 
 ---
 
@@ -130,19 +135,7 @@ Conseil : On crée un compte nommé par exemple « challenge1 » à 50 000 $, co
 Renvoi : `m04-l2`, entre 13 et 15 minutes.
 Conseil : Quand SL et TP sont liés, le premier touché annule l'autre. Sinon, l'ordre restant devient un ordre de vente ou d'achat qui se déclenche tout seul. Oublier de fermer ses ordres peut coûter cher.
 
-## Q11 · Chapitre 4.3 · choix unique
-
-**À quelles heures ont lieu les lives trading sur le Discord ?**
-
-- 8 h à 10 h, et 14 h à 16 h.
-- 7 h à 9 h, 9 h à 11 h, et 15 h à 17 h. ✅
-- 9 h à 12 h seulement.
-- 15 h 30 à 22 h.
-
-Renvoi : `m04-l3`, entre 8 et 9 minutes.
-Conseil : Trois créneaux, et le replay de chaque live est dans le salon dédié si tu l'as manqué.
-
-## Q12 · Chapitre 4.2.2 · choix unique
+## Q11 · Chapitre 4.2.2 · choix unique
 
 **Quel stop maximal, en points, Nadir fixe-t-il sur le S&P 500 ?**
 
@@ -154,7 +147,7 @@ Conseil : Trois créneaux, et le replay de chaque live est dans le salon dédié
 Renvoi : `m04-l4`, entre 19 et 25 minutes.
 Conseil : La plupart des trades tournent autour de 3,5 à 4 points. À 4,75 ou 5, le trade commence à être cher : pour garder le même risque en dollars, il faut moins de contrats.
 
-## Q13 · Chapitre 4.2.2 · choix unique
+## Q12 · Chapitre 4.2.2 · choix unique
 
 **Pourquoi Nadir met-il 125 $ de risque par trade ?**
 
@@ -166,7 +159,7 @@ Conseil : La plupart des trades tournent autour de 3,5 à 4 points. À 4,75 ou 5
 Renvoi : `m04-l4`, entre 26 et 29 minutes.
 Conseil : 0,25 % par trade, donc pas plus de 0,5 % de perte par jour. Avec plus de goût du risque, 1 % par jour revient à 250 $ par trade. Deux cartouches, et une fois la seconde passée, c'est terminé.
 
-## Q14 · Chapitre 4.2.2 · choix unique
+## Q13 · Chapitre 4.2.2 · choix unique
 
 **Pour tracer la clôture de la veille sur la bougie de 21 h 30, on prend :**
 
@@ -178,7 +171,7 @@ Conseil : 0,25 % par trade, donc pas plus de 0,5 % de perte par jour. Avec plus 
 Renvoi : `m04-l4`, entre 33 et 37 minutes.
 Conseil : Toujours le corps, jamais la mèche. Sur une bougie vendeuse, c'est le bas du corps ; sur une acheteuse, le haut. Toujours en 30 minutes, et on la trace en orange.
 
-## Q15 · Chapitre 4.2.2 · vrai / faux
+## Q14 · Chapitre 4.2.2 · vrai / faux
 
 **Le rectangle vert de l'outil position doit être au moins deux fois plus grand que le rouge.**
 

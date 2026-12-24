@@ -295,7 +295,7 @@ titre('⛔ et « TradingView complément » suit « Installer TradingView »');
    * autre, et le total resterait juste pendant que le contenu serait faux.
    */
   dire('⛔ les identifiants sont inchangés, la progression reste juste',
-    l.map((x) => x.id).join(',') === 'm04-l0,m04-l1,m04-l2,m04-l4,m04-l3',
+    l.map((x) => x.id).join(',') === 'm04-l0,m04-l1,m04-l2,m04-l4', // m04-l3 (Discord) retiré le 24/12/2026
     l.map((x) => x.id).join(', '));
   await ctx.close();
 }
