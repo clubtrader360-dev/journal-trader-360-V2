@@ -21,6 +21,25 @@
   style.textContent = `
   .t360-claude{position:absolute;top:8px;right:8px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(172,134,43,.28);background:rgba(172,134,43,.06);color:${OR};opacity:.6;cursor:pointer;padding:0;transition:opacity .2s cubic-bezier(.16,1,.3,1),background .2s cubic-bezier(.16,1,.3,1)}
   .t360-claude:hover,.t360-claude:focus-visible{opacity:1;background:rgba(172,134,43,.14)}
+  /* 24/12 18h02 (Manu) : le + à droite des onglets ouvre la fenêtre des widgets, avec leurs liens. */
+  .t360-rang{display:flex;align-items:center;gap:8px}
+  #t360Admin .t360-rang>.onglets{gap:6px}
+  #t360Admin .t360-rang>.onglets button{padding:8px 12px}
+  .t360-rang>.onglets{flex:1 1 auto;min-width:0}
+  .t360-rang>.t360-plus{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(172,134,43,.5);background:rgba(172,134,43,.1);color:#d9b45a;cursor:pointer;padding:0;transition:background .2s cubic-bezier(.16,1,.3,1)}
+  .t360-rang>.t360-plus:hover,.t360-rang>.t360-plus:focus-visible{background:rgba(172,134,43,.22)}
+  dialog.t360-wdg{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 48px);margin:auto;overflow:auto;padding:22px 20px 20px;border:1px solid rgba(172,134,43,.45);border-radius:20px;background:#0c0c0f;color:#ececee;font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,sans-serif;box-shadow:0 24px 60px -16px rgba(0,0,0,.8)}
+  dialog.t360-wdg::backdrop{background:rgba(5,5,6,.72)}
+  .t360-wdg__h{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
+  .t360-wdg__h h3{margin:0;font-size:20px;font-weight:700;color:#fff}
+  .t360-wdg__h button{width:44px;height:44px;margin:-6px -8px -6px 0;border:0;background:none;color:#c4c4c8;font-size:26px;line-height:1;cursor:pointer}
+  .t360-wdg__c{border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.03);padding:14px}
+  .t360-wdg__c b{display:block;font-size:16px;color:#fff}
+  .t360-wdg__c p{margin:4px 0 12px;font-size:14.5px;line-height:1.5;color:#c4c4c8}
+  .t360-wdg__c a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:40px;background:#d4af37;color:#0b0b0e;font-weight:700;font-size:15px;text-decoration:none}
+  .t360-wdg ol{list-style:decimal;margin:16px 0 0;padding-left:20px;font-size:14.5px;line-height:1.5;color:#c4c4c8}
+  .t360-wdg li{margin:0 0 6px;padding-left:4px}
+  .t360-wdg button:focus-visible,.t360-wdg a:focus-visible,.t360-plus:focus-visible{outline:2px solid #d4af37;outline-offset:2px}
   #t360Admin .msg,#t360AdminSite .msg{position:relative}
   #t360Admin .msg.avec-claude,#t360AdminSite .msg.avec-claude{padding-right:46px}
   .t360-claude-toast{position:fixed;left:50%;bottom:calc(var(--t360-barre,0px) + 24px);transform:translateX(-50%);z-index:2147483600;background:#111114;color:#ececee;border:1px solid rgba(172,134,43,.5);border-radius:12px;padding:10px 14px;font:500 14px/1.4 "Inter",-apple-system,sans-serif;max-width:calc(100vw - 32px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45)}
@@ -146,6 +165,25 @@
     },
   };
 
+  /* ---------- Widgets (24/12, 18h02, Manu) : le + de la rubrique Admin ---------- */
+  const WIDGETS = [{ nom: 'Widget coach', texte: 'Tes alertes et tes rapports sur l’écran d’accueil de l’iPhone, avec le prochain live, les questions et les journaux du jour.', lien: 'https://claude.ai/artifact/P7ZLjLchZH77RDSVjYfAjW' }];
+  window.T360Widgets = {
+    plus: '<button type="button" class="t360-plus" data-widgets aria-label="Ajouter un widget" title="Ajouter un widget"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>',
+    ouvrir() {
+      let d = document.getElementById('t360Widgets');
+      if (!d) {
+        d = document.createElement('dialog'); d.id = 't360Widgets'; d.className = 't360-wdg'; d.setAttribute('aria-labelledby', 't360WidgetsTitre');
+        d.innerHTML = '<div class="t360-wdg__h"><h3 id="t360WidgetsTitre">Widgets</h3><button type="button" data-fermer aria-label="Fermer">×</button></div>'
+          + WIDGETS.map((w) => '<div class="t360-wdg__c"><b>' + esc(w.nom) + '</b><p>' + esc(w.texte) + '</p><a href="' + esc(w.lien) + '" target="_blank" rel="noopener">Ouvrir le widget</a></div>').join('')
+          + '<ol><li>Ouvre le lien dans l’appli Claude et accepte l’accès à Supabase.</li><li>Reste appuyé sur l’écran d’accueil, puis ajoute « Widgets » de Claude.</li><li>Reste appuyé dessus, touche « Modifier le widget » et choisis Trader 360 Coach.</li></ol>';
+        d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-fermer]')) d.close(); });
+        document.body.appendChild(d);
+      }
+      if (!d.open) d.showModal();
+    },
+    brancher(zone) { const b = zone.querySelector('[data-widgets]'); if (b) b.addEventListener('click', () => window.T360Widgets.ouvrir()); },
+  };
+
   /* ---------- 2. La rubrique Admin sur le site (coachs) ---------- */
   if (window.T360_APPLI_INSTALLEE) return; // dans l'appli, c'est appli-trader360.js qui l'affiche
   let test = false; try { test = sessionStorage.getItem('t360.app') === '1' || new URLSearchParams(location.search).get('source') === 'app'; } catch {}
@@ -173,15 +211,15 @@
   function rendre() {
     const ov = document.getElementById('t360AdminSite'); if (!ov) return; const zone = ov.firstElementChild;
     const sec = A.sections.find((x) => x.cle === A.onglet) || A.sections[0];
-    let h = '<div class="haut"><div class="tete"><h2>Admin</h2><button type="button" class="fermer" aria-label="Fermer">×</button></div><div class="onglets">';
+    let h = '<div class="haut"><div class="tete"><h2>Admin</h2><button type="button" class="fermer" aria-label="Fermer">×</button></div><div class="t360-rang"><div class="onglets">';
     A.sections.forEach((x) => { h += '<button type="button" data-sec="' + esc(x.cle) + '" class="' + (x === sec ? 'actif' : '') + '">' + esc(x.titre) + '<b class="nb-onglet" data-nb-onglet="' + esc(x.cle) + '" hidden></b></button>'; });
-    h += '</div></div>';
+    h += '</div>' + window.T360Widgets.plus + '</div></div>';
     if (!sec) h += '<p class="vide">Chargement…</p>';
     else if (sec.erreur) h += '<p class="vide">Salon illisible pour l’instant (' + esc(sec.erreur) + ').</p>';
     else if (!sec.messages.length) h += '<p class="vide">' + (sec.cle === 'brief' ? 'Aucun souci sur le Brief.' : 'Rien pour l’instant.') + '</p>';
     else sec.messages.forEach((m, i) => { h += '<div class="msg' + (AVEC_ETOILE.includes(sec.cle) ? ' avec-claude' : '') + '">' + etoile(sec.cle, i) + '<time>' + heure(m.ts) + '</time>' + rendreTexte(m.texte) + '</div>'; });
     zone.innerHTML = h;
-    zone.querySelector('.fermer').addEventListener('click', fermer);
+    zone.querySelector('.fermer').addEventListener('click', fermer); window.T360Widgets.brancher(zone);
     zone.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { A.onglet = b.dataset.sec; rendre(); ov.scrollTop = 0; }));
     if (sec && sec.messages) brancher(zone, sec.cle, sec.messages);
     if (sec && window.T360AdminSite) window.T360AdminSite._marquerVu(sec);
