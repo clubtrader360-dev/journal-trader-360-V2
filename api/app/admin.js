@@ -16,7 +16,7 @@
 import crypto from 'crypto';
 import { getServiceClient, requireUser } from '../tradovate/_lib/auth.js';
 import { versFil } from './_fil.js';
-import { codeValide, lireWidget } from '../_lib/widget-coach.js';
+import { lireWidget } from '../_lib/widget-coach.js';
 
 const CANAUX = [
   { cle: 'ceo', titre: 'CEO' },
@@ -64,10 +64,9 @@ async function recevoir(req, res) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'POST' && req.query && req.query.c) return recevoir(req, res);
-  // 24/12 (Manu) : le widget iPhone des coachs, lecture seule, reconnu par son code (voir _lib/widget-coach.js).
+  // 24/12 (Manu, 18h36) : le widget iPhone des coachs. Adresse ouverte, donc contenu neutre uniquement (voir _lib/widget-coach.js).
   if (req.method === 'GET' && req.query && req.query.widget === 'coach') {
-    if (!codeValide(req.headers['x-widget-coach'])) return res.status(401).json({ error: 'Code inconnu' });
-    try { return res.status(200).json({ t360: await lireWidget(getServiceClient()) }); }
+    try { const t360 = await lireWidget(getServiceClient()); res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30'); return res.status(200).json({ t360 }); }
     catch (e) { console.error('[WIDGET COACH]', e?.message || e); return res.status(500).json({ error: 'Lecture impossible' }); }
   }
   let user;
