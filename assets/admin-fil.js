@@ -175,7 +175,7 @@
         d = document.createElement('dialog'); d.id = 't360Widgets'; d.className = 't360-wdg'; d.setAttribute('aria-labelledby', 't360WidgetsTitre');
         d.innerHTML = '<div class="t360-wdg__h"><h3 id="t360WidgetsTitre">Widgets</h3><button type="button" data-fermer aria-label="Fermer">×</button></div>'
           + WIDGETS.map((w) => '<div class="t360-wdg__c"><b>' + esc(w.nom) + '</b><p>' + esc(w.texte) + '</p><a href="' + esc(w.lien) + '" target="_blank" rel="noopener">Ouvrir le widget</a></div>').join('')
-          + '<ol><li>Ouvre le lien dans l’appli Claude et accepte l’accès à Supabase.</li><li>Reste appuyé sur l’écran d’accueil, puis ajoute « Widgets » de Claude.</li><li>Reste appuyé dessus, touche « Modifier le widget » et choisis Trader 360 Coach.</li></ol>';
+          + '<ol><li>Ouvre le lien dans l’appli Claude.</li><li>Reste appuyé sur l’écran d’accueil, puis ajoute « Widgets » de Claude.</li><li>Reste appuyé dessus, touche « Modifier le widget » et choisis Trader 360 Coach.</li></ol>';
         d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-fermer]')) d.close(); });
         document.body.appendChild(d);
       }
