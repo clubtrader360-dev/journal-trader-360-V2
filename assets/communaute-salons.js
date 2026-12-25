@@ -224,10 +224,19 @@
     presentations(s, o, visibles) {
       const { esc, texte, S } = o;
       const av = (m) => (window.T360Profil ? window.T360Profil.avatar(m.user_id, m.auteur_nom, 'cs-pr__ph') : `<span class="cs-pr__ph">${esc(o.initiales(m.auteur_nom))}</span>`);
+      const carte = '<section class="cs-carte" data-cs-carte><p class="cm-attente">Chargement de la carte…</p></section>';
+      /* 25/12 10h54 (Manu) : la carte et les membres à part, en deux rubriques comme dans la Bibliothèque.
+         « Carte » : la carte seule, on arrive en haut, pas de zone d écriture. « Membres » : les présentations.
+         Une ville choisie sur la carte mène à « Membres » avec seulement ses présentations. */
+      if (S.onglet === 'carte') return { hautDePage: true, composer: 'aucun', corps: '', avant: carte };
+      const f = S.onglet === 'membres' && S.prVille ? S.prVille : null;
+      const liste = f ? visibles.filter((m) => f.uids.includes(m.user_id)) : visibles;
+      const filtre = f ? `<p class="cs-pr-filtre"><span><b>${liste.length}</b> présentation${liste.length > 1 ? 's' : ''} · ${esc(f.ville)}</span><button type="button" class="cm-lien-sourd" data-cs-pr-tout>Tout afficher</button></p>` : '';
       return {
         // 25/12 (Manu) : ordre de Discord, la présentation la plus récente en bas, et on arrive en bas.
-        avant: '<section class="cs-carte" data-cs-carte><p class="cm-attente">Chargement de la carte…</p></section>',
-        corps: visibles.length ? `<div class="cs-gal">${visibles.map((m) => `
+        avant: S.onglet === 'membres' ? '' : carte,
+        hautDePage: !!f,
+        corps: f && !liste.length ? `${filtre}<p class="cm-vide">Aucune présentation pour cette ville.</p>` : liste.length ? `${filtre}<div class="cs-gal">${liste.map((m) => `
           <article class="cs-pr" id="cm-m-${esc(m.id)}" data-cs-pr-user="${esc(m.user_id || '')}">${av(m)}
             <div class="cs-pr__b"><b>${esc(m.auteur_nom)}</b>${m.auteur_role === 'coach' ? ' <em class="cm-coach">Coach</em>' : ''}<span class="cs-sourd">${esc(o.quand(m.created_at))}</span>
               <div class="cs-pr__t" data-cs-pr-texte>${texte(String(m.contenu))}</div>
@@ -753,7 +762,9 @@
     });
     const xy = (lat, lon) => [(lon - F.LON0) * F.C * F.K, (F.LAT0 - lat) * F.K];
     const points = [...villes.values()].map((v) => ({ ...v, p: xy(v.lat, v.lon) })).filter((v) => v.p[0] > -10 && v.p[0] < F.largeur + 10 && v.p[1] > -10 && v.p[1] < F.hauteur + 10);
-    const horsCadre = [...villes.values()].filter((v) => !points.includes(v)); // DOM-TOM : listés à côté
+    // 25/12 : « points » contient des COPIES des villes, donc includes(v) répondait toujours non et TOUTES les villes
+    // de France étaient aussi listées sous « Ailleurs dans le monde ». On compare la ville et sa position.
+    const horsCadre = [...villes.values()].filter((v) => !points.some((q) => q.ville === v.ville && q.lat === v.lat && q.lon === v.lon)); // DOM-TOM : listés à côté
     horsCadre.forEach((v) => { const a = ailleurs.get(v.ville) || []; a.push(...v.gens.map((g) => g.nom)); ailleurs.set(v.ville, a); });
     const total = membres.length;
     boite.innerHTML = `<div class="cs-carte__g">
@@ -788,10 +799,13 @@
       const cartes = [...zone.querySelectorAll('article.cs-pr[data-cs-pr-user]')];
       const ok = ville ? parVille.get(ville) : null; let n = 0;
       cartes.forEach((a) => { const garde = !ok || ok.has(a.dataset.csPrUser); a.hidden = !garde; if (garde) n++; });
+      // 25/12 10h54 (Manu) : la carte a sa rubrique à elle. Les présentations ne sont plus sous la carte : on les compte, et un bouton y mène.
+      const seule = !cartes.length;
+      if (seule && ok) n = ((o.S && o.S.messages) || []).filter((m) => !m.supprime && ok.has(m.user_id)).length;
       if (selVille) selVille.value = ville || '';
       if (etat) {
         etat.hidden = !ville;
-        if (ville) { const noms = nomsVille.get(ville) || []; etat.innerHTML = `<span>${noms.length} membre${noms.length > 1 ? 's' : ''} à ${esc(ville)} · ${n} présentation${n > 1 ? 's' : ''}</span> <button type="button" class="cm-lien-sourd" data-cs-filtre-tout>Tout afficher</button><span class="cs-carte__noms">${noms.map((x) => `<i>${esc(x)}</i>`).join('')}</span>`; etat.querySelector('[data-cs-filtre-tout]').addEventListener('click', () => filtrer('')); }
+        if (ville) { const noms = nomsVille.get(ville) || []; etat.innerHTML = `<span>${noms.length} membre${noms.length > 1 ? 's' : ''} à ${esc(ville)} · ${n} présentation${n > 1 ? 's' : ''}</span>${seule && n ? ` <button type="button" class="cs-btn-l" data-cs-filtre-voir>${n > 1 ? 'Voir les ' + n + ' présentations' : 'Voir la présentation'}</button>` : ''} <button type="button" class="cm-lien-sourd" data-cs-filtre-tout>${seule ? 'Toutes les villes' : 'Tout afficher'}</button><span class="cs-carte__noms">${noms.map((x) => `<i>${esc(x)}</i>`).join('')}</span>`; etat.querySelector('[data-cs-filtre-tout]').addEventListener('click', () => filtrer('')); const voir = etat.querySelector('[data-cs-filtre-voir]'); if (voir) voir.addEventListener('click', () => { o.S.prVille = { ville, uids: [...ok] }; o.S.onglet = 'membres'; o.rendreSalon(); }); }
       }
     };
     if (selVille) selVille.addEventListener('change', () => filtrer(selVille.value));
@@ -1122,6 +1136,8 @@
     const carte = centre.querySelector('[data-cs-carte]');
     if (carte) carteMembres(carte, o).catch((e) => { carte.innerHTML = `<p class="cm-vide">La carte n’a pas pu être chargée.</p>`; console.warn('[CARTE]', e && e.message); });
 
+    // Présentations : retirer le tri par ville dans « Membres »
+    centre.querySelectorAll('[data-cs-pr-tout]').forEach((b) => b.addEventListener('click', () => { o.S.prVille = null; o.rendreSalon(); }));
     // Présentations : déplier le texte d une carte
     centre.querySelectorAll('[data-cs-pr-plus]').forEach((b) => b.addEventListener('click', () => {
       const t = b.parentElement.querySelector('[data-cs-pr-texte]'); const ouvert = t.classList.toggle('est-ouvert');
