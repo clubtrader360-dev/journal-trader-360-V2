@@ -524,7 +524,13 @@ try {
      Les Reels « Séance du JJ/MM/AAAA expliquée en vidéo » sortent de Reels éducatifs et vont dans leur propre
      rubrique. Rien n est réécrit en base : c est l affichage qui les range (la production ne bouge pas tant que
      ce code n est pas publié). Une rubrique « seances » créée un jour dans le réglage des salons prend le relais. */
-  const SANS_TOUS = ['bibliotheque'];
+  const SANS_TOUS = ['bibliotheque', 'presentations'];
+  /* 25/12 10h54 (Manu, appli) : « dans Présentations, la carte et les membres à part, c est pas visuel sinon.
+     Des sous-rubriques comme dans la Bibliothèque. » Deux rubriques d affichage, sans « Toutes ». Rien n est
+     écrit en base : toutes les présentations sont dans « Membres », la carte est seule dans « Carte ».
+     « Membres » est la première : le salon s ouvre toujours sur la dernière présentation, en bas (règle de
+     Discord actée le matin même pour tous les salons). L ordre des deux rubriques reste à trancher par Manu. */
+  const ONGLETS_PRESENTATIONS = [{ id: 'membres', nom: 'Membres', icone: '👋', type: 'vue' }, { id: 'carte', nom: 'Carte', icone: '🗺️', type: 'vue' }];
   const ONGLET_SEANCES = { id: 'seances', nom: 'Reels des séances', icone: '🎥' };
   /* 25/12 9h24 (Manu, capture des cartes restées sous les séries) : « mets ça ailleurs, range-moi tout ».
      Reels éducatifs ne garde que les séries. Les vidéos isolées vont dans leur rubrique « Autres vidéos ». */
@@ -534,6 +540,7 @@ try {
   }
   /** La rubrique où une ressource de la Bibliothèque s affiche (celle de la base, sauf pour les Reels). */
   function rubriqueDe(m) {
+    if (m && m.salon_id === 'presentations') return m.onglet || 'membres';
     if (!m || m.salon_id !== 'bibliotheque' || m.onglet !== 'reels') return m ? m.onglet : null;
     if (estReelSeance(m)) return 'seances';
     const serie = !!(m.piece && (m.piece.reels_serie || m.piece.reels_nouveau)) || /^\**\s*(nouveau\s*·\s*)?S[ée]rie\s+\d+\s*·/i.test(String(m.contenu || ''));
@@ -541,6 +548,7 @@ try {
   }
   function ongletsDe(s) {
     const l = Array.isArray(s.onglets) ? s.onglets : [];
+    if (s.id === 'presentations') return l.length ? l : ONGLETS_PRESENTATIONS;
     if (s.id !== 'bibliotheque') return l;
     const i = l.findIndex((o) => o.id === 'reels');
     if (i < 0) return l;
@@ -743,7 +751,7 @@ try {
     const reponse = S.repondreA ? (S.messages.find((m) => m.id === S.repondreA) || null) : null;
     const epingles = S.messages.filter((m) => m.epingle && !m.supprime);
     const visibles = S.messages.filter((m) => dansOnglet(m, S.onglet));
-    const rubriques = ongletsDe(s).filter((o) => o.type !== 'statut');
+    const rubriques = ongletsDe(s).filter((o) => o.type !== 'statut' && o.type !== 'vue');
     const ongletActuel = ongletsDe(s).find((o) => o.id === S.onglet);
     const panneau = ''; // le panneau « en ligne » est retiré (réunion du 02/12)
     const forum = FORUMS.includes(s.id);
@@ -804,7 +812,7 @@ try {
         ${htmlOnglets(s)}
         </div>
         ${V.enBasAuTelephone && petitEcran ? '' : (V.avant || '')}
-        ${!forum && !V.sansEpingles && epingles.length && S.onglet === 'tous' ? `<div class="cm-epingles">${epingles.map((m) => `<button type="button" class="cm-epingles__item" data-cm-cible="${esc(m.id)}">📌 Épinglé · ${esc(String(m.contenu).slice(0, 90))}${String(m.contenu).length > 90 ? '…' : ''}</button>`).join('')}</div>` : ''}
+        ${!forum && !V.sansEpingles && epingles.length && (S.onglet === 'tous' || (s.id === 'presentations' && S.onglet === 'membres')) ? `<div class="cm-epingles">${epingles.map((m) => `<button type="button" class="cm-epingles__item" data-cm-cible="${esc(m.id)}">📌 Épinglé · ${esc(String(m.contenu).slice(0, 90))}${String(m.contenu).length > 90 ? '…' : ''}</button>`).join('')}</div>` : ''}
         <div class="cm-fil-principal ${V.classeFil || ''}" data-cm-fil>${fil}</div>
         ${SALONS_RISQUE.includes(s.id) ? '<p class="cm-risque">Résultats passés, non représentatifs des résultats futurs. Le trading comporte un risque de perte en capital.</p>' : ''}
         ${V.enBasAuTelephone && petitEcran ? (V.avant || '') : ''}
@@ -840,7 +848,7 @@ try {
     // Retour sur « Live » = on la retrouve telle quelle (pas de rechargement, pas de reconnexion).
     if (vue === 'live' && Salle.dedans()) { S.vue = 'live'; Salle.montrer(); majNav('live'); return; }
     Salle.auFond();
-    if (S.vue !== vue) { S.forumDetail = false; S.onglet = 'tous'; S.selection = null; S.nouvelle = false; S.resSeance = null; S.resParent = null; S.menuAlerte = false; }
+    if (S.vue !== vue) { S.forumDetail = false; S.onglet = 'tous'; S.prVille = null; S.selection = null; S.nouvelle = false; S.resSeance = null; S.resParent = null; S.menuAlerte = false; }
     S.vue = vue;
     S.repondreA = null;
     S.ouverts = new Set();
@@ -879,7 +887,7 @@ try {
         if (racine) { S.selection = racine; S.onglet = 'tous'; }
       }
       // Un lien vers une ressource d un salon sans « Toutes » : on ouvre SA rubrique.
-      if (cible && SANS_TOUS.includes(vue)) { const mc = S.messages.find((m) => m.id === cible); if (mc && rubriqueDe(mc)) S.onglet = rubriqueDe(mc); }
+      if (cible && SANS_TOUS.includes(vue)) { const mc = S.messages.find((m) => m.id === cible); if (mc && rubriqueDe(mc)) { S.onglet = rubriqueDe(mc); S.prVille = null; } }
       rendreSalon();
       marquerLu(vue);
       if (cible) {
@@ -984,7 +992,7 @@ try {
     if (d.cmSel) { S.forumDetail = true; S.selection = d.cmSel; S.nouvelle = false; S.repondreA = null; rendreSalon(); const det = document.querySelector('#communauteApp .cm-forum__detail'); if (det) { decoller(); det.scrollIntoView({ block: 'start' }); } return; }
     if (d.cmNouvelle !== undefined) { S.nouvelle = true; S.repondreA = null; rendreSalon(); return; }
     if (d.cmNouvelleAnnuler !== undefined) { S.nouvelle = false; rendreSalon(); return; }
-    if (d.cmOnglet) { S.onglet = d.cmOnglet; S.selection = null; S.nouvelle = false; S.resSeance = null; rendreSalon(); return; }
+    if (d.cmOnglet) { S.onglet = d.cmOnglet; S.prVille = null; S.selection = null; S.nouvelle = false; S.resSeance = null; rendreSalon(); return; }
     if (d.cmRepondre) { S.repondreA = d.cmRepondre; S.ouverts.add(d.cmRepondre); rendreSalon(); return; }
     if (d.cmAnnulerReponse !== undefined) { S.repondreA = null; rendreSalon(); return; }
     if (d.cmDeplier) { S.ouverts.add(d.cmDeplier); rendreSalon(); return; }
