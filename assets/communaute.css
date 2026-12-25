@@ -2538,6 +2538,24 @@ html:not(.t360-appli) #communauteApp .ac-eco2__pied { font-size: 12px; text-alig
 #communauteApp .cs-serie__l i { font-style: normal; color: var(--cm-sourd); }
 #communauteApp .cs-serie__x { font-size: 13px; color: var(--cm-doux); margin-top: 2px; }
 #communauteApp .cs-serie__a { display: flex; gap: 8px; margin-top: 10px; }
+/* 25/12 9h06 (Manu) : les réseaux en icônes cliquables, comme dans Prog 360 (mêmes dessins, teintés en or). */
+#communauteApp .cs-serie__l.cs-serie__l--ic { flex-wrap: nowrap; white-space: nowrap; gap: 8px; margin-top: 6px; overflow: visible; font-size: 13px; }
+#communauteApp .cs-serie__l a.cs-reseau { flex: none; width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--cm-or-bord); background: var(--cm-or-fond); color: var(--cm-or); transition: transform .18s cubic-bezier(0.16, 1, 0.3, 1), border-color .18s cubic-bezier(0.16, 1, 0.3, 1); }
+#communauteApp .cs-serie__l a.cs-reseau:hover { text-decoration: none; border-color: var(--cm-or); transform: translateY(-1px); }
+#communauteApp .cs-serie__l a.cs-reseau:focus-visible { outline: 2px solid var(--cm-or); outline-offset: 2px; }
+#communauteApp .cs-serie__l a.cs-reseau i { width: 20px; height: 20px; display: block; background: var(--cm-or); -webkit-mask: var(--cs-reseau) center / contain no-repeat; mask: var(--cs-reseau) center / contain no-repeat; }
+#communauteApp .cs-reseau--instagram { --cs-reseau: url(/assets/reseaux/instagram-or.png); }
+#communauteApp .cs-reseau--tiktok { --cs-reseau: url(/assets/reseaux/tiktok-or.png); }
+#communauteApp .cs-reseau--youtube { --cs-reseau: url(/assets/reseaux/youtube-or.png); }
+#communauteApp .cs-reseau--facebook { --cs-reseau: url(/assets/reseaux/facebook-or.png); }
+/* 25/12 9h05 (Manu) : le bloc unique des Reels de séance. Une ligne = la séance à gauche, son Reel à droite. */
+#communauteApp .cs-serie--seances .cs-serie__p li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+#communauteApp .cs-serie--seances .cs-serie__pt { flex: 1; min-width: 0; }
+#communauteApp .cs-serie--seances .cs-serie__pt b { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#communauteApp .cs-serie--seances .cs-serie__pt b span { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 13px; color: inherit; }
+#communauteApp .cs-serie--seances .cs-serie__l.cs-serie__l--ic { margin-top: 0; }
+#communauteApp .cs-serie__suppr { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 8px; font-size: 13px; line-height: 1; }
+#communauteApp .cs-serie__suppr:hover { color: var(--cm-encre); background: var(--cm-or-fond); }
 #communauteApp .cs-serie-n { display: flex; gap: 14px; align-items: flex-start; padding: 14px 18px; margin-bottom: 14px; border: 1px solid var(--cm-or-bord); border-radius: 14px; background: var(--cm-surface); }
 #communauteApp .cs-serie-n__k { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cm-or); border: 1px solid var(--cm-or-bord); }
 #communauteApp .cs-serie-n__b { flex: 1; min-width: 0; }

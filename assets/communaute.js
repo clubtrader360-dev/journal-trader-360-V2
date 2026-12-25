@@ -518,7 +518,23 @@ try {
   }
 
   /** Les onglets d un salon : « Tous » + ceux de la base. Les onglets « statut » se calculent. */
-  function ongletsDe(s) { return Array.isArray(s.onglets) ? s.onglets : []; }
+  /* 25/12 9h05 (Manu, Bibliothèque > Reels éducatifs) : « c est pas propre. Regroupe tous les Reels sur les
+     positions dans un même bloc, comme les blocs des séries. Crée une nouvelle rubrique comme Reels éducatifs
+     mais avec un autre nom. Pas besoin de la rubrique Tous, c est déjà bien trié. »
+     Les Reels « Séance du JJ/MM/AAAA expliquée en vidéo » sortent de Reels éducatifs et vont dans leur propre
+     rubrique. Rien n est réécrit en base : c est l affichage qui les range (la production ne bouge pas tant que
+     ce code n est pas publié). Une rubrique « seances » créée un jour dans le réglage des salons prend le relais. */
+  const SANS_TOUS = ['bibliotheque'];
+  const ONGLET_SEANCES = { id: 'seances', nom: 'Reels des séances', icone: '🎥' };
+  function estReelSeance(m) {
+    return !!m && m.salon_id === 'bibliotheque' && (m.onglet === 'seances' || (m.onglet === 'reels' && /^\**\s*S[ée]ance du \d{1,2}\/\d{1,2}\/\d{2,4}/i.test(String(m.contenu || ''))));
+  }
+  function ongletsDe(s) {
+    const l = Array.isArray(s.onglets) ? s.onglets : [];
+    if (s.id !== 'bibliotheque' || l.some((o) => o.id === 'seances')) return l;
+    const i = l.findIndex((o) => o.id === 'reels');
+    return i < 0 ? l : [...l.slice(0, i + 1), ONGLET_SEANCES, ...l.slice(i + 1)];
+  }
   /** Un fil est « résolu » quand un coach y a répondu (questions, positions à corriger). */
   const resolu = (m) => (S.reponses[m.id] || []).some((r) => r.auteur_role === 'coach' && !r.supprime);
   function dansOnglet(m, o) {
@@ -526,7 +542,7 @@ try {
     if (o === 'sans' || o === 'attente') return !resolu(m);
     if (o === 'resolues' || o === 'corrigees') return resolu(m);
     if (o === 'miennes') return m.user_id === S.moi;
-    return m.onglet === o;
+    return (estReelSeance(m) ? 'seances' : m.onglet) === o;
   }
   function htmlRoles(uid) {
     const ids = ((S.rolesDe || {})[uid] || []).filter((id) => S.roles && S.roles[id]).sort((a, b) => S.roles[a].ordre - S.roles[b].ordre);
@@ -679,7 +695,7 @@ try {
     const vivants = S.messages.filter((m) => !m.supprime);
     const compte = (id) => vivants.filter((m) => dansOnglet(m, id)).length;
     return `<nav class="cm-onglets" role="tablist" aria-label="Onglets du salon">
-      <button type="button" role="tab" class="cm-onglet ${S.onglet === 'tous' ? 'est-actif' : ''}" aria-selected="${S.onglet === 'tous'}" data-cm-onglet="tous">${s.id === 'pieges' ? 'Tous' : 'Toutes'}<b class="cm-onglet__n">${vivants.length}</b></button>
+      ${SANS_TOUS.includes(s.id) ? '' : `<button type="button" role="tab" class="cm-onglet ${S.onglet === 'tous' ? 'est-actif' : ''}" aria-selected="${S.onglet === 'tous'}" data-cm-onglet="tous">${s.id === 'pieges' ? 'Tous' : 'Toutes'}<b class="cm-onglet__n">${vivants.length}</b></button>`}
       ${ong.map((o) => { const n = compte(o.id); return `<button type="button" role="tab" class="cm-onglet ${S.onglet === o.id ? 'est-actif' : ''}" aria-selected="${S.onglet === o.id}" data-cm-onglet="${esc(o.id)}"><span aria-hidden="true">${esc(o.icone || '')}</span> ${esc(o.nom)}${n ? `<b class="cm-onglet__n">${n}</b>` : ''}</button>`; }).join('')}
     </nav>`;
   }
@@ -700,7 +716,7 @@ try {
 
   /** Les outils prêtés aux vues de salon (assets/communaute-salons.js). */
   function outils() {
-    return { S, esc, texte, quand, initiales, sb, htmlMessage, dansOnglet, resolu, ongletsDe,
+    return { S, esc, texte, quand, initiales, sb, htmlMessage, dansOnglet, resolu, ongletsDe, estReelSeance,
       recharger: async () => { await chargerSalon(S.vue); rendreSalon(); },
       aller, quitterVers: (c) => quitterVers(c), rendreSalon, deposerPhotos: (f) => televerserPhotos(f, 4) };
   }
@@ -709,6 +725,8 @@ try {
     const centre = document.querySelector('#communauteApp [data-cm-centre]');
     const s = salonCourant();
     if (!s) { centre.innerHTML = '<p class="cm-vide">Ce salon n’existe pas, ou tu n’y as pas accès.</p>'; return; }
+    // Un salon sans « Toutes » (la Bibliothèque) s ouvre sur sa première rubrique.
+    if (SANS_TOUS.includes(s.id) && S.onglet === 'tous' && ongletsDe(s).length) S.onglet = ongletsDe(s)[0].id;
     const reserve = !S.coach && S.ecrire && S.ecrire[s.id] === false;
     const reponse = S.repondreA ? (S.messages.find((m) => m.id === S.repondreA) || null) : null;
     const epingles = S.messages.filter((m) => m.epingle && !m.supprime);
@@ -845,6 +863,8 @@ try {
         const racine = S.messages.find((m) => m.id === cible) ? cible : Object.keys(S.reponses).find((p) => (S.reponses[p] || []).some((r) => r.id === cible));
         if (racine) { S.selection = racine; S.onglet = 'tous'; }
       }
+      // Un lien vers une ressource d un salon sans « Toutes » : on ouvre SA rubrique.
+      if (cible && SANS_TOUS.includes(vue)) { const mc = S.messages.find((m) => m.id === cible); if (mc && (mc.onglet || estReelSeance(mc))) S.onglet = estReelSeance(mc) ? 'seances' : mc.onglet; }
       rendreSalon();
       marquerLu(vue);
       if (cible) {

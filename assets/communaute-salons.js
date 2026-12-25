@@ -194,9 +194,11 @@
       const ic = { reels: '🎬', indicateur: '📈', livres: '📖', archives: '🗂️' };
       // 16/12 (Manu) : dans Reels éducatifs, une série = un bloc, comme sur Discord (cover, titre,
       // parties collées, liens nommés Instagram · TikTok · YouTube · Facebook). Le reste en cartes.
+      // 25/12 9h05 (Manu) : tous les Reels de séance dans UN bloc, comme les blocs des séries (rubrique à part).
+      const seances = visibles.filter((m) => o.estReelSeance(m));
       const series = visibles.filter(estSerie).sort((a, b) => numSerie(a) - numSerie(b));
       const nouveaux = visibles.filter((m) => m.piece && m.piece.reels_nouveau);
-      const autres = visibles.filter((m) => !estSerie(m) && !(m.piece && m.piece.reels_nouveau));
+      const autres = visibles.filter((m) => !estSerie(m) && !(m.piece && m.piece.reels_nouveau) && !o.estReelSeance(m));
       // 25/12 (Manu) : ordre de Discord, le plus ancien en haut et le plus récent en bas (on arrive en bas).
       const cartes = autres.map((m) => {
           if (m.onglet === 'livres') return carteLivre(m, o);
@@ -206,7 +208,7 @@
             ${desc ? `<div class="cs-li__s">${texte(desc.slice(0, 160))}</div>` : ''}
             <div class="cs-li__a">${lien ? `<a class="cs-btn-l" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Ouvrir</a>` : ''}${S.coach ? `<button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}</div></article>`;
         }).join('');
-      const blocs = series.map((m) => blocSerie(m, o)).join('');
+      const blocs = (seances.length ? blocSeances(seances, o) : '') + series.map((m) => blocSerie(m, o)).join('');
       const nouv = nouveaux.map((m) => blocNouveau(m, o)).join('');
       return {
         sansEpingles: true,
@@ -282,12 +284,43 @@
     });
     return res;
   }
+  /* 25/12 9h06 (Manu) : « à la place de mettre Insta, Facebook, YouTube, des icônes cliquables, comme dans
+     Prog 360 ». Mêmes dessins que Prog 360 (assets/reseaux, déjà dans ce dépôt), teintés en or. Le nom du réseau
+     reste lu par les lecteurs d écran et s affiche au survol. Un lien d un autre site garde son nom en toutes lettres. */
+  const ICONES = { Instagram: 'instagram', TikTok: 'tiktok', YouTube: 'youtube', Facebook: 'facebook' };
+  function lienReseau(n, u, esc) {
+    const ic = ICONES[n];
+    return ic
+      ? `<a class="cs-reseau cs-reseau--${ic}" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(n)}" title="${esc(n)}"><i aria-hidden="true"></i></a>`
+      : `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`;
+  }
+  /** Le bloc unique des Reels de séance : une ligne par Reel, de la plus ancienne à la plus récente. */
+  function blocSeances(ms, o) {
+    const { esc, S } = o;
+    const jour = (m) => { const d = String(m.contenu || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); return d ? new Date(Number(d[3].length === 2 ? '20' + d[3] : d[3]), Number(d[2]) - 1, Number(d[1])).getTime() : new Date(m.created_at).getTime(); };
+    const tries = ms.slice().sort((a, b) => jour(a) - jour(b) || new Date(a.created_at) - new Date(b.created_at));
+    const vus = {};
+    const ps = tries.map((m) => {
+      const titre0 = premiere(m.contenu).replace(/\s*expliqu[ée]e en vid[ée]o\s*$/i, '').replace(/https?:\/\/\S+/g, '').trim() || 'Séance';
+      vus[titre0] = (vus[titre0] || 0) + 1;
+      const lien = (String(m.contenu).match(/https?:\/\/[^\s)]+/) || [])[0];
+      const nom = lien && /instagram\.com/i.test(lien) ? 'Instagram' : lien && /tiktok\.com/i.test(lien) ? 'TikTok' : lien && /youtu/i.test(lien) ? 'YouTube' : lien && /facebook\.com/i.test(lien) ? 'Facebook' : 'Ouvrir';
+      return { id: m.id, titre: titre0 + (vus[titre0] > 1 ? ' (' + vus[titre0] + ')' : ''), liens: lien ? [[nom, lien]] : [], texte: [],
+        plus: S.coach ? `<button type="button" class="cs-lien-sourd cs-serie__suppr" data-cm-supprimer="${esc(m.id)}" aria-label="Supprimer ce Reel" title="Supprimer ce Reel">✕</button>` : '' };
+    });
+    return `<article class="cs-serie cs-serie--seances">
+      <div class="cs-serie__k">${ps.length} Reel${ps.length > 1 ? 's' : ''}</div>
+      <h3 class="cs-serie__t">Les séances expliquées en vidéo</h3>
+      <div class="cs-serie__s">Le Reel explicatif de chaque séance, publié dans Résultats des séances.</div>
+      <div class="cs-serie__corps">${htmlParties(ps, o)}</div></article>`;
+  }
   function htmlParties(ps, o) {
     const { esc, texte } = o;
     return `<ol class="cs-serie__p">${ps.map((p) => {
       const m = p.titre.match(/^(.*?)\s*·\s*(\d{2}\/\d{2}\/\d{4})$/);
-      return `<li><div class="cs-serie__pt"><b>${esc(m ? m[1] : p.titre)}</b>${m ? `<span>${esc(m[2])}</span>` : ''}</div>
-        ${p.liens.length ? `<div class="cs-serie__l">${p.liens.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join('<i>·</i>')}</div>` : ''}
+      const t = esc(m ? m[1] : p.titre);
+      return `<li${p.id ? ` id="cm-m-${esc(p.id)}"` : ''}><div class="cs-serie__pt"><b>${p.id ? t.replace(/(\d{1,2}\/\d{1,2}\/\d{2,4})/, '<span>$1</span>') : t}</b>${m ? `<span>${esc(m[2])}</span>` : ''}</div>
+        ${p.liens.length ? `<div class="cs-serie__l cs-serie__l--ic">${p.liens.map(([n, u]) => lienReseau(n, u, esc)).join('')}</div>` : ''}${p.plus || ''}
         ${p.texte.length ? `<div class="cs-serie__x">${texte(p.texte.join('\n'))}</div>` : ''}</li>`;
     }).join('')}</ol>`;
   }
