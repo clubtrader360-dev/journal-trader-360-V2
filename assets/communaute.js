@@ -1236,7 +1236,8 @@ try {
      entière n a aucune raison de défiler : si elle a bougé, on la remet en haut. Jamais pendant une saisie,
      le clavier du téléphone déplace l écran exprès pour montrer le champ. */
   function pageEnHaut() {
-    if (!document.documentElement.classList.contains('cm-ouverte')) return;
+    const h = document.documentElement.classList;
+    if (!h.contains('cm-ouverte') || h.contains('t360-appli')) return; // 25/12 10h52 : jamais dans l appli installée (pas de barre d adresse, et l iPhone floutait le bandeau du haut)
     const a = document.activeElement;
     if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
     const vv = window.visualViewport;
