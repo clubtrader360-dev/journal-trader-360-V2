@@ -122,7 +122,7 @@
     questions(s, o) {
       const { esc, S } = o;
       return {
-        sansNouvelle: true,
+        sansNouvelle: true, enBasAuTelephone: true,
         avant: S.onglet === 'tous' || S.onglet === 'sans' || S.onglet === 'miennes' ? `<section class="cs-ask">
           <textarea data-cs-question rows="2" maxlength="4000" placeholder="Pose ta question : sois précis (contexte, capture, ce que tu as essayé)…" aria-label="Ta question"></textarea>
           <div class="cs-ask__sugg" data-cs-sugg hidden></div>
@@ -194,10 +194,15 @@
       const ic = { reels: '🎬', indicateur: '📈', livres: '📖', archives: '🗂️' };
       // 16/12 (Manu) : dans Reels éducatifs, une série = un bloc, comme sur Discord (cover, titre,
       // parties collées, liens nommés Instagram · TikTok · YouTube · Facebook). Le reste en cartes.
+      // 25/12 9h05 (Manu) : tous les Reels de séance dans UN bloc, comme les blocs des séries (rubrique à part).
+      const seances = visibles.filter((m) => o.estReelSeance(m));
       const series = visibles.filter(estSerie).sort((a, b) => numSerie(a) - numSerie(b));
       const nouveaux = visibles.filter((m) => m.piece && m.piece.reels_nouveau);
-      const autres = visibles.filter((m) => !estSerie(m) && !(m.piece && m.piece.reels_nouveau));
-      const cartes = autres.slice().reverse().map((m) => {
+      // 25/12 9h24 (Manu) : les vidéos isolées quittent Reels éducatifs pour un bloc dans « Autres vidéos ».
+      const videos = visibles.filter((m) => o.rubriqueDe(m) === 'videos');
+      const autres = visibles.filter((m) => !estSerie(m) && !(m.piece && m.piece.reels_nouveau) && !o.estReelSeance(m) && o.rubriqueDe(m) !== 'videos');
+      // 25/12 (Manu) : ordre de Discord, le plus ancien en haut et le plus récent en bas (on arrive en bas).
+      const cartes = autres.map((m) => {
           if (m.onglet === 'livres') return carteLivre(m, o);
           const lien = (String(m.contenu).match(/(?<!\]\()https?:\/\/[^\s)]+/) || [])[0];
           const desc = reste(m.contenu).replace(/(?<!\]\()https?:\/\/[^\s)]+/g, '').trim();
@@ -205,11 +210,11 @@
             ${desc ? `<div class="cs-li__s">${texte(desc.slice(0, 160))}</div>` : ''}
             <div class="cs-li__a">${lien ? `<a class="cs-btn-l" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Ouvrir</a>` : ''}${S.coach ? `<button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}</div></article>`;
         }).join('');
-      const blocs = series.map((m) => blocSerie(m, o)).join('');
-      const nouv = nouveaux.slice().reverse().map((m) => blocNouveau(m, o)).join('');
+      const blocs = (seances.length ? blocSeances(seances, o) : '') + (videos.length ? blocVideos(videos, o) : '') + series.map((m) => blocSerie(m, o)).join('');
+      const nouv = nouveaux.map((m) => blocNouveau(m, o)).join('');
       return {
-        hautDePage: true, sansEpingles: true,
-        corps: visibles.length ? `${nouv}${blocs ? `<div class="cs-series">${blocs}</div>` : ''}${cartes ? `${blocs ? '<div class="cs-series__autres">Autres vidéos</div>' : ''}<div class="cs-lib">${cartes}</div>` : ''}` : null,
+        sansEpingles: true,
+        corps: visibles.length ? `${blocs ? `<div class="cs-series">${blocs}</div>` : ''}${cartes ? `${blocs ? '<div class="cs-series__autres">Autres vidéos</div>' : ''}<div class="cs-lib">${cartes}</div>` : ''}${nouv}` : null,
         composer: 'replie', publier: 'Ajouter une ressource',
         aide: '<b>1re ligne</b> : le titre. Puis une phrase et le lien. Choisis la rubrique. Pour un lien sur un mot : [le mot](https://…).',
       };
@@ -220,9 +225,9 @@
       const { esc, texte, S } = o;
       const av = (m) => (window.T360Profil ? window.T360Profil.avatar(m.user_id, m.auteur_nom, 'cs-pr__ph') : `<span class="cs-pr__ph">${esc(o.initiales(m.auteur_nom))}</span>`);
       return {
-        hautDePage: true,
+        // 25/12 (Manu) : ordre de Discord, la présentation la plus récente en bas, et on arrive en bas.
         avant: '<section class="cs-carte" data-cs-carte><p class="cm-attente">Chargement de la carte…</p></section>',
-        corps: visibles.length ? `<div class="cs-gal">${visibles.slice().reverse().map((m) => `
+        corps: visibles.length ? `<div class="cs-gal">${visibles.map((m) => `
           <article class="cs-pr" id="cm-m-${esc(m.id)}" data-cs-pr-user="${esc(m.user_id || '')}">${av(m)}
             <div class="cs-pr__b"><b>${esc(m.auteur_nom)}</b>${m.auteur_role === 'coach' ? ' <em class="cm-coach">Coach</em>' : ''}<span class="cs-sourd">${esc(o.quand(m.created_at))}</span>
               <div class="cs-pr__t" data-cs-pr-texte>${texte(String(m.contenu))}</div>
@@ -254,6 +259,7 @@
       };
     },
   };
+  const EN_VIE = ['bibliotheque', 'presentations', 'boutique', 'pieges'];
   const S0 = (o) => o.S;
 
   /* Un livre : la couverture publiée sur Discord, le résumé, et « Les 10 concepts clés »
@@ -281,12 +287,58 @@
     });
     return res;
   }
+  /* 25/12 9h06 (Manu) : « à la place de mettre Insta, Facebook, YouTube, des icônes cliquables, comme dans
+     Prog 360 ». Mêmes dessins que Prog 360 (assets/reseaux, déjà dans ce dépôt), teintés en or. Le nom du réseau
+     reste lu par les lecteurs d écran et s affiche au survol. Un lien d un autre site garde son nom en toutes lettres. */
+  const ICONES = { Instagram: 'instagram', TikTok: 'tiktok', YouTube: 'youtube', Facebook: 'facebook' };
+  function lienReseau(n, u, esc) {
+    const ic = ICONES[n];
+    return ic
+      ? `<a class="cs-reseau cs-reseau--${ic}" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(n)}" title="${esc(n)}"><i aria-hidden="true"></i></a>`
+      : `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`;
+  }
+  /** Le bloc unique des Reels de séance : une ligne par Reel, de la plus ancienne à la plus récente. */
+  function blocSeances(ms, o) {
+    const { esc, S } = o;
+    const jour = (m) => { const d = String(m.contenu || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); return d ? new Date(Number(d[3].length === 2 ? '20' + d[3] : d[3]), Number(d[2]) - 1, Number(d[1])).getTime() : new Date(m.created_at).getTime(); };
+    const tries = ms.slice().sort((a, b) => jour(a) - jour(b) || new Date(a.created_at) - new Date(b.created_at));
+    const vus = {};
+    const ps = tries.map((m) => {
+      const titre0 = premiere(m.contenu).replace(/\s*expliqu[ée]e en vid[ée]o\s*$/i, '').replace(/https?:\/\/\S+/g, '').trim() || 'Séance';
+      vus[titre0] = (vus[titre0] || 0) + 1;
+      const lien = (String(m.contenu).match(/https?:\/\/[^\s)]+/) || [])[0];
+      const nom = lien && /instagram\.com/i.test(lien) ? 'Instagram' : lien && /tiktok\.com/i.test(lien) ? 'TikTok' : lien && /youtu/i.test(lien) ? 'YouTube' : lien && /facebook\.com/i.test(lien) ? 'Facebook' : 'Ouvrir';
+      return { id: m.id, chiffres: true, titre: titre0 + (vus[titre0] > 1 ? ' (' + vus[titre0] + ')' : ''), liens: lien ? [[nom, lien]] : [], texte: [],
+        plus: S.coach ? `<button type="button" class="cs-lien-sourd cs-serie__suppr" data-cm-supprimer="${esc(m.id)}" aria-label="Supprimer ce Reel" title="Supprimer ce Reel">✕</button>` : '' };
+    });
+    return `<article class="cs-serie cs-serie--seances">
+      <div class="cs-serie__k">${ps.length} Reel${ps.length > 1 ? 's' : ''}</div>
+      <h3 class="cs-serie__t">Les séances expliquées en vidéo</h3>
+      <div class="cs-serie__s">Le Reel explicatif de chaque séance, publié dans Résultats des séances.</div>
+      <div class="cs-serie__corps">${htmlParties(ps, o)}</div></article>`;
+  }
+  /** 25/12 9h24 (Manu : « mets ça ailleurs, range-moi tout ») : les vidéos isolées dans UN bloc, comme les séries. */
+  function blocVideos(ms, o) {
+    const { esc, S } = o;
+    const ps = ms.map((m) => {
+      const lien = (String(m.contenu).match(/(?<!\]\()https?:\/\/[^\s)]+/) || [])[0];
+      const nom = lien && /instagram\.com/i.test(lien) ? 'Instagram' : lien && /tiktok\.com/i.test(lien) ? 'TikTok' : lien && /youtu/i.test(lien) ? 'YouTube' : lien && /facebook\.com/i.test(lien) ? 'Facebook' : 'Ouvrir';
+      const desc = reste(m.contenu).replace(/(?<!\]\()https?:\/\/[^\s)]+/g, '').split('\n').map((x) => x.trim()).filter(Boolean);
+      return { id: m.id, titre: premiere(m.contenu).replace(/https?:\/\/\S+/g, '').trim() || 'Vidéo', liens: lien ? [[nom, lien]] : [], texte: desc,
+        plus: S.coach ? `<button type="button" class="cs-lien-sourd cs-serie__suppr" data-cm-supprimer="${esc(m.id)}" aria-label="Supprimer cette vidéo" title="Supprimer cette vidéo">✕</button>` : '' };
+    });
+    return `<article class="cs-serie cs-serie--videos">
+      <div class="cs-serie__k">${ps.length} vidéo${ps.length > 1 ? 's' : ''}</div>
+      <h3 class="cs-serie__t">Autres vidéos</h3>
+      <div class="cs-serie__corps">${htmlParties(ps, o)}</div></article>`;
+  }
   function htmlParties(ps, o) {
     const { esc, texte } = o;
     return `<ol class="cs-serie__p">${ps.map((p) => {
       const m = p.titre.match(/^(.*?)\s*·\s*(\d{2}\/\d{2}\/\d{4})$/);
-      return `<li><div class="cs-serie__pt"><b>${esc(m ? m[1] : p.titre)}</b>${m ? `<span>${esc(m[2])}</span>` : ''}</div>
-        ${p.liens.length ? `<div class="cs-serie__l">${p.liens.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join('<i>·</i>')}</div>` : ''}
+      const t = esc(m ? m[1] : p.titre);
+      return `<li${p.id ? ` id="cm-m-${esc(p.id)}"` : ''}><div class="cs-serie__pt"><b>${p.chiffres ? t.replace(/(\d{1,2}\/\d{1,2}\/\d{2,4})/, '<span>$1</span>') : t}</b>${m ? `<span>${esc(m[2])}</span>` : ''}</div>
+        ${p.liens.length ? `<div class="cs-serie__l cs-serie__l--ic">${p.liens.map(([n, u]) => lienReseau(n, u, esc)).join('')}</div>` : ''}${p.plus || ''}
         ${p.texte.length ? `<div class="cs-serie__x">${texte(p.texte.join('\n'))}</div>` : ''}</li>`;
     }).join('')}</ol>`;
   }
@@ -1165,7 +1217,10 @@
   }
 
   window.CommunauteSalons = {
-    vue: (s, o, visibles) => { const f = VUES[s.id]; return f ? f(s, o, visibles) : null; },
+    /* 25/12 9h35 (Manu, capture) : deux blocs « NOUVEAU » (série 7 partie 9, série 8 partie 1) traînaient seuls en
+       bas de Reels éducatifs. Ils sont SUPPRIMÉS en base depuis le 15 et le 16/12, mais ces vues en cartes
+       affichaient tout ce qu elles recevaient, supprimé ou non. Elles ne reçoivent plus que les ressources en vie. */
+    vue: (s, o, visibles) => { const f = VUES[s.id]; return f ? f(s, o, EN_VIE.includes(s.id) ? visibles.filter((m) => !m.supprime) : visibles) : null; },
     brancher: (centre, s, o) => { brancher(centre, s, o).catch((e) => console.warn('[COMMUNAUTÉ] vue', s.id, e && e.message)); },
     _resultatR: resultatR,
     _lire: (t) => lireResultats(t),

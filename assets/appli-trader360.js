@@ -215,6 +215,8 @@
   html.t360-appli #communauteApp .cm-centre{padding-bottom:calc(var(--t360-barre) + 8px)}
   /* 13/12 09h42 (Manu) : dans un salon, la zone d'écriture descend jusqu'à la barre flottante, sans vide entre les deux. */
   html.t360-appli #communauteApp .cm-centre:has(.cm-composer){padding-bottom:0!important}
+  /* 25/12 (Manu) : dans la liste des publications d'un salon (Annonces, Positions, Questions, Succès), la zone d'écriture est masquée sur téléphone mais restait comptée : la dernière publication passait SOUS la barre flottante. Avec l'ordre de Discord, c'est la plus récente : elle garde la marge de fin de page. */
+  @media (max-width:1023.98px){html.t360-appli #communauteApp .cm-centre:has(.est-forum.forum-liste){padding-bottom:calc(var(--t360-barre) + 8px)!important}}
   html.t360-appli #communauteApp .cm-composer{bottom:0!important;padding-bottom:calc(var(--t360-bas) + 62px)!important}
   html.t360-appli #t360Admin{bottom:0;padding-bottom:calc(var(--t360-barre) + 24px)}
   html.t360-appli #t360Commu,html.t360-appli #t360Notifs{bottom:0;padding-bottom:calc(var(--t360-barre) + 24px)}
@@ -529,7 +531,7 @@
       if (estCoach() && window.Acces && window.Acces.chargerJournalCoach) window.Acces.chargerJournalCoach();
     } else if (o === 'live') { ouvrirLive(); marquerVues(estLive); }
     else if (o === 'notifs') { rendreNotifs(); }
-    else if (o === 'communaute' && commu()) { try { commu().ouvrir('cafe'); } catch {} } // 13/12 (Manu) : l'onglet Communauté ouvre le salon de discussion (Café)
+    else if (o === 'communaute' && commu()) { try { commu().ouvrir(E.salonVoulu || 'cafe'); } catch {} E.salonVoulu = ''; } // 13/12 (Manu) : l'onglet Communauté ouvre le salon de discussion (Café)
     else if (o === 'accueil') { if (commu()) { try { commu().ouvrir('accueil'); } catch {} veillerAccueil(); } else aller('formation'); }
   }
   /* 13/12 21h41 (Manu) : toucher une notification (dans la liste ou sur l'écran verrouillé) ouvre ce
@@ -838,6 +840,8 @@
     if (!p || !onglets.includes(p.o)) return false;
     if (p.o === 'journal' && $('t360OJournal') && $('t360OJournal').hidden) return false;
     const section = p.s, y = p.y || 0;
+    // 25/12 (Manu) : dans la Communauté, on revient dans le SALON où on était, pas au Café.
+    if (p.o === 'communaute') { try { E.salonVoulu = localStorage.getItem('t360.communaute.vue') || ''; } catch {} }
     aller(p.o);
     let n = 0;
     const fin = () => {
@@ -892,12 +896,22 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '455'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '462'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
   // La communauté prévient la barre quand on change d'espace depuis l'Accueil (cartes, liens).
-  window.T360Appli = { badgeIcone, aller, versCoach, majCompteurs: () => majCompteurs().catch(() => {}), marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; }, ouvrirAdmin, majAdmin: () => { try { majAdmin(); } catch {} }, estCoach };
+  /* 25/12 8h05 (Manu) : « quand je reviens sur l'appli ça me renvoie dans l'accueil, remets-moi toujours là où
+     j'étais ». L'arrivée de la communauté (assets/communaute.js, atterrir) rouvrait l'Accueil par-dessus la place
+     qu'on venait de remettre, puis la mémoire était écrasée par « accueil ». Elle demande maintenant ici si une
+     place est à reprendre, et dans ce cas elle n'ouvre plus l'Accueil. Une notification touchée garde la priorité. */
+  function aSaPlace() {
+    if (cibleDemandee || ongletDemande) return false;
+    const p = lirePlace();
+    if (!p || !['journal', 'formation', 'communaute', 'live', 'notifs'].includes(p.o)) return false;
+    return !(p.o === 'journal' && $('t360OJournal') && $('t360OJournal').hidden);
+  }
+  window.T360Appli = { aSaPlace, badgeIcone, aller, versCoach, majCompteurs: () => majCompteurs().catch(() => {}), marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; }, ouvrirAdmin, majAdmin: () => { try { majAdmin(); } catch {} }, estCoach };
   function go() { construire(); veiller(); verifierVersion(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
