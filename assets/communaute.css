@@ -3957,6 +3957,11 @@ html:not(.t360-appli) #communauteApp .ac--v2 .ac-kpis2 .ac-kpi2.ac-kpi2--ck > .a
 html body:not(.dark-mode) #communauteApp .cs-carte__filtre select { background-color: #FFFCF6; color: #1b1710; }
 #communauteApp .cs-carte__filtre-etat { margin: 6px 0 0; font-size: 14px; color: var(--cm-or, #E8B84B); }
 #communauteApp .cs-carte__filtre-etat button { margin-left: 8px; }
+/* 25/12 10h54 (Manu) : Présentations en deux rubriques, « Carte » et « Membres ». Dans « Carte », le bouton qui
+   mène aux présentations d une ville. Dans « Membres », le rappel de la ville choisie. L or reste un accent. */
+#communauteApp .cs-carte__filtre-etat .cs-btn-l { margin: 8px 8px 0 0; }
+#communauteApp .cs-pr-filtre { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--cm-or-bord); background: var(--cm-or-fond); color: var(--cm-encre); font-size: 14px; }
+#communauteApp .cs-pr-filtre b { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; color: var(--cm-or); }
 
 /* 21/12 01h35 (Manu, capture Messages appli) : description derrière le « i » comme les salons,
    « Nouveau message » sur deux lignes avec l effet application (verre doré + reflet). */

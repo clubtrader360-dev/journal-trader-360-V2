@@ -545,6 +545,7 @@
     return o ? { onglet: o } : null;
   }
   function ouvrirNotif(type, url, titre) {
+    E.notifA = Date.now(); // 25/12 : une notification touchée passe devant le retour à l Accueil après 10 minutes
     const d = destination(type, url, titre); if (!d) return;
     aller(d.onglet);
     if (!d.ancre) return;
@@ -819,6 +820,13 @@
      page, ou une nouvelle version la recharge). On retient où il était (onglet, section du journal, défilement)
      et on l'y remet à chaque retour. Une notification touchée garde la priorité. */
   const CLE_PLACE = 't360.appli.place';
+  /* 25/12 11h31 (Manu) : « attention, si plus de 10 min de déconnexion, par défaut c est l Accueil qui doit
+     s ouvrir en premier ». La place n est reprise que si on a quitté l appli depuis 10 minutes au plus (l heure
+     est écrite avec la place, au moment où l appli passe à l arrière-plan). Au-delà : l Accueil. Pareil quand
+     l iPhone garde l appli en mémoire et qu on y revient sans rechargement. Deux exceptions : une notification
+     touchée garde la priorité, et on ne sort jamais quelqu un de la salle de live. */
+  const PLACE_MAX_MS = 10 * 60 * 1000;
+  const placeFraiche = (p) => !!p && typeof p.t === 'number' && Date.now() - p.t <= PLACE_MAX_MS;
   function memoriserPlace() {
     if (!E.placePrete) return; // rien n'est écrit avant d'avoir remis l'utilisateur à sa place
     try { localStorage.setItem(CLE_PLACE, JSON.stringify({ o: E.onglet, s: E.section || '', y: Math.round(window.scrollY || 0), t: Date.now() })); } catch {}
@@ -834,10 +842,16 @@
   window.addEventListener('scroll', () => { clearTimeout(minuterieDefil); minuterieDefil = setTimeout(memoriserPlace, 400); }, { passive: true });
   window.addEventListener('pagehide', memoriserPlace);
   window.addEventListener('t360-cloche', () => { majCompteurs().catch(() => {}); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) memoriserPlace(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { E.cacheDepuis = Date.now(); memoriserPlace(); return; }
+    const depuis = E.cacheDepuis; E.cacheDepuis = 0;
+    if (!depuis || Date.now() - depuis <= PLACE_MAX_MS || !E.demarre || !connecte()) return;
+    // Retour après plus de 10 minutes, sans rechargement : l Accueil. On laisse 400 ms à une notification touchée pour passer devant.
+    setTimeout(() => { if (Date.now() - (E.notifA || 0) < 3000 || E.onglet === 'live' || E.onglet === 'accueil') return; aller(commu() ? 'accueil' : 'formation'); }, 400);
+  });
   function remettrePlace(p) {
     const onglets = ['accueil', 'journal', 'formation', 'communaute', 'live', 'notifs'];
-    if (!p || !onglets.includes(p.o)) return false;
+    if (!p || !onglets.includes(p.o) || !placeFraiche(p)) return false;
     if (p.o === 'journal' && $('t360OJournal') && $('t360OJournal').hidden) return false;
     const section = p.s, y = p.y || 0;
     // 25/12 (Manu) : dans la Communauté, on revient dans le SALON où on était, pas au Café.
@@ -866,7 +880,7 @@
     if (dDem && dDem.onglet === 'live') aller('live');
     else if (dDem && dDem.onglet !== 'accueil') { marquer(dDem.onglet); setTimeout(() => ouvrirNotif(cibleDemandee || '', '/?onglet=' + (ongletDemande || ''), ''), 600); }
     else if (dDem) { marquer('accueil'); setTimeout(() => { if (E.onglet === 'accueil') { if (commu()) ouvrirNotif(cibleDemandee || '', '', ''); else aller('formation'); } }, 600); }
-    else if (suivreSections(), remettrePlace(lirePlace())) { setTimeout(suivreSections, 2500); setTimeout(() => { E.placePrete = true; }, 2500); }
+    else if (suivreSections(), (E.reprise = remettrePlace(lirePlace()))) { setTimeout(suivreSections, 2500); setTimeout(() => { E.placePrete = true; }, 2500); }
     else {
       // L'Accueil d'abord (03/12) ; sans la communauté (formation seule), l'espace formation.
       marquer('accueil');
@@ -896,7 +910,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '463'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '467'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
@@ -909,6 +923,8 @@
     if (cibleDemandee || ongletDemande) return false;
     const p = lirePlace();
     if (!p || !['journal', 'formation', 'communaute', 'live', 'notifs'].includes(p.o)) return false;
+    // 25/12 11h31 : après plus de 10 minutes d absence, la place n est pas reprise (décidé une fois, au démarrage).
+    if (E.reprise == null ? !placeFraiche(p) : !E.reprise) return false;
     return !(p.o === 'journal' && $('t360OJournal') && $('t360OJournal').hidden);
   }
   window.T360Appli = { aSaPlace, badgeIcone, aller, versCoach, majCompteurs: () => majCompteurs().catch(() => {}), marquer: (o) => { E.onglet = o; marquer(o); }, rechargerLive: () => { E.liveCharge = false; }, ouvrirAdmin, majAdmin: () => { try { majAdmin(); } catch {} }, estCoach };
