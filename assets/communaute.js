@@ -1196,6 +1196,19 @@ try {
   /* Dans l'appli installée de Manu (html.t360-appli) : sa barre du bas fait le menu. Le Live passe
      par son onglet (la salle intégrée) ; Journal et Formation aussi, pour que l'onglet allumé suive. */
   const appli = () => document.documentElement.classList.contains('t360-appli') && window.T360Appli;
+  /* 25/12 8h34 (Manu, capture) : dans le navigateur d un iPhone, la page entière avait glissé sous la barre
+     d adresse, avec le titre du salon et le bouton des salons. Tant que la communauté est ouverte, la page
+     entière n a aucune raison de défiler : si elle a bougé, on la remet en haut. Jamais pendant une saisie,
+     le clavier du téléphone déplace l écran exprès pour montrer le champ. */
+  function pageEnHaut() {
+    if (!document.documentElement.classList.contains('cm-ouverte')) return;
+    const a = document.activeElement;
+    if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
+    const vv = window.visualViewport;
+    if (window.scrollY > 0 || (vv && vv.offsetTop > 0)) window.scrollTo(0, 0);
+  }
+  window.addEventListener('scroll', pageEnHaut, { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener('scroll', pageEnHaut, { passive: true });
   async function ouvrir(vue) {
     if (vue === 'live' && appli()) { window.T360Appli.aller('live'); finArrivee(); return; }
     squelette();

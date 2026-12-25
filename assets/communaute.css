@@ -4,13 +4,14 @@
    fil au centre), Linear (sobriété, raccourcis clavier), Slack (fils de réponses). */
 
 #communauteApp[hidden] { display: none !important; }
-html.cm-ouverte, html.cm-ouverte body { overflow: hidden; }
-/* 25/12 8h34 (Manu, préversion ouverte dans le navigateur de son iPhone) : « je peux pas sortir, je peux pas
-   consulter de colonne ». NON REPRODUIT sur le banc (Chromium, largeur téléphone, doigt simulé : on défile, le
-   bouton des salons, la colonne, une publication et le retour répondent). Précaution, pas un diagnostic : depuis
-   qu on arrive EN BAS des salons, le premier geste part de la limite du défilement, là où un navigateur de
-   téléphone peut passer le geste à la page entière au lieu du salon. Le défilement d un salon et de la colonne
-   des salons ne se transmet plus à la page. */
+html.cm-ouverte, html.cm-ouverte body { overflow: hidden; overscroll-behavior: none; }
+/* 25/12 8h34 (Manu, préversion ouverte dans le navigateur de son iPhone, capture à l appui) : « je peux pas
+   sortir, je peux pas consulter de colonne ». Sur sa capture, tout l écran de la communauté a glissé SOUS la
+   barre d adresse du navigateur : le titre du salon et le bouton des salons n y sont plus, il ne reste que les
+   onglets. Depuis qu on arrive EN BAS des salons, le premier geste part de la limite du défilement, et le
+   navigateur le passe à la page entière au lieu du salon. NON REPRODUIT sur le banc (Chromium n a pas cette
+   barre) : correction faite d après la capture, à confirmer sur son téléphone. Le défilement d un salon et de
+   la colonne des salons ne se transmet plus à la page, et la page elle-même ne rebondit plus. */
 #communauteApp .cm-centre, #communauteApp .cm-salons { overscroll-behavior: contain; }
 
 #communauteApp {
