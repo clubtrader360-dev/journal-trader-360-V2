@@ -5,6 +5,13 @@
 
 #communauteApp[hidden] { display: none !important; }
 html.cm-ouverte, html.cm-ouverte body { overflow: hidden; }
+/* 25/12 8h34 (Manu, préversion ouverte dans le navigateur de son iPhone) : « je peux pas sortir, je peux pas
+   consulter de colonne ». NON REPRODUIT sur le banc (Chromium, largeur téléphone, doigt simulé : on défile, le
+   bouton des salons, la colonne, une publication et le retour répondent). Précaution, pas un diagnostic : depuis
+   qu on arrive EN BAS des salons, le premier geste part de la limite du défilement, là où un navigateur de
+   téléphone peut passer le geste à la page entière au lieu du salon. Le défilement d un salon et de la colonne
+   des salons ne se transmet plus à la page. */
+#communauteApp .cm-centre, #communauteApp .cm-salons { overscroll-behavior: contain; }
 
 #communauteApp {
   --cm-fond: #101113; --cm-surface: #17181c; --cm-surface-2: #1e2024; --cm-ligne: #2a2c31;
@@ -775,6 +782,7 @@ body:not(.dark-mode) #communauteApp .cs-ev.est-gris { background: #ece6da; }
 #communauteApp .cs-picker__p, #communauteApp .cs-ask__pied { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
 /* Questions */
+#communauteApp .cm-fil-principal + .cs-ask { margin: 16px 0 0; }
 #communauteApp .cs-ask { border: 1px solid var(--cm-or-bord); border-radius: 14px; background: var(--cm-or-fond); padding: 12px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
 #communauteApp .cs-ask__sugg[hidden] { display: none; }
 #communauteApp .cs-sugg__t { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--cm-or); font-weight: 700; margin: 0 4px 4px; }

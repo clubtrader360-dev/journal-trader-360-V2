@@ -730,6 +730,8 @@ try {
       : (s.id === 'resultats' && S.resParent ? (S.messages.concat(...Object.values(S.reponses)).find((m) => m.id === S.resParent) || null) : null);
     const composer = forum ? (S.nouvelle ? (reserve ? 'aucun' : 'bas') : (sel ? 'bas' : 'aucun')) : (reponse ? 'bas' : (V.composer === 'replie' && reserve ? 'aucun' : (V.composer || 'bas')));
     const vide = `<div class="cm-vide cm-vide--grand"><span>${esc(ongletActuel ? ongletActuel.icone || s.icone : s.icone)}</span><b>${S.onglet === 'tous' ? 'Aucun message pour l’instant.' : 'Rien dans cet onglet pour l’instant.'}</b><small>${V.videAide || (reserve ? 'Les coachs publieront ici.' : S.onglet === 'miennes' ? 'Ce que tu publies ici apparaîtra dans cet onglet.' : 'Lance la conversation.')}</small></div>`;
+    // 25/12 (Manu, ordre de Discord) : sur téléphone, dans la liste des questions, on écrit EN BAS, là où on arrive.
+    const petitEcran = !!(window.matchMedia && window.matchMedia('(max-width: 1023.98px)').matches) && !S.forumDetail && !S.nouvelle;
     const titreDe = (m) => { const l = String(m.contenu || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || (m.piece && m.piece.audio ? '🎤 Message vocal' : m.piece && m.piece.images && m.piece.images.length ? '📷 Image' : '…'); return l.replace(/[*_`#>]/g, '').slice(0, 90); };
     const fil = forum
       ? `<div class="cm-forum ${S.forumDetail || S.nouvelle ? 'mob-detail' : 'mob-liste'}">
@@ -771,10 +773,11 @@ try {
         </header>
         ${htmlOnglets(s)}
         </div>
-        ${V.avant || ''}
+        ${V.enBasAuTelephone && petitEcran ? '' : (V.avant || '')}
         ${!forum && !V.sansEpingles && epingles.length && S.onglet === 'tous' ? `<div class="cm-epingles">${epingles.map((m) => `<button type="button" class="cm-epingles__item" data-cm-cible="${esc(m.id)}">📌 Épinglé · ${esc(String(m.contenu).slice(0, 90))}${String(m.contenu).length > 90 ? '…' : ''}</button>`).join('')}</div>` : ''}
         <div class="cm-fil-principal ${V.classeFil || ''}" data-cm-fil>${fil}</div>
         ${SALONS_RISQUE.includes(s.id) ? '<p class="cm-risque">Résultats passés, non représentatifs des résultats futurs. Le trading comporte un risque de perte en capital.</p>' : ''}
+        ${V.enBasAuTelephone && petitEcran ? (V.avant || '') : ''}
         ${formulaire}
        </div>
        ${panneau}

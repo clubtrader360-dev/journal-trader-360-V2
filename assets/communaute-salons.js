@@ -122,7 +122,7 @@
     questions(s, o) {
       const { esc, S } = o;
       return {
-        sansNouvelle: true,
+        sansNouvelle: true, enBasAuTelephone: true,
         avant: S.onglet === 'tous' || S.onglet === 'sans' || S.onglet === 'miennes' ? `<section class="cs-ask">
           <textarea data-cs-question rows="2" maxlength="4000" placeholder="Pose ta question : sois précis (contexte, capture, ce que tu as essayé)…" aria-label="Ta question"></textarea>
           <div class="cs-ask__sugg" data-cs-sugg hidden></div>
