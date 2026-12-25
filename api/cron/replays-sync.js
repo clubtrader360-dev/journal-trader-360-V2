@@ -116,6 +116,7 @@ export default async function handler(req, res) {
     await prevenirAdmin(toInsert);
     // 22/12 (Manu, audit de l espace membre) : notification dans l appli. La salle envoie, une seule fois par replay.
     await notifierAppli();
+>>>>>>> origin/main
 
     console.log('[REPLAYS-SYNC] ✅ Ajoutés:', toInsert.length);
     return res.status(200).json({
@@ -185,6 +186,7 @@ async function prevenirAdmin(addedVideos) {
   const n = addedVideos.length;
   const lignes = addedVideos.map(v => `• **${v.title}** — ${v.replay_date} (${formatDuration(v.duration)})`);
   await versFil('replays', { content: `🎬 **${n} replay${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} au journal :**\n${lignes.join('\n')}` });
+>>>>>>> origin/main
 }
 
 function formatDuration(seconds) {
