@@ -197,7 +197,8 @@
       const series = visibles.filter(estSerie).sort((a, b) => numSerie(a) - numSerie(b));
       const nouveaux = visibles.filter((m) => m.piece && m.piece.reels_nouveau);
       const autres = visibles.filter((m) => !estSerie(m) && !(m.piece && m.piece.reels_nouveau));
-      const cartes = autres.slice().reverse().map((m) => {
+      // 25/12 (Manu) : ordre de Discord, le plus ancien en haut et le plus récent en bas (on arrive en bas).
+      const cartes = autres.map((m) => {
           if (m.onglet === 'livres') return carteLivre(m, o);
           const lien = (String(m.contenu).match(/(?<!\]\()https?:\/\/[^\s)]+/) || [])[0];
           const desc = reste(m.contenu).replace(/(?<!\]\()https?:\/\/[^\s)]+/g, '').trim();
@@ -206,10 +207,10 @@
             <div class="cs-li__a">${lien ? `<a class="cs-btn-l" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Ouvrir</a>` : ''}${S.coach ? `<button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}</div></article>`;
         }).join('');
       const blocs = series.map((m) => blocSerie(m, o)).join('');
-      const nouv = nouveaux.slice().reverse().map((m) => blocNouveau(m, o)).join('');
+      const nouv = nouveaux.map((m) => blocNouveau(m, o)).join('');
       return {
-        hautDePage: true, sansEpingles: true,
-        corps: visibles.length ? `${nouv}${blocs ? `<div class="cs-series">${blocs}</div>` : ''}${cartes ? `${blocs ? '<div class="cs-series__autres">Autres vidéos</div>' : ''}<div class="cs-lib">${cartes}</div>` : ''}` : null,
+        sansEpingles: true,
+        corps: visibles.length ? `${blocs ? `<div class="cs-series">${blocs}</div>` : ''}${cartes ? `${blocs ? '<div class="cs-series__autres">Autres vidéos</div>' : ''}<div class="cs-lib">${cartes}</div>` : ''}${nouv}` : null,
         composer: 'replie', publier: 'Ajouter une ressource',
         aide: '<b>1re ligne</b> : le titre. Puis une phrase et le lien. Choisis la rubrique. Pour un lien sur un mot : [le mot](https://…).',
       };
@@ -220,9 +221,9 @@
       const { esc, texte, S } = o;
       const av = (m) => (window.T360Profil ? window.T360Profil.avatar(m.user_id, m.auteur_nom, 'cs-pr__ph') : `<span class="cs-pr__ph">${esc(o.initiales(m.auteur_nom))}</span>`);
       return {
-        hautDePage: true,
+        // 25/12 (Manu) : ordre de Discord, la présentation la plus récente en bas, et on arrive en bas.
         avant: '<section class="cs-carte" data-cs-carte><p class="cm-attente">Chargement de la carte…</p></section>',
-        corps: visibles.length ? `<div class="cs-gal">${visibles.slice().reverse().map((m) => `
+        corps: visibles.length ? `<div class="cs-gal">${visibles.map((m) => `
           <article class="cs-pr" id="cm-m-${esc(m.id)}" data-cs-pr-user="${esc(m.user_id || '')}">${av(m)}
             <div class="cs-pr__b"><b>${esc(m.auteur_nom)}</b>${m.auteur_role === 'coach' ? ' <em class="cm-coach">Coach</em>' : ''}<span class="cs-sourd">${esc(o.quand(m.created_at))}</span>
               <div class="cs-pr__t" data-cs-pr-texte>${texte(String(m.contenu))}</div>

@@ -39,6 +39,7 @@ try {
      ouverte à droite avec ses réponses, comme les salons forum de Discord. Ils chargent plus de
      publications (le calendrier des résultats remonte sur plusieurs mois). */
   const FORUMS = ['annonces', 'positions', 'questions', 'succes', 'faq']; // Résultats a sa propre vue (mois → séances)
+  const FORUM_RECENT_EN_HAUT = ['faq']; // 25/12 (Manu) : partout ailleurs, l ordre de Discord (ancien en haut, récent en bas)
   const PAGE_FORUM = { resultats: 600, annonces: 200, positions: 200, questions: 200, succes: 300, faq: 300 };
   const SALONS_RISQUE = ['resultats', 'succes', 'podiums', 'positions'];
 
@@ -377,6 +378,28 @@ try {
     await window.CommunauteAccueil.afficher(centre, { S, quand, marquerLu });
   }
 
+  /* ── Arriver en bas, et y rester ───────────────────────────────────────────
+     25/12 8h05 (Manu) : « je dois être au dernier message et pas au milieu ». On descendait UNE fois, avant que
+     les captures et les vidéos du salon soient chargées : en arrivant, elles allongeaient la page et on se
+     retrouvait au milieu. On reste maintenant collé en bas tant que le contenu grandit, jusqu au premier
+     geste du lecteur (ou 8 secondes), sans jamais lui reprendre la main ensuite. */
+  let colle = null;
+  function decoller() { if (colle) { const f = colle; colle = null; f(); } }
+  function collerEnBas(centre) {
+    decoller();
+    const bas = () => { centre.scrollTop = centre.scrollHeight; };
+    bas(); requestAnimationFrame(bas);
+    const surMedia = (e) => { if (e.target && /^(IMG|VIDEO|IFRAME|AUDIO)$/.test(e.target.tagName)) bas(); };
+    centre.addEventListener('load', surMedia, true); centre.addEventListener('loadedmetadata', surMedia, true);
+    let ro = null;
+    const fil = centre.firstElementChild;
+    if (window.ResizeObserver && fil) { ro = new ResizeObserver(bas); ro.observe(fil); }
+    const gestes = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    gestes.forEach((g) => centre.addEventListener(g, decoller, { passive: true }));
+    const fin = setTimeout(decoller, 8000);
+    colle = () => { centre.removeEventListener('load', surMedia, true); centre.removeEventListener('loadedmetadata', surMedia, true); if (ro) ro.disconnect(); gestes.forEach((g) => centre.removeEventListener(g, decoller)); clearTimeout(fin); };
+  }
+
   /* ── Un SALON ──────────────────────────────────────────────────────────── */
   async function chargerSalon(id) {
     const c = sb();
@@ -710,7 +733,7 @@ try {
     const titreDe = (m) => { const l = String(m.contenu || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || (m.piece && m.piece.audio ? '🎤 Message vocal' : m.piece && m.piece.images && m.piece.images.length ? '📷 Image' : '…'); return l.replace(/[*_`#>]/g, '').slice(0, 90); };
     const fil = forum
       ? `<div class="cm-forum ${S.forumDetail || S.nouvelle ? 'mob-detail' : 'mob-liste'}">
-          <div class="cm-forum__liste" role="list">${visibles.length ? visibles.slice().reverse().map((m) => {
+          <div class="cm-forum__liste" role="list">${visibles.length ? (FORUM_RECENT_EN_HAUT.includes(s.id) ? visibles.slice().reverse() : visibles).map((m) => {
             const o = V.options ? (V.options(m) || {}) : {};
             const n = (S.reponses[m.id] || []).filter((r) => !r.supprime).length;
             return `<button type="button" role="listitem" class="cm-post ${sel && sel.id === m.id && !S.nouvelle ? 'est-actif' : ''}" data-cm-sel="${esc(m.id)}" data-cm-texte="${esc(String(m.contenu || '').toLowerCase().slice(0, 600))}">
@@ -758,8 +781,16 @@ try {
       </div>`;
     const ent = centre.querySelector('.cm-entete');
     if (ent) centre.style.setProperty('--cm-entete-h', ent.offsetHeight + 'px');
-    if (!forum && !V.hautDePage && centre.querySelector('[data-cm-fil]')) requestAnimationFrame(() => { centre.scrollTop = centre.scrollHeight; });
-    else centre.scrollTop = 0;
+    // 25/12 (Manu) : l ordre de Discord. Le plus ancien en haut, le plus récent en bas, et on arrive EN BAS,
+    // sur le dernier message. Exceptions voulues : Résultats, FAQ et Boutique (pages qu on consulte), et les
+    // pages qui ne sont pas des suites de messages (Événements, Podiums, Pièges), qui s ouvrent en haut.
+    const liste = forum ? centre.querySelector('.cm-forum__liste') : null;
+    const detail = forum ? centre.querySelector('.cm-forum__detail') : null;
+    const listeSeule = !!(liste && detail && getComputedStyle(detail).display === 'none'); // téléphone : la liste des publications
+    if (!forum && !V.hautDePage && centre.querySelector('[data-cm-fil]')) collerEnBas(centre);
+    else if (forum && !FORUM_RECENT_EN_HAUT.includes(s.id) && listeSeule) collerEnBas(centre);
+    else { decoller(); centre.scrollTop = 0; }
+    if (liste && !FORUM_RECENT_EN_HAUT.includes(s.id) && !listeSeule) liste.scrollTop = liste.scrollHeight; // ordinateur : la colonne des publications
     const t = centre.querySelector('[data-cm-saisie]');
     if (t) { t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 220) + 'px'; }); if (reponse || S.nouvelle) t.focus(); }
     if (window.CommunauteSalons && window.CommunauteSalons.brancher) window.CommunauteSalons.brancher(centre, s, outils());
@@ -818,7 +849,7 @@ try {
         if (parent && parent !== cible) { S.ouverts.add(parent); rendreSalon(); }
         const el = document.getElementById('cm-m-' + cible);
         if (el && el.tagName === 'DETAILS') el.open = true;
-        if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('est-cible'); setTimeout(() => el.classList.remove('est-cible'), 2200); }
+        if (el) { decoller(); el.scrollIntoView({ block: 'center' }); el.classList.add('est-cible'); setTimeout(() => el.classList.remove('est-cible'), 2200); }
       }
     } catch (e) {
       console.error('[COMMUNAUTÉ] salon', vue, e);
@@ -911,8 +942,8 @@ try {
       return;
     }
     if (d.cmPhotoRetirer !== undefined) { S.photos.splice(Number(d.cmPhotoRetirer), 1); majApercus(); return; }
-    if (d.cmForumRetour !== undefined) { S.forumDetail = false; S.nouvelle = false; rendreSalon(); const c = document.querySelector('#communauteApp [data-cm-centre]'); if (c) c.scrollTop = 0; return; }
-    if (d.cmSel) { S.forumDetail = true; S.selection = d.cmSel; S.nouvelle = false; S.repondreA = null; rendreSalon(); const det = document.querySelector('#communauteApp .cm-forum__detail'); if (det) det.scrollIntoView({ block: 'start' }); return; }
+    if (d.cmForumRetour !== undefined) { S.forumDetail = false; S.nouvelle = false; rendreSalon(); return; } // rendreSalon place l écran (en bas, ordre de Discord ; en haut pour la FAQ)
+    if (d.cmSel) { S.forumDetail = true; S.selection = d.cmSel; S.nouvelle = false; S.repondreA = null; rendreSalon(); const det = document.querySelector('#communauteApp .cm-forum__detail'); if (det) { decoller(); det.scrollIntoView({ block: 'start' }); } return; }
     if (d.cmNouvelle !== undefined) { S.nouvelle = true; S.repondreA = null; rendreSalon(); return; }
     if (d.cmNouvelleAnnuler !== undefined) { S.nouvelle = false; rendreSalon(); return; }
     if (d.cmOnglet) { S.onglet = d.cmOnglet; S.selection = null; S.nouvelle = false; S.resSeance = null; rendreSalon(); return; }
@@ -1111,7 +1142,7 @@ try {
           await chargerSalon(S.vue); rendreSalon();
           const t = app.querySelector('[data-cm-saisie]');
           if (t && brouillon && brouillon.trim() !== S.dernierEnvoye) t.value = brouillon;   // ⚠️ un message entrant n efface pas ce qu on écrivait
-          if (!enBas) centre.scrollTop = position; // ⚠️ on garde la position de lecture
+          if (!enBas) { decoller(); centre.scrollTop = position; } // ⚠️ on garde la position de lecture
           marquerLu(S.vue);
         } else {
           await compterNonLus();
@@ -1523,6 +1554,9 @@ try {
     if (salle || ancre) history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
     if (salle) { await ouvrir('live'); Salle.integrer(); return; }
     if (ancre === 'communaute') return ouvrir();
+    // 25/12 (Manu) : dans l appli, on revient là où on était (onglet, section du journal, salon). L appli
+    // remet la place elle-même (assets/appli-trader360.js) : ouvrir l Accueil ici la recouvrait à chaque retour.
+    if (!ancre && appli() && window.T360Appli.aSaPlace && window.T360Appli.aSaPlace()) return finArrivee();
     await ouvrir(ancre || 'accueil');
     // Lot 6 : la vidéo du tour de l espace, une fois, à la première arrivée (assets/communaute-tuto.js).
     if (window.T360Tuto && (!ancre || ancre === 'accueil')) window.T360Tuto.peutEtre(S.moi);

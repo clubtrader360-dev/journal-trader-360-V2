@@ -2573,6 +2573,22 @@ html:not(.t360-appli) #communauteApp .ac-eco2__pied { font-size: 12px; text-alig
 @media (max-width: 900px) { #communauteApp .cs-serie__corps { grid-template-columns: minmax(0, 1fr); } }
 #communauteApp .cs-serie__l { font-size: 12px; gap: 4px; letter-spacing: -.005em; }
 #communauteApp .cs-serie__corps { grid-template-columns: 200px minmax(0, 1fr); }
+/* 25/12 8h03 (Manu, captures du téléphone) : sur un écran étroit, la cover et les parties se partageaient la
+   largeur. Titres coupés (« Partie … »), liens coupés (« YouT »), grand vide autour de la cover, et le badge
+   NOUVEAU dans une colonne vide. La règle de 200 px ci-dessus passait APRÈS la règle « une colonne » des petits
+   écrans et l annulait. Sur téléphone : la cover au-dessus, les parties dessous sur toute la largeur, titres
+   entiers, les quatre liens visibles, et le badge au-dessus du titre. */
+@media (max-width: 700px) {
+  #communauteApp .cs-serie { padding: 16px 14px; }
+  #communauteApp .cs-serie__corps { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #communauteApp .cs-serie__corps .cs-serie__c { width: 100%; max-width: 250px; justify-self: center; }
+  #communauteApp .cs-serie__p { grid-template-columns: minmax(0, 1fr); }
+  #communauteApp .cs-serie__p li { padding: 9px 0; }
+  #communauteApp .cs-serie__pt b { white-space: normal; overflow: visible; text-overflow: clip; }
+  #communauteApp .cs-serie__l { flex-wrap: wrap; white-space: normal; overflow: visible; font-size: 13.5px; gap: 3px 7px; margin-top: 4px; }
+  #communauteApp .cs-serie-n { flex-direction: column; gap: 8px; padding: 14px; }
+  #communauteApp .cs-serie-n__b { width: 100%; }
+}
 /* 16/12 14h58 (Manu) : le résultat une seule fois, dans un bloc de la même hauteur que « Voir le replay », chiffre plus gros. */
 #communauteApp .cs-fiche__ligne > .cs-fiche__p { align-items: stretch; }
 #communauteApp .cs-fiche__ligne .cs-fiche__puce { justify-content: center; gap: 8px; padding: 12px 20px; min-height: 92px; border-radius: 14px; }
