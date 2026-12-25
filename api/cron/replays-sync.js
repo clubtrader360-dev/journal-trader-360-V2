@@ -7,7 +7,7 @@
 // Récupère la page 1 (50 dernières) du dossier "REPLAY LIVE" sur Vimeo,
 // insère les vidéos pas encore présentes dans la table `replays`.
 // Idempotent : matching par vimeo_video_id, aucun doublon possible.
-// Notification Discord si au moins 1 replay ajouté.
+// Message dans la rubrique Admin de l'appli si au moins 1 replay ajouté.
 // ========================================
 
 import { createClient } from '@supabase/supabase-js';
@@ -112,8 +112,15 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'DB insert error', detail: insErr.message });
     }
 
+<<<<<<< ours
     // 7. Notification Discord (silencieuse si webhook absent)
     await notifyDiscord(toInsert);
+=======
+    // 7. Message dans la rubrique Admin de l'appli
+    await prevenirAdmin(toInsert);
+    // 22/12 (Manu, audit de l espace membre) : notification dans l appli. La salle envoie, une seule fois par replay.
+    await notifierAppli();
+>>>>>>> theirs
 
     console.log('[REPLAYS-SYNC] ✅ Ajoutés:', toInsert.length);
     return res.status(200).json({
@@ -169,6 +176,7 @@ function toParisDate(isoDateTime) {
   return d.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 }
 
+<<<<<<< ours
 async function notifyDiscord(addedVideos) {
   // Rubrique Admin de l'app (03/12/2026) : même message, rangé avant Discord (qui va disparaître).
   {
@@ -196,6 +204,22 @@ async function notifyDiscord(addedVideos) {
   } catch (e) {
     console.warn('[REPLAYS-SYNC] Discord webhook error:', e?.message || e);
   }
+=======
+async function notifierAppli() {
+  const salle = String(process.env.T360_SALLE_URL || 'https://t360-live-test.vercel.app').replace(/\/+$/, '');
+  try {
+    const r = await fetch(salle + '/api/journal-push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quoi: 'replay' }), signal: AbortSignal.timeout(15000) });
+    const d = await r.json().catch(() => ({}));
+    console.log('[REPLAYS-SYNC] Notification appli :', r.status, JSON.stringify(d).slice(0, 160));
+  } catch (e) { console.warn('[REPLAYS-SYNC] Notification appli impossible :', e?.message || e); }
+}
+
+// Rubrique Admin de l'appli et du site, onglet Replays. Plus rien sur Discord (Manu, 25/12/2026).
+async function prevenirAdmin(addedVideos) {
+  const n = addedVideos.length;
+  const lignes = addedVideos.map(v => `• **${v.title}** — ${v.replay_date} (${formatDuration(v.duration)})`);
+  await versFil('replays', { content: `🎬 **${n} replay${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} au journal :**\n${lignes.join('\n')}` });
+>>>>>>> theirs
 }
 
 function formatDuration(seconds) {

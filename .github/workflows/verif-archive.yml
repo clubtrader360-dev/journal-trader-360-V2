@@ -5,7 +5,7 @@ name: Vérification de l'archive
 #
 # ── POURQUOI UN WORKFLOW SÉPARÉ ───────────────────────────────────────────────
 # L'étape d'archivage de `daily-brief.yml` signale déjà ses propres échecs dans la
-# notification Discord du run. Cela couvre UN cas : le dispositif a tourné, il a
+# message du run dans l'appli. Cela couvre UN cas : le dispositif a tourné, il a
 # raté.
 #
 # ⚠️ Cela ne couvre pas le cas qui s'est réellement produit. La PR #106 ajoutait
@@ -184,7 +184,7 @@ jobs:
         # ⛔ PAS de `continue-on-error` ici, et c'est volontairement l'inverse de
         # l'étape d'archivage. Là-bas, un échec ne doit pas retenir le brief. Ici,
         # l'échec EST le produit : il doit se voir dans l'historique des runs, en
-        # rouge, même si la notification Discord venait à ne pas partir.
+        # rouge, même si le message dans l'appli venait à ne pas partir.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SITE_ARCHIVE_TOKEN: ${{ secrets.SITE_ARCHIVE_TOKEN }}
@@ -195,13 +195,12 @@ jobs:
           fi
           node outils/verifier-couverture-archive.mjs
 
-      - name: Alerter Discord
+      - name: Prévenir dans l'appli
         # `always()` : c'est justement quand l'étape précédente a échoué qu'il faut
         # parler. Et le lundi, on parle aussi quand tout va bien — voir la battue
         # hebdomadaire en tête de fichier.
         if: always()
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_CRON_WEBHOOK_URL }}
           FIL_SECRET: ${{ secrets.CRON_SECRET }}
           VERIF_OUTCOME: ${{ steps.verif.outcome }}
           JETON_EXPIRE: ${{ steps.jeton.outputs.expire }}
@@ -236,6 +235,5 @@ jobs:
           PAYLOAD=$(jq -n --arg t "$TITRE" --argjson c "$COULEUR" --arg url "$RUN_URL" \
             --arg d "$(printf '%s' "$TEXTE" | cut -c1-3500)" \
             '{embeds:[{title:$t,color:$c,description:($d+"\n\n[Voir le run](\($url))"),timestamp:(now|todate)}]}')
-          curl -sS -X POST "https://www.journaltrader360.fr/api/app/admin?c=brief" -H "Authorization: Bearer $FIL_SECRET" -H "Content-Type: application/json" -d "$PAYLOAD" -o /dev/null || true  # rubrique Admin de l'app
-          [ -z "$DISCORD_WEBHOOK" ] || curl -sS -X POST "$DISCORD_WEBHOOK" -H "Content-Type: application/json" -d "$PAYLOAD" \
-            && echo "Alerte envoyée." || echo "::warning::Échec de l'envoi Discord."
+          curl -sS --fail -X POST "https://www.journaltrader360.fr/api/app/admin?c=brief" -H "Authorization: Bearer $FIL_SECRET" -H "Content-Type: application/json" -d "$PAYLOAD" -o /dev/null \
+            && echo "Message déposé dans la rubrique Admin de l'appli." || echo "::warning::Dépôt dans la rubrique Admin de l'appli impossible."
