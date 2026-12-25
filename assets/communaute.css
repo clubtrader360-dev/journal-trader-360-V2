@@ -4,15 +4,23 @@
    fil au centre), Linear (sobriété, raccourcis clavier), Slack (fils de réponses). */
 
 #communauteApp[hidden] { display: none !important; }
-html.cm-ouverte, html.cm-ouverte body { overflow: hidden; overscroll-behavior: none; }
+html.cm-ouverte, html.cm-ouverte body { overflow: hidden; }
+html.cm-ouverte:not(.t360-appli), html.cm-ouverte:not(.t360-appli) body { overscroll-behavior: none; }
 /* 25/12 8h34 (Manu, préversion ouverte dans le navigateur de son iPhone, capture à l appui) : « je peux pas
    sortir, je peux pas consulter de colonne ». Sur sa capture, tout l écran de la communauté a glissé SOUS la
    barre d adresse du navigateur : le titre du salon et le bouton des salons n y sont plus, il ne reste que les
    onglets. Depuis qu on arrive EN BAS des salons, le premier geste part de la limite du défilement, et le
    navigateur le passe à la page entière au lieu du salon. NON REPRODUIT sur le banc (Chromium n a pas cette
    barre) : correction faite d après la capture, à confirmer sur son téléphone. Le défilement d un salon et de
-   la colonne des salons ne se transmet plus à la page, et la page elle-même ne rebondit plus. */
-#communauteApp .cm-centre, #communauteApp .cm-salons { overscroll-behavior: contain; }
+   la colonne des salons ne se transmet plus à la page, et la page elle-même ne rebondit plus.
+   25/12 10h52 (Manu, capture de l appli installée) : « pourquoi le bandeau du haut est flou alors qu on ne
+   l avait pas avant ». Ces trois réglages (rebond de la page coupé, défilement retenu dans le salon, page
+   remise en haut dans communaute.js) étaient le seul changement du haut de l écran entre la v455 et la v462.
+   Dans l appli installée, l iPhone pose son propre flou en haut de l écran dès qu il juge la page déplacée
+   (même flou que sur Bourse 360 le 09/12), et il recouvrait tout le bandeau. NON REPRODUIT sur le banc
+   (Chromium n a pas ce flou). L appli installée n a pas de barre d adresse : ces réglages n y servent à rien,
+   ils ne valent donc plus que pour le site ouvert dans un navigateur. L appli retrouve son état de la v455. */
+html:not(.t360-appli) #communauteApp .cm-centre, html:not(.t360-appli) #communauteApp .cm-salons { overscroll-behavior: contain; }
 
 #communauteApp {
   --cm-fond: #101113; --cm-surface: #17181c; --cm-surface-2: #1e2024; --cm-ligne: #2a2c31;
