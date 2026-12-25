@@ -7,7 +7,7 @@
 // Récupère la page 1 (50 dernières) du dossier "REPLAY LIVE" sur Vimeo,
 // insère les vidéos pas encore présentes dans la table `replays`.
 // Idempotent : matching par vimeo_video_id, aucun doublon possible.
-// Notification Discord si au moins 1 replay ajouté.
+// Message dans la rubrique Admin de l'appli si au moins 1 replay ajouté.
 // ========================================
 
 import { createClient } from '@supabase/supabase-js';
@@ -112,8 +112,8 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'DB insert error', detail: insErr.message });
     }
 
-    // 7. Notification Discord (silencieuse si webhook absent)
-    await notifyDiscord(toInsert);
+    // 7. Message dans la rubrique Admin de l'appli
+    await prevenirAdmin(toInsert);
     // 22/12 (Manu, audit de l espace membre) : notification dans l appli. La salle envoie, une seule fois par replay.
     await notifierAppli();
 
@@ -180,33 +180,11 @@ async function notifierAppli() {
   } catch (e) { console.warn('[REPLAYS-SYNC] Notification appli impossible :', e?.message || e); }
 }
 
-async function notifyDiscord(addedVideos) {
-  // Rubrique Admin de l'app (03/12/2026) : même message, rangé avant Discord (qui va disparaître).
-  {
-    const n = addedVideos.length;
-    const lignes = addedVideos.map(v => `• **${v.title}** — ${v.replay_date} (${formatDuration(v.duration)})`);
-    await versFil('replays', { content: `🎬 **${n} replay${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} au journal :**\n${lignes.join('\n')}` });
-  }
-  const url = process.env.DISCORD_REPLAYS_WEBHOOK_URL;
-  if (!url) {
-    console.warn('[REPLAYS-SYNC] DISCORD_REPLAYS_WEBHOOK_URL non configurée — pas de notif');
-    return;
-  }
-  const lines = addedVideos.map(v =>
-    `• **${v.title}** — ${v.replay_date} (${formatDuration(v.duration)})`
-  );
-  const count = addedVideos.length;
-  const content = `🎬 **${count} replay${count > 1 ? 's' : ''} ajouté${count > 1 ? 's' : ''} au journal :**\n${lines.join('\n')}`;
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content })
-    });
-    if (!res.ok) console.warn('[REPLAYS-SYNC] Discord webhook HTTP', res.status);
-  } catch (e) {
-    console.warn('[REPLAYS-SYNC] Discord webhook error:', e?.message || e);
-  }
+// Rubrique Admin de l'appli et du site, onglet Replays. Plus rien sur Discord (Manu, 25/12/2026).
+async function prevenirAdmin(addedVideos) {
+  const n = addedVideos.length;
+  const lignes = addedVideos.map(v => `• **${v.title}** — ${v.replay_date} (${formatDuration(v.duration)})`);
+  await versFil('replays', { content: `🎬 **${n} replay${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} au journal :**\n${lignes.join('\n')}` });
 }
 
 function formatDuration(seconds) {

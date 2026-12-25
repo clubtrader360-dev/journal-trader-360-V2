@@ -16,7 +16,7 @@ name: Daily Brief Trader 360
 # ⛔ JAMAIS UNE VALEUR MANQUANTE (point 3 du cahier des charges v22).
 # Tant qu'une valeur manque, collecte relancée toutes les 10 minutes, sans limite : au
 # bout de 5 heures le run se relance lui-même (workflow_dispatch, droit actions:write).
-# Alerte Discord au PREMIER échec, en nommant chaque valeur et les sources essayées.
+# Alerte au PREMIER échec (rubrique Admin de l'appli), en nommant chaque valeur et les sources essayées.
 # Même règle si la prose du modèle échoue à un contrôle (cohérence, deux-points, tirets).
 on:
   schedule:
@@ -53,7 +53,7 @@ on:
         type: choice
         options: [non, maintenant]
       test_alertes:
-        description: 'Aperçu ou essai seulement : « oui » poste les alertes sur Discord (marquées 🧪 TEST, avec mention)'
+        description: 'Aperçu ou essai seulement : « oui » dépose les alertes dans la rubrique Admin de l appli (marquées 🧪 TEST)'
         required: false
         default: 'non'
         type: choice
@@ -130,7 +130,7 @@ jobs:
           fi
           DATE_LONG_FR=$(node -e "import('./api/_lib/date-fr.js').then(m=>process.stdout.write(m.formatDateLongFr('$DATE_ISO')))")
           [ -n "$DATE_LONG_FR" ] || { echo "::error::formatage de la date impossible"; exit 1; }
-          # Alertes Discord : toujours en production ; en aperçu ou essai, seulement sur demande
+          # Alertes (rubrique Admin de l'appli) : toujours en production ; en aperçu ou essai, seulement sur demande
           # (test_alertes=oui), marquées 🧪 TEST. Les simulations n'existent pas en production.
           ALERTES=0; SIMULER=non
           [ "$MODE" = "production" ] && ALERTES=1
@@ -145,7 +145,7 @@ jobs:
 
       # ⛔ AUCUNE ÉTAPE AVANT L'ENVOI NE PEUT PLUS ARRÊTER LE BRIEF (Manu, 26/11/2026 21h).
       # Tests et installation du CLI : en échec, le run continue (le cycle passe au brief
-      # « données seules » si le modèle manque) et l'alerte Discord le dit.
+      # « données seules » si le modèle manque) et l'alerte le dit.
       - name: Tests du brief v22 (référence et source muette)
         id: tests
         if: steps.garde.outputs.go == '1'
@@ -167,7 +167,7 @@ jobs:
         timeout-minutes: 335
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          DISCORD_ALERTE_URL: ${{ secrets.DISCORD_CRON_WEBHOOK_URL }}
+          ALERTE_APPLI: '1'
           FIL_SECRET: ${{ secrets.CRON_SECRET }}
           MODE: ${{ steps.garde.outputs.mode }}
           DATE_ISO: ${{ steps.garde.outputs.date_iso }}
@@ -192,15 +192,16 @@ jobs:
           set +e +o pipefail
           set -u
           { echo "mode=$MODE"; echo "date_iso=$DATE_ISO"; echo "date_long_fr=$DATE_LONG_FR"; } >> "$GITHUB_OUTPUT"
-          # Discord : UNE ligne par run, postée par « Notify Discord » (ou « Alerte plantage »).
-          # Le cycle ne poste plus rien : ses alertes détaillées (valeurs, sources, motifs)
+          # ⛔ Plus rien sur Discord (Manu, 25/12/2026) : tout va dans la rubrique Admin de l'appli.
+          # UNE ligne par run, déposée par « Prévenir dans l'appli » (ou « Alerte plantage »).
+          # Le cycle ne dépose plus rien : ses alertes détaillées (valeurs, sources, motifs)
           # restent dans le journal du run (Manu, 26/11/2026).
           # Exception (Manu, 27/11/2026) : l'alerte de l'heure limite (figer), UNE ligne, part
-          # sur Discord dès la coupure, en production ou sur demande (test_alertes=oui).
-          DISCORD_ALERTE_ECHEANCE_URL=""; [ "$ALERTES" = "1" ] && DISCORD_ALERTE_ECHEANCE_URL="$DISCORD_ALERTE_URL"
-          DISCORD_ALERTE_URL=""
+          # dès la coupure, en production ou sur demande (test_alertes=oui).
+          ALERTE_APPLI_ECHEANCE=""; [ "$ALERTES" = "1" ] && ALERTE_APPLI_ECHEANCE=1
+          ALERTE_APPLI=""
           BRIEF_ALERTE_TEST=0; [ "$MODE" = "production" ] || BRIEF_ALERTE_TEST=1
-          export DISCORD_ALERTE_URL DISCORD_ALERTE_ECHEANCE_URL BRIEF_ALERTE_TEST
+          export ALERTE_APPLI ALERTE_APPLI_ECHEANCE BRIEF_ALERTE_TEST
           maintenant() { date +%s; }
           paris() { TZ=Europe/Paris date -d "$DATE_ISO $1" +%s; }
           hm() { TZ=Europe/Paris date -d "@$1" +%H:%M; }
@@ -406,7 +407,7 @@ jobs:
         # `|| exit 0` elle ne pouvait PAS ressortir en rouge : le step sortait en 0,
         # son `outcome` valait `success`, et un refus d'archivage se lisait comme une
         # réussite. Aucun `|| exit 0` ici. Le step échoue pour de bon, `outcome` vaut
-        # `failure`, et l'étape Discord le lit et le dit.
+        # `failure`, et l'étape « Prévenir dans l'appli » le lit et le dit.
         # ⛔ PAS D'ARCHIVAGE SUR UN ENVOI DE TEST. `test_email` et `only_user_id`
         # font partir le brief à une seule adresse, et l'endpoint répond 200 : la
         # condition « l'envoi a réussi » est donc vraie, et un essai manuel aurait
@@ -624,7 +625,7 @@ jobs:
 
           # ─── 3. VERDICT ───────────────────────────────────────────────────────
           # Écrit AVANT le exit : les sorties d'un step qui échoue restent lisibles
-          # par les steps suivants, et c'est l'étape Discord qui en a besoin.
+          # par les steps suivants, et c'est l'étape « Prévenir dans l'appli » qui en a besoin.
           {
             echo "fait=${FAIT:-rien}"
             echo "echecs=${ECHECS:-aucun}"
@@ -636,16 +637,14 @@ jobs:
           echo "✅ Archivage complet : $FAIT"
 
 
-      # ══ DISCORD : UNE LIGNE PAR RUN (Manu, 26/11/2026) ══════════════════════════════
-      # Seulement l'information, en une ligne, lien du run à la fin. Pas d'embed, pas de
-      # sources, pas de motifs : le détail reste dans le run. Mention de Manu dès qu'il y
-      # a un problème ; tout vert, une ligne sans mention.
-      - name: Notify Discord
+      # ══ RUBRIQUE ADMIN DE L'APPLI : UNE LIGNE PAR RUN (Manu, 26/11/2026) ════════════
+      # Seulement l'information, en une ligne, lien du run à la fin. Pas de sources, pas de
+      # motifs : le détail reste dans le run. ⛔ Plus rien sur Discord (Manu, 25/12/2026).
+      - name: Prévenir dans l'appli
         id: notify
         if: always() && steps.garde.outputs.go == '1' && steps.garde.outputs.alertes == '1' && steps.cycle.outputs.relance != '1'
         env:
           MODE: ${{ steps.garde.outputs.mode }}
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_CRON_WEBHOOK_URL }}
           FIL_SECRET: ${{ secrets.CRON_SECRET }}
           POST_OUTCOME: ${{ steps.post.outcome }}
           DATE_ISO: ${{ steps.garde.outputs.date_iso }}
@@ -656,38 +655,36 @@ jobs:
         run: |
           JJMM="${DATE_ISO:8:2}/${DATE_ISO:5:2}"
           RUN="[run](<$RUN_URL>)"
-          M="<@710969599948095581>"
           # Noms courts des valeurs en n/d : « VIX (séance du …) ; POC ES (séance du …) » → « VIX, POC ES ».
           ND_COURT=$(printf '%s' "${ND:-}" | sed -E 's/ \(séance du [^)]*\)//g; s/ES [A-Z0-9]+, clôture, haut et bas/ES/g; s/S&P 500 comptant \(CFD\), clôture, haut et bas/CFD/g; s/ ; /, /g')
-          if [ "$POST_OUTCOME" != "success" ]; then LIGNE="$M ❌ Brief du $JJMM NON envoyé. $RUN"
-          elif [ "${SECOURS:-0}" = "1" ] && [ -n "$ND_COURT" ]; then LIGNE="$M 🟠 Brief du $JJMM parti en version données seules, avec n/d sur $ND_COURT. $RUN"
-          elif [ "${SECOURS:-0}" = "1" ]; then LIGNE="$M 🟠 Brief du $JJMM parti en version données seules. $RUN"
-          elif [ -n "$ND_COURT" ]; then LIGNE="$M 🟠 Brief du $JJMM parti avec n/d sur $ND_COURT. $RUN"
-          elif [ "$ARCHIVE_OUTCOME" = "failure" ]; then LIGNE="$M 🟠 Brief du $JJMM envoyé, mais l'archivage a échoué. $RUN"
+          if [ "$POST_OUTCOME" != "success" ]; then LIGNE="❌ Brief du $JJMM NON envoyé. $RUN"
+          elif [ "${SECOURS:-0}" = "1" ] && [ -n "$ND_COURT" ]; then LIGNE="🟠 Brief du $JJMM parti en version données seules, avec n/d sur $ND_COURT. $RUN"
+          elif [ "${SECOURS:-0}" = "1" ]; then LIGNE="🟠 Brief du $JJMM parti en version données seules. $RUN"
+          elif [ -n "$ND_COURT" ]; then LIGNE="🟠 Brief du $JJMM parti avec n/d sur $ND_COURT. $RUN"
+          elif [ "$ARCHIVE_OUTCOME" = "failure" ]; then LIGNE="🟠 Brief du $JJMM envoyé, mais l'archivage a échoué. $RUN"
           else LIGNE="✅ Brief du $JJMM envoyé (membres et prospects)."; fi
           [ "$MODE" = "production" ] || LIGNE="🧪 TEST ($MODE) · $LIGNE"
           echo "$LIGNE"
-          PAYLOAD=$(jq -n --arg t "$LIGNE" '{content:$t,allowed_mentions:{users:["710969599948095581"]}}')
-          curl -sS -X POST "https://www.journaltrader360.fr/api/app/admin?c=brief" -H "Authorization: Bearer $FIL_SECRET" -H "Content-Type: application/json" -d "$PAYLOAD" -o /dev/null || true  # rubrique Admin de l'app
-          [ -z "$DISCORD_WEBHOOK" ] || curl -sS -X POST "$DISCORD_WEBHOOK" -H "Content-Type: application/json" -d "$PAYLOAD" || true
+          PAYLOAD=$(jq -n --arg t "$LIGNE" '{content:$t}')
+          curl -sS --fail -X POST "https://www.journaltrader360.fr/api/app/admin?c=brief" -H "Authorization: Bearer $FIL_SECRET" -H "Content-Type: application/json" -d "$PAYLOAD" -o /dev/null \
+            && echo "Message déposé dans la rubrique Admin de l'appli." || echo "::warning::Dépôt dans la rubrique Admin de l'appli impossible."
 
-      # Filet : un plantage AVANT l'étape Notify (ou qui l'empêche de poster) mentionne Manu.
+      # Filet : un plantage AVANT l'étape « Prévenir dans l'appli » (ou qui l'empêche de déposer) est signalé quand même.
       - name: Alerte plantage
         if: >-
           failure() && steps.notify.outcome != 'success' &&
           (github.event_name == 'schedule' || steps.garde.outputs.alertes == '1' || github.event.inputs.test_alertes == 'oui')
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_CRON_WEBHOOK_URL }}
           FIL_SECRET: ${{ secrets.CRON_SECRET }}
           MODE: ${{ steps.garde.outputs.mode || github.event.inputs.mode || 'production' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          LIGNE="<@710969599948095581> ❌ Le run du brief a planté. [run](<$RUN_URL>)"
+          LIGNE="❌ Le run du brief a planté. [run](<$RUN_URL>)"
           [ "$MODE" = "production" ] || LIGNE="🧪 TEST ($MODE) · $LIGNE"
           echo "$LIGNE"
-          PAYLOAD=$(jq -n --arg t "$LIGNE" '{content:$t,allowed_mentions:{users:["710969599948095581"]}}')
-          curl -sS -X POST "https://www.journaltrader360.fr/api/app/admin?c=brief" -H "Authorization: Bearer $FIL_SECRET" -H "Content-Type: application/json" -d "$PAYLOAD" -o /dev/null || true  # rubrique Admin de l'app
-          [ -z "$DISCORD_WEBHOOK" ] || curl -sS -X POST "$DISCORD_WEBHOOK" -H "Content-Type: application/json" -d "$PAYLOAD" || true
+          PAYLOAD=$(jq -n --arg t "$LIGNE" '{content:$t}')
+          curl -sS --fail -X POST "https://www.journaltrader360.fr/api/app/admin?c=brief" -H "Authorization: Bearer $FIL_SECRET" -H "Content-Type: application/json" -d "$PAYLOAD" -o /dev/null \
+            && echo "Message déposé dans la rubrique Admin de l'appli." || echo "::warning::Dépôt dans la rubrique Admin de l'appli impossible."
 
       - name: Summary
         if: always()
