@@ -259,6 +259,7 @@
       };
     },
   };
+  const EN_VIE = ['bibliotheque', 'presentations', 'boutique', 'pieges'];
   const S0 = (o) => o.S;
 
   /* Un livre : la couverture publiée sur Discord, le résumé, et « Les 10 concepts clés »
@@ -1225,7 +1226,10 @@
   }
 
   window.CommunauteSalons = {
-    vue: (s, o, visibles) => { const f = VUES[s.id]; return f ? f(s, o, visibles) : null; },
+    /* 25/12 9h35 (Manu, capture) : deux blocs « NOUVEAU » (série 7 partie 9, série 8 partie 1) traînaient seuls en
+       bas de Reels éducatifs. Ils sont SUPPRIMÉS en base depuis le 15 et le 16/12, mais ces vues en cartes
+       affichaient tout ce qu elles recevaient, supprimé ou non. Elles ne reçoivent plus que les ressources en vie. */
+    vue: (s, o, visibles) => { const f = VUES[s.id]; return f ? f(s, o, EN_VIE.includes(s.id) ? visibles.filter((m) => !m.supprime) : visibles) : null; },
     brancher: (centre, s, o) => { brancher(centre, s, o).catch((e) => console.warn('[COMMUNAUTÉ] vue', s.id, e && e.message)); },
     _resultatR: resultatR,
     _lire: (t) => lireResultats(t),
