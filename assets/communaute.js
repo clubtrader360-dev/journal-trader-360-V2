@@ -526,14 +526,26 @@ try {
      ce code n est pas publié). Une rubrique « seances » créée un jour dans le réglage des salons prend le relais. */
   const SANS_TOUS = ['bibliotheque'];
   const ONGLET_SEANCES = { id: 'seances', nom: 'Reels des séances', icone: '🎥' };
+  /* 25/12 9h24 (Manu, capture des cartes restées sous les séries) : « mets ça ailleurs, range-moi tout ».
+     Reels éducatifs ne garde que les séries. Les vidéos isolées vont dans leur rubrique « Autres vidéos ». */
+  const ONGLET_VIDEOS = { id: 'videos', nom: 'Autres vidéos', icone: '📺' };
   function estReelSeance(m) {
     return !!m && m.salon_id === 'bibliotheque' && (m.onglet === 'seances' || (m.onglet === 'reels' && /^\**\s*S[ée]ance du \d{1,2}\/\d{1,2}\/\d{2,4}/i.test(String(m.contenu || ''))));
   }
+  /** La rubrique où une ressource de la Bibliothèque s affiche (celle de la base, sauf pour les Reels). */
+  function rubriqueDe(m) {
+    if (!m || m.salon_id !== 'bibliotheque' || m.onglet !== 'reels') return m ? m.onglet : null;
+    if (estReelSeance(m)) return 'seances';
+    const serie = !!(m.piece && (m.piece.reels_serie || m.piece.reels_nouveau)) || /^\**\s*(nouveau\s*·\s*)?S[ée]rie\s+\d+\s*·/i.test(String(m.contenu || ''));
+    return serie ? 'reels' : 'videos';
+  }
   function ongletsDe(s) {
     const l = Array.isArray(s.onglets) ? s.onglets : [];
-    if (s.id !== 'bibliotheque' || l.some((o) => o.id === 'seances')) return l;
+    if (s.id !== 'bibliotheque') return l;
     const i = l.findIndex((o) => o.id === 'reels');
-    return i < 0 ? l : [...l.slice(0, i + 1), ONGLET_SEANCES, ...l.slice(i + 1)];
+    if (i < 0) return l;
+    const plus = [ONGLET_SEANCES, ONGLET_VIDEOS].filter((x) => !l.some((o) => o.id === x.id));
+    return plus.length ? [...l.slice(0, i + 1), ...plus, ...l.slice(i + 1)] : l;
   }
   /** Un fil est « résolu » quand un coach y a répondu (questions, positions à corriger). */
   const resolu = (m) => (S.reponses[m.id] || []).some((r) => r.auteur_role === 'coach' && !r.supprime);
@@ -542,7 +554,7 @@ try {
     if (o === 'sans' || o === 'attente') return !resolu(m);
     if (o === 'resolues' || o === 'corrigees') return resolu(m);
     if (o === 'miennes') return m.user_id === S.moi;
-    return (estReelSeance(m) ? 'seances' : m.onglet) === o;
+    return rubriqueDe(m) === o;
   }
   function htmlRoles(uid) {
     const ids = ((S.rolesDe || {})[uid] || []).filter((id) => S.roles && S.roles[id]).sort((a, b) => S.roles[a].ordre - S.roles[b].ordre);
@@ -716,7 +728,7 @@ try {
 
   /** Les outils prêtés aux vues de salon (assets/communaute-salons.js). */
   function outils() {
-    return { S, esc, texte, quand, initiales, sb, htmlMessage, dansOnglet, resolu, ongletsDe, estReelSeance,
+    return { S, esc, texte, quand, initiales, sb, htmlMessage, dansOnglet, resolu, ongletsDe, estReelSeance, rubriqueDe,
       recharger: async () => { await chargerSalon(S.vue); rendreSalon(); },
       aller, quitterVers: (c) => quitterVers(c), rendreSalon, deposerPhotos: (f) => televerserPhotos(f, 4) };
   }
@@ -805,6 +817,9 @@ try {
     // 25/12 (Manu) : l ordre de Discord. Le plus ancien en haut, le plus récent en bas, et on arrive EN BAS,
     // sur le dernier message. Exceptions voulues : Résultats, FAQ et Boutique (pages qu on consulte), et les
     // pages qui ne sont pas des suites de messages (Événements, Podiums, Pièges), qui s ouvrent en haut.
+    // 25/12 : la rubrique ouverte reste visible dans la bande des rubriques (sur téléphone elle défile de côté).
+    const oa = centre.querySelector('.cm-onglets .cm-onglet.est-actif');
+    if (oa && oa.parentElement.scrollWidth > oa.parentElement.clientWidth + 1) oa.parentElement.scrollLeft = Math.max(0, oa.offsetLeft - 16);
     const liste = forum ? centre.querySelector('.cm-forum__liste') : null;
     const detail = forum ? centre.querySelector('.cm-forum__detail') : null;
     const listeSeule = !!(liste && detail && getComputedStyle(detail).display === 'none'); // téléphone : la liste des publications
@@ -864,7 +879,7 @@ try {
         if (racine) { S.selection = racine; S.onglet = 'tous'; }
       }
       // Un lien vers une ressource d un salon sans « Toutes » : on ouvre SA rubrique.
-      if (cible && SANS_TOUS.includes(vue)) { const mc = S.messages.find((m) => m.id === cible); if (mc && (mc.onglet || estReelSeance(mc))) S.onglet = estReelSeance(mc) ? 'seances' : mc.onglet; }
+      if (cible && SANS_TOUS.includes(vue)) { const mc = S.messages.find((m) => m.id === cible); if (mc && rubriqueDe(mc)) S.onglet = rubriqueDe(mc); }
       rendreSalon();
       marquerLu(vue);
       if (cible) {

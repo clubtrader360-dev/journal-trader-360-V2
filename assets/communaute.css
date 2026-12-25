@@ -695,6 +695,9 @@ html.t360-appli #t360Profil { z-index: 2147483050; }
 #communauteApp .cm-composer:not(.est-replie) .cm-composer__ouvrir { display: none; }
 #communauteApp .cm-composer__ouvrir { grid-column: 1 / -1; appearance: none; border: 1px dashed var(--cm-or-bord); background: transparent; color: var(--cm-or) !important; border-radius: 12px; padding: 12px; font-weight: 600; cursor: pointer; }
 #communauteApp .cm-composer.est-replie { background: none; border: 0; }
+/* 25/12 9h24 (capture de Manu) : le bouton replié « Ajouter une ressource » restait collé en bas de l écran,
+   sans fond, PAR-DESSUS le texte. Replié, il se range à la fin du contenu. */
+#communauteApp .cm-composer.est-replie { position: static; }
 #communauteApp .cm-composer__aide { grid-column: 1 / -1; margin: 0; font-size: 12.5px; color: var(--cm-sourd); }
 
 /* Briques communes */
@@ -2554,6 +2557,13 @@ html:not(.t360-appli) #communauteApp .ac-eco2__pied { font-size: 12px; text-alig
 #communauteApp .cs-serie--seances .cs-serie__pt b { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #communauteApp .cs-serie--seances .cs-serie__pt b span { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; font-size: 13px; color: inherit; }
 #communauteApp .cs-serie--seances .cs-serie__l.cs-serie__l--ic { margin-top: 0; }
+/* 25/12 9h24 (Manu) : le bloc des vidéos isolées. Le titre en entier, sa phrase dessous, l icône à droite. */
+#communauteApp .cs-serie--videos .cs-serie__p { grid-template-columns: minmax(0, 1fr); }
+#communauteApp .cs-serie--videos .cs-serie__p li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 0; }
+#communauteApp .cs-serie--videos .cs-serie__pt { flex: 1; min-width: 0; }
+#communauteApp .cs-serie--videos .cs-serie__pt b { white-space: normal; overflow: visible; font-weight: 600; font-size: 14.5px; line-height: 1.35; }
+#communauteApp .cs-serie--videos .cs-serie__l.cs-serie__l--ic { margin-top: 0; }
+#communauteApp .cs-serie--videos .cs-serie__x { flex-basis: 100%; order: 5; margin-top: 0; }
 #communauteApp .cs-serie__suppr { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 8px; font-size: 13px; line-height: 1; }
 #communauteApp .cs-serie__suppr:hover { color: var(--cm-encre); background: var(--cm-or-fond); }
 #communauteApp .cs-serie-n { display: flex; gap: 14px; align-items: flex-start; padding: 14px 18px; margin-bottom: 14px; border: 1px solid var(--cm-or-bord); border-radius: 14px; background: var(--cm-surface); }

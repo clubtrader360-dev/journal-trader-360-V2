@@ -198,7 +198,9 @@
       const seances = visibles.filter((m) => o.estReelSeance(m));
       const series = visibles.filter(estSerie).sort((a, b) => numSerie(a) - numSerie(b));
       const nouveaux = visibles.filter((m) => m.piece && m.piece.reels_nouveau);
-      const autres = visibles.filter((m) => !estSerie(m) && !(m.piece && m.piece.reels_nouveau) && !o.estReelSeance(m));
+      // 25/12 9h24 (Manu) : les vidéos isolées quittent Reels éducatifs pour un bloc dans « Autres vidéos ».
+      const videos = visibles.filter((m) => o.rubriqueDe(m) === 'videos');
+      const autres = visibles.filter((m) => !estSerie(m) && !(m.piece && m.piece.reels_nouveau) && !o.estReelSeance(m) && o.rubriqueDe(m) !== 'videos');
       // 25/12 (Manu) : ordre de Discord, le plus ancien en haut et le plus récent en bas (on arrive en bas).
       const cartes = autres.map((m) => {
           if (m.onglet === 'livres') return carteLivre(m, o);
@@ -208,7 +210,7 @@
             ${desc ? `<div class="cs-li__s">${texte(desc.slice(0, 160))}</div>` : ''}
             <div class="cs-li__a">${lien ? `<a class="cs-btn-l" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Ouvrir</a>` : ''}${S.coach ? `<button type="button" data-cm-supprimer="${esc(m.id)}">Supprimer</button>` : ''}</div></article>`;
         }).join('');
-      const blocs = (seances.length ? blocSeances(seances, o) : '') + series.map((m) => blocSerie(m, o)).join('');
+      const blocs = (seances.length ? blocSeances(seances, o) : '') + (videos.length ? blocVideos(videos, o) : '') + series.map((m) => blocSerie(m, o)).join('');
       const nouv = nouveaux.map((m) => blocNouveau(m, o)).join('');
       return {
         sansEpingles: true,
@@ -305,7 +307,7 @@
       vus[titre0] = (vus[titre0] || 0) + 1;
       const lien = (String(m.contenu).match(/https?:\/\/[^\s)]+/) || [])[0];
       const nom = lien && /instagram\.com/i.test(lien) ? 'Instagram' : lien && /tiktok\.com/i.test(lien) ? 'TikTok' : lien && /youtu/i.test(lien) ? 'YouTube' : lien && /facebook\.com/i.test(lien) ? 'Facebook' : 'Ouvrir';
-      return { id: m.id, titre: titre0 + (vus[titre0] > 1 ? ' (' + vus[titre0] + ')' : ''), liens: lien ? [[nom, lien]] : [], texte: [],
+      return { id: m.id, chiffres: true, titre: titre0 + (vus[titre0] > 1 ? ' (' + vus[titre0] + ')' : ''), liens: lien ? [[nom, lien]] : [], texte: [],
         plus: S.coach ? `<button type="button" class="cs-lien-sourd cs-serie__suppr" data-cm-supprimer="${esc(m.id)}" aria-label="Supprimer ce Reel" title="Supprimer ce Reel">✕</button>` : '' };
     });
     return `<article class="cs-serie cs-serie--seances">
@@ -314,12 +316,27 @@
       <div class="cs-serie__s">Le Reel explicatif de chaque séance, publié dans Résultats des séances.</div>
       <div class="cs-serie__corps">${htmlParties(ps, o)}</div></article>`;
   }
+  /** 25/12 9h24 (Manu : « mets ça ailleurs, range-moi tout ») : les vidéos isolées dans UN bloc, comme les séries. */
+  function blocVideos(ms, o) {
+    const { esc, S } = o;
+    const ps = ms.map((m) => {
+      const lien = (String(m.contenu).match(/(?<!\]\()https?:\/\/[^\s)]+/) || [])[0];
+      const nom = lien && /instagram\.com/i.test(lien) ? 'Instagram' : lien && /tiktok\.com/i.test(lien) ? 'TikTok' : lien && /youtu/i.test(lien) ? 'YouTube' : lien && /facebook\.com/i.test(lien) ? 'Facebook' : 'Ouvrir';
+      const desc = reste(m.contenu).replace(/(?<!\]\()https?:\/\/[^\s)]+/g, '').split('\n').map((x) => x.trim()).filter(Boolean);
+      return { id: m.id, titre: premiere(m.contenu).replace(/https?:\/\/\S+/g, '').trim() || 'Vidéo', liens: lien ? [[nom, lien]] : [], texte: desc,
+        plus: S.coach ? `<button type="button" class="cs-lien-sourd cs-serie__suppr" data-cm-supprimer="${esc(m.id)}" aria-label="Supprimer cette vidéo" title="Supprimer cette vidéo">✕</button>` : '' };
+    });
+    return `<article class="cs-serie cs-serie--videos">
+      <div class="cs-serie__k">${ps.length} vidéo${ps.length > 1 ? 's' : ''}</div>
+      <h3 class="cs-serie__t">Autres vidéos</h3>
+      <div class="cs-serie__corps">${htmlParties(ps, o)}</div></article>`;
+  }
   function htmlParties(ps, o) {
     const { esc, texte } = o;
     return `<ol class="cs-serie__p">${ps.map((p) => {
       const m = p.titre.match(/^(.*?)\s*·\s*(\d{2}\/\d{2}\/\d{4})$/);
       const t = esc(m ? m[1] : p.titre);
-      return `<li${p.id ? ` id="cm-m-${esc(p.id)}"` : ''}><div class="cs-serie__pt"><b>${p.id ? t.replace(/(\d{1,2}\/\d{1,2}\/\d{2,4})/, '<span>$1</span>') : t}</b>${m ? `<span>${esc(m[2])}</span>` : ''}</div>
+      return `<li${p.id ? ` id="cm-m-${esc(p.id)}"` : ''}><div class="cs-serie__pt"><b>${p.chiffres ? t.replace(/(\d{1,2}\/\d{1,2}\/\d{2,4})/, '<span>$1</span>') : t}</b>${m ? `<span>${esc(m[2])}</span>` : ''}</div>
         ${p.liens.length ? `<div class="cs-serie__l cs-serie__l--ic">${p.liens.map(([n, u]) => lienReseau(n, u, esc)).join('')}</div>` : ''}${p.plus || ''}
         ${p.texte.length ? `<div class="cs-serie__x">${texte(p.texte.join('\n'))}</div>` : ''}</li>`;
     }).join('')}</ol>`;
