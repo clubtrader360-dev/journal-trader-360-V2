@@ -5,13 +5,12 @@
 // ⚠️ Manu, 03/12 19h08 : on ne lit PAS Discord (il va être supprimé), on prend les SOURCES des envois.
 // Principe : chaque source qui postait sur un webhook Discord poste désormais sur l'adresse de réception
 // de ce fichier (même format JSON qu'un webhook Discord : content, embeds). Le message est rangé dans
-// public.app_admin_fil, puis renvoyé tel quel vers l'ancien webhook Discord tant qu'il existe (paramètre
-// relais). Le jour où Discord disparaît, il suffit de retirer &relais=... de l'adresse.
+// public.app_admin_fil. ⛔ Depuis le 25/12/2026 (Manu), plus rien n'est renvoyé vers Discord.
 //   Canaux : ceo · rapport · brief (l'app n'affiche que les soucis) · replays
-//   POST ?c=<canal>&k=<clé>[&relais=<webhook Discord>]  → réception d'une source (sans session)
+//   POST ?c=<canal>&k=<clé>                             → réception d'une source (sans session)
 //   POST ?c=<canal> + Authorization: Bearer CRON_SECRET  → réception depuis les crons du journal (GitHub)
 //   GET  (Bearer coach)                                 → { sections:[{ cle, titre, messages:[{ id, ts, texte }] }] }
-//   POST (Bearer coach) { action:'adresse', canal, discord? } → { url } adresse de réception à coller dans la source
+//   POST (Bearer coach) { action:'adresse', canal }     → { url } adresse de réception à coller dans la source
 // La clé est dérivée de la clé de service Supabase (HMAC par canal) : rien de nouveau à configurer.
 import crypto from 'crypto';
 import { getServiceClient, requireUser } from '../tradovate/_lib/auth.js';
@@ -27,7 +26,6 @@ const CANAUX = [
 const SECRET = () => process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '';
 const cleCanal = (c) => crypto.createHmac('sha256', SECRET()).update('app-admin:' + c).digest('hex').slice(0, 32);
 const egal = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
-const relaisValide = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && /^(canary\.|ptb\.)?discord(app)?\.com$/.test(x.hostname) && x.pathname.startsWith('/api/webhooks/'); } catch { return false; } };
 
 function lireBrut(req) {
   return new Promise((ok, ko) => { const b = []; req.on('data', (c) => b.push(c)); req.on('end', () => ok(Buffer.concat(b))); req.on('error', ko); });
@@ -49,15 +47,7 @@ async function recevoir(req, res) {
     try { json = JSON.parse(corps.toString('utf8')); } catch { const m = corps.toString('utf8').match(/name="payload_json"\r?\n\r?\n([\s\S]*?)\r?\n--/); if (m) try { json = JSON.parse(m[1]); } catch {} }
   }
   await versFil(c, json);
-  // Relais vers l'ancien webhook Discord, tant qu'il existe : la source reçoit la même réponse qu'avant.
-  const relais = String(req.query.relais || '');
-  if (relais && relaisValide(relais)) {
-    try {
-      const r = await fetch(relais, { method: 'POST', headers: { 'Content-Type': type || 'application/json' }, body: corps, signal: AbortSignal.timeout(8000) });
-      const t = await r.text(); res.status(r.status); if (r.headers.get('content-type')) res.setHeader('Content-Type', r.headers.get('content-type'));
-      return res.send(t);
-    } catch { return res.status(204).end(); }
-  }
+  // ⛔ Plus aucun relais vers Discord (Manu, 25/12/2026) : un ancien &relais=... dans l'adresse d'une source est ignoré.
   return res.status(204).end();
 }
 
@@ -78,10 +68,8 @@ export default async function handler(req, res) {
   if (req.method === 'POST') {
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     if (b.action !== 'adresse' || !CANAUX.some((x) => x.cle === b.canal)) return res.status(400).json({ error: 'Requête invalide' });
-    if (b.discord && !relaisValide(b.discord)) return res.status(400).json({ error: 'Ce n’est pas une adresse de webhook Discord' });
     const hote = 'https://' + (req.headers['x-forwarded-host'] || req.headers.host || 'www.journaltrader360.fr');
     let url = hote + '/api/app/admin?c=' + b.canal + '&k=' + cleCanal(b.canal);
-    if (b.discord) url += '&relais=' + encodeURIComponent(b.discord);
     return res.status(200).json({ url });
   }
   if (req.method !== 'GET') return res.status(405).json({ error: 'GET ou POST' });

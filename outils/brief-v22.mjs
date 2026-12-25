@@ -3,30 +3,31 @@
 // LE BRIEF V22, ÉTAPE PAR ÉTAPE (appelé par .github/workflows/daily-brief.yml).
 //
 //   collecte  <date> <donnees.json>                  → 0 complet · 3 incomplet
-//   alerte    <donnees.json> [run] [tentative]       → alerte Discord de collecte
+//   alerte    <donnees.json> [run] [tentative]       → alerte de collecte (appli)
 //   prompt    <donnees.json>                         → bloc de données pour le modèle
 //   assembler <donnees.json> <sortie-modele> <corps.html> [motifs.txt] → 0 · 4 refusé
-//   alerte-controle <date> <motifs.txt> [run]        → alerte Discord de contrôle
+//   alerte-controle <date> <motifs.txt> [run]        → alerte de contrôle (appli)
 //   apercu    <donnees.json> <sortie-modele> <courriel.html> [members|prospects|archive] [essai]
 //   ── Échéance de 6h45 (Manu, 26/11/2026 21h : le brief n'est plus jamais bloqué) ──
 //   figer     <donnees.json> [run]                   → marque l'échéance, alerte n/d en UNE ligne
 //   secours   <donnees.json> <corps.html> [motifs.txt] [run] → brief « données seules » + alerte
 //   apercu-corps <donnees.json> <corps.html> <courriel.html> [variant] [essai]
-//   nd        <donnees.json>                         → les n/d du brief, une ligne (Discord)
+//   nd        <donnees.json>                         → les n/d du brief, une ligne
 //
-// Webhook : variable DISCORD_ALERTE_URL (absente → l'alerte est seulement journalisée).
-// L'alerte de l'heure limite (figer) lit DISCORD_ALERTE_ECHEANCE_URL : le workflow la
-// renseigne même quand il vide DISCORD_ALERTE_URL (une ligne par run, Manu 27/11/2026).
+// Alertes : rubrique Admin de l'appli, onglet Brief. Plus rien sur Discord (Manu, 25/12/2026).
+// ALERTE_APPLI=1 les dépose (absente → l'alerte est seulement journalisée). L'alerte de l'heure
+// limite (figer) lit ALERTE_APPLI_ECHEANCE : le workflow la renseigne même quand il vide
+// ALERTE_APPLI (une ligne par run, Manu 27/11/2026).
 // ========================================================================
 import fs from 'node:fs';
-import { collecterTout, texteAlerteCollecte, texteAlerteControle, texteAlerteNd, texteAlerteSecours, alerterDiscord, versPromptV22, lireProse, assembler, assemblerSecours } from '../api/_lib/brief-cycle.js';
+import { collecterTout, texteAlerteCollecte, texteAlerteControle, texteAlerteNd, texteAlerteSecours, alerterAppli, versPromptV22, lireProse, assembler, assemblerSecours } from '../api/_lib/brief-cycle.js';
 import { rendreCourriel, ICONES_ESSAI, ICONES_SITE } from '../api/_lib/brief-v22.js';
 import { notionDuJour } from '../api/_lib/culture-marche.js';
 import { formatDateLongFr } from '../api/_lib/date-fr.js';
 
 const [cmd, ...a] = process.argv.slice(2);
 const lire = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
-const webhook = process.env.DISCORD_ALERTE_URL || '';
+const actif = process.env.ALERTE_APPLI || '';
 
 function resume(d) {
   const out = [`Collecte du brief du ${d.dateBrief} (${d.collecteLe})`];
@@ -61,13 +62,13 @@ async function main() {
   if (cmd === 'resume') { console.log(resume(lire(a[0]))); return; }
   if (cmd === 'alerte') {
     const d = lire(a[0]);
-    const r = await alerterDiscord(webhook, texteAlerteCollecte(d, { run: a[1] || null, tentative: Number(a[2]) || 1 }));
+    const r = await alerterAppli(actif, texteAlerteCollecte(d, { run: a[1] || null, tentative: Number(a[2]) || 1 }));
     console.log(`alerte collecte : ${JSON.stringify(r)}`);
     return;
   }
   if (cmd === 'alerte-controle') {
     const motifs = fs.readFileSync(a[1], 'utf8').split('\n').filter(Boolean);
-    const r = await alerterDiscord(webhook, texteAlerteControle(a[0], motifs, { run: a[2] || null }));
+    const r = await alerterAppli(actif, texteAlerteControle(a[0], motifs, { run: a[2] || null }));
     console.log(`alerte contrôle : ${JSON.stringify(r)}`);
     return;
   }
@@ -76,8 +77,8 @@ async function main() {
     d.echeance = true;
     fs.writeFileSync(a[0], JSON.stringify(d, null, 1));
     console.log(resume(d));
-    const webhookEcheance = process.env.DISCORD_ALERTE_ECHEANCE_URL || webhook;
-    if (!d.complet) console.log(`alerte n/d : ${JSON.stringify(await alerterDiscord(webhookEcheance, texteAlerteNd(d, { run: a[1] || null })))}`);
+    const actifEcheance = process.env.ALERTE_APPLI_ECHEANCE || actif;
+    if (!d.complet) console.log(`alerte n/d : ${JSON.stringify(await alerterAppli(actifEcheance, texteAlerteNd(d, { run: a[1] || null })))}`);
     return;
   }
   if (cmd === 'nd') {
@@ -93,7 +94,7 @@ async function main() {
     if (!r.ok) { console.error(`❌ Brief de secours refusé :\n${r.motifs.map((m) => `  • ${m}`).join('\n')}`); process.exit(4); }
     fs.writeFileSync(a[1], r.corps);
     console.log(`🟠 Brief « données seules » assemblé et contrôlé (${Buffer.byteLength(r.corps)} octets)`);
-    console.log(`alerte secours : ${JSON.stringify(await alerterDiscord(webhook, texteAlerteSecours(d.dateBrief, motifs, { run: a[3] || null })))}`);
+    console.log(`alerte secours : ${JSON.stringify(await alerterAppli(actif, texteAlerteSecours(d.dateBrief, motifs, { run: a[3] || null })))}`);
     return;
   }
   if (cmd === 'apercu-corps') {

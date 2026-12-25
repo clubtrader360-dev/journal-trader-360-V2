@@ -6,7 +6,7 @@
 // source de secours par valeur (règle du 27/11/2026, plus de croisement entre sources),
 // collecte relancée toutes les dix minutes. Mais à 6H45 PARIS (l'ÉCHÉANCE) le brief part quoi qu'il arrive :
 //   · une valeur toujours introuvable part en « n/d » (balisage du code), JAMAIS
-//     inventée ; une alerte Discord d'UNE ligne nomme chaque n/d (le détail des sources
+//     inventée ; une alerte d'UNE ligne (rubrique Admin de l'appli) nomme chaque n/d (le détail des sources
 //     essayées reste dans le journal du run) ;
 //   · une prose toujours refusée par les contrôles ne part JAMAIS : le code envoie
 //     alors un brief « données seules » (assemblerSecours), et l'alerte le dit.
@@ -75,7 +75,7 @@ export async function collecterTout(dateBrief, { maintenant = new Date(), listeH
   return { ...d, manquants, complet: manquants.length === 0 && restants.length === 0, controle: restants };
 }
 
-/** Découpe des lignes en messages Discord de 1 900 caractères au plus : aucune valeur ni
+/** Découpe des lignes en messages de 1 900 caractères au plus : aucune valeur ni
  *  aucune source essayée n'est perdue par une coupure. */
 export function decouper(lignes, max = 1900) {
   const msgs = [];
@@ -92,7 +92,7 @@ export function decouper(lignes, max = 1900) {
 const lignesManquants = (manquants) => manquants.flatMap((m) => [`• **${m.valeur}** : ${m.motif}`,
   ...(m.essais || []).map((e) => `   ◦ ${e.nom} → ${e.statut === 'ok' ? 'ok' : e.statut}`)]);
 
-/** Le message Discord du premier échec de collecte (avant l'échéance). Rend une liste de messages. */
+/** Le message du premier échec de collecte (avant l'échéance). Rend une liste de messages. */
 export function texteAlerteCollecte(d, { run = null, tentative = 1 } = {}) {
   return decouper([`⚠️ **Brief du ${d.dateBrief} : collecte incomplète** (tentative ${tentative}). Nouvelle collecte toutes les 10 minutes. Ce qui manquera encore à l'échéance partira en « n/d » (brief envoyé à 6h45 au plus tard, jamais une valeur inventée).`,
     ...lignesManquants(d.manquants), ...(run ? [run] : [])]);
@@ -123,30 +123,23 @@ export function texteAlerteSecours(dateBrief, motifs, { run = null } = {}) {
     ...motifs.map((m) => `• ${m}`), ...(run ? [run] : [])]);
 }
 
-/** Manu, mentionné en tête de CHAQUE alerte du brief pour qu'il reçoive une notification
- *  (même mention que le rapport quotidien). Seul cet utilisateur peut être notifié. */
-export const MENTION_MANU = '<@710969599948095581>';
-const MENTIONS_PERMISES = { users: ['710969599948095581'] };
-
-/** Poste un message, ou une liste de messages (dans l'ordre). La mention est posée en
- *  tête du PREMIER message seulement. `BRIEF_ALERTE_TEST=1` (essai du workflow) marque
- *  l'alerte « 🧪 TEST ». */
-export async function alerterDiscord(url, texte, { fetchImpl = fetch } = {}) {
+/** Dépose une alerte, ou une liste d'alertes (dans l'ordre), dans la rubrique Admin de l'appli et du
+ *  site, onglet Brief. ⛔ Plus rien ne part sur Discord (Manu, 17/12 puis 25/12/2026).
+ *  `actif` vide : l'alerte est seulement journalisée dans le run. `BRIEF_ALERTE_TEST=1` (essai du
+ *  workflow) marque l'alerte « 🧪 TEST ». Ne lève jamais : une alerte ne doit pas bloquer le brief. */
+export const ADRESSE_FIL_BRIEF = 'https://www.journaltrader360.fr/api/app/admin?c=brief';
+export async function alerterAppli(actif, texte, { fetchImpl = fetch } = {}) {
   const test = process.env.BRIEF_ALERTE_TEST === '1' ? '🧪 TEST · ' : '';
-  const msgs = [].concat(texte).map((m, i) => (i === 0 ? `${MENTION_MANU} ${test}${m}` : m));
-  console.log(`[ALERTE Discord]\n${msgs.join('\n')}`);
-  if (!url) return { ok: false, motif: 'webhook absent' };
-  // Rubrique Admin de l'app (03/12/2026) : la même alerte est rangée dans l'app (secret des crons, déjà présent).
-  if (process.env.FIL_SECRET) {
-    for (const m of msgs) {
-      try { await fetchImpl('https://www.journaltrader360.fr/api/app/admin?c=brief', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.FIL_SECRET }, body: JSON.stringify({ content: m }) }); } catch { /* jamais bloquant */ }
-    }
-  }
+  const msgs = [].concat(texte).map((m, i) => (i === 0 ? `${test}${m}` : m));
+  console.log(`[ALERTE appli]\n${msgs.join('\n')}`);
+  if (!actif) return { ok: false, motif: 'alerte non demandée' };
+  if (!process.env.FIL_SECRET) return { ok: false, motif: 'secret du dépôt absent' };
   const statuts = [];
   for (const m of msgs) {
-    const r = await fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content: m, allowed_mentions: MENTIONS_PERMISES }) });
-    statuts.push(r.status);
+    try {
+      const r = await fetchImpl(ADRESSE_FIL_BRIEF, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.FIL_SECRET }, body: JSON.stringify({ content: m }) });
+      statuts.push(r.status);
+    } catch { statuts.push(0); }
   }
   return { ok: statuts.every((x) => x >= 200 && x < 300), statuts };
 }
