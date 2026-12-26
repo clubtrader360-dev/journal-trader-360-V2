@@ -1093,7 +1093,7 @@
   }
   /* ══ CRM · LEADS (27/10) : la fiche « façon HubSpot » ═══════════════════════
    * Un lead = une candidature. Étape, historique des contacts (qui, quand, quoi,
-   * conclusion), RDV Calendly, activité e-mail Brevo, commandes. Écrit dans la base
+   * conclusion), rendez-vous de la prise de RDV maison, activité e-mail Brevo, commandes. Écrit dans la base
    * du site par /api/crm ; l'auteur est le coach connecté. */
   const _crmOnglet = { v: 'leads' };
   const _lead = { statut: '', q: '', liste: '', internes: false, ouvert: null, fiche: null, page: 0 };
@@ -1147,7 +1147,7 @@
             <td class="num chiffre">${nb(l.interactions)}</td></tr>`).join('')}
         </tbody></table></div>` : '<p class="bo-vide">Aucun lead ne correspond.</p>'}
         ${pages > 1 ? `<div class="crm-pages"><button type="button" class="bo-btn bo-btn--fantome" data-lead-page="-1" ${_lead.page === 0 ? 'disabled' : ''}>Précédent</button><span class="chiffre">${_lead.page + 1} / ${pages}</span><button type="button" class="bo-btn bo-btn--fantome" data-lead-page="1" ${_lead.page >= pages - 1 ? 'disabled' : ''}>Suivant</button></div>` : ''}
-        <p class="bo-source">Un lead est une personne : questionnaire du site, inscription au brief ou à la présentation, ou contact d'une liste Brevo. Les membres du club n'y sont pas, sauf s'ils ont un suivi en cours. « En cours » masque les archivés ; l'équipe et les adresses de test sont masquées par défaut.${d.brevo_tronque ? ' ⚠️ Brevo compte plus de contacts que ceux lus.' : ''}${d.calendly ? '' : ' Les rendez-vous Calendly s afficheront une fois Calendly relié.'}</p>
+        <p class="bo-source">Un lead est une personne : questionnaire du site, inscription au brief ou à la présentation, ou contact d'une liste Brevo. Les membres du club n'y sont pas, sauf s'ils ont un suivi en cours. « En cours » masque les archivés ; l'équipe et les adresses de test sont masquées par défaut.${d.brevo_tronque ? ' ⚠️ Brevo compte plus de contacts que ceux lus.' : ''}</p>
       </div>`;
   }
   function ficheLead(d) {
@@ -1159,10 +1159,12 @@
     const nom = (cand && `${cand.prenom || ''} ${cand.nom || ''}`.trim()) || (b && `${b.prenom || ''} ${b.nom || ''}`.trim()) || nomLead(ligne) || f.email;
     const tel = (cand && cand.telephone) || (b && b.telephone) || ligne.telephone || '';
     const rdv = f.rdv || {};
-    const rdvHtml = !rdv.relie ? '<p class="lead-rien">Calendly pas encore relié : note les rendez-vous dans l historique en attendant.</p>'
-      : rdv.erreur ? `<p class="bo-erreur">Calendly n'a pas répondu : ${txt(rdv.erreur)}</p>`
-      : rdv.liste.length ? `<ul class="lead-rdv">${rdv.liste.map((r) => `<li><b>${txt(dateFr(r.debut, true))}</b> · ${txt(r.nom)} ${r.statut === 'annule' ? `<span class="bo-pill bo-pill--non">Annulé</span>${r.annule_motif ? ` <small>${txt(r.annule_motif)}</small>` : ''}` : new Date(r.debut) > new Date() ? '<span class="bo-pill bo-pill--ok">À venir</span>' : r.absent ? '<span class="bo-pill bo-pill--non">Absent</span>' : '<span class="bo-pill">Passé</span>'}</li>`).join('')}</ul>`
-      : '<p class="lead-rien">Aucun rendez-vous pris dans Calendly avec cette adresse.</p>';
+    // 26/12 : les rendez-vous viennent de la prise de RDV maison (trader360.fr/rdv). Calendly ne sert plus qu'à l'ancien historique.
+    const ancienNonLu = rdv.calendly_erreur ? '<p class="lead-rien">Ancien historique Calendly non lu.</p>' : '';
+    const rdvHtml = !rdv.relie ? `<p class="lead-rien">Les rendez-vous ne sont pas encore reliés. Note-les dans l'historique en attendant.</p>`
+      : rdv.erreur ? `<p class="bo-erreur">Lecture des rendez-vous impossible (${txt(rdv.erreur)}).</p>`
+      : rdv.liste.length ? `<ul class="lead-rdv">${rdv.liste.map((r) => `<li><b>${txt(dateFr(r.debut, true))}</b> · ${txt(r.nom)} ${r.statut === 'annule' ? `<span class="bo-pill bo-pill--non">Annulé</span>${r.annule_motif ? ` <small>${txt(r.annule_motif)}</small>` : ''}` : new Date(r.debut) > new Date() ? '<span class="bo-pill bo-pill--ok">À venir</span>' : r.absent ? '<span class="bo-pill bo-pill--non">Absent</span>' : '<span class="bo-pill">Passé</span>'}</li>`).join('')}</ul>${ancienNonLu}`
+      : `<p class="lead-rien">Aucun rendez-vous pris avec cette adresse.</p>${ancienNonLu}`;
     return `<div class="bo-carte crm-fiche">
       <div class="bo-carte__tete"><h2>${txt(nom)} ${cand && cand.affilies ? `<small>· venu du lien de ${txt(cand.affilies.nom)}</small>` : ''}</h2>
         <div class="crm-fiche__actions">
