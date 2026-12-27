@@ -1,6 +1,6 @@
 /** BANC : nouvelle note membre (essai, 27/12/2026). Données inventées, aucun réseau. Usage : node outils/note-membre-banc.mjs */
 import { noteMembre, debutFenetre, nombre, POIDS } from '../api/_lib/note-membre.js';
-import { lireEntraide, correspond } from '../api/_lib/note-membre-lecture.js';
+import { lireEntraide, correspond, classer } from '../api/_lib/note-membre-lecture.js';
 let n = 0;
 const dire = (nom, vu, attendu) => { n += 1; const ok = JSON.stringify(vu) === JSON.stringify(attendu); console.log(`  ${ok ? 'ok ' : '⛔ '} ${nom}${ok ? '' : `  vu ${JSON.stringify(vu)}, attendu ${JSON.stringify(attendu)}`}`); if (!ok) process.exitCode = 1; };
 const AUJ = '2026-12-25';
@@ -40,6 +40,9 @@ const TARD = '2027-03-01';
 dire('en pause : dernière note gardée', noteMembre(parfait('funded', { pause: true }), TARD, 10).note, 75);
 dire('sans pause, le même membre tombe à 0', noteMembre(parfait('funded'), TARD, 10).note, 0);
 dire('en pause sans aucun trade', noteMembre(parfait('funded', { pause: true, trades: [] }), TARD, 10).note, 0);
+
+const c = classer([{ nom: 'A', note: 60, pause: true }, { nom: 'B', note: 50, pause: false }, { nom: 'C', note: 55, pause: false }, { nom: 'D', note: 0, pause: true }]);
+dire('en pause : note gardée, hors classement', [c.classement.map((x) => `${x.rang}${x.nom}`), c.en_pause.map((x) => [x.nom, x.note]), c.sans_note], [['1C', '2B'], [['A', 60]], 1]);
 
 console.log('entraide');
 const texte = 'Entraide de la semaine, 26/12\n1. Zoé R. 7/10, réponses sur 3 jours\n2. Jean Paul P. 2/10, deux problèmes\nPuis 2 membres à 1/10, une question utile chacun. Léa P., Émile G.\n53 messages de 19 membres lus.';

@@ -45,6 +45,12 @@ export function correspond(court, complet) {
   return !initiale || b.some((x) => !a.includes(x) && x[0] === initiale);
 }
 
+/** En pause : la note est gardée, mais ni rang ni podium jusqu au retour (Manu, 27/12/2026, 19h24). */
+export function classer(membres) {
+  const notes = membres.filter((x) => x.note > 0).sort((a, b) => b.note - a.note);
+  return { classement: notes.filter((x) => !x.pause).map((x, i) => ({ rang: i + 1, ...x })), en_pause: notes.filter((x) => x.pause), sans_note: membres.length - notes.length };
+}
+
 export async function nouvellesNotes(sb, maintenant = Date.now()) {
   const aujourdhui = new Date(maintenant).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
   const [users, prefs, trades, comptes, entrees, checklists, lives, payouts, couts, quiz, fil] = await Promise.all([
@@ -111,7 +117,6 @@ export async function nouvellesNotes(sb, maintenant = Date.now()) {
     if (m.entraide && releve && Date.parse(releve.le) - Date.parse(r.au) >= 28 * JOUR) return { m, r: noteMembre({ ...m, entraide: 0 }, aujourdhui, cles.size) };
     return { m, r };
   });
-  const classement = toutes.filter((x) => x.r.note > 0).sort((a, b) => b.r.note - a.r.note)
-    .map((x, i) => ({ rang: i + 1, user_id: x.m.id, nom: noms.get(x.m.id) || x.m.complet || 'Membre', ...x.r }));
-  return { classement, sans_note: toutes.length - classement.length, poids: POIDS, plafonds: PLAFONDS, entraide_le: releve && releve.le, alertes, le: aujourdhui };
+  return { ...classer(toutes.map((x) => ({ user_id: x.m.id, nom: noms.get(x.m.id) || x.m.complet || 'Membre', ...x.r }))),
+    poids: POIDS, plafonds: PLAFONDS, entraide_le: releve && releve.le, alertes, le: aujourdhui };
 }

@@ -356,3 +356,4 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bo-note__v { color: var(--gold); font-size: 15px; }
 .bo-note td.nul { color: var(--text-soft); opacity: .6; }
 .bo-note-alertes { margin: 0; padding-left: 18px; color: var(--text-soft); font-size: 14px; line-height: 1.6; }
+.bo-table.bo-note .bo-note__pause td { padding-top: 22px; color: var(--gold); font-weight: 700; }

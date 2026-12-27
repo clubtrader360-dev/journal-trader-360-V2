@@ -245,12 +245,13 @@
   CHARGEURS['academie/note'] = async () => {
     const z = $('boNote');
     const r = await lire('nouvelle_note', () => BO('nouvelle_note'));
+    const ligne = (x) => `<tr><td class="num">${x.rang || ''}</td><td><b>${txt(x.nom)}</b><small>${NOTE_PROFILS[x.profil]}, maximum ${x.plafond}${x.pause ? `. Note du ${jourMois(x.au)}` : ''}</small></td><td class="num"><b class="bo-note__v">${un(x.note)}</b></td><td class="num">${un(x.travail)}</td>${NOTE_COLS.map(([k]) => `<td class="num${x.points[k] ? '' : ' nul'}">${un(x.points[k])}</td>`).join('')}</tr>`;
     z.innerHTML = `
       ${r.alertes.length ? `<div class="bo-carte"><h2>À savoir</h2><ul class="bo-note-alertes">${r.alertes.map((a) => `<li>${txt(a)}</li>`).join('')}</ul></div>` : ''}
       <div class="bo-carte">
-        <div class="bo-carte__tete"><h2><b>${nb(r.classement.length)}</b> membre${r.classement.length > 1 ? 's' : ''} noté${r.classement.length > 1 ? 's' : ''}</h2></div>
+        <div class="bo-carte__tete"><h2><b>${nb(r.classement.length)}</b> membre${r.classement.length > 1 ? 's' : ''} classé${r.classement.length > 1 ? 's' : ''}</h2></div>
         <div class="bo-enveloppe"><table class="bo-table bo-table--compact bo-note"><thead><tr><th class="num">Rang</th><th>Membre</th><th class="num">Note</th><th class="num">Travail</th>${NOTE_COLS.map(([k, t]) => `<th class="num">${t}<small>sur ${r.poids[k]}</small></th>`).join('')}</tr></thead><tbody>
-          ${r.classement.map((x) => `<tr><td class="num">${x.rang}</td><td><b>${txt(x.nom)}</b><small>${NOTE_PROFILS[x.profil]}, maximum ${x.plafond}${x.pause ? `. En pause, note du ${jourMois(x.au)}` : ''}</small></td><td class="num"><b class="bo-note__v">${un(x.note)}</b></td><td class="num">${un(x.travail)}</td>${NOTE_COLS.map(([k]) => `<td class="num${x.points[k] ? '' : ' nul'}">${un(x.points[k])}</td>`).join('')}</tr>`).join('')}
+          ${r.classement.map(ligne).join('')}${r.en_pause.length ? `<tr class="bo-note__pause"><td colspan="${4 + NOTE_COLS.length}">En pause, note gardée, hors classement (${nb(r.en_pause.length)})</td></tr>${r.en_pause.map(ligne).join('')}` : ''}
         </tbody></table></div>
         <p class="bo-source">Note = travail sur 100 multiplié par le maximum du profil. Période de 20 jours de bourse jusqu'au ${jourMois(r.le)}. ${nb(r.sans_note)} membres à 0, sans trade sur la période.${r.entraide_le ? ` Entraide relevée le ${jourMois(r.entraide_le)}.` : ''}</p>
       </div>`;
