@@ -49,6 +49,7 @@ import { retirerMembresDesProspects } from '../_lib/prospects-membres.js';
 import crypto from 'node:crypto';
 import { PARTENAIRES, REMISES_RELEVEES_LE } from '../_lib/partenaires.js';
 import { xpTotal, xpDetail, xpMaximum, parcoursParUtilisateur } from '../_lib/formation-xp.js';
+import { nouvellesNotes } from '../_lib/note-membre-lecture.js';
 import { retirerNotifications } from '../_lib/fin-abonnement.js';
 import { finDelai, refusNiveau, jourLong, TEXTE_LEVEE, EFFETS_LEVEE, VERSION_LEVEE } from '../_lib/delai-retractation.js';
 import { mailResultatQuiz, donneesQuiz } from '../_lib/mail-quiz.js';
@@ -2227,6 +2228,8 @@ export default async function handler(req, res) {
     else if (action === 'progression') resultat = await boProgression(sb);
     else if (action === 'transactions') resultat = await boTransactions(sb);
     else if (action === 'comptabilite') resultat = await comptabilite();
+    // Essai du nouveau barème (GO de Manu du 27/12/2026, préversion seulement). Lecture seule.
+    else if (action === 'nouvelle_note') resultat = await nouvellesNotes(sb);
     else return res.status(400).json({ ok: false, motif: 'action inconnue' });
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json({ ok: true, action, resultat });

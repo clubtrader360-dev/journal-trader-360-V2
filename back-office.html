@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="/assets/back-office.css?v=20261203o">
+<link rel="stylesheet" href="/assets/back-office.css?v=20261227a">
 <link rel="stylesheet" href="/assets/back-office-lives.css">
 <link rel="stylesheet" href="/assets/coach-membres.css">
 <!--
@@ -34,7 +34,7 @@
 <script src="/assets/formation-certification.js"></script>
 <script src="/assets/formation-diplome.js"></script>
 <script src="/supabase-coach-membres.js"></script>
-<script src="/assets/back-office.js" defer></script>
+<script src="/assets/back-office.js?v=20261227a" defer></script>
 <script src="/assets/back-office-offres.js?v=20261222a" defer></script>
 <script src="/assets/back-office-lives.js" defer></script>
 </head>
@@ -56,6 +56,7 @@
       <a href="#/academie/membres" data-nav="academie/membres"><i class="fas fa-id-badge"></i> Membres</a>
       <a href="#/academie/evaluations" data-nav="academie/evaluations"><i class="fas fa-check-double"></i> Évaluations</a>
       <a href="#/academie/diplomes" data-nav="academie/diplomes"><i class="fas fa-award"></i> Diplômes</a>
+      <a href="#/academie/note" data-nav="academie/note"><i class="fas fa-ranking-star"></i> Nouvelle note (essai)</a>
       <a href="#/academie/mails" data-nav="academie/mails"><i class="fas fa-envelope"></i> Mails aux membres</a>
       <a href="#/academie/lives" data-nav="academie/lives"><i class="fas fa-broadcast-tower"></i> Lives membres</a>
       <div class="bo-groupe">Marketing</div>
@@ -169,6 +170,11 @@
     <section class="bo-ecran" data-ecran="academie/diplomes" hidden>
       <div class="bo-tete"><h1>Diplômes</h1><p>Les badges obtenus et la certification Trader 360.</p></div>
       <div id="boDiplomes"><p class="bo-vide">Chargement…</p></div>
+    </section>
+
+    <section class="bo-ecran" data-ecran="academie/note" hidden>
+      <div class="bo-tete"><h1>Nouvelle note (essai)</h1><p>Le nouveau barème, calculé sur les vraies données. Les membres ne le voient pas, le tableur et le podium ne changent pas.</p></div>
+      <div id="boNote"><p class="bo-vide">Chargement…</p></div>
     </section>
 
     <section class="bo-ecran" data-ecran="academie/mails" hidden>

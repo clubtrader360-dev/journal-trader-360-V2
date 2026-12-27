@@ -1,0 +1,48 @@
+/** BANC : nouvelle note membre (essai, 27/12/2026). Données inventées, aucun réseau. Usage : node outils/note-membre-banc.mjs */
+import { noteMembre, debutFenetre, nombre, POIDS } from '../api/_lib/note-membre.js';
+import { lireEntraide, correspond } from '../api/_lib/note-membre-lecture.js';
+let n = 0;
+const dire = (nom, vu, attendu) => { n += 1; const ok = JSON.stringify(vu) === JSON.stringify(attendu); console.log(`  ${ok ? 'ok ' : '⛔ '} ${nom}${ok ? '' : `  vu ${JSON.stringify(vu)}, attendu ${JSON.stringify(attendu)}`}`); if (!ok) process.exitCode = 1; };
+const AUJ = '2026-12-25';
+const jours = []; for (let t = Date.parse('2026-11-30'); t <= Date.parse(AUJ); t += 86400000) { const d = new Date(t); if (d.getUTCDay() % 6) jours.push(d.toISOString().slice(0, 10)); }
+// Un membre parfait : 20 jours, un trade gagnant ou perdant par jour, tout rempli.
+const parfait = (type, plus = {}) => ({ comptes: [{ id: 7, type }],
+  trades: jours.map((d, i) => ({ id: i + 1, account_id: 7, trade_date: d, pnl: i % 5 === 4 ? -10 : 100, setup: 'x', stop_loss: 1, is_methode: true })),
+  entrees: jours.map((d) => ({ entry_date: d, content: 'x'.repeat(50), emotion_before: 'a', emotion_after: 'a', positive_points: ['a'], image_url: 'a' })),
+  checklists: jours.map((d) => ({ validation_date: d })), lives: jours.slice(0, 8), couts: ['2026-12-01'], modules: 10, certifie: true, entraide: 10, parrainages: 2, temoignage: 1, ...plus });
+const note = (m) => noteMembre(m, AUJ, 10);
+
+console.log('répartition et plafonds');
+dire('la répartition fait 100', Object.values(POIDS).reduce((a, b) => a + b, 0), 100);
+dire('répartition du 27/12', POIDS, { tenue: 35, scoring: 20, formation: 13, lives: 10, entraide: 8, ambassadeur: 7, temoignage: 5, compta: 2 });
+dire('20 jours de bourse', [jours.length, debutFenetre(AUJ)], [20, '2026-11-30']);
+dire('un dimanche donne la même fenêtre', debutFenetre('2026-12-27'), '2026-11-30');
+dire('financé avec payout', [note(parfait('funded', { payouts: ['2026-12-10'] })).travail, note(parfait('funded', { payouts: ['2026-12-10'] })).note], [100, 100]);
+dire('financé sans payout', note(parfait('funded')).note, 75);
+dire('challenge', note(parfait('challenge')).note, 50);
+dire('démo', note(parfait('demo')).note, 20);
+dire('ne trade pas', note(parfait('funded', { trades: [] })).note, 0);
+dire('payout sur un challenge : reste à 50', note(parfait('challenge', { payouts: ['2026-12-10'] })).note, 50);
+dire('payout de 29 jours : récent', note(parfait('funded', { payouts: ['2026-11-26'] })).plafond, 100);
+dire('payout de 30 jours : plus récent', note(parfait('funded', { payouts: ['2026-11-25'] })).plafond, 75);
+dire('compte financé déclaré, démo tradée', note({ ...parfait('demo'), comptes: [{ id: 7, type: 'demo' }, { id: 8, type: 'funded' }] }).profil, 'demo');
+
+console.log('critères');
+dire('6 jours de journal : tenue au prorata', note(parfait('funded', { entrees: parfait('funded').entrees.slice(0, 6) })).points.tenue < 35 / 2, true);
+dire('4 lives : 5 points', note(parfait('funded', { lives: jours.slice(0, 4) })).points.lives, 5);
+dire('live le week-end : non compté', note(parfait('funded', { lives: ['2026-12-19'] })).points.lives, 0);
+dire('sans certification : 6,5', note(parfait('funded', { certifie: false })).points.formation, 6.5);
+dire('ordre des trades sans effet', note(parfait('funded', { trades: [...parfait('funded').trades].reverse() })).points.scoring, note(parfait('funded')).points.scoring);
+dire('nombres du tableur', [nombre('0,5'), nombre(1), nombre('NO'), nombre(''), nombre('oui')], [0.5, 1, 0, 0, 0]);
+
+console.log('pause');
+const TARD = '2027-03-01';
+dire('en pause : dernière note gardée', noteMembre(parfait('funded', { pause: true }), TARD, 10).note, 75);
+dire('sans pause, le même membre tombe à 0', noteMembre(parfait('funded'), TARD, 10).note, 0);
+dire('en pause sans aucun trade', noteMembre(parfait('funded', { pause: true, trades: [] }), TARD, 10).note, 0);
+
+console.log('entraide');
+const texte = 'Entraide de la semaine, 26/12\n1. Zoé R. 7/10, réponses sur 3 jours\n2. Jean Paul P. 2/10, deux problèmes\nPuis 2 membres à 1/10, une question utile chacun. Léa P., Émile G.\n53 messages de 19 membres lus.';
+dire('relevé lu', lireEntraide({ ts: '2026-12-26T06:26:00Z', texte }), { le: '2026-12-26', notes: [{ nom: 'Zoé R.', note: 7 }, { nom: 'Jean Paul P.', note: 2 }, { nom: 'Léa P.', note: 1 }, { nom: 'Émile G.', note: 1 }] });
+dire('nom retrouvé, ordre et accents', [correspond('Zoé R.', 'RAMON zoe'), correspond('Zoé R.', 'zoe martin'), correspond('Jean Paul P.', 'JEAN PAUL PETIT')], [true, false, true]);
+console.log(`${n} contrôles`);
