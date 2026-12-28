@@ -700,6 +700,34 @@ async function leverSuspension(sb, uid) {
   console.log(`[IMPAYES] ✅ accès rendus à ${uid}`);
   return true;
 }
+/**
+ * ── LE PROGRAMME DES ANCIENS MEMBRES (Manu, 28/12/2026) ─────────────────────
+ * Abonnement mensuel sans engagement (mode « mensuel » chez le site). Trois différences avec un acheteur :
+ *   - son compte existe déjà et reste comme il est : AUCUN mail de première connexion, aucun délai de
+ *     14 jours posé sur ses niveaux, ils sont acquis ;
+ *   - son compte est TOUJOURS plus ancien que la commande, la garde « compte plus ancien » ne s applique pas ;
+ *   - impayé ou fin d abonnement, la formation reste ouverte et il peut se connecter : le reste passe sous cadenas.
+ */
+const estProgramme = (k) => k?.mode === 'mensuel';
+async function ouvrirProgramme(sb, k) {
+  const email = String(k.email || '').trim().toLowerCase();
+  const u = EMAIL.test(email) ? await compteParEmail(sb, email) : null;
+  if (!u) throw httpError(404, 'inscription d un ancien membre, mais aucun compte avec cette adresse : à rattacher à la main');
+  await leverSuspension(sb, u.id); await reprendreAbonnement(sb, u.id);
+  await ecrire(sb.from('acces_membre').upsert({ user_id: u.id, formation_actif: true, journal_actif: true, communaute_actif: true, journal_retire_le: null, programme_anciens: true, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }), 'droits non écrits');
+  // Il est inscrit : l annonce de l Accueil n a plus lieu d être. Table absente ou panne : sans gravité.
+  await sb.from('annonces_membre').update({ lue_le: new Date().toISOString() }).eq('user_id', u.id).eq('cle', 'programme-2027').is('lue_le', null).then(() => null, () => null);
+  console.log(`[PROGRAMME] ✅ rubriques ouvertes pour ${u.id} (commande ${k.reference})`);
+  return { cree: false, user_id: u.id, email, mail_envoye: false, programme: true };
+}
+async function pauseProgramme(sb, k, u, a) {
+  const maintenant = new Date().toISOString();
+  const suspension = a.suspension || { programme: true, commande: k.reference, le: maintenant, statut: 'active', formation: a.formation_actif, journal: a.journal_actif, communaute: a.communaute_actif, journal_retire_le: a.journal_retire_le };
+  // `fin_abonnement_le` ferme aussi les replays, la salle live et Bourse 360. ⛔ Ni statut coupé, ni connexion bloquée.
+  await ecrire(sb.from('acces_membre').update({ suspension, journal_actif: false, communaute_actif: false, journal_retire_le: maintenant, journal_demande_le: null, fin_abonnement_le: maintenant, updated_at: maintenant }).eq('user_id', u.id), 'rubriques non mises en pause');
+  console.log(`[PROGRAMME] rubriques en pause pour ${u.id} (commande ${k.reference})`);
+  return { coupe: true };
+}
 async function accesImpaye(sb, corps) {
   const id = Number(corps.id);
   if (!Number.isInteger(id)) throw httpError(400, 'id attendu');
@@ -707,15 +735,20 @@ async function accesImpaye(sb, corps) {
   // ⛔ La commande est RELUE chez le site, comme pour un paiement.
   const k = await appelSite('commande', { id }, COACH_STRIPE);
   const u = await compteParEmail(sb, String(k?.email || '').trim().toLowerCase());
-  if (corps.etat === 'retablir') return { rendu: u ? await leverSuspension(sb, u.id) : false };
+  if (corps.etat === 'retablir') {
+    const rendu = u ? await leverSuspension(sb, u.id) : false;
+    if (rendu && estProgramme(k)) await reprendreAbonnement(sb, u.id);
+    return { rendu };
+  }
   if (!k?.acces_coupes_le) throw httpError(409, 'commande non marquée en coupure');
   if (!u) return { retenu: 'aucun compte trouvé avec cette adresse' };
   const { data: p, error } = await sb.from('users').select('role, status').eq('uuid', u.id).maybeSingle();
   if (error) throw httpError(500, `profil illisible : ${error.message}`);
   if (p && p.role !== 'student') return { retenu: 'ce compte est celui d\'un coach' };
-  if (Date.parse(k.created_at) - Date.parse(u.created_at) > 86400000) return { retenu: 'ce compte existait avant la commande : cette personne a peut-être déjà payé une formation' };
+  if (!estProgramme(k) && Date.parse(k.created_at) - Date.parse(u.created_at) > 86400000) return { retenu: 'ce compte existait avant la commande : cette personne a peut-être déjà payé une formation' };
   const a = await lireSuspension(sb, u.id);
   if (!a) return { retenu: 'aucun droit enregistré pour ce compte' };
+  if (estProgramme(k)) return pauseProgramme(sb, k, u, a);
   const maintenant = new Date().toISOString();
   const suspension = a.suspension || { commande: k.reference, le: maintenant, statut: p?.status || 'active', formation: a.formation_actif, journal: a.journal_actif, communaute: a.communaute_actif, journal_retire_le: a.journal_retire_le };
   await ecrire(sb.from('acces_membre').update({ suspension, formation_actif: false, journal_actif: false, communaute_actif: false, journal_retire_le: maintenant, journal_demande_le: null, updated_at: maintenant }).eq('user_id', u.id), 'droits non coupés');
@@ -741,7 +774,7 @@ async function abonnementFin(sb, corps) {
   const { data: p, error } = await sb.from('users').select('role').eq('uuid', u.id).maybeSingle();
   if (error) throw httpError(500, `profil illisible : ${error.message}`);
   if (p && p.role !== 'student') return { retenu: 'ce compte est celui d\'un coach' };
-  if (Date.parse(k.created_at) - Date.parse(u.created_at) > 86400000) return { retenu: 'ce compte existait avant la commande : cette personne a peut-être déjà payé une formation' };
+  if (!estProgramme(k) && Date.parse(k.created_at) - Date.parse(u.created_at) > 86400000) return { retenu: 'ce compte existait avant la commande : cette personne a peut-être déjà payé une formation' };
   const maintenant = new Date().toISOString();
   await ecrire(sb.from('acces_membre').update({ journal_actif: false, communaute_actif: false, journal_retire_le: maintenant, journal_demande_le: null, fin_abonnement_le: maintenant, updated_at: maintenant }).eq('user_id', u.id), 'droits non fermés');
   const appareils = await retirerNotifications(sb, u.id);
@@ -767,6 +800,7 @@ async function reprendreAbonnement(sb, uid) {
  * ⛔ Une erreur LÈVE : l'appelant la rapporte au site, rien ne passe en silence.
  */
 async function ouvrirAccesAcheteur(sb, k, coach, origine) {
+  if (estProgramme(k)) return ouvrirProgramme(sb, k);
   if (!k.offre || k.offre.type !== 'formation') return { sans_objet: true, motif: 'offre sans compte (présentiel ou autre)' };
   const email = String(k.email || '').trim().toLowerCase();
   if (!EMAIL.test(email)) throw httpError(400, 'adresse de la commande invalide');

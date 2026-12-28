@@ -185,6 +185,8 @@
       prendre('seance', sur(c.from('communaute_messages').select('id, auteur_nom, contenu, created_at, onglet').eq('salon_id', 'resultats').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(1)));
       const sem = semaineAffichee();
       prendre('creneaux', sur(c.from('planning_creneaux').select('id, debut, fin, type, titre, animateur').gte('debut', new Date(Date.parse(sem.jours[0] + 'T00:00:00Z') - 86400000).toISOString()).lt('debut', new Date(Date.parse(sem.apres + 'T00:00:00Z') + 7 * 86400000).toISOString()).order('debut')));
+      // 28/12 (Manu) : l annonce personnelle (son lien à lui). La base ne rend que les siennes, une fois envoyées.
+      prendre('perso', sur(c.from('annonces_membre').select('id, titre, texte, bouton, lien').is('lue_le', null).order('envoyee_le', { ascending: false }).limit(1)));
       prendre('annonces', sur(c.from('communaute_messages').select('id, user_id, auteur_nom, contenu, created_at, epingle').eq('salon_id', 'annonces').is('parent_id', null).eq('supprime', false).order('created_at', { ascending: false }).limit(5)));
       // 07/12 (Manu et Nadir) : carré Coaching, récaps fabriqués par la salle live après chaque coaching (le membre ne lit que les siens).
       // 07/12, 15h59 (Manu) : pour l instant, le carré Coaching n est visible que des coachs.
@@ -554,6 +556,15 @@
       </div></div>` : (accompagne ? `
       <div class="ac-card ac-live"><div class="ac-in"><div class="ac-k">Prochain live</div><h3>${periodeOff ? esc(texteOff(periodeOff)) : 'Pas de live programmé'}</h3><p>${periodeOff ? 'La date du prochain live s’affichera ici dès qu’il sera fixé.' : 'Les prochains lives s’afficheront ici, avec leur date et leur heure.'}</p></div></div>` : '');
 
+    /* L ANNONCE PERSONNELLE (Manu, 28/12) : au-dessus de tous les blocs, elle ne dépend pas de la disposition choisie. */
+    const pers = (Array.isArray(t.perso) ? t.perso : [])[0];
+    const cartePerso = pers ? `<section class="ac-card ac-annonce" aria-label="Une annonce pour toi">
+        <div class="ac-annonce__tete"><span class="ac-k"><span class="ac-pulse"></span>Une annonce pour toi</span></div>
+        <article class="ac-annonce__item"><div class="ac-annonce__auteur"><b>${esc(pers.titre)}</b></div>
+          <div class="ac-annonce__texte" style="margin-left:0">${esc(pers.texte).replace(/\n/g, '<br>')}</div></article>
+        <div class="ac-annonce__pied"><button type="button" class="ac-btn-l" data-ac-perso-lue="${esc(pers.id)}">J’ai lu</button>${pers.lien && /^https:\/\/www\.trader360\.fr\//.test(pers.lien) ? `<a class="ac-ck-go ac-annonce__lu" style="display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1.2;text-decoration:none" href="${esc(pers.lien)}" target="_blank" rel="noopener">${esc(pers.bouton || 'Voir')}</a>` : ''}</div>
+      </section>` : '';
+
     /* ANNONCE IMPORTANTE : la ou les annonces des coachs que le membre n a pas encore lues.
        Lue = le salon Annonces ouvert, ou « J ai lu » ici (communaute_lectures). */
     const carteAnnonce = accompagne ? (() => {
@@ -907,6 +918,7 @@
           ${stories}
           ${edition ? `<div class="ac-edition-barre"><span><b>Personnaliser le dashboard</b> : glisse les blocs, change-les de colonne, masque ceux qui ne te servent pas.</span>
             <span><button type="button" class="ac-btn-l" data-ac-dispo-reset>Disposition d’origine</button> <button type="button" class="ac-ck-go ac-edition-fin" data-ac-dispo-fin>Terminé</button></span></div>` : ''}
+          ${cartePerso}
           ${corps}
         </div>
       </div>`;
@@ -1441,6 +1453,13 @@
       if (error) { b.disabled = false; b.textContent = 'Réessaie dans un instant'; return; }
       afficher(centre, ctx);
     }));
+    const persoLue = centre.querySelector('[data-ac-perso-lue]');
+    if (persoLue) persoLue.addEventListener('click', async () => {
+      persoLue.disabled = true;
+      const { error } = await window.supabaseClient.rpc('annonce_membre_lue', { p_id: persoLue.dataset.acPersoLue });
+      if (error) { persoLue.disabled = false; return; }
+      const carte = persoLue.closest('.ac-annonce'); if (carte) carte.remove();
+    });
     const lue = centre.querySelector('[data-ac-annonce-lue]');
     if (lue) lue.addEventListener('click', async () => {
       const carte = lue.closest('.ac-annonce');

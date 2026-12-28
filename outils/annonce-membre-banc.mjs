@@ -1,0 +1,32 @@
+/** BANC : l annonce personnelle (28/12), sur un VRAI Postgres local. Rien ne touche la base du journal.
+ *  PG_DOSSIER=<dossier avec le module pg> node outils/annonce-membre-banc.mjs   (serveur vide sur le port 5599) */
+import { createRequire } from 'node:module'; import { readFileSync } from 'node:fs';
+const { Client } = createRequire(`${process.env.PG_DOSSIER}/`)('pg');
+let ko = 0; const dire = (ok, m, v) => { console.log((ok ? 'ok  ' : '⛔  ') + m + (v !== undefined ? '  ' + JSON.stringify(v).slice(0, 200) : '')); if (!ok) ko++; };
+const c = new Client({ host: '127.0.0.1', port: 5599, user: 'postgres', database: 'postgres' }); await c.connect();
+const A = '00000000-0000-4000-8000-00000000000a', B = '00000000-0000-4000-8000-00000000000b';
+await c.query(`drop schema if exists auth cascade; drop schema if exists net cascade; drop schema public cascade; create schema public; create schema auth; create schema net; create schema if not exists extensions;
+do $$ begin if not exists (select 1 from pg_roles where rolname='anon') then create role anon; create role authenticated; end if; end $$;
+grant usage on schema public, auth to anon, authenticated;
+create table auth.users (id uuid primary key); insert into auth.users values ('${A}'), ('${B}');
+create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('t.uid', true), '')::uuid $f$;
+create table net.appels (url text, body jsonb); create function net.http_post(url text, headers jsonb, body jsonb) returns bigint language sql as $f$ insert into net.appels values (url, body); select 1::bigint $f$;
+create table communaute_notifications (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id), message_id uuid, salon_id text not null, type text not null, auteur_nom text, extrait text, lu boolean default false, created_at timestamptz default now(), push_le timestamptz, constraint communaute_notifications_type_check check (type in ('mention','tous','reponse','salon','niveau')), unique (user_id, message_id));`);
+const sql = readFileSync('supabase-migrations/20261228_annonces_membre.sql', 'utf8'); await c.query(sql); await c.query(sql); dire(true, 'migration jouée deux fois sans erreur');
+const en = async (uid, q, role = 'authenticated') => { await c.query('begin'); try { await c.query(`set local role ${role}`); await c.query("select set_config('t.uid', $1, true)", [uid || '']); const r = await c.query(q); await c.query('commit'); return r.rows; } catch (e) { await c.query('rollback'); return { refus: e.code }; } };
+const nb = async (q) => Number((await c.query(q)).rows[0].count);
+await c.query(`insert into annonces_membre (user_id, cle, titre, texte, bouton, lien) values ('${A}','programme-2027','On continue ?','Texte','Voir ma page','https://www.trader360.fr/commande/programme-membres/?i=a'), ('${B}','programme-2027','On continue ?','Texte','Voir ma page','https://www.trader360.fr/commande/programme-membres/?i=b')`);
+dire(await nb('select count(*) from communaute_notifications') === 0 && await nb('select count(*) from net.appels') === 0, 'préparée : aucune cloche, aucun téléphone prévenu');
+dire((await en(A, 'select id from annonces_membre')).length === 0, 'préparée : invisible pour le membre');
+await c.query(`update annonces_membre set envoyee_le = now() where user_id = '${A}'`);
+let v = await en(A, 'select user_id, lien from annonces_membre'); dire(v.length === 1 && v[0].lien.endsWith('=a'), 'envoyée : il voit la sienne, avec son lien', v);
+dire((await en(B, 'select id from annonces_membre')).length === 0, 'l autre membre ne voit rien');
+dire((await en(null, 'select id from annonces_membre', 'anon')).refus === '42501', 'sans connexion : refusé');
+dire(await nb("select count(*) from communaute_notifications where type='annonce'") === 1 && await nb("select count(*) from net.appels where body ? 'notification_id'") === 1, 'une cloche et un téléphone, pour lui seul');
+await c.query(`update annonces_membre set envoyee_le = now() where user_id = '${A}'`); dire(await nb('select count(*) from net.appels') === 1, 'renvoyée par erreur : pas de seconde notification');
+dire((await en(A, "update annonces_membre set lien = 'https://www.trader360.fr/x'")).refus === '42501', 'il ne peut pas la modifier');
+await en(B, `select annonce_membre_lue((select id from annonces_membre limit 1))`); const idA = (await c.query(`select id from annonces_membre where user_id='${A}'`)).rows[0].id;
+await en(B, `select annonce_membre_lue('${idA}')`); dire(await nb('select count(*) from annonces_membre where lue_le is not null') === 0, 'un autre ne peut pas la fermer');
+await en(A, `select annonce_membre_lue('${idA}')`); dire(await nb('select count(*) from annonces_membre where lue_le is not null') === 1, '« J ai lu » : fermée');
+let ref = null; try { await c.query(`insert into annonces_membre (user_id, cle, titre, texte, lien) values ('${A}','x','t','t','https://ailleurs.test/')`); } catch (e) { ref = e.code; } dire(ref === '23514', 'un lien hors de trader360.fr est refusé');
+await c.end(); console.log(ko ? '\n⛔ défauts' : '\nbanc vert'); process.exitCode = ko ? 1 : 0;

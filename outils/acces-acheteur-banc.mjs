@@ -227,6 +227,30 @@ r = await appel({ action: 'droits', user_id: c8.id, journal: true }); dire(a8().
 COMMANDES[2].renouvellement_arrete_le = 'x'; COMMANDES[2].acces_fermes_le = 'x';
 r = await appelSite({ action: 'abonnement_fin', id: 2 }); dire(/existait avant/.test(r.d.resultat?.retenu || ''), 'ancien élève : jamais fermé tout seul');
 
+console.log('— programme des anciens membres (28/12)');
+E.comptes.push({ id: '11111111-1111-4111-8111-0000000000aa', email: 'fini@exemple.fr', created_at: '2025-06-01T10:00:00Z' });
+const uf = E.comptes.at(-1); E.acces.push({ user_id: uf.id, formation_actif: true, journal_actif: false, communaute_actif: false, journal_retire_le: 'avant', fin_abonnement_le: 'avant', suspension: null });
+const af = () => E.acces.find((x) => x.user_id === uf.id);
+COMMANDES[20] = { id: 20, reference: 'T360-2027-0020', email: 'fini@exemple.fr', prenom: 'An', nom: 'Cien', statut: 'en_cours', mode: 'mensuel', created_at: '2027-01-05T10:00:00Z', offre: { id: 9, type: 'formation', formation_cle: 'trader360' } };
+COMMANDES[21] = { ...COMMANDES[20], id: 21, reference: 'T360-2027-0021', email: 'personne@exemple.fr' };
+let nm = E.resend.length; const nc = E.comptes.length; E.levees = E.levees || [];
+r = await appelSite({ action: 'commande_payee', id: 20 });
+dire(af().formation_actif && af().journal_actif && af().communaute_actif && af().journal_retire_le === null && af().fin_abonnement_le === null, 'inscrit : toutes les rubriques rouvertes', af());
+dire(af().programme_anciens === true && E.acces.filter((x) => x.programme_anciens).length === 1, 'marqué du programme, lui seul');
+dire(E.resend.length === nm && E.comptes.length === nc, 'aucun mail de première connexion, aucun compte créé');
+dire(!af().retractation_fin && !af().delai_fin, 'aucun délai de 14 jours posé sur ses niveaux');
+r = await appelSite({ action: 'commande_payee', id: 21 });
+dire(E.comptes.length === nc && /à rattacher/.test(COMMANDES[21].acces || ''), 'adresse sans compte : rien créé, dit en erreur', COMMANDES[21].acces);
+COMMANDES[20].acces_coupes_le = 'x';
+r = await appelSite({ action: 'acces_impaye', id: 20, etat: 'couper' });
+dire(af().formation_actif && !af().journal_actif && !af().communaute_actif && af().journal_retire_le && af().fin_abonnement_le && !uf.bloque && !['revoked'].includes(E.statuts[uf.id]), 'impayé : la formation reste, il peut se connecter, le reste passe sous cadenas');
+r = await appelSite({ action: 'acces_impaye', id: 20, etat: 'couper' }); dire(af().suspension && af().suspension.journal === true, 'coupé deux fois : l état d avant n est pas écrasé');
+r = await appelSite({ action: 'acces_impaye', id: 20, etat: 'retablir' });
+dire(af().journal_actif && af().communaute_actif && af().fin_abonnement_le === null && af().suspension === null, 'il règle : tout rouvre');
+COMMANDES[20].renouvellement_arrete_le = 'x'; COMMANDES[20].acces_fermes_le = 'x';
+r = await appelSite({ action: 'abonnement_fin', id: 20 });
+dire(r.d.resultat?.ferme && af().formation_actif && !af().journal_actif && !af().communaute_actif && af().fin_abonnement_le, 'il arrête : formation gardée, reste fermé, même avec un compte ancien');
+
 console.log('— mon abonnement');
 const abo = async (corps, jeton = 'jeton-eleve') => { let st = 0; let so = null; await handler({ method: 'POST', headers: { host: 'x', ...(jeton ? { authorization: `Bearer ${jeton}` } : {}) }, body: { action: 'mon_abonnement', ...corps }, query: {} }, { setHeader() {}, status(x) { st = x; return this; }, json(d) { so = d; return this; } }); return { statut: st, d: so }; };
 const nS = E.site.length; r = await abo({ refuser: true }, null); dire(r.statut === 401 && E.site.length === nS, 'sans session : 401, le site n est pas appelé');

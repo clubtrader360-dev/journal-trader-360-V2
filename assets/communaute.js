@@ -1254,6 +1254,7 @@ try {
   window.addEventListener('scroll', pageEnHaut, { passive: true });
   if (window.visualViewport) window.visualViewport.addEventListener('scroll', pageEnHaut, { passive: true });
   async function ouvrir(vue) {
+    if (gele()) { versFormationSeule(); return; }
     if (vue === 'live' && appli()) { window.T360Appli.aller('live'); finArrivee(); return; }
     squelette();
     const app = document.getElementById('communauteApp');
@@ -1311,6 +1312,7 @@ try {
   function quitterVers(cible) {
     // ⛔ 22/12 17h52 (Manu) : l espace coach n est QUE pour les coachs (Manu, Nadir, compte club), quoi qu il arrive.
     if (cible === 'coach' && !S.coach && !['coach', 'admin'].includes((window.currentUser || {}).role)) return;
+    if (gele() && cible !== 'formation') { versFormationSeule(); return; }
     // 18/12 19h36 (Manu) : checklist ouverte depuis l Accueil = retour à l Accueil une fois validée (voir validateChecklist).
     try {
       const a = document.getElementById('communauteApp');
@@ -1373,8 +1375,17 @@ try {
    * ⚠️ La communauté refuse aussi côté base (est_membre_actif exige a_acces_journal) :
    * le menu n est qu un confort, la sécurité est dans la RLS.
    */
+  /** Ancien membre sans abonnement (Manu, 28/12) : tout reste visible, sous cadenas, sauf la formation. */
+  const gele = () => !S.coach && !!(window.Acces && window.Acces.estGele && window.Acces.estGele());
+  function versFormationSeule() {
+    const app = document.getElementById('communauteApp'); if (app && !app.hidden) fermer();
+    finArrivee();
+    if (appli()) window.T360Appli.aller('formation'); else window.Acces.versFormation();
+    majNav();
+  }
   function entreesNav() {
     const A = window.Acces || {};
+    if (gele()) return [['accueil', 'Accueil', 1], ['journal', 'Journal', 1], ['formation', 'Formation'], ['communaute', 'Communauté', 1], ['live', 'Live', 1]];
     const droitsConnus = !!(A.droits && A.droits());
     const accompagne = S.coach || !droitsConnus || !!(A.aJournal && A.aJournal());
     const formation = S.coach || !droitsConnus || !!(A.aFormation && A.aFormation());
@@ -1393,7 +1404,7 @@ try {
     if (!S.moi) return;
     let nav = document.getElementById('t360Nav');
     const entrees = entreesNav();
-    const cle = entrees.map((x) => x[0]).join(',');
+    const cle = entrees.map((x) => x[0] + (x[2] ? '*' : '')).join(',');
     if (!nav) {
       nav = document.createElement('nav');
       nav.id = 't360Nav';
@@ -1405,6 +1416,7 @@ try {
         const b = e.target.closest('[data-nav]');
         if (!b) return;
         const v = b.dataset.nav;
+        if (b.classList.contains('est-gele')) { window.Acces.cadenas(b.dataset.nom); return; }
         if (v === 'accueil' || v === 'live') return ouvrir(v);
         if (v === 'communaute') return ouvrir();
         quitterVers(v);
@@ -1414,15 +1426,15 @@ try {
     if (nav.dataset.cle !== cle) {
       nav.dataset.cle = cle;
       nav.innerHTML = `${T3_DEFS}<span class="t360-nav__marque marque marque--verrou" role="img" aria-label="Trader 360"></span>
-        <div class="t360-nav__liens">${entrees.map(([k, l]) => `
-          <button type="button" data-nav="${k}" title="${l}"><svg class="t3" viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${k === 'communaute' ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
+        <div class="t360-nav__liens">${entrees.map(([k, l, ferme]) => `
+          <button type="button" data-nav="${k}" title="${l}${ferme ? ', rubrique fermée' : ''}"${ferme ? ` class="est-gele" data-nom="${l}" aria-label="${l}, rubrique fermée"` : ''}><svg class="t3" viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg><span>${l}</span>${ferme ? window.Acces.CADENAS : ''}${k === 'communaute' && !ferme ? '<b class="t360-nav__nb" data-communaute-badge hidden>0</b>' : ''}</button>`).join('')}</div>
         <div class="t360-nav__droite">
           <span class="t360-nav__heure" data-nav-heure aria-hidden="true"></span>
           ${S.coach && window.T360AdminSite ? '<button type="button" class="t360-nav__ib t360-nav__admin" data-nav-admin title="Admin (CEO, Rapport, Brief, Replays)" aria-label="Admin"><svg class="t3" viewBox="0 0 24 24" aria-hidden="true">' + ICONES.admin + '</svg><b class="t360-nav__nb" data-admin-nb hidden>0</b></button>' : ''}
           <button type="button" class="t360-nav__ib" data-nav-perso title="Personnaliser le dashboard" aria-label="Personnaliser le dashboard"><svg class="t3" viewBox="0 0 24 24" aria-hidden="true">${ICONES.perso}</svg></button>
           <div class="t360-nav__zoom" role="group" aria-label="Zoom de l’affichage"><button type="button" class="t360-nav__loupe t360-nav__loupe--petite" onclick="window.zoomOut && zoomOut()" aria-label="Dézoomer" title="Dézoomer (Cmd −)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6"/></svg></button><span class="zoom-level" title="Revenir à la taille normale" onclick="window.zoomReset && zoomReset()" style="cursor:pointer">100%</span><button type="button" class="t360-nav__loupe t360-nav__loupe--grande" onclick="window.zoomIn && zoomIn()" aria-label="Zoomer" title="Zoomer (Cmd +)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6M10.5 7.5v6"/></svg></button></div>
           <button type="button" class="t360-nav__theme" data-nav-theme role="switch" aria-label="Thème clair"><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}</span><span class="t360-nav__piste"><i></i></span><span class="t360-nav__ic">${'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'}</span></button>
-          ${entrees.some((x) => x[0] === 'communaute') ? '<button type="button" class="t360-nav__ib t360-nav__cloche" data-notif-ouvrir aria-haspopup="dialog" aria-expanded="false" aria-label="Notifications" title="Notifications"><svg class="t3" viewBox="0 0 24 24" aria-hidden="true">' + ICONES.cloche + '</svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>' : ''}
+          ${entrees.some((x) => x[0] === 'communaute' && !x[2]) ? '<button type="button" class="t360-nav__ib t360-nav__cloche" data-notif-ouvrir aria-haspopup="dialog" aria-expanded="false" aria-label="Notifications" title="Notifications"><svg class="t3" viewBox="0 0 24 24" aria-hidden="true">' + ICONES.cloche + '</svg><b class="t360-nav__nb" data-notif-nb hidden>0</b></button>' : ''}
           <button type="button" class="t360-nav__av" data-profil-ouvrir data-profil-rond aria-haspopup="dialog" aria-expanded="false" aria-label="Mon profil">${esc(initiales(S.prenom || '?'))}</button>
         </div>`;
       { const z = document.getElementById('zoomLevel'); nav.querySelectorAll('.zoom-level').forEach((x) => { if (z) x.textContent = z.textContent; }); }
@@ -1434,7 +1446,7 @@ try {
     else if (window.T360Profil) window.T360Profil.majRonds();
     majBadges();
     majNav();
-    if (window.T360Notifs && entrees.some((x) => x[0] === 'communaute')) window.T360Notifs.demarrer(S.moi, S.coach);
+    if (window.T360Notifs && entrees.some((x) => x[0] === 'communaute' && !x[2])) window.T360Notifs.demarrer(S.moi, S.coach);
   }
   /** La date du jour et l heure de Paris dans la barre du haut (« Vendredi 4 décembre · 15:42:07 Paris »).
       04/12, 14h52 (Manu) : la date est ici, plus dans l en-tête de l Accueil. */
@@ -1591,13 +1603,13 @@ try {
       }
       try { sessionStorage.setItem('t360.accueil.vu', '1'); } catch (e) { /* rien */ }
       majChemin.dernier = chemin;
-      if (chemin === 'accueil' || chemin === 'live') { await ouvrir(chemin); if (chemin === 'accueil' && window.T360Tuto) window.T360Tuto.peutEtre(S.moi); return finArrivee(); }
+      if (chemin === 'accueil' || chemin === 'live') { await ouvrir(chemin); if (chemin === 'accueil' && window.T360Tuto && !gele()) window.T360Tuto.peutEtre(S.moi); return finArrivee(); }
       if (chemin === 'communaute') { await ouvrir(); return finArrivee(); }
       const sous = initial;
       if (chemin !== 'coach' || S.coach) quitterVers(chemin);
       if (sous !== CHEMINS[chemin] && typeof window.routeFromUrl === 'function') { try { history.replaceState(null, '', sous + location.search); window.routeFromUrl(); } catch (e) { /* rien */ } }
       // Un élève qui n a pas encore vu la vidéo la voit aussi en arrivant directement sur un espace.
-      if (window.T360Tuto && !deja) window.T360Tuto.peutEtre(S.moi);
+      if (window.T360Tuto && !deja && !gele()) window.T360Tuto.peutEtre(S.moi);
       return finArrivee();
     }
     // 04/12, 17h01 (Manu) : à chaque ouverture (site ou appli), on arrive sur l Accueil, coachs compris.
@@ -1619,7 +1631,7 @@ try {
     if (!ancre && appli() && window.T360Appli.aSaPlace && window.T360Appli.aSaPlace()) return finArrivee();
     await ouvrir(ancre || 'accueil');
     // Lot 6 : la vidéo du tour de l espace, une fois, à la première arrivée (assets/communaute-tuto.js).
-    if (window.T360Tuto && (!ancre || ancre === 'accueil')) window.T360Tuto.peutEtre(S.moi);
+    if (window.T360Tuto && !gele() && (!ancre || ancre === 'accueil')) window.T360Tuto.peutEtre(S.moi);
   }
 
   /** Après la session : menu, badges, et l arrivée sur l Accueil. */

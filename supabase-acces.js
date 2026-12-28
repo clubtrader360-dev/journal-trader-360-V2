@@ -78,6 +78,13 @@
   /** ⛔ Transition. Voir l'en-tête : à retirer après application de la migration. */
   const TOLERER_TABLE_ABSENTE = true;
 
+  /** Fait-il partie du programme des anciens membres ? ⛔ Le cadenas ne concerne QUE ces 23 personnes (Manu, 28/12,
+   *  05h20) : personne d autre ne voit de changement. Demandé seulement quand le journal est fermé, colonne absente = non. */
+  async function duProgramme(uid, d) {
+    if (!d || !d.formation_actif || d.journal_actif || !d.journal_retire_le) return false;
+    const { data, error } = await cli().from('acces_membre').select('programme_anciens').eq('user_id', uid).maybeSingle();
+    return !error && !!data && data.programme_anciens === true;
+  }
   async function charger() {
     let uid = null;
     try {
@@ -126,6 +133,7 @@
       communaute: !data || data.communaute_actif !== false,
       demandeLe: (data && data.journal_demande_le) || null,
       retireLe: (data && data.journal_retire_le) || null,
+      programme: await duProgramme(uid, data),
       // ⚠️ Le niveau pose par le coach (#54). NULL : le niveau LearnyBox fait foi.
       niveau: (data && data.niveau) || null,
       connu: true,
@@ -147,6 +155,7 @@
     rendreBoutonJournal();
     // ⚠️ Et le chemin de retour, pour qu'il ne puisse pas diverger de `data-droit`.
     majRetour();
+    poserCadenas();
   }
 
   /**
@@ -316,7 +325,80 @@
     Promise.resolve().then(() => window.refreshAllModules()).catch((e) => { _journalCoach = false; console.warn('[ACCES] journal coach', e && e.message); });
   }
 
+  /* ══ LES CADENAS (Manu, 28/12/2026) ═════════════════════════════════════════
+   * Un ancien membre sans abonnement garde la formation. Les autres rubriques restent VISIBLES, figées,
+   * avec un cadenas à côté. Il arrive directement dans la formation, l Accueil aussi est sous cadenas.
+   * Même écran pour un abonnement terminé et pour une pause après un impayé.
+   * ⛔ Confort d affichage seulement : la vraie serrure reste en base (a_acces_journal, can_view_replays).
+   * ⚠️ `programme` : les 23 du programme seulement. Tous les autres gardent l écran d avant.
+   */
+  const CADENAS = '<svg class="t360-cadenas" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5.200a3 3 0 0 1 6 0V7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="3" y="6.800" width="10" height="7.200" rx="2" fill="currentColor"/></svg>';
+  function estGele() {
+    const d = _droits;
+    if (!d || d.connu !== true || !d.formation || d.journal || !d.programme) return false;
+    if (['coach', 'admin'].includes((window.currentUser || {}).role)) return false;
+    return !(window.CoachView && window.CoachView.isActive && window.CoachView.isActive());
+  }
+  function styleCadenas() {
+    if (document.getElementById('t360CadenasStyle')) return;
+    const s = document.createElement('style'); s.id = 't360CadenasStyle';
+    s.textContent = `.t360-cadenas{width:13px!important;height:13px!important;flex:none;color:#e8b84b;filter:none!important;padding:0!important}
+#t360Nav button.est-gele>span,#t360Nav button.est-gele>svg.t3{opacity:.5}
+@media (max-width:1023.98px){#t360Nav button.est-gele .t360-cadenas{position:absolute;top:6px;left:calc(50% + 9px)}}
+html.t360-appli #t360Barre button.est-gele>svg:not(.t360-cadenas){opacity:.42}
+html.t360-appli #t360Barre button.est-gele .t360-cadenas{position:absolute;top:9px;left:calc(50% + 9px);width:15px!important;height:15px!important}
+#formationApp button.est-gele .t360-cadenas{margin-left:7px;vertical-align:-1px}
+html.t360-gele #t360Bandeau .t360-bd-cloche,html.t360-gele #t360Nav [data-nav-perso],html.t360-gele #t360Nav .t360-nav__zoom{display:none!important}
+#t360CadenasPop{position:fixed;inset:0;z-index:2147483200;display:grid;place-items:center;padding:20px;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif}
+#t360CadenasPop .cd-voile{position:absolute;inset:0;background:rgba(0,0,0,.66)}
+#t360CadenasPop .cd-carte{position:relative;width:min(100%,390px);box-sizing:border-box;background:#151518;border:1px solid rgba(232,184,75,.4);border-radius:22px;padding:28px 22px 22px;text-align:center;color:#ececee;box-shadow:0 30px 60px -20px rgba(0,0,0,.9)}
+#t360CadenasPop .cd-carte>.t360-cadenas{display:block;margin:0 auto;width:38px!important;height:38px!important}
+#t360CadenasPop h3{margin:12px 0 8px;font-size:21px;line-height:1.25;font-weight:700;color:#fff}
+#t360CadenasPop p{margin:0 0 18px;font-size:16px;line-height:1.5;color:#c9c9cc}
+#t360CadenasPop button,#t360CadenasPop a{display:block;width:100%;box-sizing:border-box;height:50px;line-height:50px;border-radius:14px;font-size:16px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+#t360CadenasPop button{border:0;background:#e8b84b;color:#1a1306}
+#t360CadenasPop a{margin-top:10px;border:1px solid rgba(255,255,255,.18);color:#ececee;line-height:48px;font-weight:600}`;
+    document.head.appendChild(s);
+  }
+  /** Touche une rubrique sous cadenas : on dit ce qui reste ouvert, jamais un clic sans réponse. */
+  function cadenas(nom) {
+    styleCadenas();
+    const vieux = document.getElementById('t360CadenasPop'); if (vieux) vieux.remove();
+    const avant = document.activeElement;
+    const f = document.createElement('div'); f.id = 't360CadenasPop';
+    f.innerHTML = `<div class="cd-voile" data-cd-fermer></div><div class="cd-carte" role="dialog" aria-modal="true" aria-labelledby="t360CadenasT">${CADENAS}<h3 id="t360CadenasT"></h3><p>Ta formation reste ouverte. Ce que tu as enregistré n’est pas effacé, tu le retrouves si tu reviens.</p><button type="button" data-cd-fermer>Continuer ma formation</button><a href="mailto:contact@trader360.fr">Nous écrire</a></div>`;
+    f.querySelector('h3').textContent = `${nom}, rubrique fermée`;
+    const fermer = () => { f.remove(); document.removeEventListener('keydown', echap); if (avant && avant.focus) avant.focus(); };
+    const echap = (e) => { if (e.key === 'Escape') fermer(); };
+    f.addEventListener('click', (e) => { if (e.target.closest('[data-cd-fermer]')) { fermer(); versFormation(); } });
+    document.addEventListener('keydown', echap);
+    document.body.appendChild(f); f.querySelector('button').focus();
+  }
+  /** Ramène un membre sous cadenas dans la formation, sans la recharger s il y est déjà. */
+  function versFormation() {
+    const el = document.getElementById('formationApp');
+    if (!el || getComputedStyle(el).display === 'none') entrer('formation');
+  }
+  /** Les boutons Live de la page formation, eux aussi sous cadenas. Rejouable : se défait si les droits reviennent. */
+  function poserCadenas() {
+    const gele = estGele();
+    if (gele) styleCadenas();
+    document.documentElement.classList.toggle('t360-gele', gele);
+    document.querySelectorAll('#formationApp [data-go="live"]').forEach((b) => {
+      const pose = b.classList.contains('est-gele');
+      if (gele && !pose) { b.classList.add('est-gele'); b.insertAdjacentHTML('beforeend', CADENAS); b.setAttribute('aria-label', 'Live, rubrique fermée'); }
+      if (!gele && pose) { b.classList.remove('est-gele'); b.removeAttribute('aria-label'); const c = b.querySelector('.t360-cadenas'); if (c) c.remove(); }
+    });
+  }
+  // En capture : passe avant l ouverture de la page Live (site) et de l onglet Live (appli).
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('#formationApp [data-go="live"]');
+    if (b && estGele()) { e.preventDefault(); e.stopImmediatePropagation(); cadenas('Live'); }
+  }, true);
+
   function entrer(espace) {
+    // Sous cadenas, le journal n ouvre rien : la formation, sans la recharger si elle est déjà là.
+    if (espace === 'journal' && estGele()) { versFormation(); return; }
     try { localStorage.setItem(CLE_DERNIER, espace); } catch { /* rien */ }
     const coach = document.getElementById('coachApp');
     // ⚠️ On retient d'ou l'on vient AVANT de masquer : le chemin de retour de la
@@ -566,7 +648,8 @@
       const voulu = espaceVoulu();
       // ⛔ Sauf si l eleve a demande PRECISEMENT l autre : on lui montre
       // pourquoi elle est fermee (et, pour le journal, comment la demander).
-      if (voulu && !d[voulu]) {
+      // Un ancien membre arrive toujours dans sa formation, jamais devant un écran de refus (Manu, 28/12).
+      if (voulu && !d[voulu] && !estGele()) {
         masquerTout();
         montrer('choixEspace', true);
         appliquer();
@@ -682,6 +765,10 @@
     majRetour,
     retourJournal,
     deconnecter,
+    estGele,
+    cadenas,
+    versFormation,
+    CADENAS,
     droits: () => _droits,
     aFormation: () => !!(_droits && _droits.formation),
     aJournal: () => !!(_droits && _droits.journal),

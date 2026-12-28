@@ -460,7 +460,7 @@
     const nt = document.createElement('div'); nt.id = 't360Notifs'; nt.innerHTML = '<div class="in"></div>'; document.body.appendChild(nt);
     const dm = document.createElement('div'); dm.id = 't360Demande'; dm.innerHTML = '<div class="in"><h2>Active les notifications</h2><p>Sois prévenu dès qu’un live commence et quand on te mentionne dans le chat. Tu choisis ensuite lesquelles tu reçois.</p><button type="button" class="t360-btn plein" id="t360DemOui">Activer</button><button type="button" class="plus-tard" id="t360DemNon">Plus tard</button></div>';
     document.body.appendChild(dm);
-    b.addEventListener('click', (e) => { const x = e.target.closest('[data-onglet]'); if (x) aller(x.dataset.onglet); });
+    b.addEventListener('click', (e) => { const x = e.target.closest('[data-onglet]'); if (!x) return; if (x.classList.contains('est-gele')) window.Acces.cadenas(NOMS_ONGLETS[x.dataset.onglet]); else aller(x.dataset.onglet); });
     // 13/12 14h19 (Manu) : comme Instagram, la barre suit le doigt. k va de 0 (grande) à 1 (petite) :
     // environ 180 px de défilement (13/12 14h25, Manu : 90 px trop rapide) pour passer de l'une à l'autre, retour à 0 en haut de page (moins de 12 px),
     // fin en douceur vers 0 ou 1 après 160 ms sans mouvement, retour en grand au toucher.
@@ -507,7 +507,21 @@
     ['t360Live', 't360Notifs', 't360Commu', 't360Admin'].forEach((i) => { if ($(i)) $(i).classList.remove('ouvert'); });
     E.notifsVue = 'liste'; E.onglet = 'coach'; E.section = ''; marquer('coach');
   }
+  /* 28/12 (Manu) : ancien membre sans abonnement, tout reste visible sous cadenas, sauf la formation. */
+  const gele = () => !!(window.Acces && window.Acces.estGele && window.Acces.estGele());
+  const NOMS_ONGLETS = { accueil: 'Accueil', live: 'Live', journal: 'Journal', communaute: 'Communauté' };
+  function majCadenas() {
+    const g = gele();
+    document.querySelectorAll('#t360Barre [data-onglet]').forEach((b) => {
+      const nom = NOMS_ONGLETS[b.dataset.onglet]; if (!nom || b.classList.contains('est-gele') === g) return;
+      b.classList.toggle('est-gele', g);
+      if (g) { b.insertAdjacentHTML('beforeend', window.Acces.CADENAS); b.setAttribute('aria-label', nom + ', rubrique fermée'); }
+      else { b.removeAttribute('aria-label'); const c = b.querySelector('.t360-cadenas'); if (c) c.remove(); }
+    });
+  }
   function aller(o) {
+    // Une notification ou une place mémorisée ne rouvre pas une rubrique sous cadenas : la formation.
+    if (o !== 'formation' && gele()) o = 'formation';
     try { window.T360Notifs && window.T360Notifs.fermer(); } catch {}
     const surCommu = (x) => x === 'communaute' || x === 'accueil';
     if (surCommu(E.onglet) && !surCommu(o) && commu()) { try { commu().fermer(); } catch {} }
@@ -878,7 +892,7 @@
     if (E.demarre) return; E.demarre = true;
     document.documentElement.classList.add('t360-connecte');
     // Un membre « formation seule » n'a pas d'onglet Journal (comme dans l'espace formation).
-    const majJournal = () => { const b = $('t360OJournal'); if (b) b.hidden = !estCoach() && !(window.Acces && window.Acces.aJournal && window.Acces.aJournal()); };
+    const majJournal = () => { const b = $('t360OJournal'); if (b) b.hidden = !estCoach() && !gele() && !(window.Acces && window.Acces.aJournal && window.Acces.aJournal()); majCadenas(); };
     majJournal(); setTimeout(majJournal, 2500);
     const majCommu = () => {};
     majCommu(); setTimeout(majCommu, 2500);
@@ -916,7 +930,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '473'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '474'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
@@ -929,6 +943,7 @@
     if (cibleDemandee || ongletDemande) return false;
     const p = lirePlace();
     if (!p || !['journal', 'formation', 'communaute', 'live', 'notifs'].includes(p.o)) return false;
+    if (gele() && p.o !== 'formation') return false;
     // 25/12 11h31 : après plus de 10 minutes d absence, la place n est pas reprise (décidé une fois, au démarrage).
     if (E.reprise == null ? !placeFraiche(p) : !E.reprise) return false;
     return !(p.o === 'journal' && $('t360OJournal') && $('t360OJournal').hidden);

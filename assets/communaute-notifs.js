@@ -18,7 +18,8 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sb = () => window.supabaseClient || null;
   const N = { moi: null, coach: false, liste: [], ouvert: false, canal: null, annuaire: null, pret: false };
-  const LIBELLE = { mention: 't’a mentionné', tous: 'a écrit à toute la communauté', reponse: 'a répondu à ton message', salon: 'a publié', niveau: 'a débloqué ton nouveau niveau' };
+  const LIBELLE = { mention: 't’a mentionné', tous: 'a écrit à toute la communauté', reponse: 'a répondu à ton message', salon: 'a publié', niveau: 'a débloqué ton nouveau niveau', annonce: 'a une annonce pour toi' };
+  const SANS_SALON = ['niveau', 'annonce']; // pas de salon derrière (28/12)
 
   const quand = (iso) => {
     const d = new Date(iso); const s = (Date.now() - d.getTime()) / 1000;
@@ -62,8 +63,8 @@
     el.innerHTML = `<div class="nt-voile" data-notif-fermer></div><div class="nt-carte">
       <div class="nt-tete"><b>Notifications</b><span>${nonLues ? '<button type="button" data-notif-tout-lu>Tout marquer comme lu</button>' : ''}<button type="button" class="nt-fermer" data-notif-fermer aria-label="Fermer">×</button></span></div>
       <div class="nt-liste">${N.liste.length ? N.liste.map((x) => `<button type="button" class="nt-item ${x.lu ? '' : 'est-nouveau'}" data-notif="${esc(x.id)}">
-        <span class="nt-ic" aria-hidden="true">${x.type === 'mention' ? '@' : x.type === 'tous' ? '📣' : x.type === 'reponse' ? '↩' : x.type === 'niveau' ? '★' : '#'}</span>
-        <span class="nt-txt"><span><b>${esc(x.auteur_nom)}</b> ${LIBELLE[x.type] || ''}${x.type === 'niveau' ? '' : ` <span class="nt-salon">dans ${esc(nomSalon(x.salon_id))}</span>`}</span>
+        <span class="nt-ic" aria-hidden="true">${x.type === 'mention' ? '@' : x.type === 'tous' ? '📣' : x.type === 'reponse' ? '↩' : SANS_SALON.includes(x.type) ? '★' : '#'}</span>
+        <span class="nt-txt"><span><b>${esc(x.auteur_nom)}</b> ${LIBELLE[x.type] || ''}${SANS_SALON.includes(x.type) ? '' : ` <span class="nt-salon">dans ${esc(nomSalon(x.salon_id))}</span>`}</span>
           ${x.extrait ? `<small>${esc(x.extrait)}</small>` : ''}<em>${esc(quand(x.created_at))}</em></span></button>`).join('')
         : '<p class="nt-vide">Rien de nouveau. Quand quelqu’un te mentionne avec « @ » ou répond à ton message, ça arrive ici.</p>'}</div>
       <p class="nt-pied">Réglage par salon : la cloche 🔔 en haut de chaque salon.</p></div>`;
@@ -88,7 +89,7 @@
   }
   // Pour l onglet Notifications de l appli : la liste, « vu » à l ouverture, et l ouverture d une ligne.
   function pourAppli() {
-    return N.liste.map((x) => ({ id: x.id, titre: `${x.auteur_nom || ''} ${LIBELLE[x.type] || ''}`.trim(), texte: (x.type === 'niveau' ? '' : `Dans ${nomSalon(x.salon_id)}`) + (x.extrait ? (x.type === 'niveau' ? '' : ' · ') + x.extrait : ''), ts: new Date(x.created_at).getTime(), lu: !!x.lu }));
+    return N.liste.map((x) => ({ id: x.id, titre: `${x.auteur_nom || ''} ${LIBELLE[x.type] || ''}`.trim(), texte: (SANS_SALON.includes(x.type) ? '' : `Dans ${nomSalon(x.salon_id)}`) + (x.extrait ? (SANS_SALON.includes(x.type) ? '' : ' · ') + x.extrait : ''), ts: new Date(x.created_at).getTime(), lu: !!x.lu }));
   }
   async function toutVu() { return marquer(N.liste.filter((x) => !x.lu).map((x) => x.id)); }
   async function ouvrirUne(id) {
@@ -96,6 +97,7 @@
     marquer([x.id]);
     if (x.type === 'niveau') { try { if (window.Acces && window.Acces.vouloir) window.Acces.vouloir('formation'); } catch (y) { /* rien */ } window.location.reload(); return; }
     const C = window.Communaute; if (!C) return;
+    if (x.type === 'annonce') { if (window.T360Appli && document.documentElement.classList.contains('t360-appli')) window.T360Appli.aller('accueil'); else await C.ouvrir('accueil'); return; }
     await C.ouvrir(x.salon_id); await C.aller(x.salon_id, x.message_id);
   }
   async function clicPanneau(e) {
@@ -111,6 +113,7 @@
       window.location.reload(); return;
     }
     const C = window.Communaute; if (!C) return;
+    if (x.type === 'annonce') { await C.ouvrir('accueil'); return; }
     await C.ouvrir(x.salon_id);
     await C.aller(x.salon_id, x.message_id);
   }
