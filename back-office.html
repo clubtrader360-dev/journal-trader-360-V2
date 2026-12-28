@@ -27,6 +27,38 @@
 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js" integrity="sha384-XcdcwHqIPULERb2yDEM4R0XaQKU3YnDsrTmjACBZyfdVVqjh6xQ4/DCMd7XLcA6Y" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+/*
+ * 28/12/2026 (Manu) : le back-office s'ouvre dans un nouvel onglet, et la session est gardee PAR ONGLET.
+ * Avec rel="noopener" il arrivait deconnecte. Il s'ouvre maintenant en rel="opener" et lit la session de
+ * l'onglet d'origine tant que celui-ci est ouvert sur le meme compte. Une simple copie ne suffit pas : le
+ * jeton change toutes les heures, deux copies finiraient par se deconnecter l'une l'autre en plein live.
+ * Onglet d'origine ferme, parti sur un autre site ou passe sur un autre compte : la copie locale prend le relais.
+ */
+(function () {
+  if (!window.supabase || !window.opener) return;
+  var creer = window.supabase.createClient;
+  var ici = window.sessionStorage;
+  function origine() { try { return window.opener && !window.opener.closed ? window.opener.sessionStorage : null; } catch (e) { return null; } }
+  function compte(v) { try { return JSON.parse(v).user.id || null; } catch (e) { return null; } }
+  function partage(k) { // l'onglet d'origine, seulement s'il porte le meme compte que celui-ci
+    var o = origine(); if (!o) return null;
+    try { var a = compte(o.getItem(k)); return a && a === compte(ici.getItem(k)) ? o : null; } catch (e) { return null; }
+  }
+  var stockage = {
+    getItem: function (k) { try { var o = partage(k); if (o) ici.setItem(k, o.getItem(k)); return ici.getItem(k); } catch (e) { return null; } },
+    setItem: function (k, v) { try { var o = partage(k); ici.setItem(k, v); if (o && compte(v) === compte(o.getItem(k))) o.setItem(k, v); } catch (e) {} },
+    removeItem: function (k) { try { var o = partage(k); ici.removeItem(k); if (o) o.removeItem(k); } catch (e) {} }
+  };
+  window.supabase = Object.assign({}, window.supabase, {
+    createClient: function (url, cle, options) {
+      var op = Object.assign({}, options);
+      op.auth = Object.assign({}, op.auth, { storage: stockage });
+      return creer(url, cle, op);
+    }
+  });
+})();
+</script>
 <script src="/supabase-config.js"></script>
 <script src="/assets/coach-view.js"></script>
 <script src="/assets/formation-donnees.js"></script>
