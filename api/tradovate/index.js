@@ -565,14 +565,12 @@ async function handleCrossTrade(req, res, user_id) {
 // ============================================================
 // EXTENSION « Journal Trader 360 » (Manu, 22/12/2026) : le membre ouvre Tradovate, autorise la lecture,
 // et le journal reçoit les exécutions qu il a lues. Sans `confirmer`, rien n est écrit : c est l aperçu.
-// Ouvert aux coachs (Manu, Nadir, Club ; 22/12/2026 22h15) et au compte « Élève Démo » de l équipe (23/12 20h01).
+// Ouvert à tous les comptes actifs le 04/01/2027 (Manu, 29/12/2026 : « je veux que le 4 ils puissent tout avoir »).
 // ============================================================
-const ELEVE_DEMO = '885acd22-932f-4ae9-b915-58cb2f700ecc';
-const importOuvert = async (user_id) => user_id === ELEVE_DEMO || estCoach(user_id);
-async function estCoach(user_id) {
-  const { data, error } = await getServiceClient().from('users').select('role, status').eq('uuid', user_id).maybeSingle();
+async function importOuvert(user_id) {
+  const { data, error } = await getServiceClient().from('users').select('status').eq('uuid', user_id).maybeSingle();
   if (error) throw error;
-  return !!data && data.role === 'coach' && ['active', 'approved'].includes(data.status);
+  return !!data && ['active', 'approved'].includes(data.status);
 }
 
 async function handleExtension(req, res, user_id) {

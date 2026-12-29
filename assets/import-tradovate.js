@@ -1,6 +1,6 @@
 /* IMPORT TRADOVATE (Manu, 22/12/2026) : un bouton à côté de l import CSV, dans le Journal des trades.
-   Il marche si le serveur répond « disponible » (Manu, Nadir, Club et Élève Démo, Manu 23/12 20h01). Sur l adresse
-   de preview, tout le monde voit la vue d un élève normal. Tous les autres voient les boutons grisés, « Bientôt disponible » dedans (Manu 23/12 18h38).
+   Il marche si le serveur répond « disponible » : tous les comptes actifs, le 04/01/2027 (Manu 29/12). Sinon les boutons
+   restent grisés, « Bientôt disponible » dedans (Manu 23/12 18h38).
    Il ouvre l extension Chrome « Journal Trader 360 » ; le membre se connecte à Tradovate ou à TopstepX, choisit la période et
    autorise. Cette autorisation suffit (Manu 22/12) : les trades nouveaux s ajoutent tout seuls quand chaque compte est
    reconnu par son numéro. Seul un compte non reconnu fait poser la question « dans quel compte ? ». */
@@ -39,7 +39,7 @@
   function montrer() {
     if (!boite) {
       const st = document.createElement('style');
-      st.textContent = '#itv{border:1px solid rgba(212,175,55,.35);border-radius:16px;padding:22px;width:min(560px,calc(100vw - 32px));max-height:85vh;overflow:auto;background:#121419;color:#f2f2f2;font:15px/1.5 Inter,sans-serif}#itv::backdrop{background:rgba(0,0,0,.6)}#itv h3{margin:0 0 12px;font-size:18px;font-weight:700;color:#f2f2f2}#itv article{border-top:1px solid #2b303b;padding:14px 0 6px}#itv h4{margin:0 0 6px;font:600 14px/1.4 "JetBrains Mono",monospace;color:#d4af37}#itv label span{display:block;font-size:13px;color:#b9bdc6;margin-bottom:6px}#itv select{width:100%;min-height:44px;border-radius:10px;border:1px solid #3a3f4b;background:#1b1e25;color:#f2f2f2;padding:0 10px;font-size:16px}#itv table{width:100%;border-collapse:collapse;margin:8px 0;font:13px/1.3 "JetBrains Mono",monospace;font-feature-settings:"tnum" 1}#itv td{padding:6px 4px;border-top:1px solid #22262f;color:#f2f2f2;text-align:right;background:none}#itv td:nth-child(-n+2){text-align:left}#itv summary{cursor:pointer;min-height:32px;color:#e8c766}#itv .itv-b{display:flex;gap:10px;margin-top:18px}#itv button{flex:1;min-height:44px;border-radius:10px;border:1px solid #3a3f4b;background:transparent;color:#f2f2f2;font-weight:600;cursor:pointer}#itv button.or{background:#d4af37;border-color:#d4af37;color:#14110a}#itv button[disabled]{opacity:.45;cursor:default}#itv p{margin:6px 0}#itv .petit{font-size:13px;color:#b9bdc6}#itv .err{color:#ff9d9d}';
+      st.textContent = '#itv{border:1px solid rgba(212,175,55,.35);border-radius:16px;padding:22px;width:min(560px,calc(100vw - 32px));max-height:85vh;overflow:auto;background:#121419;color:#f2f2f2;font:15px/1.5 Inter,sans-serif}#itv::backdrop{background:rgba(0,0,0,.6)}#itv h3{margin:0 0 12px;font-size:18px;font-weight:700;color:#f2f2f2}#itv article{border-top:1px solid #2b303b;padding:14px 0 6px}#itv h4{margin:0 0 6px;font:600 14px/1.4 "JetBrains Mono",monospace;color:#d4af37}#itv label span{display:block;font-size:13px;color:#b9bdc6;margin-bottom:6px}#itv select{width:100%;min-height:44px;border-radius:10px;border:1px solid #3a3f4b;background:#1b1e25;color:#f2f2f2;padding:0 10px;font-size:16px}#itv table{width:100%;border-collapse:collapse;margin:8px 0;font:13px/1.3 "JetBrains Mono",monospace;font-feature-settings:"tnum" 1}#itv td{padding:6px 4px;border-top:1px solid #22262f;color:#f2f2f2;text-align:right;background:none}#itv td:nth-child(-n+2){text-align:left}#itv summary{cursor:pointer;min-height:32px;color:#e8c766}#itv .itv-b{display:flex;gap:10px;margin-top:18px}#itv button{flex:1;min-height:44px;border-radius:10px;border:1px solid #3a3f4b;background:transparent;color:#f2f2f2;font-weight:600;cursor:pointer}#itv button.or{background:#d4af37;border-color:#d4af37;color:#14110a}#itv a.or{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px;border-radius:10px;background:#d4af37;color:#14110a;font-weight:600;text-decoration:none;text-align:center}#itv ol{margin:8px 0;padding-left:20px;list-style:decimal}#itv li{margin:6px 0;font-size:14px;color:#f2f2f2;overflow-wrap:anywhere}#itv button[disabled]{opacity:.45;cursor:default}#itv p{margin:6px 0}#itv .petit{font-size:13px;color:#b9bdc6}#itv .err{color:#ff9d9d}';
       document.head.appendChild(st);
       boite = document.createElement('dialog'); boite.id = 'itv'; boite.setAttribute('aria-label', 'Import de trades');
       document.body.appendChild(boite);
@@ -63,12 +63,24 @@
     TopstepX: { logo: '/assets/marque/topstepx-rond.png', style: 'background:#fff !important;border-color:#000 !important;color:#000 !important' },
   };
   const connaitTopstep = () => (([x, y]) => x > 0 || y >= 13)(version.split('.').map(Number)); // depuis la 0.13.0
+  // En attendant la boutique Chrome, l extension s installe par un fichier (Manu 29/12). Dossier fixe, jamais Téléchargements (22/12).
+  // Quand Google accepte : remplacer ZIP et INSTALLER par le lien de la boutique.
+  const ZIP = '/assets/extension/Extension_Journal.zip';
+  const MAC = /Mac/.test(navigator.platform);
+  const INSTALLER = '<p>L’extension « Journal Trader 360 » ne répond pas.</p><p class="petit">Tu viens de l’installer ? Recharge simplement cette page.</p>'
+    + '<p><b>Première fois ? Elle s’installe une seule fois, dans Chrome sur ordinateur.</b></p><ol>'
+    + '<li>Télécharge l’extension avec le bouton doré.</li>'
+    + (MAC ? '<li>Double-clique sur le fichier zip. Dans ton dossier de départ, crée un dossier Trader360 et glisse Extension_Journal dedans.</li>'
+      : '<li>Clic droit sur le fichier zip, « Extraire tout ». Remplace l’emplacement proposé par C:\\Trader360 et clique sur « Extraire ».</li>')
+    + '<li>Dans la barre d’adresse de Chrome, tape chrome://extensions. Allume « Mode développeur » en haut à droite.</li>'
+    + '<li>Clique sur « Charger l’extension non empaquetée » et choisis le dossier Extension_Journal.</li>'
+    + '<li>Recharge cette page.</li></ol><p class="petit">Garde ce dossier à sa place, sinon l’extension s’arrête.</p>';
   async function ouvrir(nom) {
     montrer(); recu = null; P = nom;
     const la = await presente();
     if (la && P === 'TopstepX' && !connaitTopstep()) cadre('<p>Ton extension « Journal Trader 360 » ne connaît pas encore TopstepX.</p><p class="petit">Mets-la à jour, puis recharge cette page.</p>', FERMER);
     else if (la) cadre('<p>' + P + ' s’ouvre, ou revient devant s’il est déjà ouvert. Tu choisis la période et tu autorises l’import de tes trades.</p><p class="petit">Les nouveaux trades s’ajouteront tout seuls à ton journal. Ceux qui y sont déjà ne seront pas ajoutés deux fois.</p>', FERMER + '<button type="button" class="or" style="' + PLATEFORMES[P].style.replace(/border-color:#000/, 'border-color:#fff') + '" data-itv-ouvrir="' + P + '">Ouvrir ' + P + '</button>');
-    else cadre(matchMedia('(pointer:coarse)').matches ? '<p>L’import se fait sur ordinateur, avec Chrome.</p>' : '<p>L’extension « Journal Trader 360 » ne répond pas.</p><p class="petit">Tu viens de l’installer ou de la mettre à jour ? Recharge simplement cette page. Sinon, elle s’installe une seule fois, dans Chrome sur ordinateur.</p>', FERMER + '<button type="button" class="or" data-itv-recharger>Recharger la page</button>');
+    else cadre(matchMedia('(pointer:coarse)').matches ? '<p>L’import se fait sur ordinateur, avec Chrome.</p>' : INSTALLER, FERMER + '<button type="button" data-itv-recharger>Recharger la page</button><a class="or" href="' + ZIP + '" download>Télécharger l’extension</a>');
   }
 
   function ligne(t) {
@@ -166,8 +178,7 @@
     if (!csv || !window.currentUser || !window.supabaseClient || occupe) return;
     occupe = true;
     try {
-      const essai = /\.vercel\.app$/.test(location.hostname); // la preview montre toujours la vue d un élève normal (Manu 23/12 20h03)
-      const ouvert = (await api('tv-etat')).disponible && !essai;
+      const ouvert = (await api('tv-etat')).disponible;
       clearInterval(t);
       importOuvert = ouvert; blocsSeance();
       if (!ouvert) { bientot(csv); return; }
