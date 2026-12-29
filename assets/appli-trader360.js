@@ -81,8 +81,9 @@
   html.t360-appli.t360-connecte body{padding-bottom:var(--t360-barre)!important}
   #t360Barre{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;height:var(--t360-barre);padding-bottom:var(--t360-bas);display:none;grid-auto-flow:column;grid-auto-columns:1fr;background:#0b0b0d;border-top:1px solid rgba(172,134,43,.55);box-shadow:0 -6px 18px rgba(0,0,0,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:inherit}
   html.t360-connecte #t360Barre{display:grid}
+  /* 29/12 (Manu, bandeau flou) : iOS 26 floute lui-même le haut d'une appli installée, sauf s'il y trouve un bandeau fixe, large et d'une COULEUR UNIE. Un dégradé n'est pas une couleur pour lui : ne jamais en remettre ici, ni transparence, ni flou. Contrôle : outils/bandeau-net-banc.mjs */
   #t360Bandeau{display:none}
-  html.t360-appli.t360-connecte.t360-avec-bandeau #t360Bandeau{display:grid;grid-template-columns:41px 41px minmax(0,1fr) auto minmax(0,1fr) 46px 36px;align-items:center;position:fixed;left:0;right:0;top:0;z-index:2147483001;padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 10px;background:linear-gradient(180deg,#000 0,#000 82%,rgba(0,0,0,.85) 100%);border-bottom:1px solid rgba(255,255,255,.06);transition:transform .35s cubic-bezier(0.16,1,0.3,1)}
+  html.t360-appli.t360-connecte.t360-avec-bandeau #t360Bandeau{display:grid;grid-template-columns:41px 41px minmax(0,1fr) auto minmax(0,1fr) 46px 36px;align-items:center;position:fixed;left:0;right:0;top:0;z-index:2147483001;padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 10px;background:#000;border-bottom:1px solid rgba(255,255,255,.06);transition:transform .35s cubic-bezier(0.16,1,0.3,1)}
   html.t360-appli.t360-avec-bandeau #t360Bandeau.cache{transform:translateY(-100%)}
   #t360Bandeau .t360-bd-b{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:12px;cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.07);background:#16161a;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);position:relative;overflow:visible;font:700 13px/1 Inter,sans-serif}
   #t360Bandeau .t360-bd-b svg{width:23px;height:23px}
@@ -916,7 +917,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '473'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '474'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
