@@ -222,8 +222,7 @@
 
     /* ── 👋 PRÉSENTATIONS : la galerie, avec la photo du profil ── */
     presentations(s, o, visibles) {
-      const { esc, texte, S } = o;
-      const av = (m) => (window.T360Profil ? window.T360Profil.avatar(m.user_id, m.auteur_nom, 'cs-pr__ph') : `<span class="cs-pr__ph">${esc(o.initiales(m.auteur_nom))}</span>`);
+      const { esc, S } = o;
       const carte = '<section class="cs-carte" data-cs-carte><p class="cm-attente">Chargement de la carte…</p></section>';
       /* 25/12 10h54 (Manu) : la carte et les membres à part, en deux rubriques comme dans la Bibliothèque.
          « Carte » : la carte seule, on arrive en haut, pas de zone d écriture. « Membres » : les présentations.
@@ -236,13 +235,7 @@
         // 25/12 (Manu) : ordre de Discord, la présentation la plus récente en bas, et on arrive en bas.
         avant: S.onglet === 'membres' ? '' : carte,
         hautDePage: !!f,
-        corps: f && !liste.length ? `${filtre}<p class="cm-vide">Aucune présentation pour cette ville.</p>` : liste.length ? `${filtre}<div class="cs-gal">${liste.map((m) => `
-          <article class="cs-pr" id="cm-m-${esc(m.id)}" data-cs-pr-user="${esc(m.user_id || '')}">${av(m)}
-            <div class="cs-pr__b"><b>${esc(m.auteur_nom)}</b>${m.auteur_role === 'coach' ? ' <em class="cm-coach">Coach</em>' : ''}<span class="cs-sourd">${esc(o.quand(m.created_at))}</span>
-              <div class="cs-pr__t" data-cs-pr-texte>${texte(String(m.contenu))}</div>
-              ${String(m.contenu).length > 220 ? '<button type="button" class="cs-pr__plus" data-cs-pr-plus aria-expanded="false">Lire la suite</button>' : ''}
-              <div class="cs-pr__a"><button type="button" data-cm-repondre="${esc(m.id)}">👋 Souhaiter la bienvenue${(S.reponses[m.id] || []).length ? ' · ' + S.reponses[m.id].length : ''}</button>${m.user_id && m.user_id !== S.moi ? `<button type="button" data-cm-mp="${esc(m.user_id)}">✉️ Écrire</button>` : ''}${m.user_id === S.moi ? `<button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button>` : ''}</div>
-            </div></article>`).join('')}</div>` : null,
+        corps: f && !liste.length ? `${filtre}<p class="cm-vide">Aucune présentation pour cette ville.</p>` : liste.length ? `${filtre}<div class="cs-gal">${liste.map((m) => fichePresentation(m, o)).join('')}</div>` : null,
         placeholder: 'Présente-toi : qui tu es, d’où tu pars en trading, ton objectif avec Trader 360.',
         aide: 'Ta photo de profil s’affiche sur ta carte (rond en haut à droite pour la changer).',
       };
@@ -735,6 +728,22 @@
     </section>`;
   }
 
+  /* La fiche d'une présentation : la même dans « Membres » et sous la carte (30/12). */
+  function fichePresentation(m, o) {
+    const { esc, texte, S } = o;
+    const av = (x) => (window.T360Profil ? window.T360Profil.avatar(x.user_id, x.auteur_nom, 'cs-pr__ph') : `<span class="cs-pr__ph">${esc(o.initiales(x.auteur_nom))}</span>`);
+    return `<article class="cs-pr" id="cm-m-${esc(m.id)}" data-cs-pr-user="${esc(m.user_id || '')}">${av(m)}
+            <div class="cs-pr__b"><b>${esc(m.auteur_nom)}</b>${m.auteur_role === 'coach' ? ' <em class="cm-coach">Coach</em>' : ''}<span class="cs-sourd">${esc(o.quand(m.created_at))}</span>
+              <div class="cs-pr__t" data-cs-pr-texte>${texte(String(m.contenu))}</div>
+              ${String(m.contenu).length > 220 ? '<button type="button" class="cs-pr__plus" data-cs-pr-plus aria-expanded="false">Lire la suite</button>' : ''}
+              <div class="cs-pr__a"><button type="button" data-cm-repondre="${esc(m.id)}">👋 Souhaiter la bienvenue${(S.reponses[m.id] || []).length ? ' · ' + S.reponses[m.id].length : ''}</button>${m.user_id && m.user_id !== S.moi ? `<button type="button" data-cm-mp="${esc(m.user_id)}">✉️ Écrire</button>` : ''}${m.user_id === S.moi ? `<button type="button" data-cm-modifier="${esc(m.id)}">Modifier</button>` : ''}</div>
+            </div></article>`;
+  }
+  const brancherPlus = (racine) => racine.querySelectorAll('[data-cs-pr-plus]').forEach((b) => b.addEventListener('click', () => {
+    const t = b.parentElement.querySelector('[data-cs-pr-texte]'); const ouvert = t.classList.toggle('est-ouvert');
+    b.textContent = ouvert ? 'Réduire' : 'Lire la suite'; b.setAttribute('aria-expanded', String(ouvert));
+  }));
+
   /* ══ LA CARTE DES MEMBRES (idée de Manu, 03/12/2026) ══════════════════════
      Chacun CHOISIT d'y figurer, à la ville près, jamais plus fin : le centre de la commune,
      arrondi au kilomètre. Les villes viennent de l'API officielle des communes (geo.api.gouv.fr,
@@ -791,25 +800,40 @@
       </div>`;
     // 21/12 01h30 (suggestion de Philippe, GO de Manu) : filtrer les présentations par ville, avec la liste
     // ou en touchant un point de la carte. Seuls les membres placés sur la carte sont rattachés à une ville.
-    const parVille = new Map([...villes.values()].map((v) => [v.ville, new Set(v.gens.map((g) => g.uid))]));
-    const nomsVille = new Map([...villes.values()].map((v) => [v.ville, v.gens.map((g) => g.nom)]));
+    // 30/12 (Philippe, demande de Manu) : la ville choisie montre SES fiches juste sous la carte, et rien d autre.
+    // Elle reste choisie quand on passe à « Membres ». « Écrire » : à la personne, ou en privé à chacun de la ville.
+    const parVille = new Map(); [...villes.values()].forEach((v) => parVille.set(v.ville, (parVille.get(v.ville) || []).concat(v.gens)));
     const selVille = boite.querySelector('[data-cs-filtre-ville]'); const etat = boite.querySelector('[data-cs-filtre-etat]');
-    const filtrer = (ville) => {
-      const zone = boite.closest('.cs-centre, #communauteApp') || document;
-      const cartes = [...zone.querySelectorAll('article.cs-pr[data-cs-pr-user]')];
-      const ok = ville ? parVille.get(ville) : null; let n = 0;
-      cartes.forEach((a) => { const garde = !ok || ok.has(a.dataset.csPrUser); a.hidden = !garde; if (garde) n++; });
-      // 25/12 10h54 (Manu) : la carte a sa rubrique à elle. Les présentations ne sont plus sous la carte : on les compte, et un bouton y mène.
-      const seule = !cartes.length;
-      if (seule && ok) n = ((o.S && o.S.messages) || []).filter((m) => !m.supprime && ok.has(m.user_id)).length;
-      if (selVille) selVille.value = ville || '';
+    const fiches = document.createElement('div'); fiches.className = 'cs-ville-fiches'; fiches.hidden = true; boite.insertAdjacentElement('afterend', fiches);
+    const filtrer = (ville, montrer) => {
+      const gens = parVille.get(ville) || null; const uids = gens ? gens.map((g) => g.uid) : [];
+      S.prVille = gens ? { ville, uids } : null;
+      if (selVille) selVille.value = gens ? ville : '';
+      const liste = gens ? (S.messages || []).filter((m) => !m.supprime && uids.includes(m.user_id)) : [];
+      fiches.hidden = !liste.length;
+      fiches.innerHTML = liste.length ? `<div class="cs-gal">${liste.map((m) => fichePresentation(m, o)).join('')}</div>` : '';
+      brancherPlus(fiches);
       if (etat) {
-        etat.hidden = !ville;
-        if (ville) { const noms = nomsVille.get(ville) || []; etat.innerHTML = `<span>${noms.length} membre${noms.length > 1 ? 's' : ''} à ${esc(ville)} · ${n} présentation${n > 1 ? 's' : ''}</span>${seule && n ? ` <button type="button" class="cs-btn-l" data-cs-filtre-voir>${n > 1 ? 'Voir les ' + n + ' présentations' : 'Voir la présentation'}</button>` : ''} <button type="button" class="cm-lien-sourd" data-cs-filtre-tout>${seule ? 'Toutes les villes' : 'Tout afficher'}</button><span class="cs-carte__noms">${noms.map((x) => `<i>${esc(x)}</i>`).join('')}</span>`; etat.querySelector('[data-cs-filtre-tout]').addEventListener('click', () => filtrer('')); const voir = etat.querySelector('[data-cs-filtre-voir]'); if (voir) voir.addEventListener('click', () => { o.S.prVille = { ville, uids: [...ok] }; o.S.onglet = 'membres'; o.rendreSalon(); }); }
+        etat.hidden = !gens; etat.innerHTML = '';
+        if (gens) {
+          const autres = gens.filter((g) => !g.moi && g.uid !== S.moi);
+          etat.innerHTML = `<span>${gens.length} membre${gens.length > 1 ? 's' : ''} à ${esc(ville)} · ${liste.length} présentation${liste.length > 1 ? 's' : ''}</span>
+            <span class="cs-carte__noms">${gens.map((g) => `<i>${esc(g.nom)}</i>`).join('')}</span>
+            ${autres.length ? `<button type="button" class="cs-btn-l" data-cs-ville-ecrire>✉️ ${autres.length > 1 ? `Écrire aux ${autres.length} membres` : `Écrire à ${esc(autres[0].nom)}`}</button>` : ''}<button type="button" class="cm-lien-sourd" data-cs-filtre-tout>Toutes les villes</button>`;
+          etat.querySelector('[data-cs-filtre-tout]').addEventListener('click', () => filtrer(''));
+          const ecrire = etat.querySelector('[data-cs-ville-ecrire]');
+          if (ecrire) ecrire.addEventListener('click', () => {
+            if (autres.length === 1 || !window.CommunauteMP || !window.CommunauteMP.ecrireAPlusieurs) { o.aller('messages', autres[0].uid); return; }
+            window.CommunauteMP.ecrireAPlusieurs({ sb, moi: S.moi, titre: `Écrire aux membres de ${ville}`, gens: autres.map((g) => ({ id: g.uid, nom: g.nom })), voirMessages: () => o.aller('messages') });
+          });
+        }
       }
+      // On amène la ville ET ses premières fiches à l écran : sur ordinateur, elles tombaient juste sous le bord.
+      if (gens && montrer && etat) (window.innerWidth < 1024 ? selVille.closest('.cs-carte__filtre') : etat).scrollIntoView({ block: 'start', behavior: 'smooth' });
     };
-    if (selVille) selVille.addEventListener('change', () => filtrer(selVille.value));
+    if (selVille) selVille.addEventListener('change', () => filtrer(selVille.value, true));
     boite.querySelectorAll('[data-cs-pt]').forEach((g) => g.addEventListener('click', () => filtrer(String(g.dataset.csPt).split(' · ')[0])));
+    if (S.prVille) filtrer(S.prVille.ville);
     // L infobulle d un point
     const bulle = boite.querySelector('[data-cs-bulle]');
     const montrer = (g) => { const r = g.getBoundingClientRect(); const rb = boite.querySelector('.cs-carte__g').getBoundingClientRect(); bulle.textContent = g.dataset.csPt; bulle.hidden = false; bulle.style.left = (r.left + r.width / 2 - rb.left) + 'px'; bulle.style.top = (r.top - rb.top - 8) + 'px'; };
@@ -1137,10 +1161,7 @@
     // Présentations : retirer le tri par ville dans « Membres »
     centre.querySelectorAll('[data-cs-pr-tout]').forEach((b) => b.addEventListener('click', () => { o.S.prVille = null; o.rendreSalon(); }));
     // Présentations : déplier le texte d une carte
-    centre.querySelectorAll('[data-cs-pr-plus]').forEach((b) => b.addEventListener('click', () => {
-      const t = b.parentElement.querySelector('[data-cs-pr-texte]'); const ouvert = t.classList.toggle('est-ouvert');
-      b.textContent = ouvert ? 'Réduire' : 'Lire la suite'; b.setAttribute('aria-expanded', String(ouvert));
-    }));
+    brancherPlus(centre);
 
     // Résultats : changer de mois
     centre.querySelectorAll('[data-cs-res-mois]').forEach((b) => b.addEventListener('click', () => { if (!b.dataset.csResMois) return; S.resSens = b.classList.contains('cs-cal__nav') ? (b.getAttribute('aria-label') === 'Mois suivant' ? 'g' : 'd') : null; S.resMois = b.dataset.csResMois; S.resSeance = null; o.rendreSalon(); }));

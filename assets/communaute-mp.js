@@ -189,5 +189,52 @@
     return (data || []).reduce((a, x) => a + (x.non_lus || 0), 0);
   }
 
-  window.CommunauteMP = { rendre, compter };
+  /* 30/12 (idée de Philippe, demande de Manu) : écrire à plusieurs membres d un coup, depuis la carte.
+     Chacun reçoit le message dans SA conversation privée avec l auteur : personne ne voit les autres
+     destinataires, et chacun répond à l auteur seul. Rien de nouveau en base. */
+  function ecrireAPlusieurs({ sb, moi, titre, gens, voirMessages }) {
+    const racine = document.getElementById('communauteApp'); if (!racine) return;
+    const vu = racine.querySelector('[data-mp-plusieurs]'); if (vu) vu.remove();
+    const pop = document.createElement('div'); pop.className = 'mp-pop mp-pop--entre'; pop.dataset.mpPlusieurs = '';
+    pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', titre);
+    pop.innerHTML = `<div class="mp-pop__fond" data-fermer></div><form class="mp-pop__carte mp-plus">
+      <div class="mp-pop__tete"><b>${esc(titre)}</b><button type="button" class="mp-pop__x" data-fermer aria-label="Fermer">✕</button></div>
+      <div class="mp-plus__gens">${gens.filter((g) => g.id !== moi).map((g) => `<label class="mp-plus__g"><input type="checkbox" value="${esc(g.id)}" checked>${avatar(g.id, g.nom, 'mp-av')}<span>${esc(g.nom)}</span><small></small></label>`).join('')}</div>
+      <textarea rows="4" maxlength="4000" placeholder="Ton message…" aria-label="Ton message"></textarea>
+      <p class="cs-sourd mp-plus__note">Chacun le reçoit en privé et te répond à toi seul.</p>
+      <p class="cm-composer__erreur" hidden></p>
+      <button type="submit" class="cs-btn-g"></button></form>`;
+    racine.appendChild(pop);
+    const f = pop.querySelector('form'); const zone = f.querySelector('textarea'); const err = f.querySelector('.cm-composer__erreur'); const envoyer = f.querySelector('[type=submit]');
+    let enCours = false;
+    const choisis = () => [...f.querySelectorAll('.mp-plus__g input:checked:not(:disabled)')];
+    const maj = () => { const n = choisis().length; envoyer.disabled = enCours || !n || !zone.value.trim(); envoyer.textContent = enCours ? 'Envoi…' : n > 1 ? `Envoyer aux ${n} membres` : 'Envoyer'; };
+    const touche = (e) => { if (e.key === 'Escape') fermer(); };
+    const fermer = () => { if (enCours) return; document.removeEventListener('keydown', touche); pop.remove(); };
+    document.addEventListener('keydown', touche);
+    pop.querySelectorAll('[data-fermer]').forEach((b) => b.addEventListener('click', fermer));
+    f.addEventListener('input', maj); f.addEventListener('change', maj); maj();
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); const contenu = zone.value.trim(); const cases = choisis();
+      if (enCours || !contenu || !cases.length) return;
+      enCours = true; err.hidden = true; maj(); let rates = 0;
+      for (const c of cases) {
+        const etat = c.closest('label').querySelector('small'); let ok = false;
+        try {
+          const { data: conv, error } = await sb().rpc('communaute_mp_ouvrir', { autre: c.value });
+          if (!error && conv) { const { error: e2 } = await sb().from('communaute_mp').insert({ conversation_id: conv, contenu }); ok = !e2; }
+        } catch (x) { ok = false; }
+        // Une personne servie n est plus cochable : un second essai ne lui envoie pas le message deux fois.
+        if (ok) { c.disabled = true; etat.textContent = 'Envoyé'; } else { rates++; etat.textContent = 'Non envoyé'; }
+      }
+      enCours = false;
+      if (rates) { err.textContent = rates > 1 ? `${rates} messages ne sont pas partis. Réessaie, les autres ne le recevront pas en double.` : 'Un message n’est pas parti. Réessaie, les autres ne le recevront pas en double.'; err.hidden = false; maj(); return; }
+      f.innerHTML = `<div class="mp-pop__tete"><b>Message envoyé</b><button type="button" class="mp-pop__x" aria-label="Fermer">✕</button></div><p class="cs-sourd mp-plus__note">Les réponses arrivent dans tes messages privés.</p><button type="button" class="cs-btn-g">Voir mes messages</button>`;
+      f.querySelector('.mp-pop__x').addEventListener('click', fermer);
+      f.querySelector('.cs-btn-g').addEventListener('click', () => { fermer(); if (voirMessages) voirMessages(); });
+    });
+    if (!(window.matchMedia && window.matchMedia('(max-width: 1023.98px)').matches)) zone.focus();
+  }
+
+  window.CommunauteMP = { rendre, compter, ecrireAPlusieurs };
 })();

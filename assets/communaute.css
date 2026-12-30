@@ -4311,3 +4311,21 @@ html.t360-appli #communauteApp .ac-st__plus { display: grid !important; place-it
 #t360Profil .pf-niveau__eyebrow { font-size: 12.5px; color: var(--pf-sourd); }
 #t360Profil .pf-niveau--max b { color: var(--pf-or); font-size: 17px; }
 #t360Profil .pf-niveau--max .pf-niveau__fin { margin: 2px 0 0; }
+
+/* 30/12 (Philippe, demande de Manu) : les fiches de la ville choisie sous la carte, et « Écrire » à la ville. */
+#communauteApp .cs-ville-fiches { margin: 16px 0 24px; }
+#communauteApp .cs-ville-fiches[hidden] { display: none; }
+#communauteApp .cs-carte__filtre-etat { scroll-margin-top: 215px; }
+@media (max-width: 1023.98px) { #communauteApp .cs-carte__filtre { scroll-margin-top: 175px; } }
+#communauteApp .cs-carte__filtre-etat .cs-carte__noms { margin: 8px 0 4px; }
+#communauteApp .mp-plus { gap: 12px; }
+#communauteApp .mp-plus .mp-pop__tete { margin-bottom: 0; }
+#communauteApp .mp-plus__gens { display: flex; flex-direction: column; gap: 2px; min-height: 0; max-height: 34vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#communauteApp .mp-plus__g { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 6px; color: var(--cm-encre); font-size: 15px; cursor: pointer; }
+#communauteApp .mp-plus__g input { width: 20px; height: 20px; flex: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; outline-offset: 2px; accent-color: var(--cm-or); }
+#communauteApp .mp-plus__g small { margin-left: auto; color: var(--cm-doux); font-size: 12.5px; }
+#communauteApp .mp-plus textarea { width: 100%; box-sizing: border-box; resize: none; font: inherit; font-size: 16px; line-height: 1.45; color: var(--cm-encre); background: var(--cm-fond); border: 1px solid var(--cm-ligne); border-radius: 12px; padding: 11px 12px; }
+#communauteApp .mp-plus textarea:focus { outline: none; border-color: var(--cm-or-bord); }
+#communauteApp .mp-plus__note { margin: 0; font-size: 13px; }
+#communauteApp .mp-plus .cs-btn-g { min-height: 44px; font-size: 15px; }
+#communauteApp .mp-plus .cs-btn-g:disabled { opacity: .45; cursor: default; box-shadow: none; }
