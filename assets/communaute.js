@@ -992,7 +992,7 @@ try {
     if (d.cmSel) { S.forumDetail = true; S.selection = d.cmSel; S.nouvelle = false; S.repondreA = null; rendreSalon(); const det = document.querySelector('#communauteApp .cm-forum__detail'); if (det) { decoller(); det.scrollIntoView({ block: 'start' }); } return; }
     if (d.cmNouvelle !== undefined) { S.nouvelle = true; S.repondreA = null; rendreSalon(); return; }
     if (d.cmNouvelleAnnuler !== undefined) { S.nouvelle = false; rendreSalon(); return; }
-    if (d.cmOnglet) { S.onglet = d.cmOnglet; S.prVille = null; S.selection = null; S.nouvelle = false; S.resSeance = null; rendreSalon(); return; }
+    if (d.cmOnglet) { if (!(S.onglet === 'carte' && d.cmOnglet === 'membres')) S.prVille = null; /* 30/12 : la ville choisie sur la carte suit dans « Membres » */ S.onglet = d.cmOnglet; S.selection = null; S.nouvelle = false; S.resSeance = null; rendreSalon(); return; }
     if (d.cmRepondre) { S.repondreA = d.cmRepondre; S.ouverts.add(d.cmRepondre); rendreSalon(); return; }
     if (d.cmAnnulerReponse !== undefined) { S.repondreA = null; rendreSalon(); return; }
     if (d.cmDeplier) { S.ouverts.add(d.cmDeplier); rendreSalon(); return; }
