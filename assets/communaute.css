@@ -4329,3 +4329,15 @@ html.t360-appli #communauteApp .ac-st__plus { display: grid !important; place-it
 #communauteApp .mp-plus__note { margin: 0; font-size: 13px; }
 #communauteApp .mp-plus .cs-btn-g { min-height: 44px; font-size: 15px; }
 #communauteApp .mp-plus .cs-btn-g:disabled { opacity: .45; cursor: default; box-shadow: none; }
+
+/* 30/12, 22h43 (Manu, capture) : dans l'appli, le texte qu'on écrit prend toute la largeur de l'écran.
+   Les boutons photo, emoji et micro passent dessous à gauche, l'envoi dessous à droite. Avant, ils serraient
+   le texte dans une colonne étroite. Salons, réponses et messages privés. Le site ne change pas. */
+@media (max-width: 1023.98px) {
+  html.t360-appli #communauteApp :is(.cm-composer, .mp-composer) { row-gap: 8px; }
+  html.t360-appli #communauteApp :is(.cm-composer, .mp-composer) > textarea { grid-column: 1 / -1; }
+  html.t360-appli #communauteApp :is(.cm-composer, .mp-composer) > .cm-outils { order: 1; grid-column: 1; align-self: center; margin-bottom: 0; }
+  html.t360-appli #communauteApp :is(.cm-composer, .mp-composer) > .cm-envoyer { order: 1; grid-column: 3; height: 40px; width: 56px; border-radius: 12px; }
+  html.t360-appli #communauteApp :is(.cm-composer, .mp-composer) > .cm-composer__erreur { order: 2; }
+  html.t360-appli #communauteApp .mp-composer > textarea { max-height: clamp(46px, calc(100dvh - 340px), 180px); } /* écran très bas : l'envoi reste visible */
+}
