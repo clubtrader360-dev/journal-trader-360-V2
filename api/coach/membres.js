@@ -45,6 +45,7 @@ import { crm } from '../_lib/crm.js';
 import { fusionnerLeads, sourceDe } from '../_lib/leads-fusion.js';
 import { statutsResend, questionnaireTableur } from '../_lib/fiche-complements.js';
 import { tableurParEmail } from '../_lib/tableur-par-email.js';
+import { nouvellesNotes, photographier, pourPodium, samediParis } from '../_lib/note-membre-lecture.js';
 import { retirerMembresDesProspects } from '../_lib/prospects-membres.js';
 import crypto from 'node:crypto';
 import { PARTENAIRES, REMISES_RELEVEES_LE } from '../_lib/partenaires.js';
@@ -739,13 +740,13 @@ async function monAffiliation(sb, req) {
 
 
 
-/* ══ LE PODIUM DU TABLEUR (03/12/2026) ══════════════════════════════════════
- * La colonne « Score/20 » de l onglet Parcours Membre est la note de Manu : journal (32 pts),
- * progression formation (20), implication Discord (16), ambassadeur (8), témoignage (4), ramenée
- * sur 20. C est elle qui fait son podium Instagram du samedi : on la lit, on ne la recalcule pas.
- * Lecture seule. La colonne est retrouvée par son titre (« score… »), jamais par sa position.
- * Chaque samedi (heure de Paris), le classement est photographié dans podium_hebdo : c est
- * l historique « Semaines passées ».
+/* ══ LE PODIUM (03/12/2026, note du 04/01/2027) ═════════════════════════════
+ * La note se calcule à un seul endroit, _lib/note-membre.js. Le salon Podiums la lit ici, le tableur et le podium
+ * du samedi la lisent par ?action=notes-membres. Un membre en Mode Pause garde sa note et sort du classement.
+ * Le samedi, le classement est photographié dans podium_hebdo par le podium de 8h : c est l historique
+ * « Semaines passées ». Ce salon ne photographie qu en secours, à partir de 10h.
+ * ⛔ Jamais un zéro par défaut : calcul impossible → colonne « Score Semaine » du tableur, qui garde la dernière
+ * note valable, puis la dernière photo.
  */
 let _podium = null, _podiumAt = 0;
 async function podiumTableur(sb, req) {
@@ -762,6 +763,26 @@ async function podiumTableur(sb, req) {
   if (!coach && !(u && ['active', 'approved'].includes(u.status || 'active') && am && am.journal_actif && am.communaute_actif !== false)) throw httpError(403, 'réservé aux membres de la communauté');
 
   if (_podium && Date.now() - _podiumAt < 10 * 60_000) return _podium;
+  try {
+    const r = await nouvellesNotes(sb);
+    if (!r.tableur_lu) throw new Error('tableur illisible');
+    if (samediParis() && Number(new Date().toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit' }).slice(0, 2)) >= 10) await photographier(sb, r.classement);
+    _podium = { classement: pourPodium(r.classement), maj: new Date().toISOString() };
+    _podiumAt = Date.now();
+    return _podium;
+  } catch (e) {
+    console.error('[PODIUM] note des membres :', e.message);
+    if (_podium) return _podium;
+    try { return await podiumSecours(sb); } catch (e2) {
+      console.error('[PODIUM] tableur :', e2.message);
+      const { data: h } = await sb.from('podium_hebdo').select('semaine, classement').order('semaine', { ascending: false }).limit(1);
+      if (h && h[0]) return { classement: h[0].classement, semaine: h[0].semaine, maj: null };
+      throw e2;
+    }
+  }
+}
+/** La dernière note valable, écrite dans la colonne « Score Semaine » du tableur. */
+async function podiumSecours(sb) {
   const t = await tableurParEmail();
   const colScore = t.colonnes.find((c) => /^score/.test(normHeaderTitleLocal(c)));
   if (!colScore) throw new Error('tableur : colonne « Score/20 » introuvable');
@@ -783,14 +804,7 @@ async function podiumTableur(sb, req) {
     const prenom = String(x.f.cellules[colPrenom] || '').trim(); const nom = String(x.f.cellules[colNom] || '').trim();
     return { rang: i + 1, score: Math.round(x.score * 10) / 10, user_id: ids[i], nom: (ids[i] && noms.get(ids[i])) || [prenom, nom ? nom[0].toUpperCase() + '.' : ''].filter(Boolean).join(' ') || 'Membre' };
   });
-  // La photo du samedi
-  const paris = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' }));
-  const samedi = new Date(paris); samedi.setDate(paris.getDate() - ((paris.getDay() + 1) % 7));
-  const cle = `${samedi.getFullYear()}-${String(samedi.getMonth() + 1).padStart(2, '0')}-${String(samedi.getDate()).padStart(2, '0')}`;
-  if (classement.length) await sb.from('podium_hebdo').upsert({ semaine: cle, classement: classement.slice(0, 5), source: 'tableur' }, { onConflict: 'semaine', ignoreDuplicates: true });
-  _podium = { classement, colonne: colScore, maj: new Date().toISOString(), semaine: cle };
-  _podiumAt = Date.now();
-  return _podium;
+  return { classement, maj: null };
 }
 function normHeaderTitleLocal(raw) {
   return String(raw ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\u20E3]/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -1854,8 +1868,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, action: 'brief_du_jour', resultat: { indisponible: true } });
       }
     }
-    // Le podium de Manu (03/12, Nadir : « reprends ce que fait Manu ») : la note sur 20 du tableur,
-    // la même qui fait son podium Instagram du samedi. Réservé aux membres de la communauté.
+    // Le classement du salon Podiums : la note des membres, celle du podium du samedi. Réservé aux membres de la communauté.
     if (c0.action === 'podium_tableur') {
       try {
         const r = await podiumTableur(getServiceClient(), req);
@@ -1916,6 +1929,7 @@ export default async function handler(req, res) {
     else if (action === 'accueil') resultat = await boAccueil(sb);
     else if (action === 'ventes') resultat = await boVentes(sb);
     else if (action === 'evaluations') resultat = await boEvaluations(sb);
+    else if (action === 'nouvelle_note') resultat = await nouvellesNotes(sb);
     else if (action === 'progression') resultat = await boProgression(sb);
     else if (action === 'transactions') resultat = await boTransactions(sb);
     else if (action === 'comptabilite') resultat = await comptabilite();
