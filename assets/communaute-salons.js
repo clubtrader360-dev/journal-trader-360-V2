@@ -788,7 +788,7 @@
       </div>
       <div class="cs-carte__cote">
         <div class="cs-k">La communauté sur la carte</div>
-        <div class="cs-carte__chiffres"><b>${total}</b><span>membre${total > 1 ? 's' : ''} · ${villes.size} ville${villes.size > 1 ? 's' : ''}</span></div>
+        <div class="cs-carte__chiffres"><b>${total}</b><span>membre${total > 1 ? 's' : ''} enregistré${total > 1 ? 's' : ''} · ${villes.size} ville${villes.size > 1 ? 's' : ''}</span></div>
         ${villes.size ? `<label class="cs-carte__filtre"><small>Voir les présentations d’une ville</small><select data-cs-filtre-ville><option value="">Toutes les villes</option>${[...villes.values()].sort((a, b) => b.gens.length - a.gens.length || a.ville.localeCompare(b.ville, 'fr')).map((v) => `<option value="${esc(v.ville)}">${esc(v.ville)} · ${v.gens.length}</option>`).join('')}</select></label>
         <p class="cs-carte__filtre-etat" data-cs-filtre-etat hidden></p>` : ''}
         ${ailleurs.size ? `<div class="cs-carte__ailleurs"><small>Ailleurs dans le monde</small>${[...ailleurs.entries()].map(([pays, gens]) => `<span title="${esc(gens.join(', '))}">🌍 ${esc(pays)} · ${gens.length}</span>`).join('')}</div>` : ''}

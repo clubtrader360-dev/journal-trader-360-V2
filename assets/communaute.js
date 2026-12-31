@@ -531,7 +531,8 @@ try {
      écrit en base : toutes les présentations sont dans « Membres », la carte est seule dans « Carte ».
      « Membres » est la première : le salon s ouvre toujours sur la dernière présentation, en bas (règle de
      Discord actée le matin même pour tous les salons). L ordre des deux rubriques reste à trancher par Manu. */
-  const ONGLETS_PRESENTATIONS = [{ id: 'membres', nom: 'Membres', icone: '👋', type: 'vue' }, { id: 'carte', nom: 'Carte', icone: '🗺️', type: 'vue' }];
+  // 31/12 (Manu) : « Carte » affichée avant « Membres ». Le salon s'ouvre toujours sur Membres, au dernier message.
+  const ONGLETS_PRESENTATIONS = [{ id: 'carte', nom: 'Carte', icone: '🗺️', type: 'vue' }, { id: 'membres', nom: 'Membres', icone: '👋', type: 'vue', ouverture: true }];
   const ONGLET_SEANCES = { id: 'seances', nom: 'Reels des séances', icone: '🎥' };
   /* 25/12 9h24 (Manu, capture des cartes restées sous les séries) : « mets ça ailleurs, range-moi tout ».
      Reels éducatifs ne garde que les séries. Les vidéos isolées vont dans leur rubrique « Autres vidéos ». */
@@ -747,7 +748,7 @@ try {
     const s = salonCourant();
     if (!s) { centre.innerHTML = '<p class="cm-vide">Ce salon n’existe pas, ou tu n’y as pas accès.</p>'; return; }
     // Un salon sans « Toutes » (la Bibliothèque) s ouvre sur sa première rubrique.
-    if (SANS_TOUS.includes(s.id) && S.onglet === 'tous' && ongletsDe(s).length) S.onglet = ongletsDe(s)[0].id;
+    if (SANS_TOUS.includes(s.id) && S.onglet === 'tous' && ongletsDe(s).length) S.onglet = (ongletsDe(s).find((o) => o.ouverture) || ongletsDe(s)[0]).id;
     const reserve = !S.coach && S.ecrire && S.ecrire[s.id] === false;
     const reponse = S.repondreA ? (S.messages.find((m) => m.id === S.repondreA) || null) : null;
     const epingles = S.messages.filter((m) => m.epingle && !m.supprime);
