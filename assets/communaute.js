@@ -474,7 +474,8 @@ try {
     if (!p || !(p.discord || p.app)) return '';
     // Une photo envoyée depuis l application ne peut venir que de notre stockage.
     const imgs = (p.images || []).filter((u) => (p.app ? String(u).startsWith(STOCKAGE_PHOTOS) : /^https:\/\//.test(u)));
-    const fic = (p.fichiers || []).filter((f) => f && f.nom);
+    // 31/12 : une adresse de fichier est toujours en http(s), sinon seul le nom s affiche.
+    const fic = (p.fichiers || []).filter((f) => f && f.nom).map((f) => (/^https?:\/\//i.test(String(f.url || '')) ? f : { nom: f.nom }));
     const liens = (p.liens || []).filter((l) => l && /^https?:\/\//.test(l.url));
     // Un vocal : seulement depuis notre stockage (comme les photos).
     const audio = p.app && p.audio && String(p.audio.url || '').startsWith(STOCKAGE_PHOTOS) ? p.audio : null;

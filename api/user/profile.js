@@ -61,7 +61,7 @@ async function handleCheckAndRelease(req, res, user_id, currentEmail) {
   // --- Détection du détenteur dans les DEUX stores (case-insensitive) ---
   // public.users : ilike (ex. ANTRADE@… vs antrade@…)
   const { data: pubClash, error: clashErr } = await sb
-    .from('users').select('uuid, status').ilike('email', normalizedEmail).neq('uuid', user_id).limit(1).maybeSingle();
+    .from('users').select('uuid, status').ilike('email', normalizedEmail.replace(/[\\%_]/g, '\\$&')).neq('uuid', user_id).limit(1).maybeSingle();
   if (clashErr) throw httpError(500, 'Erreur de vérification (unicité).');
 
   // auth.users : via fonction SECURITY DEFINER (auth non exposé à PostgREST).
