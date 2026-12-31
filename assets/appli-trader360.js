@@ -694,7 +694,7 @@
       if (!tout.length) hl += '<p class="t360-etat">Aucune notification pour l’instant.</p>';
       tout.forEach((x) => {
         if (x.k === 'commu') { const c = x.c; hl += '<div class="t360-notif' + (c.lu ? '' : ' neuve') + '" data-commu="' + esc(c.id) + '"><i class="t360-notif__tag">Communauté</i><b>' + esc(c.titre) + '</b>' + (c.texte ? '<span>' + esc(c.texte) + '</span>' : '') + '<time>' + heure(c.ts) + '</time></div>'; return; }
-        const n = x.n; hl += '<div class="t360-notif' + (n.vu ? '' : ' neuve') + '" data-url="' + esc(n.url) + '" data-type="' + esc(n.type || '') + '" data-titre="' + esc(n.titre) + '"><i class="t360-notif__tag">' + (estLive(n) ? 'Live' : 'Annonce') + '</i><b>' + esc(n.titre) + '</b><span>' + esc(n.texte) + '</span><time>' + heure(n.ts) + '</time></div>';
+        const n = x.n; hl += '<div class="t360-notif' + (n.vu ? '' : ' neuve') + '" data-url="' + esc(n.url) + '" data-type="' + esc(n.type || '') + '" data-titre="' + esc(n.titre) + '"><i class="t360-notif__tag">' + (estLive(n) ? 'Live' : n.type === 'admin' ? 'Coachs' : 'Annonce') + '</i><b>' + esc(n.titre) + '</b><span>' + esc(n.texte) + '</span><time>' + heure(n.ts) + '</time></div>';
       });
       zone.innerHTML = hl;
       zone.querySelectorAll('[data-commu]').forEach((x) => x.addEventListener('click', async () => { aller('communaute'); setTimeout(() => { try { TN.ouvrirUne(x.dataset.commu); } catch {} }, 350); }));
@@ -951,7 +951,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '483'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '485'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
