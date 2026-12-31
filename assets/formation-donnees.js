@@ -189,8 +189,13 @@
     // puis « Prendre en main », et le choix TradingView ou Tradovate vient juste après.
     { id: 'm04-l1', titre: "Identifier la différence entre une plateforme de trading et un broker",
       video: null, description: null, provisoire: true, minutes: 11 },
+    /* ⛔ L'ANCIENNE INTRO EST RETIRÉE (Emmanuel, 31/12/2026, 16h54) : elle n'annonçait que TradingView et
+     * Discord, « les 2 n'ont plus rien à faire là ». Sa ligne reste dans `formation_videos`, lue aussi par le
+     * site en ligne. `attente: true` empêche de la jouer ici. ⛔ À la pose de la nouvelle intro (tournage le
+     * 03/01), changer la vidéo en base puis retirer `attente`. L'identifiant garde la progression. */
     { id: 'm04-l0', titre: "Prendre en main ta plateforme de trading",
-      video: null, description: null, provisoire: true, minutes: 2 },
+      video: null, provisoire: true, minutes: 2, attente: true,
+      description: "Dans ce chapitre, tu vas savoir quelle plateforme prendre, TradingView ou Tradovate. Tu n'en suis qu'une et ça compte pareil dans ta formation." },
     { id: 'm04-l2', titre: "Installer TradingView", parcours: 'tradingview',
       video: null, description: null, provisoire: true, minutes: 20 },
     /**
@@ -665,15 +670,14 @@ const CONTENU_CHAPITRES = {
   /**
    * ══ LES MENTIONS SOUS LES VIDEOS (31/12/2026, demande d'Emmanuel) ════════════
    *
-   * Discord est arrêté, mais vingt-deux vidéos en parlent encore. Une phrase courte,
-   * SOUS le lecteur, dit où tout se passe maintenant. Deux vidéos ont leur propre
-   * texte, parce qu'elles donnent une consigne qui n'est plus la bonne.
+   * Discord est arrêté, mais vingt et une vidéos en parlent encore. Une phrase courte,
+   * SOUS le lecteur, dit où tout se passe maintenant. Une vidéo a son propre
+   * texte, parce qu’elle donne une consigne qui n’est plus la bonne.
    * ⛔ m04-l3 est retirée et m05-l10 a déjà sa note : elles ne sont PAS dans la liste.
    * ⚠️ Quand une vidéo est refaite, retirer son identifiant d'ici.
    */
   const MENTION_DISCORD = "Cette vidéo parle de Discord. La communauté, les lives et les coachings sont maintenant dans ton espace membre. Le reste de la vidéo ne change pas.";
   const MENTIONS = {
-    'm04-l0': ["Mise à jour de décembre 2026. De 01:07 à 01:47, la vidéo parle de Discord et d'un message à nous envoyer à la fin de chaque niveau. Ce n'est plus d'actualité. La communauté est dans ton espace membre et le passage au niveau suivant s'y fait aussi. Le reste de la vidéo ne change pas."],
     'm04-l2': ["Mise à jour de décembre 2026. Le code de l'indicateur n'est plus sur Discord. Tu le trouves dans la communauté, salon Bibliothèque, onglet Code de l'indicateur. Prends le dernier fichier publié. Le reste de la vidéo ne change pas."],
   };
   ['m00-l0', 'm01-l3', 'm01-l6', 'm02-l4', 'm04-l4', 'm05-l2', 'm05-l5', 'm05-l8', 'm05-l12',
