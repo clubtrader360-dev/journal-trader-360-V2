@@ -639,16 +639,17 @@
 
   /**
    * ── LES CORRECTIONS ECRITES SUR LA VIDEO (31/12/2026, idée d'Emmanuel) ────
-   * Une piste de sous-titres « Mises à jour », posée sur Vimeo, dit ce qui a changé depuis
-   * le tournage. On l'allume d'office quand elle existe. Vimeo laisse sinon tout sous-titre
-   * éteint. ⚠️ Elle se reconnaît à son NOM : les sous-titres automatiques restent éteints.
-   * Une vidéo de plus ou un texte qui change se règlent sur Vimeo, sans toucher au code.
+   * Un sous-titre français posé à la main sur Vimeo dit ce qui a changé depuis le tournage.
+   * On l'allume d'office quand il existe, Vimeo laisse sinon tout sous-titre éteint.
+   * ⚠️ Il se reconnaît à sa LANGUE, « fr » exactement. Son nom ne passe pas : le lecteur rend
+   * « Français » (mesuré). Les sous-titres automatiques sont en « fr-x-autogen », ils restent éteints.
+   * ⛔ Ne poser en « fr » que des corrections, jamais une transcription complète.
+   * Un texte à changer ou une vidéo de plus se règlent sur Vimeo, sans toucher au code.
    */
-  const PISTE_MAJ = 'Mises à jour';
   function afficherMisesAJour(player) {
     if (!player.getTextTracks || !player.enableTextTrack) return;
     player.getTextTracks().then((pistes) => {
-      const p = (pistes || []).find((x) => String(x.label || '').normalize('NFC') === PISTE_MAJ);
+      const p = (pistes || []).find((x) => x.language === 'fr');
       return p ? player.enableTextTrack(p.language, p.kind) : null;
     }).catch(() => {});
   }
