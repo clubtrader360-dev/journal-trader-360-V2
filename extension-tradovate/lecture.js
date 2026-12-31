@@ -16,6 +16,14 @@ var T360Lecture = (() => {
     .map((li) => ({ nom: li.dataset.testid.slice('account-item-'.length), choisi: li.classList.contains('selected') }));
   const compteActif = () => (comptes().find((c) => c.choisi) || {}).nom || null;
   const selCompte = () => modale() && modale().querySelector('.account-status select');
+  // Un seul compte : Tradovate n affiche pas de liste, juste « Démo •DEMO123 ». Le compte est alors le dernier nom écrit.
+  const nomSeul = () => { const m = modale(); const e = m && !selCompte() && [...m.querySelectorAll('.account-status small span')].pop(); return e ? e.textContent.trim() : ''; };
+  const compteRapporte = () => (selCompte() ? selCompte().value : nomSeul());
+  async function prendreCompte(nom) {
+    if (compteRapporte() === nom) return;
+    if (!selCompte()) throw new Error('le rapport affiche un autre compte');
+    choisir(selCompte(), nom); await attendre(700);
+  }
   const selPeriode = () => modale() && [...modale().querySelectorAll('select')].find((s) => [...s.options].some((o) => o.value === 'This month'));
   const boutonAller = () => modale() && [...modale().querySelectorAll('.btn-group > button.btn-lg')][0];
   function choisir(sel, valeur) {
@@ -74,11 +82,12 @@ var T360Lecture = (() => {
     } finally { o.disconnect(); }
   }
   async function ouvrir() {
-    if (modale()) return;
-    const roue = document.querySelector('.account-selector [data-testid^="account-item-"].selected .icon-config');
-    if (!roue) throw new Error('roue du compte introuvable');
-    roue.closest('.btn').click();
-    await jusqua(() => modale() && selCompte() && selPeriode(), 10000, 'la fenêtre des rapports ne s ouvre pas');
+    if (!modale()) {
+      const roue = document.querySelector('.account-selector [data-testid^="account-item-"].selected .icon-config');
+      if (!roue) throw new Error('roue du compte introuvable');
+      roue.closest('.btn').click();
+    }
+    await jusqua(() => modale() && compteRapporte() && selPeriode(), 10000, 'la fenêtre des rapports ne s’ouvre pas');
   }
   async function fermer() {
     const m = modale(); if (!m) return;
@@ -91,11 +100,11 @@ var T360Lecture = (() => {
     if (!depart) throw new Error('Tradovate n est pas connecté');
     const tout = [];
     await ouvrir();
-    const compteRapport = selCompte().value;
+    const compteRapport = compteRapporte();
     try {
       for (const nom of noms) {
         if (dire) dire(nom);
-        if (selCompte().value !== nom) { choisir(selCompte(), nom); await attendre(700); }
+        await prendreCompte(nom);
         await onglet('fills');
         choisir(selPeriode(), periode); await attendre(400);
         await lancer();
@@ -105,7 +114,7 @@ var T360Lecture = (() => {
         let mouvements = [];
         if (l.length) {
           await onglet('cash history');
-          if (selCompte().value !== nom) throw new Error('le rapport affiche un autre compte');
+          if (compteRapporte() !== nom) throw new Error('le rapport affiche un autre compte');
           choisir(selPeriode(), periode); await attendre(400);
           await lancer();
           mouvements = lireMouvements();
@@ -113,7 +122,7 @@ var T360Lecture = (() => {
         tout.push({ compte: nom, lignes: l, mouvements });
       }
     } finally {
-      if (modale() && selCompte() && selCompte().value !== compteRapport) { choisir(selCompte(), compteRapport); await attendre(700); }
+      if (modale() && selCompte()) await prendreCompte(compteRapport);
       await fermer().catch(() => {});
     }
     const apres = compteActif();

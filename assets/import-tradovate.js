@@ -63,24 +63,19 @@
     TopstepX: { logo: '/assets/marque/topstepx-rond.png', style: 'background:#fff !important;border-color:#000 !important;color:#000 !important' },
   };
   const connaitTopstep = () => (([x, y]) => x > 0 || y >= 13)(version.split('.').map(Number)); // depuis la 0.13.0
-  // En attendant la boutique Chrome, l extension s installe par un fichier (Manu 29/12). Dossier fixe, jamais Téléchargements (22/12).
-  // Quand Google accepte : remplacer ZIP et INSTALLER par le lien de la boutique.
-  const ZIP = '/assets/extension/Extension_Journal.zip';
-  const MAC = /Mac/.test(navigator.platform);
+  // L extension s installe par la boutique Chrome (Emmanuel 31/12), plus de fichier zip. Chrome la met ensuite à jour tout seul.
+  const BOUTIQUE = 'https://chromewebstore.google.com/detail/journal-trader-360/afmolkoegoaldgpfandkmlephigbmlgh';
   const INSTALLER = '<p>L’extension « Journal Trader 360 » ne répond pas.</p><p class="petit">Tu viens de l’installer ? Recharge simplement cette page.</p>'
     + '<p><b>Première fois ? Elle s’installe une seule fois, dans Chrome sur ordinateur.</b></p><ol>'
-    + '<li>Télécharge l’extension avec le bouton doré.</li>'
-    + (MAC ? '<li>Double-clique sur le fichier zip. Dans ton dossier de départ, crée un dossier Trader360 et glisse Extension_Journal dedans.</li>'
-      : '<li>Clic droit sur le fichier zip, « Extraire tout ». Remplace l’emplacement proposé par C:\\Trader360 et clique sur « Extraire ».</li>')
-    + '<li>Dans la barre d’adresse de Chrome, tape chrome://extensions. Allume « Mode développeur » en haut à droite.</li>'
-    + '<li>Clique sur « Charger l’extension non empaquetée » et choisis le dossier Extension_Journal.</li>'
-    + '<li>Recharge cette page.</li></ol><p class="petit">Garde ce dossier à sa place, sinon l’extension s’arrête.</p>';
+    + '<li>Clique sur « Installer l’extension ». La boutique de Google s’ouvre.</li>'
+    + '<li>Clique sur « Ajouter à Chrome », puis sur « Ajouter l’extension ».</li>'
+    + '<li>Reviens ici et recharge cette page.</li></ol><p class="petit">Ensuite, Chrome la met à jour tout seul.</p>';
   async function ouvrir(nom) {
     montrer(); recu = null; P = nom;
     const la = await presente();
     if (la && P === 'TopstepX' && !connaitTopstep()) cadre('<p>Ton extension « Journal Trader 360 » ne connaît pas encore TopstepX.</p><p class="petit">Mets-la à jour, puis recharge cette page.</p>', FERMER);
     else if (la) cadre('<p>' + P + ' s’ouvre, ou revient devant s’il est déjà ouvert. Tu choisis la période et tu autorises l’import de tes trades.</p><p class="petit">Les nouveaux trades s’ajouteront tout seuls à ton journal. Ceux qui y sont déjà ne seront pas ajoutés deux fois.</p>', FERMER + '<button type="button" class="or" style="' + PLATEFORMES[P].style.replace(/border-color:#000/, 'border-color:#fff') + '" data-itv-ouvrir="' + P + '">Ouvrir ' + P + '</button>');
-    else cadre(matchMedia('(pointer:coarse)').matches ? '<p>L’import se fait sur ordinateur, avec Chrome.</p>' : INSTALLER, FERMER + '<button type="button" data-itv-recharger>Recharger la page</button><a class="or" href="' + ZIP + '" download>Télécharger l’extension</a>');
+    else cadre(matchMedia('(pointer:coarse)').matches ? '<p>L’import se fait sur ordinateur, avec Chrome.</p>' : INSTALLER, FERMER + '<button type="button" data-itv-recharger>Recharger la page</button><a class="or" href="' + BOUTIQUE + '" target="_blank" rel="noopener">Installer l’extension</a>');
   }
 
   function ligne(t) {
