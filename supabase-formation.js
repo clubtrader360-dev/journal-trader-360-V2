@@ -638,6 +638,22 @@
   }
 
   /**
+   * ── LES CORRECTIONS ECRITES SUR LA VIDEO (31/12/2026, idée d'Emmanuel) ────
+   * Une piste de sous-titres « Mises à jour », posée sur Vimeo, dit ce qui a changé depuis
+   * le tournage. On l'allume d'office quand elle existe. Vimeo laisse sinon tout sous-titre
+   * éteint. ⚠️ Elle se reconnaît à son NOM : les sous-titres automatiques restent éteints.
+   * Une vidéo de plus ou un texte qui change se règlent sur Vimeo, sans toucher au code.
+   */
+  const PISTE_MAJ = 'Mises à jour';
+  function afficherMisesAJour(player) {
+    if (!player.getTextTracks || !player.enableTextTrack) return;
+    player.getTextTracks().then((pistes) => {
+      const p = (pistes || []).find((x) => String(x.label || '').normalize('NFC') === PISTE_MAJ);
+      return p ? player.enableTextTrack(p.language, p.kind) : null;
+    }).catch(() => {});
+  }
+
+  /**
    * Pose le lecteur dans `.screen` pour le chapitre courant.
    * @param {object} c la lecon
    */
@@ -701,6 +717,7 @@
       if (reprise > 5 && (!v.duree_s || reprise < v.duree_s - 5)) {
         player.setCurrentTime(reprise).catch(() => {});
       }
+      afficherMisesAJour(player);
     }).catch(erreur);
     player.on('error', erreur);
     player.on('timeupdate', ({ seconds }) => {
