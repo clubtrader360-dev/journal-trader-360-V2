@@ -35,6 +35,7 @@
  * la prod. ⚠️ Cette origine doit etre dans la liste des redirections autorisees
  * du projet Supabase, sinon Supabase renvoie vers l URL du site par defaut.
  */
+import EXEMPLES_AMBASSADEUR from '../_lib/ambassadeur-exemples.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { requireCoach, httpError } from '../vimeo/_lib/coach-auth.js';
@@ -704,10 +705,10 @@ async function campagnes(sb, corps, coach) {
  * n'y écrit rien lui-même, il fait le pont. Deux portes :
  *  - le COACH (back-office) : lister, créer un affilié extérieur, activer ou
  *    désactiver, et créer d'un coup les liens des membres qui n'en ont pas ;
- *  - le MEMBRE, pour SON lien seul (`mon_affiliation`, plus bas, hors requireCoach) :
+ *  - le MEMBRE, pour SON lien et SON espace ambassadeur (`mon_affiliation`, `mon_espace_ambassadeur`, hors requireCoach) :
  *    son identité vient de sa session vérifiée, jamais du corps de la requête.
  */
-const SOUS_ACTIONS_AFFILIATION = ['lister', 'creer', 'modifier', 'generer_membres'];
+const SOUS_ACTIONS_AFFILIATION = ['lister', 'creer', 'modifier', 'generer_membres', 'suivi', 'suivi_facture', 'suivi_verser', 'suivi_annuler', 'suivi_reglages'];
 const decouperNom = (name, email) => {
   const mots = String(name || '').trim().split(/\s+/).filter(Boolean);
   return { prenom: mots[0] || String(email || '').split('@')[0], nom: mots.slice(1).join(' ') };
@@ -722,8 +723,33 @@ async function affiliation(sb, corps, coach) {
     if (!membres.length) return { crees: 0, total: 0 };
     return appelSite('membres', { membres }, coach, '/api/affiliation');
   }
+  // Préversion : le suivi montre des données inventées, et rien n'est écrit chez les vrais ambassadeurs.
+  if (sous.startsWith('suivi') && enPreversion()) return sous === 'suivi_facture' ? { exemple: true } : { ...EXEMPLES_AMBASSADEUR.suivi, exemple: true };
   const { action: _a, sous_action: _s, ...reste } = corps;
   return appelSite(sous, reste, coach, '/api/affiliation');
+}
+const enPreversion = () => process.env.VERCEL_ENV === 'preview';
+/**
+ * MON ESPACE AMBASSADEUR (Emmanuel, 31/12/2026). ⛔ Le compte vient du JETON : un identifiant glissé
+ * dans la demande est ignoré, et le site ne rend que les filleuls de ce compte.
+ */
+const ESPACE_AMBASSADEUR = { mon_espace_ambassadeur: 'espace', deposer_facture_ambassadeur: 'espace_deposer', facture_ambassadeur: 'espace_facture' };
+async function espaceAmbassadeur(sb, req, corps) {
+  const auth = req.headers?.authorization || '';
+  const jeton = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!jeton) throw httpError(401, 'jeton manquant');
+  const { data, error } = await sb.auth.getUser(jeton);
+  if (error || !data?.user?.id) throw httpError(401, 'jeton invalide');
+  const sous = ESPACE_AMBASSADEUR[corps.action];
+  if (enPreversion()) {
+    if (sous === 'espace_facture') return { exemple: true };
+    const e = EXEMPLES_AMBASSADEUR.membre; const cle = sous === 'espace_deposer' ? 'deposee' : Object.hasOwn(e, corps.exemple) ? corps.exemple : 'plusieurs';
+    return { ...e[cle], exemple: cle };
+  }
+  // Le lien est créé au premier besoin, comme dans le menu du profil.
+  if (sous === 'espace') await monAffiliation(sb, req);
+  const reste = sous === 'espace_deposer' ? { nom: corps.nom, contenu: corps.contenu } : sous === 'espace_facture' ? { id: corps.id } : {};
+  return appelSite(sous, { ...reste, user_id: data.user.id }, { email: 'membre' }, '/api/affiliation');
 }
 /** Le lien du membre connecté. ⛔ `user_id` et `email` viennent du jeton, pas du corps. */
 async function monAffiliation(sb, req) {
@@ -1806,6 +1832,16 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, action: 'commande_payee', resultat: r });
       } catch (e) {
         console.error('[OFFRES] commande_payee :', e.message);
+        return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
+      }
+    }
+    if (Object.hasOwn(ESPACE_AMBASSADEUR, c0.action || '')) {
+      try {
+        const r = await espaceAmbassadeur(getServiceClient(), req, c0);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, action: c0.action, resultat: r });
+      } catch (e) {
+        console.error(`[AMBASSADEUR] ${c0.action} :`, e.message);
         return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
       }
     }

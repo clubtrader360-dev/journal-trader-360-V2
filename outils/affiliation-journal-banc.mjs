@@ -66,4 +66,23 @@ x = await appel({ action: 'affiliation', sous_action: 'creer', nom: 'Jean' }, 'c
 dire(x.statut === 200 && site.at(-1).action === 'creer' && site.at(-1).nom === 'Jean' && site.at(-1).par === 'nadir@trader360.fr' && !('sous_action' in site.at(-1)), 'créer : relayé au site avec l auteur, sans la sous-action', site.at(-1));
 x = await appel({ action: 'affiliation', sous_action: 'membres' }, 'coach');
 dire(x.statut === 400, 'sous-action hors liste (membres en direct) : refusée');
+console.log('— l espace ambassadeur (31/12)');
+const LEA = '33333333-3333-4333-8333-000000000002'; let m = site.length;
+x = await appel({ action: 'mon_espace_ambassadeur', user_id: LEA, id: 9, affilie_id: 9 }, 'jeton-mario');
+const e1 = site.at(-1); dire(x.statut === 200 && e1.action === 'espace' && e1.user_id === MARIO.id && !JSON.stringify(e1).includes(LEA) && !('affilie_id' in e1), 'l espace demandé est celui du JETON, un autre identifiant est ignoré', e1);
+await appel({ action: 'deposer_facture_ambassadeur', nom: 'f.pdf', contenu: 'JVBERi0=', user_id: LEA, montant: 99999 }, 'jeton-mario');
+const e2 = site.at(-1); dire(e2.action === 'espace_deposer' && e2.user_id === MARIO.id && !('montant' in e2), 'dépôt : le compte du jeton, le montant n est jamais lu dans la page', Object.keys(e2));
+await appel({ action: 'facture_ambassadeur', id: 4, user_id: LEA }, 'jeton-mario');
+dire(site.at(-1).action === 'espace_facture' && site.at(-1).user_id === MARIO.id, 'facture : le compte du jeton');
+m = site.length; for (const a of ['mon_espace_ambassadeur', 'deposer_facture_ambassadeur', 'facture_ambassadeur']) for (const j of [undefined, 'faux']) { x = await appel({ action: a }, j); if (x.statut !== 401) dire(false, `${a} sans session valable`); }
+dire(site.length === m, 'sans session valable : 401 partout, le site n est pas appelé');
+for (const sous of ['suivi', 'suivi_verser', 'suivi_annuler', 'suivi_reglages', 'suivi_facture']) { x = await appel({ action: 'affiliation', sous_action: sous, id: 1 }, 'jeton-mario'); if (x.statut !== 403) dire(false, `${sous} ouvert à un élève`); }
+dire(site.length === m, 'le suivi du back-office est refusé à un élève');
+await appel({ action: 'affiliation', sous_action: 'suivi_verser', id: 3, date: '2027-02-01', par: 'quelqu un d autre' }, 'coach');
+dire(site.at(-1).action === 'suivi_verser' && site.at(-1).par === 'nadir@trader360.fr', 'versement : signé par le coach connecté');
+process.env.VERCEL_ENV = 'preview'; m = site.length;
+x = await appel({ action: 'mon_espace_ambassadeur', exemple: 'aucun' }, 'jeton-mario'); const y = await appel({ action: 'affiliation', sous_action: 'suivi_verser', id: 1, date: '2027-02-01' }, 'coach');
+dire(x.d.resultat.exemple === 'aucun' && y.d.resultat.exemple === true && site.length === m, 'préversion : données inventées, rien n est lu ni écrit chez les vrais ambassadeurs');
+dire((await appel({ action: 'mon_espace_ambassadeur' })).statut === 401 && (await appel({ action: 'mon_espace_ambassadeur', exemple: '__proto__' }, 'jeton-mario')).d.resultat.exemple === 'plusieurs', 'préversion : la session reste exigée');
+delete process.env.VERCEL_ENV;
 console.log(ko ? `\n⛔ ${ko} défaut(s)` : '\nbanc vert'); process.exitCode = ko ? 1 : 0;

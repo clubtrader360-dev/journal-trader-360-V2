@@ -142,7 +142,8 @@
         ${P.reperes ? `<div class="pf-reperes">${tuiles.map(([l, v, s]) => `<div><b>${nombre(v)}</b><span>${esc(l)}</span><small>${esc(s)}</small></div>`).join('')}</div>` : ''}
         <div class="pf-actions">
           ${accompagne ? `<button type="button" data-profil-codes><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Codes promo prop firms</button>
-          <div class="pf-parrain" data-profil-parrain><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span><b>Mon lien de parrainage</b><small data-profil-parrain-lien>Chargement…</small></span></div>` : ''}
+          <div class="pf-parrain" data-profil-parrain><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span><b>Mon lien de parrainage</b><small data-profil-parrain-lien>Chargement…</small></span></div>
+          <button type="button" data-profil-ambassadeur hidden><svg viewBox="0 0 24 24"><path d="M12 3l2.600 5.500 6 .8-4.400 4.200 1.100 6-5.300-2.900-5.300 2.900 1.100-6L3.400 9.300l6-.8z"/></svg>Mon espace ambassadeur</button>` : ''}
           ${(() => { const T = window.T360Appli; if (!(T && T.estCoach && T.estCoach() && document.documentElement.classList.contains('t360-appli'))) return ''; /* 21/12 10h02 (Manu) : dans l appli, Admin et Back-office des coachs sont dans le menu du profil. */ return (T.ouvrirAdmin ? '<button type="button" data-profil-admin><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/></svg>Admin</button>' : ''); })()}
           ${document.documentElement.classList.contains('t360-appli') ? (() => { /* 21/12 10h54 (Manu) : dans l appli, le choix sombre / clair vit dans le profil et vaut pour tous les écrans. */ const sombre = document.body.classList.contains('dark-mode'); return `<div class="pf-theme" role="radiogroup" aria-label="Apparence"><span><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Apparence</span><div><button type="button" role="radio" aria-checked="${sombre}" class="${sombre ? 'est-actif' : ''}" data-profil-theme="sombre">Sombre</button><button type="button" role="radio" aria-checked="${!sombre}" class="${sombre ? '' : 'est-actif'}" data-profil-theme="clair">Clair</button></div></div>`; })() : ''}
           ${accompagne ? '<button type="button" data-profil-compte><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>Réglages du compte</button>' : ''}
@@ -187,6 +188,8 @@
       if (!r.ok || !af || !af.lien || af.actif === false) { const coach = !!document.querySelector('#t360Nav [data-nav="coach"]');
         zone.textContent = af && af.actif === false ? 'En pause : écris-nous pour le réactiver.' : 'Indisponible pour le moment.' + (coach && c && c.motif ? ' (' + c.motif + ')' : ''); return; }
       const z = document.querySelector('#t360Profil [data-profil-parrain-lien]'); if (!z) return;
+      // 31/12 : la page des filleuls et des commissions. Masquée pour un partenariat à part (`espace` à false).
+      const amb = document.querySelector('#t360Profil [data-profil-ambassadeur]'); if (amb && af.espace !== false && window.EspaceAmbassadeur) amb.hidden = false;
       z.innerHTML = `${esc(String(af.lien).replace(/^https?:\/\//, ''))} · 20 % de commission`;
       const ligne = z.closest('[data-profil-parrain]');
       if (ligne && !ligne.querySelector('[data-profil-parrain-copier]')) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'pf-copier'; bt.dataset.profilParrainCopier = af.lien; bt.textContent = 'Copier'; ligne.appendChild(bt); }
@@ -194,6 +197,7 @@
   }
 
   function clic(e) {
+    if (e.target.closest('[data-profil-ambassadeur]')) { fermer(); window.EspaceAmbassadeur.ouvrir(); return; }
     if (e.target.closest('[data-profil-admin]')) { fermer(); try { window.T360Appli.ouvrirAdmin(); } catch (x) { /* rien */ } return; }
     if (e.target.closest('[data-profil-backoffice]')) { fermer(); try { window.Communaute.quitterVers('coach'); } catch (x) { /* rien */ } return; }
     const menu = document.querySelector('#t360Profil .pf-photo-menu');
