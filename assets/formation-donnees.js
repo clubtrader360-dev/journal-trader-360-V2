@@ -256,6 +256,17 @@
       video: null, description: null, provisoire: true, minutes: 6 },
     { id: 'm05-l10', titre: "Présentation du journal de trading Trader 360",
       video: null, description: null, provisoire: true, minutes: 17 },
+    /**
+     * ⛔ L'EXTENSION CHROME (Emmanuel, 31/12/2026, 17h05) : installer, importer, mettre à jour.
+     * Juste après la présentation du journal. Même règle que les autres chapitres hors XP :
+     * il ne compte ni dans la progression, ni pour le quiz, ni pour la fin du module.
+     * Vidéo Vimeo 1258938047, son identifiant vit dans `formation_videos`. Le petit message
+     * sous la vidéo est dans MENTIONS, texte validé mot pour mot à 17h04.
+     * ⛔ `m05-l13` NE CHANGE JAMAIS (clé de la progression en base).
+     */
+    { id: 'm05-l13', titre: "Bonus : importer tes trades avec l'extension Chrome",
+      video: null, provisoire: true, minutes: 5, bonus: true,
+      description: "Dans ce chapitre, tu vas installer l'extension Journal Trader 360, importer tes trades Tradovate et TopstepX dans ton journal et voir comment se font les mises à jour. L'import se fait sur ordinateur, avec Google Chrome." },
     { id: 'm05-l11', titre: "Se focaliser sur le processus plutôt que sur les résultats",
       video: null, description: null, provisoire: true, minutes: 6 },
     /**
@@ -678,6 +689,12 @@ const CONTENU_CHAPITRES = {
    */
   const MENTION_DISCORD = "Cette vidéo parle de Discord. La communauté, les lives et les coachings sont maintenant dans ton espace membre. Le reste de la vidéo ne change pas.";
   const MENTIONS = {
+    // Emmanuel, 31/12/2026, 17h04 : « Parfait pour le texte ». Ne pas le reformuler.
+    'm05-l13': [
+      "Avec l'extension, tes trades Tradovate et TopstepX arrivent dans ton journal sans les recopier. Tu l'installes une seule fois, les mises à jour se font toutes seules.",
+      "Pourquoi une extension Chrome ? Malheureusement, on ne peut pas passer par les clés API de Tradovate. Elles sont payantes et il faudrait en plus un prestataire externe. On a choisi l'extension pour t'éviter ces frais.",
+      "Si tu bloques, pose ta question dans ton espace avec une capture d'écran.",
+    ],
     'm04-l2': ["Mise à jour de décembre 2026. Le code de l'indicateur n'est plus sur Discord. Tu le trouves dans la communauté, salon Bibliothèque, onglet Code de l'indicateur. Prends le dernier fichier publié. Le reste de la vidéo ne change pas."],
   };
   ['m00-l0', 'm01-l3', 'm01-l6', 'm02-l4', 'm04-l4', 'm05-l2', 'm05-l5', 'm05-l8', 'm05-l12',

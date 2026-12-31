@@ -36,15 +36,18 @@ function etat(B, vus, quiz) {
 /* 1. Les 111 élèves en base : sept combinaisons au module 4, relevées le 31/12/2026. */
 const L = (s) => s.split(',').map((x) => `m04-l${x}`);
 const base = [[L('0,1,2,3,4'), 0, 36], [L('0,1,2,3,4'), 1, 29], [L('0,1,2,3'), 0, 22], [[], 0, 21], [L('0,1,2,3'), 1, 1], [L('0,1,2,4'), 0, 1], [L('0,3'), 0, 1]];
+// 31/12, 17h05 : le chapitre de l'extension ajoute 1 au total affiché, contrôlé à part plus bas.
+const sansTotal = (e) => e.replace(/"tl":\d+/, '"tl":0');
 let perdus = 0; let n = 0;
-for (const [vus, q, nb] of base) { n += nb; const a = etat(A, new Set(vus), new Set(q ? ['04'] : [])); const b = etat(N, new Set(vus), new Set(q ? ['04'] : [])); if (a !== b) { perdus += nb; console.log(a, b); } }
+for (const [vus, q, nb] of base) { n += nb; const a = etat(A, new Set(vus), new Set(q ? ['04'] : [])); const b = etat(N, new Set(vus), new Set(q ? ['04'] : [])); if (sansTotal(a) !== sansTotal(b)) { perdus += nb; console.log(a, b); } }
 dire('les élèves en base gardent leurs chiffres', perdus === 0, `${perdus} changent`);
 console.log(`  ${n} élèves relus, ${perdus} changement(s)`);
 /* 2. Des parcours tirés au hasard, sans chapitre Tradovate : ancien et nouveau identiques. */
 const tous = A.FormationDonnees.SUITE.map((l) => l.id); const cles = Object.keys(A.FORMATION_QUIZ).concat('10');
+// Le chapitre de l'extension (m05-l13) peut être proposé comme prochaine leçon, comme les autres bonus. C'est le seul autre écart admis.
 // La leçon proposée ensuite suit l'ordre des chapitres : m04-l1 passe avant m04-l0 (Emmanuel, 31/12, 16h25). Tout le reste doit être identique.
-const sansOrdre = (e) => e.replace(/"nx":"m04-l[01]"/, '"nx":"début du module 04"');
-let ecarts = 0; for (let k = 0; k < 3000; k += 1) { const p = Math.random(); const v = new Set(tous.filter(() => Math.random() < p)); const q = new Set(cles.filter(() => Math.random() < p)); if (sansOrdre(etat(A, v, q)) !== sansOrdre(etat(N, v, q))) ecarts += 1; }
+const sansOrdre = (e) => sansTotal(e).replace(/"nx":"m04-l[01]"/, '"nx":"début du module 04"');
+let ecarts = 0; for (let k = 0; k < 3000; k += 1) { const p = Math.random(); const v = new Set(tous.filter(() => Math.random() < p)); const q = new Set(cles.filter(() => Math.random() < p)); const a = etat(A, v, q); let b = etat(N, v, q); if (JSON.parse(b).nx === 'm05-l13') b = JSON.stringify({ ...JSON.parse(b), nx: JSON.parse(a).nx }); if (sansOrdre(a) !== sansOrdre(b)) ecarts += 1; }
 dire('3000 parcours au hasard identiques à la référence', ecarts === 0, `${ecarts} écarts`);
 /* 3. Chaque plateforme seule mène au bout, et la seconde ne change rien. */
 const TV = L('2,4'); const TD = L('5,6,7'); const com = L('0,1');
@@ -74,10 +77,16 @@ dire('quiz Tradovate sur la préversion : 14 questions, 4 communes', ids('x.verc
 dire('quiz Tradovate en ligne : seulement après accord', V.valide || ids('www.journaltrader360.fr', 'tradovate').every((i) => /^q04-/.test(i)));
 dire('chaque question Tradovate renvoie à un chapitre Tradovate', V.questions.every((q) => TD.includes(q.renvoi.lecon)));
 dire('aucun identifiant de question en double', new Set(D.questionsDe(N.FORMATION_QUIZ['04']).map((q) => q.id)).size === 24);
-/* 6. Les mentions sous les vidéos : exactement les 22 prévues. */
+/* 6. Les mentions sous les vidéos : 21 sur Discord ou Apex, plus celle de l'extension (m05-l13, 31/12 17h05). */
 const avec = D.SUITE.filter((l) => l.mentions).map((l) => l.id).sort();
-const voulues = 'm00-l0 m01-l3 m01-l6 m02-l4 m04-l2 m04-l4 m05-l2 m05-l5 m05-l8 m05-l12 m07-l0 m07-l2 m07-l13 m07-l4 m07-l5 m07-l10 m07-l11 m08-l0 m09-l0 m09-l1 m09-l2'.split(' ').sort();
-dire('21 vidéos portent la mention, pas une de plus', avec.join() === voulues.join(), avec.join());
+const voulues = 'm00-l0 m01-l3 m01-l6 m02-l4 m04-l2 m04-l4 m05-l2 m05-l5 m05-l8 m05-l12 m05-l13 m07-l0 m07-l2 m07-l13 m07-l4 m07-l5 m07-l10 m07-l11 m08-l0 m09-l0 m09-l1 m09-l2'.split(' ').sort();
+dire('22 vidéos portent une mention, pas une de plus', avec.join() === voulues.join(), avec.join());
 dire('7.2 et 7 bis.1 portent aussi leur note Apex', D.lecon('m07-l2').mentions.length === 2 && D.lecon('m07-l10').mentions.length === 2);
 dire('aucun tiret long dans les mentions', !D.SUITE.some((l) => (l.mentions || []).some((t) => /[—–]/.test(t))));
+/* 7. Le chapitre de l'extension Chrome (31/12, 17h05) : sa place, son texte, et rien qui bouge ailleurs. */
+const m5 = mods(N).find((m) => m.cle === '05'); const i5 = m5.lecons.findIndex((l) => l.id === 'm05-l13');
+dire('extension : juste après le chapitre du journal', i5 > 0 && m5.lecons[i5 - 1].id === 'm05-l10' && m5.lecons[i5 + 1].id === 'm05-l11');
+dire('extension : hors XP, elle ne rouvre pas un module 5 fini', m5.lecons[i5].bonus === true && D.places(m5, () => false).total === 13 && val(m5.lecons.filter((l) => !l.bonus && !l.quiz).map((l) => l.id), ['05']).finis.includes('05'));
+dire('extension : 66 leçons au total, comme en ligne avant le retrait de Discord', D.total() === 66, D.total());
+dire('extension : trois paragraphes, le texte validé à 17h04', D.lecon('m05-l13').mentions.length === 3 && /^Avec l'extension, tes trades Tradovate et TopstepX/.test(D.lecon('m05-l13').mentions[0]) && /clés API de Tradovate/.test(D.lecon('m05-l13').mentions[1]));
 console.log(`  ${ok} contrôles justes, ${ko} faux`); process.exit(ko ? 1 : 0);
