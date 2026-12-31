@@ -700,9 +700,8 @@ const CONTENU_CHAPITRES = {
   ['m00-l0', 'm01-l3', 'm01-l6', 'm02-l4', 'm04-l4', 'm05-l2', 'm05-l5', 'm05-l8', 'm05-l12',
     'm07-l0', 'm07-l2', 'm07-l13', 'm07-l4', 'm07-l5', 'm07-l10', 'm07-l11', 'm08-l0',
     'm09-l0', 'm09-l1', 'm09-l2'].forEach((id) => { MENTIONS[id] = [MENTION_DISCORD]; });
-  /* Les deux vidéos qui décrivent les anciens comptes Apex : la note vient en premier. */
-  MENTIONS['m07-l2'].unshift("Mise à jour de décembre 2026. La partie Apex de cette vidéo (de 05:28 à 09:47, puis de 13:56 à 14:55) décrit les anciens comptes. Pour un compte acheté depuis mars 2026, regarde le bonus APEX juste après. Relis toujours les règles sur le site de la prop firm avant d'acheter.");
-  MENTIONS['m07-l10'].unshift("Mise à jour de décembre 2026. La partie Apex de cette vidéo (de 03:25 à 05:46) décrit les anciens comptes. Pour un compte acheté depuis mars 2026, regarde le bonus APEX du module 7.");
+  // ⛔ Pas de note sur les règles Apex sous m07-l2 et m07-l10 (Emmanuel, 31/12/2026, 17h46 et 17h56) :
+  // la vidéo dit déjà que les règles changent, et le bonus APEX se périmera lui aussi.
   Object.values(CHAPITRES).flat().forEach((l) => { if (MENTIONS[l.id]) l.mentions = MENTIONS[l.id]; });
 
   /**

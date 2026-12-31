@@ -77,11 +77,11 @@ dire('quiz Tradovate sur la préversion : 14 questions, 4 communes', ids('x.verc
 dire('quiz Tradovate en ligne : seulement après accord', V.valide || ids('www.journaltrader360.fr', 'tradovate').every((i) => /^q04-/.test(i)));
 dire('chaque question Tradovate renvoie à un chapitre Tradovate', V.questions.every((q) => TD.includes(q.renvoi.lecon)));
 dire('aucun identifiant de question en double', new Set(D.questionsDe(N.FORMATION_QUIZ['04']).map((q) => q.id)).size === 24);
-/* 6. Les mentions sous les vidéos : 21 sur Discord ou Apex, plus celle de l'extension (m05-l13, 31/12 17h05). */
+/* 6. Les mentions sous les vidéos : 21 sur Discord, plus celle de l'extension (m05-l13, 31/12 17h05). */
 const avec = D.SUITE.filter((l) => l.mentions).map((l) => l.id).sort();
 const voulues = 'm00-l0 m01-l3 m01-l6 m02-l4 m04-l2 m04-l4 m05-l2 m05-l5 m05-l8 m05-l12 m05-l13 m07-l0 m07-l2 m07-l13 m07-l4 m07-l5 m07-l10 m07-l11 m08-l0 m09-l0 m09-l1 m09-l2'.split(' ').sort();
 dire('22 vidéos portent une mention, pas une de plus', avec.join() === voulues.join(), avec.join());
-dire('7.2 et 7 bis.1 portent aussi leur note Apex', D.lecon('m07-l2').mentions.length === 2 && D.lecon('m07-l10').mentions.length === 2);
+dire('7.2 et 7 bis.1 : la mention Discord seule, aucune note Apex', ['m07-l2', 'm07-l10'].every((id) => D.lecon(id).mentions.length === 1 && !/apex/i.test(D.lecon(id).mentions[0])));
 dire('aucun tiret long dans les mentions', !D.SUITE.some((l) => (l.mentions || []).some((t) => /[—–]/.test(t))));
 /* 7. Le chapitre de l'extension Chrome (31/12, 17h05) : sa place, son texte, et rien qui bouge ailleurs. */
 const m5 = mods(N).find((m) => m.cle === '05'); const i5 = m5.lecons.findIndex((l) => l.id === 'm05-l13');
