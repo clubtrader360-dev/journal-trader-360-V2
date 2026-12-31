@@ -141,6 +141,12 @@
   const CLE_VU = 't360.admin.vu';
   const recentVu = (a, b) => a.length !== b.length ? a.length > b.length : a > b;
   const lireLocal = () => { try { return JSON.parse(localStorage.getItem(CLE_VU)) || {}; } catch { return {}; } };
+  /* 31/12, 0h55 (Manu) : un message d'alerte se supprime en le glissant vers la gauche. Il disparaît de la liste de
+     CE coach, sur tous ses appareils ; l'autre coach le garde et la base aussi (les tâches s'en servent pour ne pas
+     répéter une alerte). Rangé avec le « lu », sous la clé _sup : numéros séparés par des virgules. */
+  const CLE_SUP = '_sup';
+  const numeros = (t) => String(t || '').split(',').filter((x) => /^\d+$/.test(x));
+  const unir = (a, b) => [...new Set([...numeros(a), ...numeros(b)])].sort((x, y) => (recentVu(x, y) ? -1 : 1)).slice(0, 300).join(',');
   let envoi = null;
   async function moiId() { try { const { data } = await window.supabaseClient.auth.getSession(); return (data && data.session && data.session.user && data.session.user.id) || ''; } catch { return ''; } }
   window.T360AdminVus = {
@@ -150,12 +156,21 @@
       try {
         const { data } = await window.supabaseClient.from('admin_vus').select('vus').eq('user_id', id).maybeSingle();
         const loc = lireLocal(), dist = (data && data.vus) || {}; let plusLocal = false;
+        const sup = unir(loc[CLE_SUP], dist[CLE_SUP]); if (sup !== unir(dist[CLE_SUP])) plusLocal = true;
+        delete loc[CLE_SUP]; delete dist[CLE_SUP];
         Object.keys(dist).forEach((k) => { const d = String(dist[k] || ''); if (!loc[k] || recentVu(d, String(loc[k]))) loc[k] = d; });
         Object.keys(loc).forEach((k) => { if (!dist[k] || recentVu(String(loc[k]), String(dist[k]))) plusLocal = true; });
+        if (sup) loc[CLE_SUP] = sup;
         try { localStorage.setItem(CLE_VU, JSON.stringify(loc)); } catch {}
         if (plusLocal) this.pousser();
         return loc;
       } catch { return lireLocal(); }
+    },
+    supprimer(id) { const l = lireLocal(); l[CLE_SUP] = unir(l[CLE_SUP], String(id)); try { localStorage.setItem(CLE_VU, JSON.stringify(l)); } catch {} this.pousser(); },
+    // Les sections sans les messages supprimés par ce coach.
+    garder(sections) {
+      const sup = new Set(numeros(lireLocal()[CLE_SUP])); if (!sup.size) return sections;
+      return sections.map((x) => { const m = (x.messages || []).filter((y) => !sup.has(String(y.id))); return Object.assign({}, x, { messages: m, nettoyee: m.length < (x.messages || []).length }); });
     },
     // Navigateur → base (regroupé : un envoi au plus toutes les 1,5 s).
     pousser() {
@@ -205,7 +220,7 @@
   async function jeton() { try { const { data } = await window.supabaseClient.auth.getSession(); return (data && data.session && data.session.access_token) || ''; } catch { return ''; } }
   async function charger() {
     const t = await jeton(); if (!t) return;
-    try { const r = await fetch('/api/app/admin', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }); if (!r.ok) return; A.sections = (await r.json()).sections || []; } catch {}
+    try { const r = await fetch('/api/app/admin', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }); if (!r.ok) return; A.sections = window.T360AdminVus.garder((await r.json()).sections || []); } catch {}
     const ov = document.getElementById('t360AdminSite'); if (ov && ov.classList.contains('ouvert')) rendre();
   }
   function rendre() {
@@ -216,7 +231,7 @@
     h += '</div>' + window.T360Widgets.plus + '</div></div>';
     if (!sec) h += '<p class="vide">Chargement…</p>';
     else if (sec.erreur) h += '<p class="vide">Salon illisible pour l’instant (' + esc(sec.erreur) + ').</p>';
-    else if (!sec.messages.length) h += '<p class="vide">' + (sec.cle === 'brief' ? 'Aucun souci sur le Brief.' : 'Rien pour l’instant.') + '</p>';
+    else if (!sec.messages.length) h += '<p class="vide">' + (sec.cle === 'brief' ? 'Aucun souci sur le Brief.' : sec.nettoyee ? 'Plus aucun message ici.' : 'Rien pour l’instant.') + '</p>';
     else sec.messages.forEach((m, i) => { h += '<div class="msg' + (AVEC_ETOILE.includes(sec.cle) ? ' avec-claude' : '') + '">' + etoile(sec.cle, i) + '<time>' + heure(m.ts) + '</time>' + rendreTexte(m.texte) + '</div>'; });
     zone.innerHTML = h;
     zone.querySelector('.fermer').addEventListener('click', fermer); window.T360Widgets.brancher(zone);
@@ -247,7 +262,7 @@
     if (change) { try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} window.T360AdminVus.pousser(); }
     document.querySelectorAll('[data-admin-nb]').forEach((x) => { x.hidden = !total; x.textContent = total > 99 ? '99+' : String(total); });
   }
-  function marquerVu(sec) { if (!sec || !sec.messages[0]) return; const v = vus(); if (v[sec.cle] === sec.messages[0].id) return; v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} window.T360AdminVus.pousser(); afficherCompte(); const ov = document.getElementById('t360AdminSite'); if (ov && ov.classList.contains('ouvert')) peindreOnglets(); }
+  function marquerVu(sec) { if (!sec || !sec.messages[0]) return; const v = vus(); if (v[sec.cle] && !plusRecent(sec.messages[0].id, v[sec.cle])) return; v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} window.T360AdminVus.pousser(); afficherCompte(); const ov = document.getElementById('t360AdminSite'); if (ov && ov.classList.contains('ouvert')) peindreOnglets(); }
   // 14/12 (Manu) : chaque onglet montre ses messages non lus, comme dans l'appli ; il se vide quand on l'ouvre.
   function peindreOnglets() { const v = vus(); document.querySelectorAll('#t360AdminSite [data-nb-onglet]').forEach((b) => { const sec = A.sections.find((x) => x.cle === b.dataset.nbOnglet);
     const n = sec && v[sec.cle] ? sec.messages.filter((m) => plusRecent(m.id, v[sec.cle])).length : 0; b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); }); }
