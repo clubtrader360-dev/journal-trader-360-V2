@@ -1,0 +1,72 @@
+/* Présentation ordinateur de Bourse 360, chargée à partir de 1024 px seulement (voir bureau.js). Le téléphone ne lit pas ce fichier. */
+:root{--bord:clamp(24px,2.6vw,56px)}
+/* Bandeau du haut : logo au bord gauche, menu juste derrière, mise à jour et profil au bord droit, sur toute largeur d'écran (Emmanuel, 31/12/2026, 17h49 et 18h12) */
+.top{padding:calc(env(safe-area-inset-top) + 14px + var(--esp,0px)) 0 0}
+.topin{max-width:none;padding:0 var(--bord);height:54px}
+.brand .blogo{width:42px;height:40px}.brand b,html.multi-pf .brand b{font-size:22px!important}
+/* « Outil pédagogique » a la même largeur que « Bourse 360 » (Emmanuel, 31/12/2026, 17h49) */
+.brand small,html.multi-pf .brand small{font-size:13.6px;letter-spacing:0;margin-top:1px}
+.tick{margin-top:14px}
+.bnav,.bnav.doux{top:calc(env(safe-area-inset-top) + 14px + var(--esp,0px));bottom:auto;left:calc(var(--bord) + 206px);right:auto;transform:none;width:auto;height:54px;border-radius:18px;padding:0 6px;transition:none}
+.bnav .in{display:flex;gap:2px;height:100%}
+.bnav button{flex-direction:row;gap:9px;padding:0 15px;height:42px;font-size:0;border-radius:13px;transition:background .2s,color .2s}
+.bnav button::before,.bnav button.plus::before{left:0!important;top:0!important;width:100%!important;height:100%!important;transform:none!important;border-radius:13px!important}
+.bnav button::after{content:attr(aria-label);position:relative;font-size:14px;font-weight:700;letter-spacing:-.1px;white-space:nowrap}
+.bnav button.plus::after{content:"Ajouter"}
+.bnav button svg{width:20px!important;height:20px!important;transition:none!important}
+.bnav button:hover{background:rgba(255,255,255,.06)}
+.bnav button .badge,.bnav button[data-v=zones] .badge,.bnav button.nbell .badge{position:static;order:3;margin:0 0 0 -2px;min-width:18px;height:18px;font-size:11px;box-shadow:none;border:0}
+.bnav button::after{order:2}
+html.fe-on .bnav{visibility:visible}body.kb .bnav{display:block}
+/* Pages en largeur */
+.wrap{max-width:1760px;padding:0 var(--bord) 56px}
+.bu{display:grid;gap:0 32px;align-items:start;grid-template-columns:minmax(0,1fr)}
+.bu-c,.bu-b{min-width:0}.bu-c{position:sticky;top:130px}
+.bu>.bu-tete{grid-column:1/-1}
+.bu-egal{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+#v-portefeuille .bu:not(.bu-1){grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+#v-zones .bu:not(.bu-1){grid-template-columns:minmax(0,5fr) minmax(0,8fr)}
+#v-projection .bu:not(.bu-1){grid-template-columns:minmax(0,8fr) minmax(0,5fr)}
+#v-profil .bu-1{max-width:820px;margin:0 auto}
+.hero.col{padding-top:30px}.hero.col>.eyebrow{font-size:38px}.hero.col>.h2{font-size:21px}.hero.col>.sub{max-width:860px}
+.sec{margin-top:28px}
+/* Mon plan : le portefeuille à gauche, ce que j'achète à droite */
+/* Le rond et la répartition en grand (Emmanuel, 31/12/2026, 17h49), les achats resserrés */
+#v-portefeuille{--rond:clamp(250px,19vw,340px)}
+#v-portefeuille .hero,#v-portefeuille .hero.duo{grid-template-columns:var(--rond) minmax(0,1fr);column-gap:28px;padding-top:26px}
+#v-portefeuille .ring{width:var(--rond);height:var(--rond)}
+#v-portefeuille .ring .capin{width:150px;font-size:34px!important}
+#v-portefeuille .legend{font-size:16.5px;gap:13px}
+#v-portefeuille .card:has(>.row.ach){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch;padding:14px}
+#v-portefeuille .card:has(>.row.ach)>:not(.row){grid-column:1/-1}
+#v-portefeuille .card>.row.ach{margin:0;padding:12px 13px;border:1px solid var(--line2);border-radius:14px;background:rgba(255,255,255,.025);align-content:flex-start;row-gap:8px}
+#v-portefeuille .row.ach .n{font-size:14.5px}#v-portefeuille .row.ach .v{font-size:15px}
+#v-portefeuille .row.ach .isin{font-size:11.5px}
+#v-portefeuille .row.ach .fx-d{font-size:13px;line-height:1.35}
+#v-portefeuille .row.ach .fx-f{font-size:12.5px;line-height:1.4;margin-top:3px}
+#v-portefeuille .row.ach .fx-h{font-size:12px;margin-top:6px}
+#v-portefeuille .row.ach .tuiles{margin:0 6px 2px 0;gap:12px}
+#v-portefeuille .row.ach .tuile{padding:5px 12px 5px 6px;border-radius:11px}
+#v-portefeuille .row.ach .tl-lgo{width:22px;height:22px;border-radius:7px}
+#v-portefeuille .row.ach .tl-t b{font-size:12px}
+/* Champions : une grille de cartes */
+#v-champions .bu-tete{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,560px);gap:32px;align-items:end}
+#v-champions .bu-b:not(.bu-tete){display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:18px;align-items:stretch}
+#v-champions .bu-b:not(.bu-tete)>:not(.champ){grid-column:1/-1}
+#v-champions .bu-b>.champ{margin:0}#v-champions .bu-b>.champ.open{grid-column:1/-1}
+#v-champions .champ.open .body{columns:2;column-gap:44px}#v-champions .champ.open .body>*{break-inside:avoid}#v-champions .champ.open .body>:first-child{column-span:all}
+/* Prix : la séance à gauche, les zones à droite */
+#v-zones .zn-acc{display:none}
+#v-zones .bu-d .bu-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;align-items:stretch}
+#v-zones .bu-d .bu-b>:not(.zn){grid-column:1/-1;margin-bottom:0}
+#v-zones .bu-d .zn{margin:0}
+/* Projection : le graphe garde des textes et des traits à taille normale */
+#v-projection .card>svg{max-height:460px}#v-projection .card>svg text{font-size:7px}#v-projection .card>svg path,#v-projection .card>svg polyline,#v-projection .card>svg line{vector-effect:non-scaling-stroke}
+#v-projection .bu-g .card:has(>.row){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px}
+/* Boutons : la largeur du texte, pas celle de l'écran */
+.view .btn{width:auto;min-width:230px;max-width:100%;padding-left:26px;padding-right:26px;text-align:center}
+/* Fenêtres */
+.fe-p{max-width:620px}
+@media (max-width:1479px){.bnav button{padding:0 11px;gap:7px}}
+@media (max-width:1365px){.bnav button svg{display:none}}
+@media (max-width:1180px){.bnav button{padding:0 8px}.bnav button::after{font-size:13px}.brand b,html.multi-pf .brand b{font-size:19px!important}.brand small,html.multi-pf .brand small{font-size:11.8px}.bnav,.bnav.doux{left:calc(var(--bord) + 174px)}#v-portefeuille{--rond:200px}#v-portefeuille .ring .capin{width:120px;font-size:27px!important}#v-portefeuille .hero,#v-portefeuille .hero.duo{column-gap:16px}#v-portefeuille .legend{font-size:14.5px;gap:8px}#v-portefeuille .card:has(>.row.ach){grid-template-columns:minmax(0,1fr)}}

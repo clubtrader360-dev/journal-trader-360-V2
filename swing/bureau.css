@@ -1,0 +1,30 @@
+/* Présentation ordinateur de Swing 360, chargée à partir de 1024 px seulement (voir bureau.js). Le téléphone ne lit pas ce fichier. */
+:root{--bord:clamp(24px,2.6vw,56px);--marge:max(var(--bord),calc((100% - 1760px) / 2 + var(--bord)))}
+.top{padding:calc(env(safe-area-inset-top) + 14px + var(--esp,0px)) 0 14px}
+.top .in{max-width:none;padding:0 var(--marge);height:54px}
+.brand .blogo{width:42px;height:40px}.brand b{font-size:22px}.brand small{font-size:12.7px;margin-top:2px}
+.bnav{top:calc(env(safe-area-inset-top) + 14px + var(--esp,0px));bottom:auto;left:calc(var(--marge) + 196px);right:auto;transform:none;width:460px;height:54px;border-radius:18px}
+.bnav .ind{border-radius:13px;top:6px;bottom:6px}
+.bnav button{flex-direction:row;gap:9px;font-size:14px;letter-spacing:-.1px;border-radius:13px}
+.bnav button:hover{color:var(--goldl)}
+.bnav button svg{width:20px;height:20px}
+.wrap{max-width:1760px;padding:0 var(--bord) 56px}
+.bu{display:grid;gap:0 32px;align-items:start;grid-template-columns:minmax(0,1fr)}
+.bu-c,.bu-b{min-width:0}.bu-c{position:sticky;top:100px}
+.bu>.bu-tete{grid-column:1/-1}
+.bu-egal{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.sec{margin-top:26px}
+.lead{font-size:28px;letter-spacing:-.5px;margin-top:30px}
+.btn{width:auto;min-width:230px;padding-left:26px;padding-right:26px}
+/* Résultats : les chiffres à gauche, la courbe à droite */
+#v-res .bu:not(.bu-1){grid-template-columns:minmax(380px,460px) minmax(0,1fr)}
+#v-res .hero{margin-top:26px}
+/* Zones : le graphe en grand, les niveaux à côté */
+#v-zon .zone{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);column-gap:28px;align-content:start}
+#v-zon .zone>img{grid-column:1;grid-row:1/span 6;margin:0}
+#v-zon .zone>:not(img){grid-column:2}
+#v-zon .form{max-width:720px}
+/* Connexion */
+#v-con{max-width:524px;margin:0 auto}
+footer{margin-top:36px}
+#v-con .btn{width:100%}
