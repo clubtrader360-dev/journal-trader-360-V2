@@ -1309,3 +1309,24 @@ body:not(.dark-mode) #formationApp .ex__bougie--b line,body:not(.dark-mode) #for
 #formationApp .bonus-mention{margin:14px 0 0;font-size:13.5px;color:var(--ink-mute)}
 #formationApp[data-theme="clair"] .bonus-carte{background:rgba(255,255,255,.86)}
 @media (max-width:520px){#formationApp .bonus-carte{padding:18px;gap:16px;grid-template-columns:60px minmax(0,1fr)}#formationApp .bonus-logo{width:60px;height:60px;border-radius:15px}}
+
+/* ══ LA MENTION SOUS UNE VIDEO, petite et discrète (31/12/2026) ════════════ */
+#formationApp .lesson-mention{margin:0;padding-left:12px;border-left:2px solid var(--gold-line);font-size:13.5px;line-height:1.55;color:var(--ink-mute);max-width:76ch}
+.f-bienvenue .lesson-mention{margin:0 0 .85rem;padding-left:.75rem;border-left:2px solid rgba(232,184,75,.35);font-size:.82rem;line-height:1.5;color:#9c9b94;text-align:left}
+
+/* ══ CHOISIS TA PLATEFORME (31/12/2026) ═══════════════════════════════════ */
+#formationApp .chap--choix .dot{border-color:var(--gold-line);color:var(--gold)}
+#formationApp .chap--choix .dot svg{width:16px;height:16px}
+#formationApp .choix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:6px}
+#formationApp .choix__carte{display:flex;flex-direction:column;gap:14px;padding:26px 24px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface-1,var(--surface));min-width:0}
+#formationApp .choix__carte--prise{border-color:var(--gold)}
+#formationApp .choix__tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+#formationApp .choix__tete h3{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em}
+#formationApp .choix__tete .pill{position:static}
+#formationApp .choix__carte p{margin:0;color:var(--ink-soft);font-size:16px;line-height:1.55}
+#formationApp .choix__carte ol{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:pas}
+#formationApp .choix__carte li{counter-increment:pas;display:grid;grid-template-columns:26px 1fr;gap:10px;font-size:15px;line-height:1.45;color:var(--ink)}
+#formationApp .choix__carte li::before{content:counter(pas);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);font-family:var(--f-mono);font-size:12px;color:var(--ink-mute)}
+#formationApp .choix__carte li.done::before{content:"\2713";color:var(--gold);border-color:var(--gold-line)}
+#formationApp .choix__carte .btn{margin-top:auto;justify-content:center;width:100%}
+@media (max-width:1100px){#formationApp .choix{grid-template-columns:1fr}}

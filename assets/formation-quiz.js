@@ -1851,7 +1851,7 @@
    {
     "id": "q04-2",
     "type": "choix",
-    "enonce": "Pourquoi Manu déconseille-t-il les brokers Market Maker ?",
+    "enonce": "Pourquoi Emmanuel déconseille-t-il les brokers Market Maker ?",
     "options": [
      "Leurs commissions sont trop élevées.",
      "Ils ne proposent pas de CFD.",
@@ -1898,7 +1898,7 @@
      "de": 1,
      "a": 2
     },
-    "conseil": "Tradovate n'offre qu'une démo de quatorze jours environ. C'est l'une des raisons pour lesquelles on apprend sur TradingView, gratuit et illimité."
+    "conseil": "Tradovate n'offre qu'une démo de quatorze jours environ. Pendant ces quatorze jours, note tout dans ton journal Trader 360, tu garderas la trace de ton travail."
    },
    {
     "id": "q04-5",
@@ -1942,7 +1942,7 @@
     "enonce": "Où trouve-t-on le code de l'indicateur Trader 360 à coller dans l'éditeur Pine ?",
     "options": [
      "Sur le site de TradingView, dans la bibliothèque publique.",
-     "Dans le salon Discord « Code indicateur Club Trader 360 ».",
+     "Dans la communauté, salon Bibliothèque, onglet « Code de l'indicateur ».",
      "Dans les réglages de TradingView, il est préinstallé.",
      "Dans l'onglet Trade de TradingView."
     ],
@@ -2140,7 +2140,198 @@
      "legende": "L'outil position : la partie objectif au-dessus de l'entrée, la partie stop en dessous."
     }
    }
-  ]
+  ],
+  "variantes": {
+   "tradovate": {
+    "valide": false,
+    "communes": [
+     "q04-1",
+     "q04-2",
+     "q04-3",
+     "q04-4"
+    ],
+    "questions": [
+     {
+      "id": "q04td-1",
+      "type": "choix",
+      "enonce": "Par quoi doit commencer le nom de ton compte avant de passer un ordre d'entraînement ?",
+      "options": [
+       "LIVE.",
+       "DEMO.",
+       "REAL.",
+       "MES."
+      ],
+      "bonne": 1,
+      "renvoi": {
+       "lecon": "m04-l5",
+       "de": 1,
+       "a": 2
+      },
+      "conseil": "Regarde toujours en haut de l'écran avant ton premier ordre. Au moment de l'inscription, le gros bouton bleu ouvre un compte réel. Pour la démo, c'est la petite ligne en dessous."
+     },
+     {
+      "id": "q04td-2",
+      "type": "choix",
+      "enonce": "Quel contrat prends-tu pour débuter ?",
+      "options": [
+       "Le ES, un point vaut 50 dollars.",
+       "Le MES, un point vaut 5 dollars.",
+       "Le MES, un point vaut 50 dollars.",
+       "Le ES, un point vaut 5 dollars."
+      ],
+      "bonne": 1,
+      "renvoi": {
+       "lecon": "m04-l6",
+       "de": 0,
+       "a": 2
+      },
+      "conseil": "Tradovate t'ouvre le ES. Ajoute un onglet et choisis le MES, la version micro. Dix MES font la même taille qu'un ES."
+     },
+     {
+      "id": "q04td-3",
+      "type": "choix",
+      "enonce": "Comment obtiens-tu un graphique en 4 heures sur Tradovate ?",
+      "options": [
+       "Tu choisis 4 heures dans la liste de départ.",
+       "Tu crées une période personnalisée de 240 minutes.",
+       "Tu crées une période personnalisée de 400 minutes.",
+       "Tu passes par le graphique TPO."
+      ],
+      "bonne": 1,
+      "renvoi": {
+       "lecon": "m04-l6",
+       "de": 1,
+       "a": 3
+      },
+      "conseil": "Quatre heures font 240 minutes. Une fois créée, tu la retrouves dans la liste."
+     },
+     {
+      "id": "q04td-4",
+      "type": "choix",
+      "enonce": "Où trouves-tu la VWAP à installer ?",
+      "options": [
+       "Dans « Explorer les indicateurs communautaires ».",
+       "Dans les outils de dessin.",
+       "Dans le menu TP/SL.",
+       "Dans le DOM."
+      ],
+      "bonne": 0,
+      "renvoi": {
+       "lecon": "m04-l6",
+       "de": 1,
+       "a": 3
+      },
+      "conseil": "Installe-la, ajoute-la à ton graphique, puis garde seulement la ligne du milieu, en orange."
+     },
+     {
+      "id": "q04td-5",
+      "type": "choix",
+      "enonce": "À quoi te sert le graphique TPO, en 30 minutes ?",
+      "options": [
+       "À passer tes ordres plus vite.",
+       "À trouver ton POC et la clôture de la veille.",
+       "À régler ton stop automatiquement.",
+       "À remplacer les chandeliers pendant ta séance."
+      ],
+      "bonne": 1,
+      "renvoi": {
+       "lecon": "m04-l6",
+       "de": 2,
+       "a": 4
+      },
+      "conseil": "Le VPOC est ton POC et le petit triangle montre la clôture de la veille. Trace une ligne sur chacun, puis reviens en chandeliers."
+     },
+     {
+      "id": "q04td-6",
+      "type": "choix",
+      "enonce": "Quel ordre te fait entrer au prix que tu as choisi, quand le marché vient le chercher ?",
+      "options": [
+       "L'ordre au marché.",
+       "L'ordre limite.",
+       "L'ordre stop.",
+       "Le bracket."
+      ],
+      "bonne": 1,
+      "renvoi": {
+       "lecon": "m04-l6",
+       "de": 3,
+       "a": 5
+      },
+      "conseil": "L'ordre au marché entre tout de suite, au prix disponible. L'ordre stop se déclenche quand le prix touche ton niveau, c'est lui qui te protège."
+     },
+     {
+      "id": "q04td-7",
+      "type": "choix",
+      "enonce": "Dans ton bracket, les valeurs sont en ticks. Que mets-tu en perte pour un stop de 5 points ?",
+      "options": [
+       "5.",
+       "10.",
+       "20.",
+       "40."
+      ],
+      "bonne": 2,
+      "renvoi": {
+       "lecon": "m04-l6",
+       "de": 4,
+       "a": 6
+      },
+      "conseil": "Quatre ticks font un point. 20 ticks en perte font 5 points de stop, 40 ticks en gain font 10 points d'objectif. Le réglage proposé par défaut, tu ne le gardes pas."
+     },
+     {
+      "id": "q04td-8",
+      "type": "choix",
+      "enonce": "Tu as un MES et un stop de 5 points. Combien risques-tu, hors frais ?",
+      "options": [
+       "5 dollars.",
+       "25 dollars.",
+       "50 dollars.",
+       "250 dollars."
+      ],
+      "bonne": 1,
+      "renvoi": {
+       "lecon": "m04-l6",
+       "de": 5,
+       "a": 7
+      },
+      "conseil": "Un point sur un MES vaut 5 dollars. Cinq points font 25 dollars, plus les frais."
+     },
+     {
+      "id": "q04td-9",
+      "type": "vraifaux",
+      "enonce": "Annuler un ordre en attente ferme aussi ta position.",
+      "options": [
+       "Vrai",
+       "Faux"
+      ],
+      "bonne": 1,
+      "renvoi": {
+       "lecon": "m04-l6",
+       "de": 6,
+       "a": 8
+      },
+      "conseil": "Annuler un ordre ne ferme pas ta position. Si tu annules ton stop, tu n'es plus protégé. Pour sortir, clique sur « Quitter marché » dans le DOM."
+     },
+     {
+      "id": "q04td-10",
+      "type": "choix",
+      "enonce": "Pourquoi notes-tu chaque trade dans ton journal Trader 360 pendant ta démo ?",
+      "options": [
+       "Parce que Tradovate te le demande.",
+       "Parce qu'après les 14 jours, tu n'as plus la main sur ce compte.",
+       "Parce que le solde de la démo compte pour ton challenge.",
+       "Parce que la démo s'arrête si tu ne le fais pas."
+      ],
+      "bonne": 1,
+      "renvoi": {
+       "lecon": "m04-l7",
+       "de": 0,
+       "a": 1
+      },
+      "conseil": "La démo se termine, ton journal reste. Note pourquoi tu as pris le trade et ce que tu as ressenti. Le journal est expliqué en détail au module 5."
+     }
+    ]
+   }
+  }
  },
  "05": {
   "titre": "Appliquer la méthode Trader 360",

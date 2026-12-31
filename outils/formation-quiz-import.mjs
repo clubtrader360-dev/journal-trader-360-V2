@@ -84,9 +84,8 @@ function verifierExercice(e, cle) {
 const cleDe = (f) => f.replace(/^quiz-module-/, '').replace(/\.md$/, '');
 
 /** Un fichier Markdown -> { cle, titre, seuil, questions[] }. ⚠️ Leve si un bloc est illisible. */
-function lire(f) {
+function lire(f, cle = cleDe(f), prefixe = `q${cle}`) {
   const t = readFileSync(`${DOSSIER}/${f}`, 'utf8');
-  const cle = cleDe(f);
   const titre = (t.match(/^# Quiz du module [^:]+: (.+)$/m) || [])[1] || '';
   const annonce = +(t.match(/(\d+) questions/) || [])[1];
   // ⛔ Tout ce qui suit « # Ce que j'ai écarté » n est pas une question.
@@ -113,7 +112,7 @@ function lire(f) {
     const conseil = (b.match(/^Conseil : (.+)$/m) || [])[1];
     if (!conseil) throw new Error(`${f} Q${i + 1} : pas de conseil`);
     return {
-      id: `q${cle}-${i + 1}`,
+      id: `${prefixe}-${i + 1}`,
       type,
       enonce: enonce.trim(),
       options,
@@ -123,7 +122,7 @@ function lire(f) {
     };
   });
   if (annonce !== questions.length) throw new Error(`${f} : annonce ${annonce}, ${questions.length} lues`);
-  const extra = EXTRA[cle] || {};
+  const extra = prefixe === `q${cle}` ? EXTRA[cle] || {} : {};
   for (const [id, il] of Object.entries(extra.illustrations || {})) {
     const q = questions.find((x) => x.id === id);
     if (!q) throw new Error(`${f} : illustration pour une question inconnue, ${id}`);
@@ -148,6 +147,27 @@ for (const f of fichiers) {
   console.log(`  ${q.cle.padEnd(6)} ${String(q.questions.length).padStart(2)} questions${q.exercices.length ? `, ${q.exercices.length} exercice${q.exercices.length > 1 ? 's' : ''} x ${q.points_par_exercice} pts` : ''}${nbIl ? `, ${nbIl} illustree${nbIl > 1 ? 's' : ''}` : ''}   ${q.titre}`);
 }
 console.log(`  ${fichiers.length} quiz, ${total} questions`);
+
+/**
+ * ── LES VARIANTES (31/12/2026) : un module au choix pose le quiz de la plateforme
+ * suivie. `variante-quiz-<cle>-<parcours>.md` liste les questions COMMUNES gardées du
+ * quiz d origine et écrit celles qui remplacent les autres.
+ * ⛔ Même nombre de questions, sinon le seuil de 80 % ne veut plus dire la même chose.
+ * ⛔ « Accord non » : la question ne se pose pas sur le site en ligne (`quizDe`).
+ */
+const variantes = readdirSync(DOSSIER).filter((f) => /^variante-quiz-.*\.md$/.test(f)).sort();
+for (const f of variantes) {
+  const [, cle, parcours] = f.match(/^variante-quiz-([^-]+)-([a-z]+)\.md$/);
+  const t = readFileSync(`${DOSSIER}/${f}`, 'utf8');
+  const communes = (t.match(/^Communes +(.+)$/m) || ['', ''])[1].split(',').map((x) => x.trim()).filter(Boolean);
+  const valide = /^Accord +oui$/m.test(t);
+  const base = quiz[cle];
+  for (const id of communes) if (!base.questions.some((q) => q.id === id)) throw new Error(`${f} : question commune inconnue, ${id}`);
+  const q = lire(f, cle, `q${cle}${parcours[0]}${parcours[3]}`);
+  if (communes.length + q.questions.length !== base.questions.length) throw new Error(`${f} : ${communes.length + q.questions.length} questions au lieu de ${base.questions.length}`);
+  base.variantes = { ...(base.variantes || {}), [parcours]: { valide, communes, questions: q.questions } };
+  console.log(`  ${cle} · ${parcours} : ${communes.length} communes + ${q.questions.length} propres, accord ${valide ? 'oui' : 'NON (préversion seulement)'}`);
+}
 
 /** Le JSON est serialise avec des apostrophes echappees : il vit dans un script. */
 const corps = JSON.stringify(quiz, null, 1).replace(/</g, '\\u003c');
@@ -191,6 +211,14 @@ function sonder(texte) {
       if (!md.includes(`**${q.enonce}**`)) { ecart += 1; console.log(`  ⛔ enonce absent du md : ${q.id}`); }
       if (!md.includes(`Conseil : ${q.conseil}`)) { ecart += 1; console.log(`  ⛔ conseil absent du md : ${q.id}`); }
       if (!md.includes(`- ${q.options[q.bonne]} ✅`)) { ecart += 1; console.log(`  ⛔ bonne reponse absente du md : ${q.id}`); }
+    }
+  }
+  for (const f of variantes) {
+    const [, cle, parcours] = f.match(/^variante-quiz-([^-]+)-([a-z]+)\.md$/);
+    const md = readFileSync(`${DOSSIER}/${f}`, 'utf8');
+    for (const q of Q[cle].variantes[parcours].questions) {
+      comptes += 1;
+      if (!md.includes(`**${q.enonce}**`) || !md.includes(`Conseil : ${q.conseil}`) || !md.includes(`- ${q.options[q.bonne]} ✅`)) { ecart += 1; console.log(`  ⛔ variante infidele au md : ${q.id}`); }
     }
   }
   // ⚠️ TEMOIN : un enonce altere DOIT etre vu, sinon le zero ne vaut rien.

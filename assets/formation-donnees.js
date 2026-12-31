@@ -189,7 +189,7 @@
       video: null, description: null, provisoire: true, minutes: 2 },
     { id: 'm04-l1', titre: "Identifier la différence entre une plateforme de trading et un broker",
       video: null, description: null, provisoire: true, minutes: 11 },
-    { id: 'm04-l2', titre: "Installer TradingView",
+    { id: 'm04-l2', titre: "Installer TradingView", parcours: 'tradingview',
       video: null, description: null, provisoire: true, minutes: 20 },
     /**
      * ⛔ « TradingView complément » SUIT « Installer TradingView », arbitrage de
@@ -202,8 +202,23 @@
      * et personne ne s'en apercevrait : la progression resterait cohérente en
      * nombre, et fausse en contenu.
      */
-    { id: 'm04-l4', titre: "TradingView complément",
+    { id: 'm04-l4', titre: "TradingView complément", parcours: 'tradingview',
       video: null, description: null, provisoire: true, minutes: 50 },
+    /**
+     * ── LE PARCOURS TRADOVATE (31/12/2026, demande d'Emmanuel de 12h39) ──────
+     * « qu'il puisse faire le choix de l'une ou de l'autre ». Le membre suit UN des
+     * deux parcours, l'autre reste ouvert et facultatif. Voir `CHOIX` plus bas.
+     * ⚠️ Les identifiants l5, l6, l7 sont neufs : aucun membre ne les a en base.
+     */
+    { id: 'm04-l5', titre: "Créer ton compte démo Tradovate", parcours: 'tradovate',
+      video: null, provisoire: true, minutes: 2, attente: true,
+      description: "Dans ce chapitre, tu vas ouvrir ta démo Tradovate de 14 jours, sans confondre avec un compte réel." },
+    { id: 'm04-l6', titre: "Prendre Tradovate en main", parcours: 'tradovate',
+      video: null, provisoire: true, minutes: 8, attente: true,
+      description: "Dans ce chapitre, tu vas faire le tour de ton écran, poser tes indicateurs et tes niveaux, régler ton bracket, puis passer ton premier ordre en démo." },
+    { id: 'm04-l7', titre: "La suite après tes 14 jours", parcours: 'tradovate',
+      video: null, provisoire: true, minutes: 1, attente: true,
+      description: "Dans ce chapitre, tu vas voir quoi garder de ta démo et où le noter, pour ne rien perdre de ton travail quand elle s'arrête." },
     /**
      * ⛔ `m04-l3` « Rejoindre le groupe Discord » EST RETIRÉ (24/12/2026, décision
      * d'Emmanuel : Discord est arrêté depuis le 17/12, la communauté est dans
@@ -645,6 +660,100 @@ const CONTENU_CHAPITRES = {
     '10': 'Tu arrives à la certification Trader 360.',
   };
 
+  /**
+   * ══ LES MENTIONS SOUS LES VIDEOS (31/12/2026, demande d'Emmanuel) ════════════
+   *
+   * Discord est arrêté, mais vingt-deux vidéos en parlent encore. Une phrase courte,
+   * SOUS le lecteur, dit où tout se passe maintenant. Deux vidéos ont leur propre
+   * texte, parce qu'elles donnent une consigne qui n'est plus la bonne.
+   * ⛔ m04-l3 est retirée et m05-l10 a déjà sa note : elles ne sont PAS dans la liste.
+   * ⚠️ Quand une vidéo est refaite, retirer son identifiant d'ici.
+   */
+  const MENTION_DISCORD = "Cette vidéo parle de Discord. La communauté, les lives et les coachings sont maintenant dans ton espace membre. Le reste de la vidéo ne change pas.";
+  const MENTIONS = {
+    'm04-l0': ["Mise à jour de décembre 2026. De 01:07 à 01:47, la vidéo parle de Discord et d'un message à nous envoyer à la fin de chaque niveau. Ce n'est plus d'actualité. La communauté est dans ton espace membre et le passage au niveau suivant s'y fait aussi. Le reste de la vidéo ne change pas."],
+    'm04-l2': ["Mise à jour de décembre 2026. Le code de l'indicateur n'est plus sur Discord. Tu le trouves dans la communauté, salon Bibliothèque, onglet Code de l'indicateur. Prends le dernier fichier publié. Le reste de la vidéo ne change pas."],
+  };
+  ['m00-l0', 'm01-l3', 'm01-l6', 'm02-l4', 'm04-l4', 'm05-l2', 'm05-l5', 'm05-l8', 'm05-l12',
+    'm07-l0', 'm07-l2', 'm07-l13', 'm07-l4', 'm07-l5', 'm07-l10', 'm07-l11', 'm08-l0',
+    'm09-l0', 'm09-l1', 'm09-l2'].forEach((id) => { MENTIONS[id] = [MENTION_DISCORD]; });
+  /* Les deux vidéos qui décrivent les anciens comptes Apex : la note vient en premier. */
+  MENTIONS['m07-l2'].unshift("Mise à jour de décembre 2026. La partie Apex de cette vidéo (de 05:28 à 09:47, puis de 13:56 à 14:55) décrit les anciens comptes. Pour un compte acheté depuis mars 2026, regarde le bonus APEX juste après. Relis toujours les règles sur le site de la prop firm avant d'acheter.");
+  MENTIONS['m07-l10'].unshift("Mise à jour de décembre 2026. La partie Apex de cette vidéo (de 03:25 à 05:46) décrit les anciens comptes. Pour un compte acheté depuis mars 2026, regarde le bonus APEX du module 7.");
+  Object.values(CHAPITRES).flat().forEach((l) => { if (MENTIONS[l.id]) l.mentions = MENTIONS[l.id]; });
+
+  /**
+   * ══ DEUX PARCOURS AU CHOIX DANS UN MODULE (31/12/2026) ═══════════════════════
+   *
+   * ⛔ LA SEULE RÈGLE DU CHOIX, lue par l'écran de l'élève, le serveur (XP, tableur,
+   * rapport de la semaine) et le back-office. La réécrire ailleurs ferait diverger
+   * les chiffres sans aucune erreur.
+   *
+   * Un chapitre qui porte `parcours: 'x'` appartient à un parcours. Les autres sont
+   * communs. Les parcours d'un module occupent ENSEMBLE `places` places dans tous les
+   * comptes : `places` vaut le nombre de chapitres du parcours d'origine, donc le total
+   * de la formation, les parts d'XP et les pourcentages des membres déjà passés par là
+   * ne bougent pas d'une unité.
+   *
+   * ⛔ CE QUI COMPTE EST LE PARCOURS LE PLUS AVANCÉ, jamais la somme des deux : suivre
+   * le second ne rapporte rien de plus et ne retire rien non plus. Changer d'avis ne
+   * fait donc jamais baisser un chiffre.
+   */
+  const CHOIX = {
+    '04': {
+      places: 2,
+      titre: 'Choisis ta plateforme',
+      phrase: "Un seul parcours suffit pour valider le module. L'autre reste ouvert et tu peux changer d'avis quand tu veux.",
+      options: [
+        { cle: 'tradingview', nom: 'TradingView', phrase: 'Tu as la version payante et tu es à l’aise dessus.' },
+        { cle: 'tradovate', nom: 'Tradovate', phrase: 'Tu n’as rien.' },
+      ],
+    },
+  };
+  MODULES.forEach((m) => { if (CHOIX[m.cle]) m.choix = CHOIX[m.cle]; });
+
+  const duParcours = (m, cle) => m.lecons.filter((l) => l.parcours === cle);
+  const part = (m, cle, vue) => {
+    const ls = duParcours(m, cle);
+    return ls.length ? ls.filter((l) => vue(l.id)).length / ls.length : 0;
+  };
+  /**
+   * Le parcours retenu dans les comptes : le plus avancé. À égalité, celui que le
+   * membre a choisi, sinon le premier de la liste. `null` si le module n'a pas de choix.
+   */
+  function parcoursRetenu(m, vue, prefere) {
+    if (!m || !m.choix) return null;
+    const o = m.choix.options.map((x) => ({ cle: x.cle, p: part(m, x.cle, vue) }));
+    const max = Math.max(...o.map((x) => x.p));
+    const tete = o.filter((x) => x.p === max);
+    return (tete.find((x) => x.cle === prefere) || tete[0]).cle;
+  }
+  /** Les chapitres à faire : communs, puis ceux du parcours retenu. Bonus exclus. */
+  function leconsAFaire(m, vue, prefere) {
+    const r = parcoursRetenu(m, vue, prefere);
+    return m.lecons.filter((l) => !l.bonus && (!l.parcours || l.parcours === r));
+  }
+  /** Places acquises et places du module. `faites` peut être une fraction au milieu d'un parcours. */
+  function places(m, vue) {
+    const communs = m.lecons.filter((l) => !l.bonus && !l.parcours);
+    const faits = communs.filter((l) => vue(l.id)).length;
+    if (!m.choix) return { faites: faits, total: communs.length };
+    const max = Math.max(...m.choix.options.map((x) => part(m, x.cle, vue)));
+    return { faites: faits + max * m.choix.places, total: communs.length + m.choix.places };
+  }
+  /** Des chapitres vus (Set, tableau ou nombre seul), ce qui compte vraiment. */
+  function vuesComptees(vues) {
+    const s = vues instanceof Set ? vues : new Set(vues || []);
+    let n = s.size;
+    MODULES.forEach((m) => {
+      if (!m.choix) return;
+      const vus = m.lecons.filter((l) => l.parcours && s.has(l.id)).length;
+      const max = Math.max(...m.choix.options.map((x) => part(m, x.cle, (id) => s.has(id))));
+      n += Math.floor(max * m.choix.places + 1e-9) - vus;
+    });
+    return n;
+  }
+
   const SUITE = MODULES.flatMap((m) => m.lecons.map((l) => ({ ...l, module: m.numero })));
 
   /**
@@ -674,13 +783,37 @@ const CONTENU_CHAPITRES = {
     SUITE,
     module: (numero) => MODULES.find((m) => m.numero === numero) || null,
     lecon: (id) => SUITE.find((l) => l.id === id) || null,
-    /** La leçon qui suit, dans le module puis dans le suivant. `null` à la fin. */
-    suivante: (id) => {
+    /**
+     * La leçon qui suit, dans le module puis dans le suivant. `null` à la fin.
+     * ⛔ Un parcours ne mène jamais à l'autre : depuis un chapitre TradingView on saute
+     * les chapitres Tradovate, et l'inverse. Depuis un chapitre commun, `vue` (facultatif)
+     * dit quel parcours est retenu.
+     */
+    suivante: (id, vue) => {
       const i = SUITE.findIndex((l) => l.id === id);
-      return i >= 0 && i + 1 < SUITE.length ? SUITE[i + 1] : null;
+      if (i < 0) return null;
+      const ici = SUITE[i];
+      for (let k = i + 1; k < SUITE.length; k += 1) {
+        const l = SUITE[k];
+        if (!l.parcours) return l;
+        const m = MODULES.find((x) => x.numero === l.module);
+        const voulu = ici.parcours && ici.module === l.module ? ici.parcours : parcoursRetenu(m, vue || (() => false));
+        if (l.parcours === voulu) return l;
+      }
+      return null;
     },
-    /** Le nombre total de leçons réellement posées, modules vides exclus. */
-    total: () => SUITE.length,
+    /** La première leçon pas encore vue, parcours facultatif écarté. */
+    prochaine: (vue) => {
+      for (const m of MODULES) {
+        const l = m.lecons.find((x) => !vue(x.id) && (!x.parcours || x.parcours === parcoursRetenu(m, vue)));
+        if (l) return SUITE.find((x) => x.id === l.id);
+      }
+      return null;
+    },
+    parcoursRetenu, leconsAFaire, places, vuesComptees,
+    /** Le nombre total de leçons à faire : un module au choix n'en compte que ses `places`. */
+    total: () => SUITE.filter((l) => !l.parcours).length
+      + MODULES.reduce((s, m) => s + (m.choix ? m.choix.places : 0), 0),
     /**
      * ⛔ LA SEULE RÈGLE « MODULE TERMINÉ » DU DÉPÔT (arbitrage de Nadir, 21/10/2026).
      * Un module qui a un quiz est terminé DÈS QUE CE QUIZ EST RÉUSSI, vidéos vues ou
@@ -705,15 +838,64 @@ const CONTENU_CHAPITRES = {
      * part, les autres se partagent les 100 XP (`partsXp` est passe par l appelant).
      */
     partsAlignees: (m, partsXp) => {
-      const p = partsXp(m.lecons.filter((l) => !l.bonus).length);
+      if (!m.choix) {
+        const p = partsXp(m.lecons.filter((l) => !l.bonus).length);
+        let k = 0;
+        return m.lecons.map((l) => (l.bonus ? 0 : p[k++]));
+      }
+      /* Module au choix : les parcours se partagent la MEME part, celle de `places`
+         chapitres. ⛔ La somme de ce tableau dépasse donc 100 ; pour compter des XP
+         gagnés, c'est `xpGagnes` et lui seul. */
+      const communs = m.lecons.filter((l) => !l.bonus && !l.parcours).length;
+      const p = partsXp(communs + m.choix.places);
+      const rang = m.lecons.filter((l) => !l.bonus).findIndex((l) => l.parcours);
+      const groupe = p.slice(rang, rang + m.choix.places).reduce((a, b) => a + b, 0);
+      const hors = [...p.slice(0, rang), ...p.slice(rang + m.choix.places)];
+      const vu = {};
       let k = 0;
-      return m.lecons.map((l) => (l.bonus ? 0 : p[k++]));
+      return m.lecons.map((l) => {
+        if (l.bonus) return 0;
+        if (!l.parcours) return hors[k++];
+        const n = duParcours(m, l.parcours).length;
+        const i = vu[l.parcours] || 0;
+        vu[l.parcours] = i + 1;
+        const base = Math.floor(groupe / n);
+        return base + (i < groupe - base * n ? 1 : 0);
+      });
     },
+    /** Les XP de chapitres gagnés dans un module : communs, plus LE MEILLEUR des parcours. */
+    xpGagnes: (m, vue, partsXp) => {
+      const parts = racine.FormationDonnees.partsAlignees(m, partsXp);
+      const par = {};
+      let x = 0;
+      m.lecons.forEach((l, i) => {
+        if (!vue(l.id)) return;
+        if (l.parcours) par[l.parcours] = (par[l.parcours] || 0) + parts[i]; else x += parts[i];
+      });
+      return x + Math.max(0, ...Object.values(par));
+    },
+    /**
+     * Le quiz d'un module pour un parcours. ⛔ Une variante attend l'accord d'Emmanuel
+     * (`valide: false`) : elle ne se pose alors que sur une préversion ou en local,
+     * jamais sur le site en ligne, où le quiz d'origine reste posé.
+     */
+    quizDe: (cle, parcours) => {
+      const q = racine.FORMATION_QUIZ && racine.FORMATION_QUIZ[cle];
+      const v = q && q.variantes && q.variantes[parcours];
+      if (!v) return q || null;
+      const hote = (racine.location && racine.location.hostname) || '';
+      if (!v.valide && !/\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(hote)) return q;
+      const communes = q.questions.filter((x) => v.communes.includes(x.id));
+      return { ...q, questions: [...communes, ...v.questions] };
+    },
+    /** Toutes les questions d'un quiz, variantes comprises : pour relire des réponses. */
+    questionsDe: (q) => (!q ? [] : [...(q.questions || []),
+      ...Object.values(q.variantes || {}).flatMap((v) => v.questions || [])]),
     moduleTermine: (m, vue, quizReussi) => {
       if (!m || !Array.isArray(m.lecons)) return false;
       if (aUnQuiz(m)) return !!quizReussi(m.cle);
       // ⛔ Un chapitre bonus (`bonus: true`) ne conditionne jamais la fin du module.
-      const chapitres = m.lecons.filter((l) => !l.quiz && !l.bonus);
+      const chapitres = leconsAFaire(m, vue).filter((l) => !l.quiz);
       return chapitres.length > 0 && chapitres.every((l) => vue(l.id));
     },
   };

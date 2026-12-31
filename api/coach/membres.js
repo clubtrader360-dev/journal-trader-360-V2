@@ -49,7 +49,7 @@ import { nouvellesNotes, photographier, pourPodium, samediParis } from '../_lib/
 import { retirerMembresDesProspects } from '../_lib/prospects-membres.js';
 import crypto from 'node:crypto';
 import { PARTENAIRES, REMISES_RELEVEES_LE } from '../_lib/partenaires.js';
-import { xpTotal, xpDetail, xpMaximum, parcoursParUtilisateur } from '../_lib/formation-xp.js';
+import { xpTotal, xpDetail, xpMaximum, vuesComptees, parcoursParUtilisateur } from '../_lib/formation-xp.js';
 import { retirerNotifications } from '../_lib/fin-abonnement.js';
 import { finDelai, refusNiveau, jourLong, TEXTE_LEVEE, EFFETS_LEVEE, VERSION_LEVEE } from '../_lib/delai-retractation.js';
 import { mailResultatQuiz, donneesQuiz } from '../_lib/mail-quiz.js';
@@ -267,6 +267,8 @@ async function lister(sb) {
     m.tableur_lu = !!tab;
     m.tableur_erreur = tabErreur;
     m.xp = m.user_id && parcours ? (() => { const p = parcours.get(m.user_id); return p ? xpTotal(p.vues, p.quiz) : 0; })() : null;
+    // Module 4 au choix (31/12) : suivre les deux parcours ne gonfle pas le compte.
+    if (m.user_id && parcours && parcours.get(m.user_id)) m.lecons_vues = vuesComptees(parcours.get(m.user_id).vues);
     m.xp_max = xpMax;
   }
 

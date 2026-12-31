@@ -1,0 +1,81 @@
+/**
+ * BANC DU MODULE 4 AU CHOIX (31/12/2026). `node outils/formation-choix-banc.mjs [ref]`
+ * Compare la structure de ce dépôt à celle d'une référence git (origin/main par défaut),
+ * sur les combinaisons RELEVEES EN BASE le 31/12/2026, puis éprouve les deux parcours.
+ */
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+const ref = process.argv[2] || 'origin/main';
+const F = ['formation-donnees.js', 'formation-quiz.js', 'formation-certification.js'].map((f) => `assets/${f}`);
+const charge = (lire, hote) => { const b = {}; b.window = b; b.globalThis = b; if (hote) b.location = { hostname: hote }; for (const f of F) new Function('window', 'globalThis', lire(f))(b, b); return b; };
+const ici = (hote) => charge((f) => readFileSync(f, 'utf8'), hote);
+const A = charge((f) => execFileSync('git', ['show', `${ref}:${f}`], { encoding: 'utf8', maxBuffer: 1e8 }));
+const N = ici();
+const partsXp = (n) => { if (!n) return []; const b = Math.floor(100 / n); return Array.from({ length: n }, (_, i) => b + (i < 100 - b * n ? 1 : 0)); };
+let ko = 0; let ok = 0;
+const dire = (t, c, x = '') => { if (c) ok += 1; else { ko += 1; console.log(`  KO  ${t} ${x}`); } };
+const mods = (B) => B.FormationDonnees.MODULES.map((m) => (B.FORMATION_QUIZ[m.cle] || m.certification ? { ...m, lecons: [...m.lecons, { id: `m${m.cle}-quiz`, quiz: true }] } : m));
+function etat(B, vus, quiz) {
+  const D = B.FormationDonnees;
+  const v = (id) => (/-quiz$/.test(id) ? quiz.has(id.slice(1, -5)) : vus.has(id));
+  let xp = 0; let faites = 0; let total = 0; const finis = []; const pct = {};
+  for (const m of mods(B)) {
+    if (m.introduction) continue;
+    if (!m.bonus) {
+      if (D.xpGagnes) xp += D.xpGagnes(m, v, partsXp);
+      else { const p = D.partsAlignees(m, partsXp); m.lecons.forEach((l, i) => { if (v(l.id)) xp += p[i]; }); }
+    }
+    const p = D.places ? D.places(m, v) : { faites: m.lecons.filter((l) => !l.bonus && v(l.id)).length, total: m.lecons.filter((l) => !l.bonus).length };
+    faites += p.faites; total += p.total; pct[m.cle] = p.total ? Math.round(p.faites / p.total * 100) : 0;
+    if (D.moduleTermine(m, v, (c) => quiz.has(c))) { finis.push(m.cle); xp += m.certification ? 1000 : (m.bonus ? 0 : 250); }
+  }
+  const nx = D.prochaine ? D.prochaine(v) : D.SUITE.find((l) => !v(l.id));
+  const bo = D.vuesComptees ? D.vuesComptees(vus) : vus.size;
+  return JSON.stringify({ xp, faites, total, finis, pct, bo, tl: D.total(), nx: nx ? nx.id : null });
+}
+/* 1. Les 111 élèves en base : sept combinaisons au module 4, relevées le 31/12/2026. */
+const L = (s) => s.split(',').map((x) => `m04-l${x}`);
+const base = [[L('0,1,2,3,4'), 0, 36], [L('0,1,2,3,4'), 1, 29], [L('0,1,2,3'), 0, 22], [[], 0, 21], [L('0,1,2,3'), 1, 1], [L('0,1,2,4'), 0, 1], [L('0,3'), 0, 1]];
+let perdus = 0; let n = 0;
+for (const [vus, q, nb] of base) { n += nb; const a = etat(A, new Set(vus), new Set(q ? ['04'] : [])); const b = etat(N, new Set(vus), new Set(q ? ['04'] : [])); if (a !== b) { perdus += nb; console.log(a, b); } }
+dire('les élèves en base gardent leurs chiffres', perdus === 0, `${perdus} changent`);
+console.log(`  ${n} élèves relus, ${perdus} changement(s)`);
+/* 2. Des parcours tirés au hasard, sans chapitre Tradovate : ancien et nouveau identiques. */
+const tous = A.FormationDonnees.SUITE.map((l) => l.id); const cles = Object.keys(A.FORMATION_QUIZ).concat('10');
+let ecarts = 0; for (let k = 0; k < 3000; k += 1) { const p = Math.random(); const v = new Set(tous.filter(() => Math.random() < p)); const q = new Set(cles.filter(() => Math.random() < p)); if (etat(A, v, q) !== etat(N, v, q)) ecarts += 1; }
+dire('3000 parcours au hasard identiques à la référence', ecarts === 0, `${ecarts} écarts`);
+/* 3. Chaque plateforme seule mène au bout, et la seconde ne change rien. */
+const TV = L('2,4'); const TD = L('5,6,7'); const com = L('0,1');
+const D = N.FormationDonnees; const m4 = mods(N).find((m) => m.cle === '04');
+const val = (v, q = []) => JSON.parse(etat(N, new Set(v), new Set(q)));
+for (const [nom, p] of [['TradingView', TV], ['Tradovate', TD]]) {
+  const s = new Set([...com, ...p]); const v = (id) => s.has(id);
+  dire(`${nom} seul : plus aucune vidéo à voir`, D.leconsAFaire(m4, v).filter((l) => !l.quiz && !v(l.id)).length === 0);
+  dire(`${nom} seul : 80 % avant le quiz, 100 % après`, val([...com, ...p]).pct['04'] === 80 && val([...com, ...p], ['04']).pct['04'] === 100);
+  dire(`${nom} seul : 350 XP avec le quiz`, val([...com, ...p], ['04']).xp === 350, val([...com, ...p], ['04']).xp);
+  dire(`${nom} seul : module terminé`, val([...com, ...p], ['04']).finis.includes('04'));
+  dire(`${nom} seul : 4 chapitres comptés`, val([...com, ...p]).bo === 4);
+  dire(`${nom} seul : la suite est le module 05`, D.prochaine((id) => /^m0[0-3]/.test(id) || s.has(id)).id === 'm05-l0');
+}
+dire('les deux plateformes : rien de plus, rien de moins', etat(N, new Set([...com, ...TV, ...TD]), new Set(['04'])) === etat(N, new Set([...com, ...TV]), new Set(['04'])));
+/* 4. Aucun chapitre vu en plus ne fait baisser un chiffre, dans aucun ordre. */
+let baisses = 0; const six = [...com, ...TV, ...TD];
+for (let k = 0; k < 2000; k += 1) { const o = [...six].sort(() => Math.random() - 0.5); let p = val([]); for (let i = 1; i <= o.length; i += 1) { const c = val(o.slice(0, i)); if (c.xp < p.xp || c.pct['04'] < p.pct['04'] || c.bo < p.bo) baisses += 1; p = c; } }
+dire('aucune baisse en changeant d avis', baisses === 0, `${baisses}`);
+dire('suivant : l1 vers l2, l4 vers le module 05, l7 vers le module 05', D.suivante('m04-l1').id === 'm04-l2' && D.suivante('m04-l4').id === 'm05-l0' && D.suivante('m04-l7').id === 'm05-l0');
+dire('m04-l3 n est jamais réutilisé', !D.lecon('m04-l3'));
+/* 5. Le quiz : même nombre, posé seulement hors du site en ligne tant que l accord manque. */
+const V = N.FORMATION_QUIZ['04'].variantes.tradovate;
+const ids = (h, p) => ici(h).FormationDonnees.quizDe('04', p).questions.map((q) => q.id);
+dire('quiz TradingView inchangé', ids('www.journaltrader360.fr', 'tradingview').length === 14 && ids('x.vercel.app', 'tradingview').every((i) => /^q04-/.test(i)));
+dire('quiz Tradovate sur la préversion : 14 questions, 4 communes', ids('x.vercel.app', 'tradovate').length === 14 && ids('x.vercel.app', 'tradovate').filter((i) => /^q04-/.test(i)).join() === 'q04-1,q04-2,q04-3,q04-4');
+dire('quiz Tradovate en ligne : seulement après accord', V.valide || ids('www.journaltrader360.fr', 'tradovate').every((i) => /^q04-/.test(i)));
+dire('chaque question Tradovate renvoie à un chapitre Tradovate', V.questions.every((q) => TD.includes(q.renvoi.lecon)));
+dire('aucun identifiant de question en double', new Set(D.questionsDe(N.FORMATION_QUIZ['04']).map((q) => q.id)).size === 24);
+/* 6. Les mentions sous les vidéos : exactement les 22 prévues. */
+const avec = D.SUITE.filter((l) => l.mentions).map((l) => l.id).sort();
+const voulues = 'm00-l0 m01-l3 m01-l6 m02-l4 m04-l0 m04-l2 m04-l4 m05-l2 m05-l5 m05-l8 m05-l12 m07-l0 m07-l2 m07-l13 m07-l4 m07-l5 m07-l10 m07-l11 m08-l0 m09-l0 m09-l1 m09-l2'.split(' ').sort();
+dire('22 vidéos portent la mention, pas une de plus', avec.join() === voulues.join(), avec.join());
+dire('7.2 et 7 bis.1 portent aussi leur note Apex', D.lecon('m07-l2').mentions.length === 2 && D.lecon('m07-l10').mentions.length === 2);
+dire('aucun tiret long dans les mentions', !D.SUITE.some((l) => (l.mentions || []).some((t) => /[—–]/.test(t))));
+console.log(`  ${ok} contrôles justes, ${ko} faux`); process.exit(ko ? 1 : 0);

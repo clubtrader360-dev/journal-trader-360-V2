@@ -81,8 +81,8 @@ export function xpTotal(vues, quizReussis) {
   let x = 0;
   mods.forEach((m) => {
     // ⛔ Un chapitre bonus (`bonus: true`) vaut 0 et ne prend pas de part, comme à l'écran (07/11).
-    const parts = _D.partsAlignees(m, partsXp);
-    m.lecons.forEach((l, i) => { if (estVue(l.id) && !m.introduction && !m.bonus) x += parts[i]; });
+    // ⛔ Et un module au choix ne compte que le parcours le plus avancé (31/12).
+    if (!m.introduction && !m.bonus) x += _D.xpGagnes(m, estVue, partsXp);
   });
   mods.forEach((m) => {
     // ⛔ Plus de copie de la règle : celle de formation-donnees.js, comme l'écran de l'élève (21/10).
@@ -90,6 +90,12 @@ export function xpTotal(vues, quizReussis) {
     if (fini && !m.introduction && !m.bonus) x += m.certification ? XP_CERT : XP_MOD;
   });
   return x;
+}
+
+// Le nombre de chapitres vus qui comptent : dans un module au choix, le parcours le plus avancé (31/12).
+export function vuesComptees(vues) {
+  modulesFormation();
+  return _D.vuesComptees(vues);
 }
 
 // Détail par module, pour la fiche membre du back-office (demande de Nadir du 21/10).
@@ -104,9 +110,7 @@ export function xpDetail(vues, quizReussis) {
   let total = 0;
   for (const m of modulesFormation()) {
     const compte = !m.introduction && !m.bonus;
-    const parts = _D.partsAlignees(m, partsXp);
-    let xp = 0;
-    m.lecons.forEach((l, i) => { if (compte && estVue(l.id)) xp += parts[i]; });
+    const xp = compte ? _D.xpGagnes(m, estVue, partsXp) : 0;
     const fini = _D.moduleTermine(m, estVue, (cle) => quizReussis.has(cle));
     const prime = fini && compte ? (m.certification ? XP_CERT : XP_MOD) : 0;
     const max = compte && m.lecons.length ? XP_MODULE + (m.certification ? XP_CERT : XP_MOD) : 0;

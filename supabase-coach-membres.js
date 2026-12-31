@@ -700,7 +700,8 @@
     const derniere = f.compte && f.compte.derniere_connexion ? f.compte.derniere_connexion : (lb.derniere_activite || null);
     const d = depuis(derniere);
     const tl = totalLecons();
-    const vues = f.formation.progression.filter((p) => p.vue).length;
+    const vusF = f.formation.progression.filter((p) => p.vue).map((p) => p.lecon_id);
+    const vues = window.FormationDonnees ? window.FormationDonnees.vuesComptees(vusF) : vusF.length;
     const pct = tl ? Math.round((vues / tl) * 100) : 0;
 
     const tete = `
@@ -799,10 +800,10 @@
       const vus = new Set(f.formation.progression.filter((p) => p.vue).map((p) => p.lecon_id));
       const quizFini = new Set(f.formation.quiz.filter((q) => q.reussi).map((q) => q.module_cle));
       // ⛔ La règle « module terminé » unique (formation-donnees.js) : un quiz réussi suffit.
-      const modules = M.filter((x) => !x.introduction && x.lecons.length).map((x) => { const n = x.lecons.filter((l) => !l.bonus && vus.has(l.id)).length; const t = x.lecons.filter((l) => !l.bonus).length; const fini = window.FormationDonnees.moduleTermine(x, (id) => vus.has(id), (cle) => quizFini.has(cle)); return { x, n, t, fini }; });
+      const modules = M.filter((x) => !x.introduction && x.lecons.length).map((x) => { const af = window.FormationDonnees.leconsAFaire(x, (id) => vus.has(id)); const n = af.filter((l) => vus.has(l.id)).length; const t = af.length; const fini = window.FormationDonnees.moduleTermine(x, (id) => vus.has(id), (cle) => quizFini.has(cle)); return { x, n, t, fini }; });
       const finis = modules.filter((r) => r.fini);
       const quizOk = new Set(f.formation.quiz.filter((q) => q.reussi).map((q) => q.module_cle));
-      const tl = totalLecons(); const vuesN = vus.size; const pct = tl ? Math.round((vuesN / tl) * 100) : 0;
+      const tl = totalLecons(); const vuesN = window.FormationDonnees ? window.FormationDonnees.vuesComptees(vus) : vus.size; const pct = tl ? Math.round((vuesN / tl) * 100) : 0;
       const demarrage = lb.inscrit_le || (f.compte && f.compte.cree_le) || null;
       // ⚠️ La certification se lit dans ses quiz (module 10 réussi), pas dans la liste des
       // modules à chapitres : le module 10 n'en a pas, il en était absent, d'où « 0 diplôme »
@@ -850,7 +851,7 @@
       const quiz = f.formation.quiz;
       const lignes = quiz.map((q, i) => {
         const def = Q[q.module_cle];
-        const detail = _quizOuvert === i && def ? `<tr class="am-quiz-detail"><td colspan="5"><ol class="am-reponses">${(q.reponses || []).map((r) => { const qq = (def.questions || []).find((x) => x.id === r.id); if (!qq) return `<li>${txt(r.id)}</li>`; const okR = r.choisie === r.bonne; return `<li class="${okR ? 'ok' : 'ko'}"><b>${txt(qq.enonce)}</b><br>Réponse : ${txt(qq.options[r.choisie] != null ? qq.options[r.choisie] : '(aucune)')}${okR ? '' : `<br><em>Attendu : ${txt(qq.options[r.bonne])}</em>`}</li>`; }).join('')}</ol></td></tr>` : '';
+        const detail = _quizOuvert === i && def ? `<tr class="am-quiz-detail"><td colspan="5"><ol class="am-reponses">${(Array.isArray(q.reponses) ? q.reponses : (q.reponses && q.reponses.questions) || []).map((r) => { const qq = window.FormationDonnees.questionsDe(def).find((x) => x.id === r.id); if (!qq) return `<li>${txt(r.id)}</li>`; const okR = r.choisie === r.bonne; return `<li class="${okR ? 'ok' : 'ko'}"><b>${txt(qq.enonce)}</b><br>Réponse : ${txt(qq.options[r.choisie] != null ? qq.options[r.choisie] : '(aucune)')}${okR ? '' : `<br><em>Attendu : ${txt(qq.options[r.bonne])}</em>`}</li>`; }).join('')}</ol></td></tr>` : '';
         return `<tr><td>Quiz Trader 360 : Module ${txt(q.module_cle)}</td><td>${txt(dateFr(q.created_at, true))}</td><td><span class="am-statut ${q.reussi ? 'am-statut--ok' : 'am-statut--non'}">${q.reussi ? 'Réussi' : 'Non réussi'}</span></td><td><b>${q.score} / ${q.total}</b> (${q.total ? Math.round((q.score / q.total) * 100) : 0} %)</td><td><button type="button" class="am-oeil" data-quiz-detail="${i}" title="Voir ses réponses">&#128065;</button></td></tr>${detail}`;
       }).join('');
       return blocPositionnement(f)

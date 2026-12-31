@@ -311,9 +311,9 @@
     const total = FD && FD.total ? FD.total() : 0;
     const prog = t.progression || [];
     const vues = new Set(prog.filter((p) => p.vue).map((p) => p.lecon_id));
-    const pctFormation = total ? Math.min(100, Math.round(100 * vues.size / total)) : null;
+    const pctFormation = total ? Math.min(100, Math.round(100 * FD.vuesComptees(vues) / total)) : null;
     const derniere = prog.find((p) => p.last_watched_at) || null;
-    const leconReprise = derniere && FD && FD.lecon ? (vues.has(derniere.lecon_id) && FD.suivante ? (FD.suivante(derniere.lecon_id) || FD.lecon(derniere.lecon_id)) : FD.lecon(derniere.lecon_id)) : null;
+    const leconReprise = derniere && FD && FD.lecon ? (vues.has(derniere.lecon_id) && FD.suivante ? (FD.suivante(derniere.lecon_id, (id) => vues.has(id)) || FD.lecon(derniere.lecon_id)) : FD.lecon(derniere.lecon_id)) : null;
 
     // R d un trade
     const comptes = t.comptes || [];

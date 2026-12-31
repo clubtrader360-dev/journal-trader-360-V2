@@ -470,7 +470,8 @@
   /** La leçon à reprendre : la première non vue dans l'ordre. `null` si tout est vu. */
   function reprise() {
     // ⛔ L Introduction exclue, comme dans `prochain()` : voir son commentaire.
-    return D().SUITE.find((l) => l.module !== '00' && !estVue(l.id)) || null;
+    return D().SUITE.find((l) => l.module !== '00' && !estVue(l.id)
+      && (!l.parcours || l.parcours === D().parcoursRetenu(D().module(l.module), estVue, choixNote(D().module(l.module))))) || null;
   }
 
   async function ecrireProgression(leconId, champs) {
@@ -1328,8 +1329,8 @@
    * l arbitrage « souple » du 14/10 refuse. Voir `_lb`.
    */
   const quizOuvert = (m) => niveauAcquis(D().niveauDuModule(m.cle))
-    || m.lecons.filter((l) => !l.quiz && !l.bonus).every((l) => estVue(l.id));
-  const videosRestantes = (m) => m.lecons.filter((l) => !l.quiz && !l.bonus && !estVue(l.id)).length;
+    || comptes(m).filter((l) => !l.quiz).every((l) => estVue(l.id));
+  const videosRestantes = (m) => comptes(m).filter((l) => !l.quiz && !estVue(l.id)).length;
   /**
    * ── ⛔ L INTRODUCTION NE COMPTE PAS DANS LE PARCOURS ──────────────────────
    *
@@ -1346,11 +1347,83 @@
    * genre d exception oubliee qui fait des chiffres faux sans erreur.
    */
   // ⛔ Les chapitres bonus (`bonus: true`) se lisent mais n entrent dans aucun compte (07/11).
-  const comptes = (m) => m.lecons.filter((l) => !l.bonus);
-  const chapitresParcours = () => mods().filter((m) => !estIntro(m)).flatMap((m) => comptes(m));
-  const totalChap = () => chapitresParcours().length;
+  /**
+   * ══ LE MODULE AU CHOIX (31/12/2026) ═════════════════════════════════════════
+   * TradingView OU Tradovate au module 4. ⛔ La règle de compte vit dans
+   * formation-donnees.js (`leconsAFaire`, `places`, `xpGagnes`), lue aussi par le
+   * serveur et le back-office. Ici, il n'y a que le geste : quelle plateforme le
+   * membre a choisie, et ce qu'on lui montre.
+   * ⚠️ Le choix se retient dans CE navigateur, sans toucher à la base. Sur un autre
+   * appareil, on retrouve la plateforme par les chapitres déjà vus. Rien ne se perd :
+   * aucun compte ne dépend de ce choix, seulement l'ordre d'affichage et le quiz.
+   */
+  const _choixMemoire = {};
+  const cleChoix = (m) => `t360_parcours_${m.cle}_${_uid || 'moi'}`;
+  function choixNote(m) {
+    if (!m || !m.choix) return null;
+    let v = _choixMemoire[m.cle] || null;
+    try { v = v || window.localStorage.getItem(cleChoix(m)); } catch (e) { /* navigation privée : la mémoire suffit */ }
+    return m.choix.options.some((o) => o.cle === v) ? v : null;
+  }
+  function noterChoix(m, cle) {
+    _choixMemoire[m.cle] = cle;
+    try { window.localStorage.setItem(cleChoix(m), cle); } catch (e) { /* idem */ }
+  }
+  /** La plateforme du membre : son choix, sinon celle qu'il a commencée, sinon `null`. */
+  const parcoursDe = (m) => (m && m.choix
+    ? choixNote(m) || (m.lecons.some((l) => l.parcours && estVue(l.id)) ? D().parcoursRetenu(m, estVue) : null)
+    : null);
+  const estFacultatif = (m, l) => !!(l.parcours && parcoursDe(m) && l.parcours !== parcoursDe(m));
+  const nomParcours = (m, cle) => (m.choix.options.find((o) => o.cle === cle) || {}).nom || '';
+  /**
+   * La marche du module pour le membre : des index de `m.lecons`, et l'écran 'choix'
+   * à sa place tant qu'aucune plateforme n'est retenue.
+   */
+  function marche(m, parcours, avecChoix) {
+    const p = parcours || parcoursDe(m);
+    const rang = m.lecons.findIndex((l) => l.parcours);
+    const suite = [];
+    m.lecons.forEach((l, k) => {
+      if (k === rang && (avecChoix || !p)) suite.push('choix');
+      if (!l.parcours || l.parcours === p) suite.push(k);
+    });
+    return suite;
+  }
+  /** Ce qui vient ensuite dans le module après l'index `apres` : un index, 'choix', ou `null`. */
+  function aFaireEnsuite(m, apres = -1) {
+    if (!m.choix) {
+      const k = m.lecons.findIndex((l, i) => i > apres && !estVue(l.id));
+      return k > -1 ? k : null;
+    }
+    const ici = m.lecons[apres];
+    const suite = marche(m, ici && ici.parcours);
+    const de = suite.indexOf(apres);
+    const x = suite.slice(de + 1).find((k) => k === 'choix' || !estVue(m.lecons[k].id));
+    return x === undefined ? null : x;
+  }
+  /** Le quiz posé suit la plateforme choisie si elle est finie, sinon celle qui l'est. */
+  function donneesQuiz(m) {
+    if (!m.choix) return QUIZ()[m.cle];
+    const p = choixNote(m);
+    const fini = p && m.lecons.filter((l) => l.parcours === p).every((l) => estVue(l.id));
+    return D().quizDe(m.cle, fini ? p : D().parcoursRetenu(m, estVue, p));
+  }
+  const comptes = (m) => D().leconsAFaire(m, estVue, choixNote(m));
+  const modsParcours = () => mods().filter((m) => !estIntro(m));
+  const totalChap = () => modsParcours().reduce((s, m) => s + D().places(m, estVue).total, 0);
   const faitesDe = (m) => comptes(m).filter((l) => estVue(l.id)).length;
-  const pctDe = (m) => (comptes(m).length ? Math.round((faitesDe(m) / comptes(m).length) * 100) : 0);
+  const pctDe = (m) => { const p = D().places(m, estVue); return p.total ? Math.round((p.faites / p.total) * 100) : 0; };
+  /** « Chapitre 3 sur 6 » : dans la plateforme du chapitre ouvert. */
+  function rangDe(m, l) {
+    const p = l.parcours || parcoursDe(m) || D().parcoursRetenu(m, estVue);
+    const ls = m.lecons.filter((x) => !x.bonus && (!x.parcours || x.parcours === p));
+    return { n: ls.indexOf(l) + 1, sur: ls.length };
+  }
+  /** Les XP qu'un chapitre rapporterait maintenant : zéro si l'autre plateforme les a déjà donnés. */
+  function gainDe(m, l) {
+    if (!l.parcours) return xpDe(l.id);
+    return D().xpGagnes(m, (id) => id === l.id || estVue(id), partsXp) - D().xpGagnes(m, (id) => id !== l.id && estVue(id), partsXp);
+  }
   // ⛔ La règle vit dans formation-donnees.js (moduleTermine), lue aussi par le serveur et le back-office.
   const moduleFini = (m) => D().moduleTermine(m, estVue, quizReussi);
   const estCert = (m) => !!m.certification;
@@ -1371,7 +1444,7 @@
    */
   const certOuverte = () => mods()
     .filter((m) => !estCert(m) && !estIntro(m) && !estBonus(m)).every(moduleFini);
-  const nbFaites = () => chapitresParcours().filter((l) => estVue(l.id)).length;
+  const nbFaites = () => modsParcours().reduce((s, m) => s + Math.floor(D().places(m, estVue).faites + 1e-9), 0);
 
   /**
    * ── ⛔ « CE MODULE S OUVRE-T-IL ? » SE DEMANDE A UN SEUL ENDROIT ──────────
@@ -1454,8 +1527,7 @@
      */
     let x = 0;
     mods().forEach((m) => {
-      const parts = D().partsAlignees(m, partsXp);
-      m.lecons.forEach((l, i) => { if (estVue(l.id) && !m.introduction && !m.bonus) x += parts[i]; });
+      if (!m.introduction && !m.bonus) x += D().xpGagnes(m, estVue, partsXp);
     });
     mods().forEach((m) => {
       if (moduleFini(m) && !m.introduction && !m.bonus) x += estCert(m) ? XP_CERT : XP_MOD;
@@ -1496,9 +1568,7 @@
    */
   function xpDuModule(m) {
     if (m.introduction || m.bonus || !m.lecons.length) return { gagne: 0, max: 0 };
-    const parts = D().partsAlignees(m, partsXp);
-    let gagne = 0;
-    m.lecons.forEach((l, i) => { if (estVue(l.id)) gagne += parts[i]; });
+    let gagne = D().xpGagnes(m, estVue, partsXp);
     const prime = estCert(m) ? XP_CERT : XP_MOD;
     if (moduleFini(m)) gagne += prime;
     return { gagne, max: XP_MODULE + prime };
@@ -1678,8 +1748,8 @@
        */
       if (estIntro(m)) continue;
       if (!etatModule(m).ouvrable) continue;
-      const ci = m.lecons.findIndex((l) => !estVue(l.id));
-      if (ci > -1) return [mi, ci];
+      const ci = aFaireEnsuite(m);
+      if (ci != null) return [mi, ci];
     }
     return null;
   }
@@ -1946,7 +2016,7 @@
     else if (pr) reprendre = `<button type="button" class="btn btn-gold" data-open="${pr[0]},${pr[1]}">Reprendre ${I.arrow}</button>`;
     else reprendre = `<button type="button" class="btn btn-gold" data-mod="${M.length - 1}">Voir mon certificat ${I.arrow}</button>`;
     const metaReprise = pr
-      ? `<div class="resume-meta">Prochaine étape : <b>Module ${txt(M[pr[0]].numero)} · ${txt(M[pr[0]].lecons[pr[1]].titre)}</b></div>`
+      ? `<div class="resume-meta">Prochaine étape : <b>Module ${txt(M[pr[0]].numero)} · ${txt(pr[1] === 'choix' ? M[pr[0]].choix.titre : M[pr[0]].lecons[pr[1]].titre)}</b></div>`
       : '';
     const salut = !faites ? "Ton parcours<br><span class='gold-text'>commence ici.</span>"
       : pct === 100 ? "Parcours<br><span class='gold-text'>terminé.</span>"
@@ -2359,6 +2429,7 @@
                 allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
             : `<p>${txt(messageSansVideo())}</p>`}
         </div>
+        ${mentionsHtml(D().lecon(INTRO_ID))}
         <p class="f-bienvenue__sous">Tu la retrouveras quand tu veux dans
           <strong>Introduction</strong>, avant le module 01.</p>
         <button type="button" class="btn btn-gold" data-fermer>Commencer</button>
@@ -2403,6 +2474,33 @@
    * @param {number|null} ci index du chapitre, ou null pour le premier non vu
    * @param {{seek?:number}} [opts] `seek` : ouvrir la video a cette seconde
    */
+  /**
+   * ── LA MENTION SOUS UNE VIDEO QUI N EST PLUS TOUT A FAIT A JOUR (31/12/2026) ──
+   * Petite et discrète, toujours au même endroit, sous le lecteur. Les textes vivent
+   * dans formation-donnees.js (`MENTIONS`).
+   */
+  const mentionsHtml = (l) => ((l && l.mentions) || []).map((t) => `<p class="lesson-mention">${txt(t)}</p>`).join('');
+
+  /** L ecran « Choisis ta plateforme » : deux cartes cote a cote, une seule a suivre. */
+  function rendreChoix(m) {
+    const p = parcoursDe(m);
+    return `
+      <div class="lesson-head"><div><div class="eyebrow">À toi de choisir</div><h2>${txt(m.choix.titre)}</h2></div></div>
+      <p class="lesson-desc">${txt(m.choix.phrase)}</p>
+      <div class="choix">
+        ${m.choix.options.map((o) => {
+          const ls = m.lecons.filter((l) => l.parcours === o.cle);
+          const f = ls.filter((l) => estVue(l.id)).length;
+          return `<article class="choix__carte ${p === o.cle ? 'choix__carte--prise' : ''}">
+            <div class="choix__tete"><h3>${txt(o.nom)}</h3>${p === o.cle ? '<span class="pill ok">Ta plateforme</span>' : p ? '<span class="pill">Facultatif</span>' : ''}</div>
+            <p>${txt(o.phrase)}</p>
+            <ol>${ls.map((l) => `<li class="${estVue(l.id) ? 'done' : ''}">${txt(l.titre)}</li>`).join('')}</ol>
+            <button type="button" class="btn ${p && p !== o.cle ? 'btn-ghost' : 'btn-gold'}" data-choisir="${txt(o.cle)}">${f === ls.length ? 'Revoir' : p === o.cle || f ? 'Continuer' : 'Choisir'} ${txt(o.nom)}</button>
+          </article>`;
+        }).join('')}
+      </div>`;
+  }
+
   async function rendreModule(mi, ci, opts) {
     // ⚠️ Un examen en cours s arrete quand on change d ecran : ses ecouteurs
     // (clic, pointeur, resize) ne doivent pas survivre a sa zone.
@@ -2438,10 +2536,11 @@
       return;
     }
     if (ci == null) {
-      ci = m.lecons.findIndex((l) => !estVue(l.id));
-      if (ci < 0) ci = 0;
+      ci = aFaireEnsuite(m);
+      if (ci == null) ci = 0;
     }
-    const c = m.lecons[ci];
+    if (ci === 'choix' && !m.choix) ci = 0;
+    const c = ci === 'choix' ? { ecranChoix: true, titre: m.choix.titre } : m.lecons[ci];
     // ⚠️ Changer de chapitre ferme le lecteur, et ecrit sa position une
     // derniere fois. ⛔ Sinon l iframe precedente continuerait de jouer, et
     // d ecrire, sous le nouveau chapitre.
@@ -2449,14 +2548,14 @@
     if (_quizEtat && !c.quiz) { clearTimeout(_quizEtat.minuteurScene); _quizEtat = null; }
     _vueCourante = { nom: 'module', mi, ci };
     _moduleCourant = m.numero;
-    _leconCourante = c.id;
+    _leconCourante = c.id || null;
     const d = faitesDe(m);
     const pp = pctDe(m);
-    const fini = estVue(c.id);
+    const fini = c.id ? estVue(c.id) : false;
 
     // ⚠️ La note du chapitre est lue AVANT le rendu : le champ s affiche rempli,
     // et non vide puis rempli, ce qui ferait croire a une note perdue.
-    const note = c.quiz ? '' : await chargerNote(c.id);
+    const note = c.quiz || c.ecranChoix ? '' : await chargerNote(c.id);
 
     /**
      * ⛔ UNE SENTINELLE, PAS `undefined`, ET C EST UNE CORRECTION MESUREE.
@@ -2472,7 +2571,8 @@
      */
     const AUCUN_GROUPE = Symbol('aucun');
     let groupePose = AUCUN_GROUPE;
-    const liste = m.lecons.map((ch, k) => {
+    const plateforme = parcoursDe(m);
+    const ligneDe = (ch, k) => {
       let g = '';
       if ((ch.groupe || null) !== groupePose) {
         if (m.lecons.some((l) => l.groupe)) {
@@ -2490,14 +2590,23 @@
       const r = ch.quiz ? _quiz[m.cle] : null;
       const sous = ch.quiz
         ? (dn ? `Réussi · ${r.score} / ${r.total} · +${xpDe(ch.id)} XP`
-          : verrou ? `Après les ${comptes(m).length - 1} chapitres · +${xpDe(ch.id)} XP`
+          : verrou ? `Après les ${rangDe(m, ch).sur - 1} chapitres · +${xpDe(ch.id)} XP`
             : (r ? `Dernier essai ${r.score} / ${r.total} · +${xpDe(ch.id)} XP` : `${ch.questions} questions · +${xpDe(ch.id)} XP`))
         : ch.bonus ? (dn ? 'Bonus · vu' : 'Bonus · hors XP')
+        : ch.parcours && !gainDe(m, ch) ? (dn ? 'Terminé' : 'Facultatif')
         : (dn ? `Terminé · +${xpDe(ch.id)} XP` : `+${xpDe(ch.id)} XP`);
       return `${g}<button type="button" class="chap ${dn ? 'done' : ''} ${ch.quiz ? 'chap--quiz' : ''} ${verrou ? 'chap--verrou' : ''}" data-chap="${k}" ${k === ci ? 'aria-current="true"' : ''}>
-        <span class="dot">${dn ? I.check : verrou ? I.lock : ch.quiz ? '?' : ch.bonus ? 'B' : String(comptes(m).indexOf(ch) + 1).padStart(2, '0')}</span>
+        <span class="dot">${dn ? I.check : verrou ? I.lock : ch.quiz ? '?' : ch.bonus ? 'B' : String(rangDe(m, ch).n).padStart(2, '0')}</span>
         <span><span class="t">${txt(ch.titre)}</span><br><span class="s">${sous}</span></span></button>`;
-    }).join('');
+    };
+    /* Module au choix : les chapitres communs, le choix, la plateforme retenue, le quiz,
+       puis l'autre plateforme, facultative. ⚠️ `data-chap` garde l'index de `m.lecons`. */
+    const ligneChoix = () => `<button type="button" class="chap chap--choix" data-choix-ecran="${mi}" ${c.ecranChoix ? 'aria-current="true"' : ''}>
+        <span class="dot">${I.arrow}</span>
+        <span><span class="t">${plateforme ? `Tu suis ${txt(nomParcours(m, plateforme))}` : txt(m.choix.titre)}</span><br><span class="s">${plateforme ? 'Changer d’avis' : 'TradingView ou Tradovate'}</span></span></button>`;
+    const liste = !m.choix ? m.lecons.map(ligneDe).join('')
+      : marche(m, null, true).map((k) => (k === 'choix' ? ligneChoix() : ligneDe(m.lecons[k], k))).join('')
+        + (plateforme ? m.choix.options.filter((o) => o.cle !== plateforme).map((o) => `<div class="chap-group">${txt(o.nom)} · facultatif</div>${m.lecons.map((l, k) => (l.parcours === o.cle ? ligneDe(l, k) : '')).join('')}`).join('') : '');
 
     /**
      * ── ⚠️ PRECEDENT ET SUIVANT TRAVERSENT LES MODULES, VERROUS COMPRIS ──────
@@ -2508,10 +2617,12 @@
      */
     // ⛔ L Introduction n est le precedent de personne : elle a sa carte.
     const modPrec = mi > 0 && !estIntro(M[mi - 1]) ? M[mi - 1] : null;
-    const prec = ci > 0 ? [mi, ci - 1]
+    const pas = m.choix ? marche(m, c.parcours, !!c.ecranChoix) : m.lecons.map((l, k) => k);
+    const ou = pas.indexOf(ci);
+    const prec = ou > 0 ? [mi, pas[ou - 1]]
       : (modPrec && modPrec.lecons.length && etatModule(modPrec).ouvrable ? [mi - 1, modPrec.lecons.length - 1] : null);
     const modSuiv = M[mi + 1];
-    const suiv = ci < m.lecons.length - 1 ? [mi, ci + 1]
+    const suiv = ou < pas.length - 1 ? [mi, pas[ou + 1]]
       : (modSuiv && modSuiv.lecons.length && etatModule(modSuiv).ouvrable ? [mi + 1, 0] : null);
     /** La navigation ENTRE modules, en tete : le precedent, le suivant, et leur etat. */
     const navModule = (x, k, sens) => {
@@ -2541,16 +2652,16 @@
      * a ses questions, et c est sa reussite qui le marque. Tout le reste de la
      * page (liste, en-tete, navigation) est identique : c est un chapitre.
      */
-    const colonne = c.quiz ? rendreQuiz(m, c, mi, ci) : `
+    const colonne = c.ecranChoix ? rendreChoix(m) : c.quiz ? rendreQuiz(m, c, mi, ci) : `
         <!-- ⚠️ LE TITRE ET LA DESCRIPTION AU-DESSUS DE LA VIDEO, retour de
              Nadir du 14/10 : on lit de quoi parle le chapitre, puis on
              regarde. Le bouton « Marquer comme terminé » reste avec le titre. -->
         <div class="lesson-head">
-          <div><div class="eyebrow">${c.bonus ? `Bonus du module ${txt(m.numero)} · hors XP` : `Chapitre ${comptes(m).indexOf(c) + 1} sur ${comptes(m).length}`}</div><h2>${txt(c.titre)}</h2></div>
+          <div><div class="eyebrow">${c.bonus ? `Bonus du module ${txt(m.numero)} · hors XP` : c.parcours && plateforme && c.parcours !== plateforme ? `${txt(nomParcours(m, c.parcours))} · facultatif` : `Chapitre ${rangDe(m, c).n} sur ${rangDe(m, c).sur}${c.parcours ? ` · ${txt(nomParcours(m, c.parcours))}` : ''}`}</div><h2>${txt(c.titre)}</h2></div>
           <div class="lesson-actions">
             ${fini
               ? `<button type="button" class="btn btn-ghost" data-undo>${I.check} Terminé · annuler</button>`
-              : `<button type="button" class="btn btn-gold ${pretAValider(c.id) ? '' : 'btn--attend'}" data-complete ${pretAValider(c.id) ? '' : 'disabled'}>${I.check} Marquer comme terminé ${c.bonus ? '' : `<span class="mono" style="opacity:.75">+${xpDe(c.id)} XP</span>`}</button>`}
+              : `<button type="button" class="btn btn-gold ${pretAValider(c.id) ? '' : 'btn--attend'}" data-complete ${pretAValider(c.id) ? '' : 'disabled'}>${I.check} Marquer comme terminé ${c.bonus || !gainDe(m, c) ? '' : `<span class="mono" style="opacity:.75">+${gainDe(m, c)} XP</span>`}</button>`}
           </div>
         </div>
         <!-- ⚠️ Pourquoi le bouton attend : dit en clair, avec le compte. -->
@@ -2573,9 +2684,10 @@
                    const s = p && !fini ? Number(p.progress_seconds) || 0 : 0;
                    return s > 5 ? `<small class="screen__reprise">Reprendre à ${duree(s)}</small>` : '';
                  })()}`
-              : `<strong style="font-size:17px">${txt(c.titre)}</strong><small>${txt(messageSansVideo())}</small>`}
+              : `<strong style="font-size:17px">${txt(c.titre)}</strong><small>${txt(c.attente ? 'Cette vidéo arrive. Elle n’est pas encore en place.' : messageSansVideo())}</small>`}
           </div></div>
         </div>
+        ${mentionsHtml(c)}
         <div class="card notes">
           <h4>Mes notes</h4>
           <label for="formationNote" style="position:absolute;left:-9999px">Notes du chapitre</label>
@@ -2630,11 +2742,11 @@
     ${piedDePage()}`;
 
     animerBarres();
-    dessinerChart(mi * 31 + ci * 7 + 3);
+    dessinerChart(mi * 31 + (Number(ci) || 0) * 7 + 3);
     majNav('modules');
     majChip();
     mesurerEnTete();
-    if (!c.quiz) brancherNotes(c.id);
+    if (!c.quiz && !c.ecranChoix) brancherNotes(c.id);
     window.scrollTo({ top: 0 });
     /* ⚠️ 30/11/2026, téléphone : l en-tete du module (titre, description,
        progression, modules voisins) fait environ 900 px a 390 px de large.
@@ -2728,19 +2840,19 @@
           <button type="button" class="btn btn-ghost" data-quiz-commencer>${c.examen ? 'Repasser l’examen' : 'Refaire le quiz'}</button>
         </div>`;
     } else if (!quizOuvert(m)) {
-      const prochainCi = m.lecons.findIndex((l) => !l.quiz && !estVue(l.id));
+      const prochainCi = aFaireEnsuite(m);
       corps = `
         <div class="quiz__verrou">
           <span class="cond__cadenas" aria-hidden="true">${I.lock}</span>
-          <h3>Le quiz s’ouvre après les ${comptes(m).length - 1} chapitres.</h3>
+          <h3>Le quiz s’ouvre après les ${rangDe(m, c).sur - 1} chapitres.</h3>
           <p>Il t’en reste <b>${reste}</b> à terminer. Les ${c.questions} questions portent sur ce que les vidéos disent : regarde-les d’abord.</p>
-          ${prochainCi >= 0 ? `<button type="button" class="btn btn-gold" data-open="${mi},${prochainCi}">Reprendre « ${txt(m.lecons[prochainCi].titre)} » ${I.arrow}</button>` : ''}
+          ${prochainCi === 'choix' ? `<button type="button" class="btn btn-gold" data-choix-ecran="${mi}">${txt(m.choix.titre)} ${I.arrow}</button>` : prochainCi != null && !m.lecons[prochainCi].quiz ? `<button type="button" class="btn btn-gold" data-open="${mi},${prochainCi}">Reprendre « ${txt(m.lecons[prochainCi].titre)} » ${I.arrow}</button>` : ''}
         </div>`;
     } else if (c.examen && window.FormationExamen) {
       // ⚠️ Le chapitre rapporte sa part (XP_MODULE sur un seul chapitre) PLUS la prime de certification : c est ce que xpTotal() ajoutera, le bouton dit le meme chiffre.
       corps = window.FormationExamen.entree({ donnees: CERT(), certification: true, xp: xpDe(c.id) + XP_CERT, dernier: r ? { score: r.score, total: r.total, date: dateCourte(r.derniere) } : null });
     } else if (c.moteur && window.FormationExamen) {
-      corps = window.FormationExamen.entree({ donnees: QUIZ()[m.cle], xp: xpDe(c.id), dernier: r ? { score: r.score, total: r.total, date: dateCourte(r.derniere) } : null });
+      corps = window.FormationExamen.entree({ donnees: donneesQuiz(m), xp: xpDe(c.id), dernier: r ? { score: r.score, total: r.total, date: dateCourte(r.derniere) } : null });
     } else {
       corps = `
         <div class="quiz__entree">
@@ -2752,7 +2864,7 @@
     }
     return `
       <div class="lesson-head">
-        <div><div class="eyebrow">${c.examen ? 'Certification Trader 360' : `Chapitre ${comptes(m).indexOf(c) + 1} sur ${comptes(m).length} · Quiz`}</div><h2>${txt(c.titre)}</h2></div>
+        <div><div class="eyebrow">${c.examen ? 'Certification Trader 360' : `Chapitre ${rangDe(m, c).n} sur ${rangDe(m, c).sur} · Quiz`}</div><h2>${txt(c.titre)}</h2></div>
       </div>
       <div class="card quiz" id="quizZone" data-module="${txt(m.cle)}">${corps}</div>`;
   }
@@ -2762,7 +2874,7 @@
     const m = mods()[mi];
     const c = m && m.lecons[ci];
     if (c && c.examen) { commencerExamen(mi, ci, m, c); return; }
-    const Q = QUIZ()[m && m.cle];
+    const Q = m && donneesQuiz(m);
     if (!c || !c.quiz || !Q) return;
     if (c.moteur) {
       if (!quizOuvert(m) && !quizReussi(m.cle)) { toast(I.lock, 'Termine d’abord les chapitres vidéo.'); return; }
@@ -2950,7 +3062,7 @@
     if (!e || !e.resultat || !zone) return;
     if (e.examen && window.FormationExamen) {
       const m = mods()[e.mi];
-      window.FormationExamen.rendreResultat(zone, { ...contexteExamen(), donnees: e.certification ? CERT() : QUIZ()[m.cle], certification: !!e.certification, numero: m.numero, resultat: e.resultat.detail, ok: e.resultat.ok, dejaFini: e.resultat.av.fini });
+      window.FormationExamen.rendreResultat(zone, { ...contexteExamen(), donnees: e.certification ? CERT() : donneesQuiz(m), certification: !!e.certification, numero: m.numero, resultat: e.resultat.detail, ok: e.resultat.ok, dejaFini: e.resultat.av.fini });
       return;
     }
     const m = mods()[e.mi];
@@ -3444,7 +3556,7 @@
     const M = mods();
     const m = M[mi];
     const c = m.lecons[ci];
-    const gain = xpDe(c.id);
+    const gain = gainDe(m, c);
     const xpApres = xpTotal();
     const nivApres = niveauCourant();
     const finiMaintenant = !av.fini && moduleFini(m);
@@ -3536,8 +3648,8 @@
       else if (!palier) toast(`<span class="xp">+${gain} XP</span>`, `${txt(c.titre)} terminé`);
 
       // Et on enchaine sur le chapitre suivant, comme avant.
-      const nx = m.lecons.findIndex((ch, k) => k > ci && !estVue(ch.id));
-      await rendreModule(mi, nx > -1 ? nx : ci);
+      const nx = aFaireEnsuite(m, ci);
+      await rendreModule(mi, nx != null ? nx : ci);
     } finally {
       document.removeEventListener('click', sauter, { capture: true });
       _scene.enCours = false;
@@ -3561,14 +3673,14 @@
     const nivApres = niveauCourant();
     const b = finiMaintenant ? badgeDeModule(m.cle) : null;
     const bouts = [];
-    if (xpDe(c.id)) bouts.push(`+${xpDe(c.id)} XP`);
+    if (gainDe(m, c)) bouts.push(`+${gainDe(m, c)} XP`);
     if (b) bouts.push(`badge « ${b.t} » obtenu`);
     const palier = nivApres.cle !== av.niveau;
     if (palier) bouts.push(`niveau ${nivApres.nom}`);
     if (finiMaintenant || palier) rendreAccueil(b ? 'badges' : 'accueil');
     else {
-      const nx = m.lecons.findIndex((ch, k) => k > ci && !estVue(ch.id));
-      await rendreModule(mi, nx > -1 ? nx : ci);
+      const nx = aFaireEnsuite(m, ci);
+      await rendreModule(mi, nx != null ? nx : ci);
     }
     toast(I.check, `${txt(c.titre)} terminé${bouts.length ? ` · ${bouts.join(' · ')}` : ''}`);
   }
@@ -3908,7 +4020,7 @@
   document.addEventListener('click', (e) => {
     const racine = $('formationApp');
     if (!racine || !racine.contains(e.target)) return;
-    const t = e.target.closest('[data-go],[data-mod],[data-open],[data-chap],[data-complete],[data-undo],[data-export],[data-bienvenue],[data-son],[data-lire],[data-quiz-commencer],[data-quiz-suiv],[data-quiz-prec],[data-rep],[data-quiz-scene],[data-quiz-reecrire],[data-quiz-module],[data-rejouer],[data-theme-btn],[data-certificat],[data-lever-delai]');
+    const t = e.target.closest('[data-go],[data-mod],[data-open],[data-choix-ecran],[data-choisir],[data-chap],[data-complete],[data-undo],[data-export],[data-bienvenue],[data-son],[data-lire],[data-quiz-commencer],[data-quiz-suiv],[data-quiz-prec],[data-rep],[data-quiz-scene],[data-quiz-reecrire],[data-quiz-module],[data-rejouer],[data-theme-btn],[data-certificat],[data-lever-delai]');
     if (!t) return;
     // ⛔ LA CARTE INTRODUCTION OUVRE LA VIDEO DE BIENVENUE, forcee : c est le
     // moyen d y revenir apres l avoir fermee a la premiere connexion.
@@ -3951,11 +4063,22 @@
     if (t.dataset.go) { aller(t.dataset.go); return; }
     if (t.dataset.mod != null) { rendreModule(Number(t.dataset.mod), null); return; }
     if (t.dataset.open) {
-      const [a, b] = t.dataset.open.split(',').map(Number);
+      const [a, b] = t.dataset.open.split(',').map((x) => (x === 'choix' ? x : Number(x)));
       // ⚠️ `data-seek` : depuis le resultat d un quiz, la video s ouvre AU
       // PASSAGE a revoir, en secondes.
       const seek = t.dataset.seek != null ? Number(t.dataset.seek) : null;
       rendreModule(a, b, seek != null && Number.isFinite(seek) ? { seek } : undefined);
+      return;
+    }
+    if (t.dataset.choixEcran != null) { rendreModule(Number(t.dataset.choixEcran), 'choix'); return; }
+    if (t.dataset.choisir) {
+      const mi = _vueCourante.mi;
+      const m = mods()[mi];
+      if (!m || !m.choix) return;
+      noterChoix(m, t.dataset.choisir);
+      const siens = m.lecons.map((l, k) => k).filter((k) => m.lecons[k].parcours === t.dataset.choisir);
+      const aVoir = siens.find((k) => !estVue(m.lecons[k].id));
+      rendreModule(mi, aVoir != null ? aVoir : siens[0]);
       return;
     }
     if (t.dataset.chap != null) { rendreModule(_vueCourante.mi, Number(t.dataset.chap)); return; }
@@ -4059,6 +4182,7 @@
       // ⚠️ Lot 18 : les modules COMPOSES (quiz en dernier chapitre), l etat
       // d une lecon, et les deux lectures de base, pour que la sonde mesure
       // ce que l ecran lit.
+      choixNote, noterChoix, parcoursDe, aFaireEnsuite, donneesQuiz, gainDe, pctDe, nbFaites,
       mods, estVue, quizOuvert, videosRestantes, seuilDe, trouverLecon,
       videos: () => _videos, quiz: () => _quiz, lb: () => _lb, niveauAcquis, quizManquantsAvant,
       pretAValider, secondesRequises, secondesVues, SEUIL_LECTURE,

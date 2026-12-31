@@ -137,7 +137,7 @@
     const tl = total();
     const av = a.avancement || [];
     const seaux = [0, 0, 0, 0];
-    av.forEach((x) => { const p = tl ? x.vues / tl : 0; seaux[p >= 1 ? 3 : p >= .5 ? 2 : p > 0 ? 1 : 0] += 1; });
+    av.forEach((x) => { const p = tl ? Math.min(1, x.vues / tl) : 0; seaux[p >= 1 ? 3 : p >= .5 ? 2 : p > 0 ? 1 : 0] += 1; });
     const moy = av.length && tl ? Math.round(av.reduce((s, x) => s + x.vues, 0) / av.length / tl * 100) : 0;
     z.innerHTML = `
       <div class="bo-kpis">
@@ -221,7 +221,7 @@
             const structure = !!(q.reponses && !Array.isArray(q.reponses));
             const repQ = structure ? ((q.reponses && q.reponses.questions) || []) : (q.reponses || []);
             const repE = structure ? ((q.reponses && q.reponses.exercices) || []) : [];
-            const ligneQ = (r) => { const qq = ((def && def.questions) || []).find((x) => x.id === r.id); if (!qq) return `<li>${txt(r.id)}</li>`; const ok = r.choisie === r.bonne; return `<li class="${ok ? 'ok' : 'ko'}"><b>${txt(qq.enonce)}</b><br>Réponse : ${txt(qq.options[r.choisie] != null ? qq.options[r.choisie] : '(aucune)')}${ok ? '' : `<br><em>Attendu : ${txt(qq.options[r.bonne])}</em>`}</li>`; };
+            const ligneQ = (r) => { const qq = (def ? window.FormationDonnees.questionsDe(def) : []).find((x) => x.id === r.id); if (!qq) return `<li>${txt(r.id)}</li>`; const ok = r.choisie === r.bonne; return `<li class="${ok ? 'ok' : 'ko'}"><b>${txt(qq.enonce)}</b><br>Réponse : ${txt(qq.options[r.choisie] != null ? qq.options[r.choisie] : '(aucune)')}${ok ? '' : `<br><em>Attendu : ${txt(qq.options[r.bonne])}</em>`}</li>`; };
             const ligneE = (r) => { const ex = ((def && def.exercices) || []).find((x) => x.id === r.id); const titre = ex ? ex.titre : r.id; const detailE = r.type === 'reperer' ? `choisi ${txt(r.choix || 'rien')} · attendu ${txt(r.cible || '')}` : r.type === 'zone' ? `bande posée à ${txt(r.bande != null ? r.bande.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) : '·')}, attendu ${txt(Number(r.attendu).toLocaleString('fr-FR', { minimumFractionDigits: 2 }))}` : `coché ${(r.coches || []).map((i) => (ex && ex.candidats.find((c) => c.i === i) || {}).lettre || i).join(', ') || 'rien'} · attendu ${(r.bons || []).map((i) => (ex && ex.candidats.find((c) => c.i === i) || {}).lettre || i).join(', ')}`; return `<li class="${r.ok ? 'ok' : 'ko'}"><b>${txt(titre)}</b> (${r.ok ? `${def ? def.points_par_exercice : 5} points` : '0 point'})<br>${detailE}</li>`; };
             const detail = _evalOuvert === q.id && def ? `<tr class="am-quiz-detail"><td colspan="6">${repE.length ? `<p class="bo-source" style="margin:0 0 6px"><b>Exercices sur graphique</b></p><ol class="am-reponses">${repE.map(ligneE).join('')}</ol><p class="bo-source" style="margin:10px 0 6px"><b>Questions</b></p>` : ''}<ol class="am-reponses">${repQ.map(ligneQ).join('')}</ol></td></tr>` : '';
             return `<tr><td><b>${txt(q.eleve.nom || 'Nom non renseigné')}</b><br><small style="color:var(--text-soft)">${txt(q.eleve.email)}</small></td><td>${cert ? 'Certification Trader 360 : examen final' : `Quiz Trader 360 : Module ${txt(q.module_cle)}`}${def && !cert ? `<br><small style="color:var(--text-soft)">${txt(def.titre || '')}</small>` : cert ? '<br><small style="color:var(--text-soft)">questions et exercices sur graphique</small>' : ''}</td><td>${txt(dateFr(q.created_at, true))}</td><td><span class="bo-pill ${q.reussi ? 'bo-pill--ok' : 'bo-pill--non'}">${q.reussi ? 'Réussie' : 'Non réussie'}</span></td><td><b>${q.score} / ${q.total}</b> (${q.total ? Math.round(q.score / q.total * 100) : 0} %)</td><td><button type="button" class="bo-oeil" data-eval="${txt(q.id)}" title="Voir ses réponses">&#128065;</button></td></tr>${detail}`;
@@ -265,10 +265,10 @@
     const vus = new Set(lecons || []);
     const quiz = new Set(quizReussis || []);
     // ⛔ La règle « module terminé » unique (formation-donnees.js) : un quiz réussi suffit.
-    const modules = M.filter((m) => !m.introduction && m.lecons.length).map((m) => ({ m, n: m.lecons.filter((l) => !l.bonus && vus.has(l.id)).length, t: m.lecons.filter((l) => !l.bonus).length, fini: FD.moduleTermine(m, (id) => vus.has(id), (cle) => quiz.has(cle)) }));
+    const modules = M.filter((m) => !m.introduction && m.lecons.length).map((m) => ({ m, n: FD.leconsAFaire(m, (id) => vus.has(id)).filter((l) => vus.has(l.id)).length, t: FD.leconsAFaire(m, (id) => vus.has(id)).length, fini: FD.moduleTermine(m, (id) => vus.has(id), (cle) => quiz.has(cle)) }));
     const finis = modules.filter((x) => x.fini);
     const cert = finis.some((x) => x.m.cle === '10');
-    return { modules, finis, cert, vus: vus.size };
+    return { modules, finis, cert, vus: FD ? FD.vuesComptees(vus) : vus.size };
   }
   CHARGEURS['academie/diplomes'] = async () => {
     const z = $('boDiplomes');

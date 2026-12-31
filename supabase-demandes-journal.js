@@ -195,7 +195,7 @@
           <tbody>
             ${data.map((e) => {
               const q = depuisQuand(e.derniere_activite);
-              const pct = total ? Math.round((e.lecons_vues / total) * 100) : 0;
+              const pct = total ? Math.min(100, Math.round((e.lecons_vues / total) * 100)) : 0;
               return `<tr>
                 <td>${txt(e.name || e.email || e.user_id)}</td>
                 <td>

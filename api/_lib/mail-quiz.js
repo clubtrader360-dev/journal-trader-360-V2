@@ -68,7 +68,7 @@ export function mailResultatQuiz(r, { prenom, origine, logo }, S = structure()) 
   const seuil = Q.seuil ?? null;
 
   // Les questions ratées, avec le conseil et le passage à revoir.
-  const parId = new Map((Q.questions || []).map((q) => [q.id, q]));
+  const parId = new Map((D.questionsDe ? D.questionsDe(Q) : (Q.questions || [])).map((q) => [q.id, q]));
   const fautes = reponsesQuestions(r.reponses).filter((x) => x && x.choisie !== x.bonne).map((x) => parId.get(x.id)).filter(Boolean);
   const exercicesRates = (r.reponses && Array.isArray(r.reponses.exercices)) ? r.reponses.exercices.filter((x) => x && x.ok === false).length : 0;
   const lignesFautes = fautes.slice(0, 8).map((q) => {

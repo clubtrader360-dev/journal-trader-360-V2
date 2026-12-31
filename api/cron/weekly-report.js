@@ -206,9 +206,9 @@ async function lireProgressionFormation(supabase, uuid) {
   // ⚠️ `D` est soit utilisable, soit `null` : la verification a eu lieu au
   // chargement, une fois, plutot qu a chaque appel.
   const total = D ? D.total() : 0;
-  const suivante = D ? (D.SUITE.find((l) => !vues.has(l.id)) || null) : null;
+  const suivante = D ? D.prochaine((id) => vues.has(id)) : null;
   return {
-    vues: vues.size,
+    vues: D ? Math.min(total, D.vuesComptees(vues)) : vues.size,
     total,
     suivante: suivante ? `Module ${suivante.module} · ${suivante.titre}` : null,
   };

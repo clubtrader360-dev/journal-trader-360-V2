@@ -33,7 +33,7 @@ Conseil : La plateforme analyse et envoie, le broker détient et exécute. Les d
 
 ## Q2 · Chapitre 4.1 · choix unique
 
-**Pourquoi Manu déconseille-t-il les brokers Market Maker ?**
+**Pourquoi Emmanuel déconseille-t-il les brokers Market Maker ?**
 
 - Leurs commissions sont trop élevées.
 - Ils ne proposent pas de CFD.
@@ -63,7 +63,7 @@ Conseil : Les CFD reproduisent le prix d'un actif hors marché, avec des cotatio
 - Faux ✅
 
 Renvoi : `m04-l1`, entre 1 et 2 minutes.
-Conseil : Tradovate n'offre qu'une démo de quatorze jours environ. C'est l'une des raisons pour lesquelles on apprend sur TradingView, gratuit et illimité.
+Conseil : Tradovate n'offre qu'une démo de quatorze jours environ. Pendant ces quatorze jours, note tout dans ton journal Trader 360, tu garderas la trace de ton travail.
 
 ## Q5 · Chapitre 4.2.1 · choix unique
 
@@ -94,7 +94,7 @@ Conseil : Deux, et c'est suffisant : l'indicateur Trader 360, qui regroupe tout,
 **Où trouve-t-on le code de l'indicateur Trader 360 à coller dans l'éditeur Pine ?**
 
 - Sur le site de TradingView, dans la bibliothèque publique.
-- Dans le salon Discord « Code indicateur Club Trader 360 ». ✅
+- Dans la communauté, salon Bibliothèque, onglet « Code de l'indicateur ». ✅
 - Dans les réglages de TradingView, il est préinstallé.
 - Dans l'onglet Trade de TradingView.
 
