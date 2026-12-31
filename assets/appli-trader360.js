@@ -74,6 +74,13 @@
   #t360Admin .msg p b{color:#fff}
   #t360Admin .msg p.titre{font-weight:700;color:${OR}}
   #t360Admin .msg pre{margin:6px 0;white-space:pre-wrap;word-break:break-word;font:12.5px/1.55 "JetBrains Mono","SF Mono",ui-monospace,monospace;color:#d9d9dc;background:rgba(255,255,255,.03);border-radius:8px;padding:10px}
+  /* 31/12, 0h55 (Manu) : glisser un message vers la gauche montre « Supprimer ». */
+  #t360Admin .glisse{position:relative;border-radius:12px;overflow:hidden;margin-bottom:10px}
+  #t360Admin .glisse .msg{margin:0;background:#0c0c0d;position:relative;z-index:1;touch-action:pan-y;transition:transform .28s cubic-bezier(.16,1,.3,1)}
+  #t360Admin .glisse.suit .msg{transition:none}
+  #t360Admin .glisse .suppr{position:absolute;top:1px;right:1px;bottom:1px;width:104px;border:0;border-radius:0 11px 11px 0;background:#ef4444;color:#fff;font:600 14.5px/1 Inter,sans-serif;cursor:pointer;visibility:hidden}
+  #t360Admin .glisse.bouge .suppr{visibility:visible}
+  #t360Admin .glisse.part{transition:max-height .28s cubic-bezier(.16,1,.3,1),margin .28s cubic-bezier(.16,1,.3,1),opacity .2s cubic-bezier(.16,1,.3,1);max-height:0!important;margin-bottom:0;opacity:0}
   #t360Admin .vide{color:#9b9b9f;font-size:14px}
   html.t360-appli .formation-deconnexion,html.t360-appli .logoutBtn{background:rgba(220,60,60,.14)!important;border:1px solid rgba(220,60,60,.35)!important;color:#f1b4b4!important;border-radius:10px}
   html.t360-appli .formation-deconnexion:hover,html.t360-appli .logoutBtn:hover{background:rgba(220,60,60,.22)!important}
@@ -763,8 +770,9 @@
     const t = await jeton(); if (!t) return;
     try {
       const r = await fetch('/api/app/admin', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' }); if (!r.ok) return;
-      const d = await r.json(); ADMIN.sections = d.sections || [];
+      const d = await r.json();
       if (window.T360AdminVus) await window.T360AdminVus.tirer(); // 14/12 : lu sur un autre appareil = lu ici aussi
+      ADMIN.sections = window.T360AdminVus ? window.T360AdminVus.garder(d.sections || []) : d.sections || []; // 31/12 : sans les messages supprimés
       // Première fois : on part de maintenant, pas de tout l'historique en non lu.
       const vus = vusAdmin(); let change = false;
       ADMIN.sections.forEach((sec) => { if (!vus[sec.cle]) { vus[sec.cle] = (sec.messages[0] && sec.messages[0].id) || '0'; change = true; } });
@@ -777,7 +785,7 @@
     const p = $('t360PAdmin'); if (p) { p.hidden = !total; p.textContent = total > 99 ? '99+' : String(total); }
     document.querySelectorAll('[data-ac-admin-nb]').forEach((x) => { x.hidden = !total; x.textContent = total > 99 ? '99+' : String(total); });
     badgeIcone('admin', estCoach() ? total : 0);
-    if ($('t360Admin') && $('t360Admin').classList.contains('ouvert')) rendreAdmin();
+    if ($('t360Admin') && $('t360Admin').classList.contains('ouvert') && !$('t360Admin').querySelector('.glisse.bouge')) rendreAdmin(); // pas pendant un glissement
   }
   // Le texte Discord à la police de la DA : Inter, blocs de code en JetBrains Mono, titres « # » en or, **gras**.
   function rendreTexte(t) {
@@ -791,6 +799,38 @@
     }).join('');
   }
   function ouvrirAdmin() { if (!estCoach()) return; poserBoutonAdmin(); if (!$('t360Admin')) return; $('t360Admin').classList.add('ouvert'); rendreAdmin(); chargerAdmin(); }
+  /* 31/12, 0h55 (Manu) : « En glissant dessus fais que j'aie cette option ». Le geste de Mail sur l'iPhone : le message suit
+     le doigt vers la gauche, « Supprimer » apparaît, un appui supprime. Un appui ailleurs ou un glissement à droite referme. */
+  function glisserMessages(zone) {
+    const L = 104; const boites = [...zone.querySelectorAll('.glisse')];
+    const poser = (g, x) => { g.dataset.x = x; g.querySelector('.msg').style.transform = x ? 'translateX(' + x + 'px)' : ''; if (x) g.classList.add('bouge'); };
+    const fermer = (g) => { if (!g.classList.contains('bouge')) return; poser(g, 0); setTimeout(() => { if (!+g.dataset.x) g.classList.remove('bouge'); }, 280); };
+    boites.forEach((g) => {
+      const m = g.querySelector('.msg'); let d = null, avale = false;
+      m.addEventListener('pointerdown', (e) => { if (e.button) return; boites.forEach((x) => { if (x !== g) fermer(x); }); avale = false; d = { x: e.clientX, y: e.clientY, de: +g.dataset.x || 0, sens: 0, id: e.pointerId }; });
+      m.addEventListener('pointermove', (e) => {
+        if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
+        if (!d.sens) { if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return; if (Math.abs(dx) <= Math.abs(dy)) { d = null; return; } d.sens = 1; g.classList.add('suit'); try { m.setPointerCapture(d.id); } catch {} }
+        poser(g, Math.round(Math.max(-L - 24, Math.min(0, d.de + dx))));
+      });
+      const lacher = (e) => {
+        if (!d) return; const f = d; d = null; g.classList.remove('suit');
+        if (!f.sens) { if (f.de && e.type === 'pointerup') { avale = true; fermer(g); } return; }
+        avale = true; const x = +g.dataset.x || 0;
+        if (f.de ? x < -L * .75 : x < -L * .4) poser(g, -L); else { g.classList.add('bouge'); fermer(g); }
+      };
+      m.addEventListener('pointerup', lacher); m.addEventListener('pointercancel', lacher);
+      // La fin d'un glissement ne doit pas ouvrir Claude par l'étoile.
+      m.addEventListener('click', (e) => { if (avale) { avale = false; e.stopPropagation(); e.preventDefault(); } }, true);
+      const b = g.querySelector('.suppr'); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) poser(g, -L); });
+      b.addEventListener('click', () => {
+        const id = g.dataset.msg; if (window.T360AdminVus) window.T360AdminVus.supprimer(id);
+        ADMIN.sections = ADMIN.sections.map((x) => x.messages && x.messages.some((y) => y.id === id) ? Object.assign({}, x, { messages: x.messages.filter((y) => y.id !== id), nettoyee: true }) : x);
+        g.style.maxHeight = g.offsetHeight + 'px'; void g.offsetHeight; g.classList.add('part');
+        setTimeout(() => { g.classList.remove('bouge'); majAdmin(); }, 300);
+      });
+    });
+  }
   function rendreAdmin() {
     const zone = $('t360Admin').firstElementChild; const vus = vusAdmin();
     const sec = ADMIN.sections.find((x) => x.cle === ADMIN.onglet) || ADMIN.sections[0];
@@ -799,17 +839,17 @@
     h += '</div>' + (window.T360Widgets ? window.T360Widgets.plus : '') + '</div></div>';
     if (!sec) h += '<p class="vide">Chargement…</p>';
     else if (sec.erreur) h += '<p class="vide">Salon illisible pour l’instant (' + esc(sec.erreur) + ').</p>';
-    else if (!sec.messages.length) h += '<p class="vide">' + (sec.cle === 'brief' ? 'Aucun souci sur le Brief.' : 'Rien pour l’instant. Les messages arrivent dès que la source est branchée.') + '</p>';
+    else if (!sec.messages.length) h += '<p class="vide">' + (sec.cle === 'brief' ? 'Aucun souci sur le Brief.' : sec.nettoyee ? 'Plus aucun message ici.' : 'Rien pour l’instant. Les messages arrivent dès que la source est branchée.') + '</p>';
     else {
       // 12/12 (Manu) : étoile Claude en haut à droite des blocs CEO, Rapport et Brief (assets/admin-fil.js).
       const C = window.T360Claude; const etoile = C && C.avecEtoile(sec.cle);
-      sec.messages.forEach((m, i) => { h += '<div class="msg' + (plusRecent(m.id, vus[sec.cle] || '0') ? ' neuf' : '') + (etoile ? ' avec-claude' : '') + '">' + (etoile ? C.etoile(sec.cle, i) : '') + '<time>' + heure(m.ts) + '</time>' + rendreTexte(m.texte) + '</div>'; });
+      sec.messages.forEach((m, i) => { h += '<div class="glisse" data-msg="' + esc(m.id) + '"><button type="button" class="suppr" aria-label="Supprimer ce message">Supprimer</button><div class="msg' + (plusRecent(m.id, vus[sec.cle] || '0') ? ' neuf' : '') + (etoile ? ' avec-claude' : '') + '">' + (etoile ? C.etoile(sec.cle, i) : '') + '<time>' + heure(m.ts) + '</time>' + rendreTexte(m.texte) + '</div></div>'; });
     }
-    zone.innerHTML = h;
+    zone.innerHTML = h; glisserMessages(zone);
     if (sec && sec.messages && window.T360Claude) window.T360Claude.brancher(zone, sec.cle, sec.messages);
     zone.querySelector('.fermer').addEventListener('click', () => $('t360Admin').classList.remove('ouvert')); if (window.T360Widgets) window.T360Widgets.brancher(zone);
     zone.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { ADMIN.onglet = b.dataset.sec; rendreAdmin(); $('t360Admin').scrollTop = 0; }));
-    if (sec && sec.messages[0]) { const v = vusAdmin(); if (v[sec.cle] !== sec.messages[0].id) { v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} if (window.T360AdminVus) window.T360AdminVus.pousser(); const p = $('t360PAdmin'); const total = ADMIN.sections.reduce((n, x) => n + nonVus(x, v), 0); if (p) { p.hidden = !total; p.textContent = String(total); } } }
+    if (sec && sec.messages[0]) { const v = vusAdmin(); if (!v[sec.cle] || plusRecent(sec.messages[0].id, v[sec.cle])) { v[sec.cle] = sec.messages[0].id; try { localStorage.setItem('t360.admin.vu', JSON.stringify(v)); } catch {} if (window.T360AdminVus) window.T360AdminVus.pousser(); const p = $('t360PAdmin'); const total = ADMIN.sections.reduce((n, x) => n + nonVus(x, v), 0); if (p) { p.hidden = !total; p.textContent = String(total); } } }
   }
 
   /* ---------- Démarrage : après la connexion ---------- */
@@ -911,7 +951,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '480'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '483'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }
