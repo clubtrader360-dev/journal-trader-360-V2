@@ -2605,7 +2605,7 @@
         <span class="dot">${I.arrow}</span>
         <span><span class="t">${plateforme ? `Tu suis ${txt(nomParcours(m, plateforme))}` : txt(m.choix.titre)}</span><br><span class="s">${plateforme ? 'Changer d’avis' : 'TradingView ou Tradovate'}</span></span></button>`;
     const liste = !m.choix ? m.lecons.map(ligneDe).join('')
-      : marche(m, null, true).map((k) => (k === 'choix' ? ligneChoix() : ligneDe(m.lecons[k], k))).join('')
+      : marche(m, plateforme || c.parcours, true).map((k) => (k === 'choix' ? ligneChoix() : ligneDe(m.lecons[k], k))).join('')
         + (plateforme ? m.choix.options.filter((o) => o.cle !== plateforme).map((o) => `<div class="chap-group">${txt(o.nom)} · facultatif</div>${m.lecons.map((l, k) => (l.parcours === o.cle ? ligneDe(l, k) : '')).join('')}`).join('') : '');
 
     /**
