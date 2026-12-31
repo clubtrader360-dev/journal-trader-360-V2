@@ -134,7 +134,7 @@
   #t360Bandeau .t360-bd-cloche{grid-column:7;justify-self:end}
   #t360Bandeau .t360-bd-cloche i{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ef4444;color:#fff;font:700 10.5px/17px Inter,sans-serif;font-style:normal;text-align:center}
   html.t360-appli.t360-avec-bandeau .sidebar-toggle{top:calc(env(safe-area-inset-top,0px) + 62px)!important;z-index:2147483000!important;transition:top .35s cubic-bezier(0.16,1,0.3,1)}
-  html.t360-appli.t360-avec-bandeau body.sidebar-open #t360Bandeau{transform:translateY(-100%)}
+  html.t360-appli.t360-avec-bandeau:is(.t360-o-journal,.t360-o-coach) body.sidebar-open #t360Bandeau{transform:translateY(-100%)}
   html.t360-appli.t360-avec-bandeau.t360-bd-cache .sidebar-toggle{top:calc(env(safe-area-inset-top,0px) + 10px)!important}
   html.t360-appli #dashboard.dash-edit [data-block-id]{animation:t360-remue .3s linear infinite alternate}
   html.t360-appli #dashboard.dash-edit [data-block-id]:nth-child(2n){animation-delay:-.13s;animation-duration:.3s}
@@ -496,7 +496,11 @@
     document.addEventListener('click', (e) => { const x = e.target.closest && e.target.closest('#formationApp [data-go="live"]'); if (x) { e.preventDefault(); e.stopImmediatePropagation(); aller('live'); } }, true);
   }
 
-  function marquer(o) { document.querySelectorAll('#t360Barre [data-onglet]').forEach((x) => x.classList.toggle('actif', x.dataset.onglet === o));
+  function marquer(o) {
+    // 31/12 11h34 (Manu, capture) : le menu du journal resté « ouvert » après un changement d onglet gardait le
+    // bandeau du haut caché partout, avec un trou à sa place. Changer d onglet referme ce menu.
+    if (document.body.classList.contains('sidebar-open') && typeof window.closeSidebar === 'function') window.closeSidebar();
+    document.querySelectorAll('#t360Barre [data-onglet]').forEach((x) => x.classList.toggle('actif', x.dataset.onglet === o));
     // 21/12 11h10 (Manu) : le même bandeau, à la même taille, sur tous les onglets sauf le Live (Accueil compris).
     document.documentElement.classList.toggle('t360-avec-bandeau', !!o && o !== 'live');
     document.documentElement.classList.toggle('t360-o-journal', o === 'journal');
