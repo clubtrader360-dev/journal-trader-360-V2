@@ -218,7 +218,9 @@
      * ⚠️ Les identifiants l5, l6, l7 sont neufs : aucun membre ne les a en base.
      */
     { id: 'm04-l5', titre: "Créer ton compte démo Tradovate", parcours: 'tradovate',
-      video: null, provisoire: true, minutes: 2, attente: true,
+      // Validée par Emmanuel le 31/12/2026 à 18h16. Vimeo 1258862484, dans `formation_videos`.
+      video: null, provisoire: true, minutes: 2,
+      lien: { url: 'https://info.tradovate.com/simulated-trading', libelle: 'Ouvrir la page Tradovate' },
       description: "Dans ce chapitre, tu vas ouvrir ta démo Tradovate de 14 jours, sans confondre avec un compte réel." },
     { id: 'm04-l6', titre: "Prendre Tradovate en main", parcours: 'tradovate',
       video: null, provisoire: true, minutes: 8, attente: true,

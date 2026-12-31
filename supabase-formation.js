@@ -2692,6 +2692,7 @@
         <p class="lesson-aide" data-complete-aide ${fini || pretAValider(c.id) ? 'hidden' : ''}>${fini || pretAValider(c.id) ? '' : `Regarde la vidéo pour valider : ${duree(Math.min(secondesVues(c.id), secondesRequises(c.id)))} sur ${duree(secondesRequises(c.id))}.`}</p>
         ${c.description ? `<p class="lesson-desc">${txt(c.description)}</p>` : ''}
         ${c.fichier && c.fichier.url ? `<p class="lesson-fichier"><a class="btn btn-ghost" href="${txt(c.fichier.url)}" target="_blank" rel="noopener" download>${I.dl} ${txt(c.fichier.libelle || 'Télécharger')}</a></p>` : ''}
+        ${c.lien && c.lien.url ? `<p class="lesson-fichier"><a class="btn btn-ghost" href="${txt(c.lien.url)}" target="_blank" rel="noopener">${txt(c.lien.libelle || 'Ouvrir le lien')}</a></p>` : ''}
         ${(c.notes || []).map((n) => `<p class="lesson-note"><b>Note</b><span>${txt(n)}</span></p>`).join('')}
         <!-- ⚠️ L EMPLACEMENT DE LA MAQUETTE, et le lecteur le remplace au
              clic : voir poserLecteur. -->
