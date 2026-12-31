@@ -76,7 +76,7 @@ dire('chaque question Tradovate renvoie à un chapitre Tradovate', V.questions.e
 dire('aucun identifiant de question en double', new Set(D.questionsDe(N.FORMATION_QUIZ['04']).map((q) => q.id)).size === 24);
 /* 6. Les mentions sous les vidéos : exactement les 22 prévues. */
 const avec = D.SUITE.filter((l) => l.mentions).map((l) => l.id).sort();
-const voulues = 'm00-l0 m01-l3 m01-l6 m02-l4 m04-l0 m04-l2 m04-l4 m05-l2 m05-l5 m05-l8 m05-l12 m07-l0 m07-l2 m07-l13 m07-l4 m07-l5 m07-l10 m07-l11 m08-l0 m09-l0 m09-l1 m09-l2'.split(' ').sort();
+const voulues = 'm00-l0 m01-l3 m01-l6 m02-l4 m04-l2 m04-l4 m05-l2 m05-l5 m05-l8 m05-l12 m07-l0 m07-l2 m07-l13 m07-l4 m07-l5 m07-l10 m07-l11 m08-l0 m09-l0 m09-l1 m09-l2'.split(' ').sort();
 dire('21 vidéos portent la mention, pas une de plus', avec.join() === voulues.join(), avec.join());
 dire('7.2 et 7 bis.1 portent aussi leur note Apex', D.lecon('m07-l2').mentions.length === 2 && D.lecon('m07-l10').mentions.length === 2);
 dire('aucun tiret long dans les mentions', !D.SUITE.some((l) => (l.mentions || []).some((t) => /[—–]/.test(t))));
