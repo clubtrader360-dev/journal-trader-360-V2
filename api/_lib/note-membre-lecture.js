@@ -1,6 +1,6 @@
-// Lecture des données de la nouvelle note membre (essai). LECTURE SEULE : aucune ligne écrite en base ni au tableur.
+// Lecture des données de la note des membres. LECTURE SEULE : aucune ligne écrite en base ni au tableur.
 // Le calcul est dans note-membre.js. Une lecture en échec s arrête (jamais une note partielle), sauf le tableur,
-// dont l absence est dite à l écran : ambassadeur et témoignage valent alors 0.
+// dont l absence est dite (tableur_lu: false) : l écran du back-office la montre, tableur et podiums gardent la dernière note valable.
 import { noteMembre, nombre, POIDS, PLAFONDS } from './note-membre.js';
 import { modulesFormation } from './formation-xp.js';
 import { tableurParEmail } from './tableur-par-email.js';
@@ -47,7 +47,8 @@ export function correspond(court, complet) {
 
 /** En pause : la note est gardée, mais ni rang ni podium jusqu au retour (Manu, 27/12/2026, 19h24). */
 export function classer(membres) {
-  const notes = membres.filter((x) => x.note > 0).sort((a, b) => b.note - a.note);
+  // À note égale, la note de travail départage (sinon l ordre de la base décidait du premier).
+  const notes = membres.filter((x) => x.note > 0).sort((a, b) => b.note - a.note || (b.travail || 0) - (a.travail || 0) || String(a.nom).localeCompare(String(b.nom)));
   return { classement: notes.filter((x) => !x.pause).map((x, i) => ({ rang: i + 1, ...x })), en_pause: notes.filter((x) => x.pause), sans_note: membres.length - notes.length };
 }
 
@@ -77,7 +78,7 @@ export async function nouvellesNotes(sb, maintenant = Date.now()) {
     if (!colA || !colT) throw new Error('colonne Ambassadeur ou Témoignage introuvable');
     fiches = t.parEmail;
   } catch (e) {
-    console.warn('[NOTE ESSAI] tableur illisible :', e.message);
+    console.warn('[NOTE] tableur illisible :', e.message);
     alertes.push('Le tableur n\'a pas pu être lu. Ambassadeur et témoignage comptent 0 dans cet affichage.');
   }
 
@@ -93,7 +94,7 @@ export async function nouvellesNotes(sb, maintenant = Date.now()) {
     const q = new Set(gQ(u.uuid).map((x) => String(x.module_cle)));
     const f = fiches && fiches.get(String(u.email || '').trim().toLowerCase());
     if (fiches && !f && gT(u.uuid).some((t) => maintenant - Date.parse(t.trade_date) < 40 * JOUR)) alertes.push(`${u.name || 'Un membre'} trade mais son adresse n'est pas dans le tableur. Ambassadeur et témoignage à 0.`);
-    return { id: u.uuid, complet: u.name, pause: enPause.has(u.uuid), trades: gT(u.uuid), comptes: gA(u.uuid), entrees: gE(u.uuid), checklists: gC(u.uuid),
+    return { id: u.uuid, email: String(u.email || '').replace(/\s+/g, '').toLowerCase(), complet: u.name, pause: enPause.has(u.uuid), trades: gT(u.uuid), comptes: gA(u.uuid), entrees: gE(u.uuid), checklists: gC(u.uuid),
       lives: gL(u.uuid).map((x) => x.jour), payouts: gP(u.uuid).map((x) => x.date), couts: gK(u.uuid).map((x) => x.date),
       modules: [...q].filter((c) => cles.has(c)).length, certifie: !!cert && q.has(String(cert.cle)),
       parrainages: f ? nombre(f.cellules[colA]) : 0, temoignage: f ? nombre(f.cellules[colT]) : 0 };
@@ -117,6 +118,25 @@ export async function nouvellesNotes(sb, maintenant = Date.now()) {
     if (m.entraide && releve && Date.parse(releve.le) - Date.parse(r.au) >= 28 * JOUR) return { m, r: noteMembre({ ...m, entraide: 0 }, aujourdhui, cles.size) };
     return { m, r };
   });
-  return { ...classer(toutes.map((x) => ({ user_id: x.m.id, nom: noms.get(x.m.id) || x.m.complet || 'Membre', ...x.r }))),
+  return { ...classer(toutes.map((x) => ({ user_id: x.m.id, email: x.m.email, complet: x.m.complet || '', nom: noms.get(x.m.id) || x.m.complet || 'Membre', ...x.r }))), tableur_lu: !!fiches,
     poids: POIDS, plafonds: PLAFONDS, entraide_le: releve && releve.le, alertes, le: aujourdhui };
+}
+
+/** Le samedi en cours (heure de Paris), null les autres jours : une photo du podium par samedi. */
+export function samediParis(maintenant = Date.now()) {
+  const jour = new Date(maintenant).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  return new Date(`${jour}T12:00:00Z`).getUTCDay() === 6 ? jour : null;
+}
+
+/** Le classement tel que le salon Podiums l affiche et l archive. */
+export const pourPodium = (classement) => classement.slice(0, 10).map((x) => ({ rang: x.rang, score: x.note, user_id: x.user_id, nom: x.nom }));
+
+/** La photo du samedi : la première gagne, celle du podium de 8h. */
+export async function photographier(sb, classement, maintenant = Date.now()) {
+  const semaine = samediParis(maintenant);
+  // L aperçu partage la base : il n archive jamais un podium.
+  if (!semaine || !classement.length || process.env.VERCEL_ENV === 'preview') return null;
+  const { error } = await sb.from('podium_hebdo').upsert({ semaine, classement: pourPodium(classement).slice(0, 5), source: 'espace_membre' }, { onConflict: 'semaine', ignoreDuplicates: true });
+  if (error) throw new Error(`podium_hebdo : ${error.message}`);
+  return semaine;
 }

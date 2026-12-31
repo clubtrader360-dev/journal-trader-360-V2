@@ -94,7 +94,7 @@
   /* ══ Le routeur ════════════════════════════════════════════════════════════ */
   const FILS = {
     'accueil': 'Accueil', 'academie/formations': 'Académie · Formations', 'academie/membres': 'Académie · Membres',
-    'academie/evaluations': 'Académie · Évaluations', 'academie/diplomes': 'Académie · Diplômes', 'academie/note': 'Académie · Nouvelle note (essai)', 'academie/mails': 'Académie · Mails aux membres', 'academie/lives': 'Académie · Lives membres',
+    'academie/evaluations': 'Académie · Évaluations', 'academie/diplomes': 'Académie · Diplômes', 'academie/note': 'Académie · Note des membres', 'academie/mails': 'Académie · Mails aux membres', 'academie/lives': 'Académie · Lives membres',
     'marketing/tunnels': 'Marketing · Tunnels de vente', 'marketing/emails': 'Marketing · Emails marketing', 'marketing/webinaires': 'Marketing · Webinaires live',
     'crm': 'CRM', 'ventes/offres': 'Ventes · Offres', 'ventes/commandes': 'Ventes · Commandes & factures', 'ventes/comptabilite': 'Ventes · Comptabilité', 'ventes/affiliation': 'Ventes · Affiliation',
   };
@@ -237,7 +237,7 @@
     CHARGEURS['academie/evaluations']();
   });
 
-  /* ══ ACADEMIE · NOUVELLE NOTE (essai, 27/12/2026) : lecture seule, coachs seulement ═══ */
+  /* ══ ACADEMIE · NOTE DES MEMBRES (en service le 04/01/2027) : lecture seule, coachs seulement ═══ */
   const NOTE_COLS = [['tenue', 'Tenue du journal'], ['scoring', 'Scoring trader'], ['formation', 'Formation'], ['lives', 'Lives'], ['entraide', 'Entraide'], ['ambassadeur', 'Ambassadeur'], ['temoignage', 'Témoignage'], ['compta', 'Compta']];
   const NOTE_PROFILS = { demo: 'Démo', challenge: 'Challenge', finance: 'Financé', finance_payout: 'Financé, payout récent' };
   const jourMois = (d) => String(d || '').split('-').reverse().slice(0, 2).join('/');

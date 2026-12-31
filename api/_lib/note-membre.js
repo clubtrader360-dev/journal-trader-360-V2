@@ -1,7 +1,7 @@
 // ========================================
-// NOUVELLE NOTE MEMBRE, sur 100. Décisions de Manu du 23/12/2026 (15h14) et du 27/12/2026.
-// ⛔ ESSAI : lue par le seul écran « Nouvelle note (essai) » du back-office. Aucune écriture nulle part.
-// Le tableur et le podium gardent le barème V6 tant que Manu n a pas dit « publie ».
+// LA NOTE DES MEMBRES, sur 100. Décisions de Manu du 23/12/2026 (15h14) et du 27/12/2026.
+// En service le lundi 04/01/2027 (Manu, 31/12/2026, 12h34). ⛔ SEUL calcul de la note : le tableur, le podium du
+// samedi et le salon Podiums la lisent (?action=notes-membres et podium_tableur), aucun ne la recalcule.
 //
 //   note finale = note de travail (sur 100) x plafond du profil
 //   plafonds : ne trade pas 0, démo 20, challenge 50, financé 75, financé avec payout de moins de 30 jours 100

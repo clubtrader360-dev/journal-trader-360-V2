@@ -1,6 +1,6 @@
-/** BANC : nouvelle note membre (essai, 27/12/2026). Données inventées, aucun réseau. Usage : node outils/note-membre-banc.mjs */
+/** BANC : nouvelle note membre (27/12/2026, en service le 04/01/2027). Données inventées, aucun réseau. Usage : node outils/note-membre-banc.mjs */
 import { noteMembre, debutFenetre, nombre, POIDS } from '../api/_lib/note-membre.js';
-import { lireEntraide, correspond, classer } from '../api/_lib/note-membre-lecture.js';
+import { lireEntraide, correspond, classer, samediParis, pourPodium, photographier } from '../api/_lib/note-membre-lecture.js';
 let n = 0;
 const dire = (nom, vu, attendu) => { n += 1; const ok = JSON.stringify(vu) === JSON.stringify(attendu); console.log(`  ${ok ? 'ok ' : '⛔ '} ${nom}${ok ? '' : `  vu ${JSON.stringify(vu)}, attendu ${JSON.stringify(attendu)}`}`); if (!ok) process.exitCode = 1; };
 const AUJ = '2026-12-25';
@@ -43,6 +43,15 @@ dire('en pause sans aucun trade', noteMembre(parfait('funded', { pause: true, tr
 
 const c = classer([{ nom: 'A', note: 60, pause: true }, { nom: 'B', note: 50, pause: false }, { nom: 'C', note: 55, pause: false }, { nom: 'D', note: 0, pause: true }]);
 dire('en pause : note gardée, hors classement', [c.classement.map((x) => `${x.rang}${x.nom}`), c.en_pause.map((x) => [x.nom, x.note]), c.sans_note], [['1C', '2B'], [['A', 60]], 1]);
+
+dire('à note égale, le travail départage', classer([{ nom: 'A', note: 52.6, travail: 70.1 }, { nom: 'B', note: 52.6, travail: 70.2 }]).classement.map((x) => x.nom), ['B', 'A']);
+console.log('photo du samedi');
+dire('samedi à Paris', [samediParis(Date.parse('2027-01-09T07:05:00Z')), samediParis(Date.parse('2027-01-08T23:30:00Z')), samediParis(Date.parse('2027-01-10T12:00:00Z')), samediParis(Date.parse('2027-01-04T09:00:00Z'))], ['2027-01-09', '2027-01-09', null, null]);
+const ecrit = []; const sb = { from: (t) => ({ upsert: async (l, o) => { ecrit.push([t, l, o.ignoreDuplicates]); return {}; } }) };
+const sept = Array.from({ length: 7 }, (_, i) => ({ rang: i + 1, note: 60 - i, user_id: 'u' + i, nom: 'N' + i, adresse: 'MASQUE', travail: 1 }));
+dire('photo : top 5, la première gagne, quatre champs seulement', [await photographier(sb, sept, Date.parse('2027-01-09T07:05:00Z')), ecrit.length, ecrit[0][0], ecrit[0][1].classement.length, Object.keys(ecrit[0][1].classement[0]), ecrit[0][2]], ['2027-01-09', 1, 'podium_hebdo', 5, ['rang', 'score', 'user_id', 'nom'], true]);
+dire('aucune photo en semaine', [await photographier(sb, sept, Date.parse('2027-01-04T09:00:00Z')), ecrit.length], [null, 1]);
+dire('salon : rien d autre que les quatre champs', [pourPodium(sept).length, JSON.stringify(pourPodium(sept)).includes('MASQUE')], [7, false]);
 
 console.log('entraide');
 const texte = 'Entraide de la semaine, 26/12\n1. Zoé R. 7/10, réponses sur 3 jours\n2. Jean Paul P. 2/10, deux problèmes\nPuis 2 membres à 1/10, une question utile chacun. Léa P., Émile G.\n53 messages de 19 membres lus.';
