@@ -2143,7 +2143,7 @@
   ],
   "variantes": {
    "tradovate": {
-    "valide": false,
+    "valide": true,
     "communes": [
      "q04-1",
      "q04-2",

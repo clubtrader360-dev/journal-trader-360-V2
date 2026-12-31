@@ -1402,11 +1402,16 @@
     return x === undefined ? null : x;
   }
   /** Le quiz posé suit la plateforme choisie si elle est finie, sinon celle qui l'est. */
-  function donneesQuiz(m) {
-    if (!m.choix) return QUIZ()[m.cle];
+  function parcoursDuQuiz(m) {
+    if (!m.choix) return null;
     const p = choixNote(m);
-    const fini = p && m.lecons.filter((l) => l.parcours === p).every((l) => estVue(l.id));
-    return D().quizDe(m.cle, fini ? p : D().parcoursRetenu(m, estVue, p));
+    const fini = (cle) => m.lecons.filter((l) => l.parcours === cle).every((l) => estVue(l.id));
+    // Son choix d'abord. L'autre seulement s'il l'a finie alors que la sienne ne l'est pas.
+    if (p && (fini(p) || !m.choix.options.some((o) => fini(o.cle)))) return p;
+    return parcoursDe(m) ? D().parcoursRetenu(m, estVue, p) : null;
+  }
+  function donneesQuiz(m) {
+    return m.choix ? D().quizDe(m.cle, parcoursDuQuiz(m)) : QUIZ()[m.cle];
   }
   const comptes = (m) => D().leconsAFaire(m, estVue, choixNote(m));
   const modsParcours = () => mods().filter((m) => !estIntro(m));
@@ -2827,6 +2832,7 @@
     const reussi = quizReussi(m.cle);
     const reste = videosRestantes(m);
     const seuil = seuilDe(c);
+    const surQuoi = parcoursDuQuiz(m);
     let corps;
     // ⚠️ REUSSI D ABORD : un quiz reussi reste reussi, meme si une video a ete
     // decochee ensuite. Le verrou ne porte que sur le PASSAGE du quiz.
@@ -2848,6 +2854,15 @@
           <p>Il t’en reste <b>${reste}</b> à terminer. Les ${c.questions} questions portent sur ce que les vidéos disent : regarde-les d’abord.</p>
           ${prochainCi === 'choix' ? `<button type="button" class="btn btn-gold" data-choix-ecran="${mi}">${txt(m.choix.titre)} ${I.arrow}</button>` : prochainCi != null && !m.lecons[prochainCi].quiz ? `<button type="button" class="btn btn-gold" data-open="${mi},${prochainCi}">Reprendre « ${txt(m.lecons[prochainCi].titre)} » ${I.arrow}</button>` : ''}
         </div>`;
+    } else if (m.choix && !surQuoi) {
+      // Module au choix, quiz ouvert par son niveau, mais aucune plateforme choisie (31/12, Emmanuel :
+      // « une partie Tradovate, une partie TradingView, mais qu'il en fasse une des deux »).
+      corps = `
+        <div class="quiz__verrou">
+          <h3>Choisis d’abord ta plateforme.</h3>
+          <p>Le quiz a une partie TradingView et une partie Tradovate. Tu n’en fais qu’une, celle que tu utilises.</p>
+          <button type="button" class="btn btn-gold" data-choix-ecran="${mi}">${txt(m.choix.titre)} ${I.arrow}</button>
+        </div>`;
     } else if (c.examen && window.FormationExamen) {
       // ⚠️ Le chapitre rapporte sa part (XP_MODULE sur un seul chapitre) PLUS la prime de certification : c est ce que xpTotal() ajoutera, le bouton dit le meme chiffre.
       corps = window.FormationExamen.entree({ donnees: CERT(), certification: true, xp: xpDe(c.id) + XP_CERT, dernier: r ? { score: r.score, total: r.total, date: dateCourte(r.derniere) } : null });
@@ -2866,6 +2881,7 @@
       <div class="lesson-head">
         <div><div class="eyebrow">${c.examen ? 'Certification Trader 360' : `Chapitre ${rangDe(m, c).n} sur ${rangDe(m, c).sur} · Quiz`}</div><h2>${txt(c.titre)}</h2></div>
       </div>
+      ${surQuoi ? `<p class="lesson-desc">Ton quiz porte sur ${txt(nomParcours(m, surQuoi))}. Tu ne fais que cette partie.</p>` : ''}
       <div class="card quiz" id="quizZone" data-module="${txt(m.cle)}">${corps}</div>`;
   }
 

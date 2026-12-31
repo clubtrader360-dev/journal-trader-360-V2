@@ -1,11 +1,11 @@
 # Quiz du module 4, parcours Tradovate : Prendre en main ta plateforme de trading
 
-⛔ PROPOSITION DU 31/12/2026, EN ATTENTE DE L'ACCORD D'EMMANUEL.
-Tant que la ligne « Accord » ci-dessous dit non, ces questions ne se posent que sur
+✅ VALIDÉ PAR EMMANUEL LE 31/12/2026 À 14H32 (« Oui, je valide »).
+Tant que la ligne « Accord » ci-dessous dirait non, ces questions ne se poseraient que sur
 la préversion. Le site en ligne garde le quiz d'origine.
 
 ```
-Accord          non
+Accord          oui
 Communes        q04-1, q04-2, q04-3, q04-4
 10 questions    9 a choix unique, 1 vrai / faux
 ```
