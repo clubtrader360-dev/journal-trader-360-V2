@@ -1291,3 +1291,21 @@ body:not(.dark-mode) #formationApp .ex__bougie--b line,body:not(.dark-mode) #for
   }
 }
 /* (18/12 18h27 : les heures et niveaux passent dans un calque à part, en fondu, voir communaute.css) */
+
+/* ══ BONUS : Bourse 360 et Swing 360 (Emmanuel, 31/12/2026) ═══════════════════
+   Même carte que les modules, le logo de l appli en tête. ⚠️ `[hidden]` sur l entrée du menu :
+   `.nav button` ne pose pas de `display`, la règle ci-dessous le garantit quand même. */
+#formationApp .nav button[hidden]{display:none}
+#formationApp .bonus-raccourci{display:none}
+@media (max-width:900px){#formationApp .bonus-raccourci{display:inline-flex}}
+#formationApp .sec-head .bonus-sous{margin:10px 0 0;font-size:16px;font-weight:600;color:var(--gold)}
+#formationApp .bonus-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:18px}
+#formationApp .bonus-carte{display:grid;grid-template-columns:72px minmax(0,1fr);gap:18px 20px;align-items:center;align-content:space-between;padding:24px;border:1px solid var(--line);border-radius:var(--r-card);background:rgba(17,19,24,.8)}
+#formationApp .bonus-carte:only-child{max-width:620px}
+#formationApp .bonus-logo{width:72px;height:72px;border-radius:18px;border:1px solid rgba(232,184,75,.35)}
+#formationApp .bonus-txt h3{margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-.02em}
+#formationApp .bonus-txt p{margin:0;font-size:15.5px;line-height:1.5;color:var(--ink-soft)}
+#formationApp .bonus-btn{grid-column:1/-1;justify-content:center;text-decoration:none}
+#formationApp .bonus-mention{margin:14px 0 0;font-size:13.5px;color:var(--ink-mute)}
+#formationApp[data-theme="clair"] .bonus-carte{background:rgba(255,255,255,.86)}
+@media (max-width:520px){#formationApp .bonus-carte{padding:18px;gap:16px;grid-template-columns:60px minmax(0,1fr)}#formationApp .bonus-logo{width:60px;height:60px;border-radius:15px}}
