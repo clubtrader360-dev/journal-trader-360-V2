@@ -399,7 +399,7 @@
     const b = document.createElement('nav'); b.id = 't360Barre'; b.setAttribute('aria-label', 'Application Trader 360');
     b.innerHTML =
       '<button type="button" data-onglet="accueil" id="t360OAccueil">' + ICONES.accueil + '<span>Accueil</span></button>' +
-      '<button type="button" data-onglet="formation">' + ICONES.formation + '<span>Formation</span></button>' +
+      '<button type="button" data-onglet="formation">' + ICONES.formation + '<span>Formation et bonus</span></button>' +
 
       // 21/12 09h35 (Manu) : le Live en gros rond doré au centre exact de la barre, la cloche monte en haut à
       // droite de l Accueil, le profil prend sa place en bas à droite. L onglet Notifications reste joignable par la cloche.
@@ -468,7 +468,10 @@
     const nt = document.createElement('div'); nt.id = 't360Notifs'; nt.innerHTML = '<div class="in"></div>'; document.body.appendChild(nt);
     const dm = document.createElement('div'); dm.id = 't360Demande'; dm.innerHTML = '<div class="in"><h2>Active les notifications</h2><p>Sois prévenu dès qu’un live commence et quand on te mentionne dans le chat. Tu choisis ensuite lesquelles tu reçois.</p><button type="button" class="t360-btn plein" id="t360DemOui">Activer</button><button type="button" class="plus-tard" id="t360DemNon">Plus tard</button></div>';
     document.body.appendChild(dm);
-    b.addEventListener('click', (e) => { const x = e.target.closest('[data-onglet]'); if (x) aller(x.dataset.onglet); });
+    b.addEventListener('click', (e) => { const x = e.target.closest('[data-onglet]'); if (!x) return;
+      // 31/12 19h19 (Emmanuel) : même fenêtre que le menu du site, Espace Formation, Espace Bourse, Espace Swing.
+      if (x.dataset.onglet === 'formation' && window.FormationBonus) { window.FormationBonus.choisir(() => aller('formation')); return; }
+      aller(x.dataset.onglet); });
     // 13/12 14h19 (Manu) : comme Instagram, la barre suit le doigt. k va de 0 (grande) à 1 (petite) :
     // environ 180 px de défilement (13/12 14h25, Manu : 90 px trop rapide) pour passer de l'une à l'autre, retour à 0 en haut de page (moins de 12 px),
     // fin en douceur vers 0 ou 1 après 160 ms sans mouvement, retour en grand au toucher.
@@ -961,7 +964,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; verifierVersion(); if (estCoach() && $('t360Admin')) chargerAdmin(); if (pushOk() && Notification.permission === 'granted' && !E.endpoint) abonner().then((ok) => { if (ok && E.onglet === 'notifs') rendreNotifs(); }); if (E.onglet === 'live') marquerVues(estLive); else if (E.onglet === 'notifs') rendreNotifs(); else majCompteurs(); });
 
   // L'iPhone garde l'app ouverte en arrière-plan : à chaque retour, on recharge si une nouvelle version est en ligne.
-  const VERSION = '509'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
+  const VERSION = '510'; // 13/12 : doit toujours égaler assets/appli-version.txt et le ?v= de index.html
   async function verifierVersion() {
     try { const r = await fetch('/assets/appli-version.txt', { cache: 'no-store' }); if (!r.ok) return; const v = (await r.text()).trim(); if (v && v !== VERSION) { let d = 0; try { d = +sessionStorage.getItem('t360RechargeVersion') || 0; } catch {} if (Date.now() - d < 120000) return; try { sessionStorage.setItem('t360RechargeVersion', String(Date.now())); } catch {} location.reload(); } } catch {}
   }

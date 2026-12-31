@@ -1384,7 +1384,7 @@ try {
     // Coachs : l espace coach ET leur propre journal (« mode perso », Nadir 02/12).
     if (S.coach) { e.push(['coach', 'Espace coach']); e.push(['journal', 'Mon journal']); }
     else if (accompagne) e.push(['journal', 'Journal']);
-    if (formation) e.push(['formation', 'Formation']);
+    if (formation) e.push(['formation', window.FormationBonus ? window.FormationBonus.libelle() : 'Formation']); // 31/12 19h19 (Emmanuel) : « Formation et bonus »
     // Le droit Communauté du back-office (03/12) : décoché, l onglet disparaît (la base refuse de toute façon)
     const communaute = S.coach || !droitsConnus || !A.aCommunaute || A.aCommunaute();
     if (accompagne && communaute) e.push(['communaute', 'Communauté']);
@@ -1395,7 +1395,7 @@ try {
     if (!S.moi) return;
     let nav = document.getElementById('t360Nav');
     const entrees = entreesNav();
-    const cle = entrees.map((x) => x[0]).join(',');
+    const cle = entrees.map((x) => x.join(':')).join(',');
     if (!nav) {
       nav = document.createElement('nav');
       nav.id = 't360Nav';
@@ -1409,9 +1409,12 @@ try {
         const v = b.dataset.nav;
         if (v === 'accueil' || v === 'live') return ouvrir(v);
         if (v === 'communaute') return ouvrir();
+        // 31/12 19h19 (Emmanuel) : une fenêtre propose Espace Formation, Espace Bourse et Espace Swing.
+        if (v === 'formation' && window.FormationBonus) return window.FormationBonus.choisir(() => quitterVers('formation'));
         quitterVers(v);
       });
       document.body.appendChild(nav);
+      if (window.FormationBonus) window.FormationBonus.preparer().then(poserNav); // le libellé suit l accès aux bonus
     }
     if (nav.dataset.cle !== cle) {
       nav.dataset.cle = cle;
@@ -1438,6 +1441,27 @@ try {
     majNav();
     if (window.T360Notifs && entrees.some((x) => x[0] === 'communaute')) window.T360Notifs.demarrer(S.moi, S.coach);
   }
+  /** Site sur ordinateur : la barre du haut ne déborde jamais. On mesure la place réelle et on resserre
+      cran par cran (voir communaute.css) : onglets, puis l heure, puis la date, puis les icônes seules. */
+  function serrerNav() {
+    const nav = document.getElementById('t360Nav'); if (!nav) return;
+    if (!serrerNav.vigie && window.ResizeObserver) {
+      serrerNav.vigie = new ResizeObserver(() => requestAnimationFrame(serrerNav));
+    }
+    if (serrerNav.vigie && serrerNav.suivi !== nav) {
+      serrerNav.suivi = nav; serrerNav.vigie.disconnect(); serrerNav.vigie.observe(nav);
+      nav.querySelectorAll('.t360-nav__liens, .t360-nav__droite').forEach((x) => serrerNav.vigie.observe(x));
+    }
+    if (window.innerWidth < 1024 || document.documentElement.classList.contains('t360-appli')) { delete nav.dataset.cran; return; }
+    const liens = nav.querySelector('.t360-nav__liens'), droite = nav.querySelector('.t360-nav__droite'); if (!liens || !droite) return;
+    const tient = () => {
+      const vus = [...droite.children].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
+      const fin = Math.max(...[...liens.children].map((x) => x.getBoundingClientRect().right));
+      const bord = nav.getBoundingClientRect().right - parseFloat(getComputedStyle(nav).paddingRight);
+      return !vus.length || (Math.max(...vus.map((r) => r.right)) <= bord + 1 && Math.min(...vus.map((r) => r.left)) - fin >= 8);
+    };
+    for (let cran = 0; cran <= 4; cran++) { nav.dataset.cran = cran; if (tient()) break; }
+  }
   /** La date du jour et l heure de Paris dans la barre du haut (« Vendredi 4 décembre · 15:42:07 Paris »).
       04/12, 14h52 (Manu) : la date est ici, plus dans l en-tête de l Accueil. */
   function horloge() {
@@ -1445,11 +1469,15 @@ try {
     const tic = () => {
       const el = document.querySelector('#t360Nav [data-nav-heure]'); if (!el) return;
       const d = new Date();
-      // Fenêtre étroite : date courte (« Ven. 11 déc. · 12:57 ») au lieu de casser les onglets sur deux lignes
+      // 31/12 19h20 (Emmanuel) : « Jeudi 31-12-2026 », plus court. Fenêtre étroite : heure sans les secondes.
       const court = window.innerWidth < 1500;
-      const jour = d.toLocaleDateString('fr-FR', court ? { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' } : { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+      const jour = d.toLocaleDateString('fr-FR', { weekday: 'long', timeZone: 'Europe/Paris' }) + ' ' + d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).replace(/\//g, '-');
       const heure = d.toLocaleTimeString('fr-FR', court ? { timeZone: 'Europe/Paris', hour12: false, hour: '2-digit', minute: '2-digit' } : { timeZone: 'Europe/Paris', hour12: false });
-      el.textContent = jour.charAt(0).toUpperCase() + jour.slice(1) + ' · ' + heure + (court ? '' : ' Paris');
+      if (!el.firstElementChild) el.innerHTML = '<span></span><span class="t360-nav__h"></span>';
+      const texte = jour.charAt(0).toUpperCase() + jour.slice(1), neuf = el.firstElementChild.textContent !== texte;
+      el.firstElementChild.textContent = texte;
+      el.lastElementChild.textContent = ' · ' + heure + (court ? '' : ' Paris');
+      if (neuf) serrerNav();
     };
     tic(); horloge.minuteur = setInterval(tic, 1000);
   }

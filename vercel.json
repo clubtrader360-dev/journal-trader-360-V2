@@ -59,6 +59,18 @@
       "schedule": "45 4 * * 1-5"
     }
   ],
+  "redirects": [
+    {
+      "source": "/bourse",
+      "destination": "/bourse/",
+      "permanent": false
+    },
+    {
+      "source": "/swing",
+      "destination": "/swing/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/discord/retour",
@@ -75,6 +87,22 @@
     {
       "source": "/live/:path+",
       "destination": "https://t360-live-test.vercel.app/live/:path*"
+    },
+    {
+      "source": "/bourse/",
+      "destination": "https://t360-bourse.vercel.app/"
+    },
+    {
+      "source": "/bourse/:path+",
+      "destination": "https://t360-bourse.vercel.app/:path*"
+    },
+    {
+      "source": "/swing/",
+      "destination": "https://t360-swing.vercel.app/"
+    },
+    {
+      "source": "/swing/:path+",
+      "destination": "https://t360-swing.vercel.app/:path*"
     },
     {
       "source": "/((?!api/|.*\\..*).*)",

@@ -212,6 +212,7 @@ body:not(.dark-mode) #t360Nav { --n-fond: rgba(251,246,236,.9); --n-ligne: #e6dc
   #t360Nav .t360-nav__liens { display: flex; width: 100%; justify-content: space-around; }
   #t360Nav .t360-nav__liens button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 62px; font-size: 10.5px; font-weight: 600; letter-spacing: .01em; }
   #t360Nav .t360-nav__liens button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #t360Nav .t360-nav__liens button[data-nav="formation"] span { white-space: normal; line-height: 1.08; text-align: center; }
   #t360Nav .t360-nav__nb { position: absolute; top: 7px; left: calc(50% + 6px); }
   html.t360-nav body { padding-bottom: var(--t360-nav-bas); }
   html.t360-nav .sidebar { padding-bottom: calc(var(--t360-nav-bas) + 12px); }
@@ -3125,11 +3126,27 @@ html:has(#formationApp[style*="display: block"]), html:has(#formationApp[style*=
   html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__liens { min-width: 0; }
   html.t360-nav:not(.t360-appli) #t360Nav .t360-nav__liens button { white-space: nowrap; flex-shrink: 0; }
 }
+/* 31/12 (Emmanuel, « Formation et bonus » est plus long) : la place est MESURÉE par serrerNav (communaute.js),
+   plus devinée d après la largeur. Crans : 1 onglets resserrés, 2 plus d heure, 3 plus de date, 4 icônes seules. */
+@media (min-width: 1024px) {
+  html.t360-nav:not(.t360-appli) #t360Nav:is([data-cran="1"], [data-cran="2"], [data-cran="3"]) { gap: 14px; }
+  html.t360-nav:not(.t360-appli) #t360Nav:is([data-cran="1"], [data-cran="2"], [data-cran="3"]) .t360-nav__liens { gap: 0; }
+  html.t360-nav:not(.t360-appli) #t360Nav:is([data-cran="1"], [data-cran="2"], [data-cran="3"]) .t360-nav__liens button { padding: 0 9px; gap: 6px; font-size: 14px; }
+  #t360Nav[data-cran="2"] .t360-nav__h { display: none; }
+  html.t360-nav:not(.t360-appli) #t360Nav[data-cran="3"] { gap: 10px; }
+  html.t360-nav:not(.t360-appli) #t360Nav[data-cran="3"] .t360-nav__liens button { padding: 0 7px; }
+  #t360Nav:is([data-cran="3"], [data-cran="4"]) .t360-nav__heure { display: none !important; }
+  #t360Nav[data-cran="4"] .t360-nav__liens button > span { display: none !important; }
+  #t360Nav[data-cran="4"] .t360-nav__liens button { padding: 0 12px !important; }
+  #t360Nav[data-cran="4"] .t360-nav__liens button svg { width: 20px !important; height: 20px !important; }
+}
+@media (max-width: 1023.98px) {
 @container t360nav (max-width: 1420px) { #t360Nav .t360-nav__heure { display: none !important; } }
 @container t360nav (max-width: 1260px) {
   #t360Nav .t360-nav__liens button > span { display: none !important; }
   #t360Nav .t360-nav__liens button { padding: 0 12px !important; }
   #t360Nav .t360-nav__liens button svg { width: 20px !important; height: 20px !important; }
+}
 }
 
 /* 18/12 18h27 (suite) : la barre suit la largeur du contenu, MAIS ne descend jamais sous 1440 px de large tant

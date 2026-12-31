@@ -219,7 +219,6 @@
     if (q.error) console.warn('[FORMATION] resultats de quiz illisibles :', q.error.message);
     await chargerNiveauLearnybox();
     await chargerDelai(u);
-    if (window.FormationBonus) await window.FormationBonus.charger(cli(), u); // 31/12 : la rubrique Bonus
     await chargerCitation();
     await chargerBienvenue(u);
   }
@@ -2073,7 +2072,7 @@
         <!-- ⚠️ « M.length » compte l Introduction, qui n est pas un module.
              ⛔ Et les accents graves sont interdits dans ce commentaire : il vit
              DANS un gabarit, ou un accent grave termine la chaine. -->
-        <div class="hero-ctas">${reprendre}<button type="button" class="btn btn-ghost" data-go="modules">Voir les ${M.filter((m) => !estIntro(m)).length} modules</button>${window.FormationBonus && window.FormationBonus.ouvert() ? '<button type="button" class="btn btn-ghost bonus-raccourci" data-go="bonus">Mes bonus</button>' : ''}</div>
+        <div class="hero-ctas">${reprendre}<button type="button" class="btn btn-ghost" data-go="modules">Voir les ${M.filter((m) => !estIntro(m)).length} modules</button></div>
         ${metaReprise}
       </div>
       <aside class="dash" aria-label="Ma progression">
@@ -2226,8 +2225,6 @@
       }).join('')}
       ${(() => { const cert = M.find(estCert); return cert ? `<div class="niveau niveau--cert">${carteModule(cert, M, premierOuvert)}</div>` : ''; })()}
     </section>
-
-    ${window.FormationBonus ? window.FormationBonus.section(I.arrow) : ''}
 
     <section id="notes">
       <div class="sec-head">
