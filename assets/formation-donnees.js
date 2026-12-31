@@ -185,10 +185,12 @@
       video: null, description: null, provisoire: true, minutes: 7 },
   ],
   '04': [
-    { id: 'm04-l0', titre: "Prendre en main ta plateforme de trading",
-      video: null, description: null, provisoire: true, minutes: 2 },
+    // Ordre d'Emmanuel, 31/12/2026 à 16h25 : on explique d'abord ce qu'est une plateforme,
+    // puis « Prendre en main », et le choix TradingView ou Tradovate vient juste après.
     { id: 'm04-l1', titre: "Identifier la différence entre une plateforme de trading et un broker",
       video: null, description: null, provisoire: true, minutes: 11 },
+    { id: 'm04-l0', titre: "Prendre en main ta plateforme de trading",
+      video: null, description: null, provisoire: true, minutes: 2 },
     { id: 'm04-l2', titre: "Installer TradingView", parcours: 'tradingview',
       video: null, description: null, provisoire: true, minutes: 20 },
     /**

@@ -42,7 +42,9 @@ dire('les élèves en base gardent leurs chiffres', perdus === 0, `${perdus} cha
 console.log(`  ${n} élèves relus, ${perdus} changement(s)`);
 /* 2. Des parcours tirés au hasard, sans chapitre Tradovate : ancien et nouveau identiques. */
 const tous = A.FormationDonnees.SUITE.map((l) => l.id); const cles = Object.keys(A.FORMATION_QUIZ).concat('10');
-let ecarts = 0; for (let k = 0; k < 3000; k += 1) { const p = Math.random(); const v = new Set(tous.filter(() => Math.random() < p)); const q = new Set(cles.filter(() => Math.random() < p)); if (etat(A, v, q) !== etat(N, v, q)) ecarts += 1; }
+// La leçon proposée ensuite suit l'ordre des chapitres : m04-l1 passe avant m04-l0 (Emmanuel, 31/12, 16h25). Tout le reste doit être identique.
+const sansOrdre = (e) => e.replace(/"nx":"m04-l[01]"/, '"nx":"début du module 04"');
+let ecarts = 0; for (let k = 0; k < 3000; k += 1) { const p = Math.random(); const v = new Set(tous.filter(() => Math.random() < p)); const q = new Set(cles.filter(() => Math.random() < p)); if (sansOrdre(etat(A, v, q)) !== sansOrdre(etat(N, v, q))) ecarts += 1; }
 dire('3000 parcours au hasard identiques à la référence', ecarts === 0, `${ecarts} écarts`);
 /* 3. Chaque plateforme seule mène au bout, et la seconde ne change rien. */
 const TV = L('2,4'); const TD = L('5,6,7'); const com = L('0,1');
@@ -62,7 +64,7 @@ dire('les deux plateformes : rien de plus, rien de moins', etat(N, new Set([...c
 let baisses = 0; const six = [...com, ...TV, ...TD];
 for (let k = 0; k < 2000; k += 1) { const o = [...six].sort(() => Math.random() - 0.5); let p = val([]); for (let i = 1; i <= o.length; i += 1) { const c = val(o.slice(0, i)); if (c.xp < p.xp || c.pct['04'] < p.pct['04'] || c.bo < p.bo) baisses += 1; p = c; } }
 dire('aucune baisse en changeant d avis', baisses === 0, `${baisses}`);
-dire('suivant : l1 vers l2, l4 vers le module 05, l7 vers le module 05', D.suivante('m04-l1').id === 'm04-l2' && D.suivante('m04-l4').id === 'm05-l0' && D.suivante('m04-l7').id === 'm05-l0');
+dire('suivant : l1 vers l0, l0 vers l2, l4 vers le module 05, l7 vers le module 05', D.suivante('m04-l1').id === 'm04-l0' && D.suivante('m04-l0').id === 'm04-l2' && D.suivante('m04-l4').id === 'm05-l0' && D.suivante('m04-l7').id === 'm05-l0');
 dire('m04-l3 n est jamais réutilisé', !D.lecon('m04-l3'));
 /* 5. Le quiz : même nombre, posé seulement hors du site en ligne tant que l accord manque. */
 const V = N.FORMATION_QUIZ['04'].variantes.tradovate;
