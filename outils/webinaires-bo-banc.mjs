@@ -36,9 +36,9 @@ const MODELES = [{ type: 'webinaire', nom: 'Inscription à un webinaire', resume
   { cle: 'lien_direct', libelle: 'Lien du direct YouTube', genre: 'url', aide: 'Jamais affiché sur la page.' },
   { cle: 'lien_replay', libelle: 'Lien du replay', genre: 'url' }], exemple: { slug: 'web-sans-lien', titre: 'Exemple', contenu: { date: '2026-11-05T19:00' } } }];
 const INSCRITS = [
-  { prenom: 'Alice', email: 'a@x.fr', created_at: h(-50), rappel_veille_le: h(-31), rappel_heure_le: h(-31), present_le: h(-30), replay_envoye_le: h(-2), replay_vu_le: h(-1), a_candidate: true, mail_confirmation_envoye: true },
+  { prenom: 'Alice', email: 'a@x.fr', telephone: '06 11 11 11 11', adresse_a_verifier: false, created_at: h(-50), rappel_veille_le: h(-31), rappel_heure_le: h(-31), present_le: h(-30), replay_envoye_le: h(-2), replay_vu_le: h(-1), a_candidate: true, mail_confirmation_envoye: true },
   { prenom: 'Bruno', email: 'b@x.fr', created_at: h(-50), rappel_veille_le: h(-54), rappel_heure_le: null, rappel_erreur: 'Brevo 400 adresse refusée', present_le: null, replay_envoye_le: null, a_candidate: false, mail_confirmation_envoye: true },
-  { prenom: 'Chloé', email: 'c@x.fr', created_at: h(-40), rappel_heure_le: h(-31), present_le: h(-30), a_candidate: false, mail_confirmation_envoye: true },
+  { prenom: 'Chloé', email: 'c@x.fr', telephone: '+32 470 12 34 56', adresse_a_verifier: 'boîte introuvable, mail revenu le 31/12', created_at: h(-40), rappel_heure_le: h(-31), present_le: h(-30), a_candidate: false, mail_confirmation_envoye: true },
 ];
 const appels = [];
 let replayRendu = { envoyes: 2, presents: 1, absents: 1, erreurs: [] };
@@ -106,7 +106,7 @@ dire(/Inscrits[\s\S]*?>11</.test(w) && /Présents[\s\S]*?>3</.test(w), 'indicate
 dire(/27 % des inscrits/.test(w), 'taux de présence : 3 / 11 = 27 %');
 dire(/>2 <small>67 %<\/small>/.test(ligne('Passé à envoyer')), 'taux par webinaire : 2 présents sur 3 = 67 %');
 dire(/data-web-creer/.test(w) && !/data-web-creer[^>]*disabled/.test(w), 'bouton « Créer un webinaire » actif');
-dire(/data-tun-copier="https:\/\/www\.trader360\.fr\/t\/web-sans-lien\/"/.test(ligne('À venir sans lien')), 'publié : lien d’inscription affiché, avec « Copier »');
+dire(/data-tun-copier="https:\/\/trader360\.fr\/t\/web-sans-lien"/.test(ligne('À venir sans lien')), 'publié : lien d’inscription affiché, avec « Copier »');
 dire(/data-tun-copier="https:\/\/www\.trader360\.fr\/t\/web-sans-lien\/candidater\/"/.test(ligne('À venir sans lien')), 'publié : lien « candidater » du live, avec « Copier »');
 dire(/>3 <small title="par le lien du live">dont 2 live<\/small>/.test(ligne('Passé à envoyer')), 'candidatures : 3, dont 2 par le lien du live');
 dire(/\/t\/web-sans-lien\/regie\/\?coach=11111111-1111-4111-8111-111111111111/.test(ligne('À venir sans lien')), 'lien « régie du live » avec la clé d’aperçu');
@@ -136,6 +136,12 @@ for (const f of surHash) await f(); await attendre(); await attendre();
 const ed2 = el('boTunnels').innerHTML;
 dire(/<th>Présent<\/th>/.test(ed2) && /<th>Candidature<\/th>/.test(ed2) && /<th>Rappels<\/th>/.test(ed2), 'éditeur d’un webinaire : colonnes rappels, présent, replay, candidature');
 dire(/title="Brevo 400 adresse refusée">non parti/.test(ed2), 'un rappel refusé est visible, avec son motif');
+// « Adresse à vérifier » (31/12/2026). Bruno n'a pas le champ : c'est la réponse d'un site pas encore à jour.
+const ins2 = ed2.slice(ed2.indexOf('<th>Prénom</th>'));
+const rang = (p) => ins2.split('<tr>').find((x) => x.includes(`<td>${p}</td>`)) || '';
+dire(/c@x\.fr<div class="bo-verif"><span class="bo-pill bo-pill--non">adresse à vérifier<\/span> <a href="tel:\+32470123456">\+32 470 12 34 56<\/a><small>boîte introuvable, mail revenu le 31\/12<\/small>/.test(rang('Chloé')), 'mail revenu en erreur : « adresse à vérifier », téléphone cliquable et raison', rang('Chloé').slice(0, 60));
+dire(!/adresse à vérifier/.test(rang('Alice')) && !/adresse à vérifier/.test(rang('Bruno')) && (ins2.match(/adresse à vérifier/g) || []).length === 1, 'les autres inscrits : rien, réponse d’un ancien site comprise');
+dire(ins2.indexOf('Chloé') < ins2.indexOf('Alice') && ins2.indexOf('Alice') < ins2.indexOf('Bruno'), 'l’inscrit à rappeler passe en haut, les autres gardent leur ordre');
 dire(/veille \+ heure/.test(ed2), 'Alice : « veille + heure »');
 dire(/<b class="num">2<\/b> présents/.test(ed2) && /<b class="num">1<\/b> candidatures/.test(ed2), 'suivi : 2 présents, 1 candidature');
 dire(/data-web-replay="3" data-reste="2"/.test(ed2), 'éditeur : « Envoyer le replay (2) »');
@@ -147,7 +153,7 @@ dire(refus.status === 400, '⚠️ TÉMOIN : « rappels » n’est PAS ouvert au
 console.log('\n  ══ 3. UN TUNNEL QUI N’EST PAS UN WEBINAIRE GARDE SA TABLE ══');
 {
   const m = readFileSync('assets/back-office.js', 'utf8');
-  dire(/tableInscrits\(_tun\.inscrits, t\.type\)/.test(m) && /const w = type === 'webinaire';/.test(m), 'les colonnes du webinaire ne s’ajoutent qu’aux webinaires');
+  dire(/tableInscrits\(_tun\.inscrits, t\.type, t\)/.test(m) && /const w = type === 'webinaire';/.test(m), 'les colonnes du webinaire ne s’ajoutent qu’aux webinaires');
 }
 
 console.log('\n  ══ 4. LE DÉCLENCHEUR (daily-brief, mode rappels_webinaires) ══');

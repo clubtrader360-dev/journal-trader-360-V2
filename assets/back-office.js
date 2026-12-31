@@ -523,8 +523,18 @@
     const rappel = (i) => (i.rappel_erreur ? `<span class="bo-pill bo-pill--attend" title="${txt(i.rappel_erreur)}">non parti</span>`
       : [i.rappel_veille_le && 'veille', i.rappel_heure_le && 'heure'].filter(Boolean).join(' + ') || '<span class="bo-tun-non">pas encore</span>');
     const replay = (i) => (i.replay_vu_le ? oui(i.replay_vu_le, `vu le ${dateFr(i.replay_vu_le)}`).replace('>oui<', '>vu<') : i.replay_envoye_le ? 'envoyé' : '<span class="bo-tun-non">non</span>');
+    /**
+     * « ADRESSE À VÉRIFIER » (Emmanuel, 31/12/2026) : un mail du webinaire est revenu en erreur.
+     * Le site donne la raison (`adresse_a_verifier`), false si rien, null s'il n'a pas pu lire Brevo.
+     * ⛔ Une réponse d'un site pas encore à jour n'a pas ce champ : l'écran reste comme avant.
+     * Ces inscrits passent en haut : ce sont les seuls à rappeler.
+     */
+    const aVerifier = (i) => (w && typeof i.adresse_a_verifier === 'string' ? i.adresse_a_verifier : '');
+    const tel = (i) => { const n = String(i.telephone || '').replace(/[^\d+]/g, ''); return n ? `<a href="tel:${txt(n)}">${txt(i.telephone)}</a>` : 'téléphone absent'; };
+    const adresse = (i) => txt(i.email) + (aVerifier(i) ? `<div class="bo-verif"><span class="bo-pill bo-pill--non">adresse à vérifier</span> ${tel(i)}<small>${txt(aVerifier(i))}</small></div>` : '');
+    const rangs = [...l.filter(aVerifier), ...l.filter((i) => !aVerifier(i))];
     return `<div class="bo-enveloppe"><table class="bo-table"><thead><tr><th>Prénom</th><th>Email</th><th>Source</th><th>Affilié</th>${avecTrade ? '<th>Trade déjà ?</th>' : ''}<th>Téléphone</th><th>Offres</th><th>Brevo</th><th>Mail de confirmation</th>${w ? '<th>Rappels</th><th>Présent</th><th>Replay</th><th>Candidature</th>' : ''}<th>Inscrit le</th></tr></thead><tbody>
-      ${l.map((i) => `<tr><td>${txt(i.prenom)}</td><td>${txt(i.email)}</td><td>${txt((i.utm && i.utm.utm_source) || 'direct')}</td><td>${affilie(i)}</td>${avecTrade ? `<td>${txt((i.champs && i.champs.trade_deja) || '')}</td>` : ''}<td>${txt(i.telephone || '')}</td><td>${i.consentement_offres ? 'oui' : 'non'}</td><td>${i.brevo_synchronise ? 'oui' : 'non'}</td><td>${i.mail_confirmation_envoye ? 'envoyé' : (i.mail_confirmation_erreur ? `<span class="bo-pill bo-pill--attend" title="${txt(i.mail_confirmation_erreur)}">non parti</span>` : 'non')}</td>${w ? `<td>${rappel(i)}</td><td>${oui(i.present_le)}</td><td>${replay(i)}</td><td>${i.a_candidate ? '<span class="bo-pill bo-pill--ok">oui</span>' : '<span class="bo-tun-non">non</span>'}</td>` : ''}<td>${txt(dateFr(i.created_at))}</td></tr>`).join('')}
+      ${rangs.map((i) => `<tr><td>${txt(i.prenom)}</td><td>${adresse(i)}</td><td>${txt((i.utm && i.utm.utm_source) || 'direct')}</td><td>${affilie(i)}</td>${avecTrade ? `<td>${txt((i.champs && i.champs.trade_deja) || '')}</td>` : ''}<td>${txt(i.telephone || '')}</td><td>${i.consentement_offres ? 'oui' : 'non'}</td><td>${i.brevo_synchronise ? 'oui' : 'non'}</td><td>${i.mail_confirmation_envoye ? 'envoyé' : (i.mail_confirmation_erreur ? `<span class="bo-pill bo-pill--attend" title="${txt(i.mail_confirmation_erreur)}">non parti</span>` : 'non')}</td>${w ? `<td>${rappel(i)}</td><td>${oui(i.present_le)}</td><td>${replay(i)}</td><td>${i.a_candidate ? '<span class="bo-pill bo-pill--ok">oui</span>' : '<span class="bo-tun-non">non</span>'}</td>` : ''}<td>${txt(dateFr(i.created_at))}</td></tr>`).join('')}
     </tbody></table></div>`;
   }
   /** Un brouillon tiré de l'exemple d'un modèle, à la première adresse libre. Partagé par Tunnels et Webinaires. */
