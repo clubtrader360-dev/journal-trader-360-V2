@@ -68,7 +68,7 @@
   const INSTALLER = '<p>L’extension « Journal Trader 360 » ne répond pas.</p><p class="petit">Tu viens de l’installer ? Recharge simplement cette page.</p>'
     + '<p><b>Première fois ? Elle s’installe une seule fois, dans Chrome sur ordinateur.</b></p><ol>'
     + '<li>Clique sur « Installer l’extension ». La boutique de Google s’ouvre.</li>'
-    + '<li>Clique sur « Ajouter à Chrome », puis sur « Ajouter l’extension ».</li>'
+    + '<li>Clique sur « Ajouter à Google Chrome », puis sur « Ajouter l’extension ».</li>'
     + '<li>Reviens ici et recharge cette page.</li></ol><p class="petit">Ensuite, Chrome la met à jour tout seul.</p>';
   async function ouvrir(nom) {
     montrer(); recu = null; P = nom;
