@@ -213,6 +213,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bo-tun-champ .bo-tun-case input[type="checkbox"] { width: 18px; height: 18px; padding: 0; accent-color: var(--gold); }
 .bo-oblig { color: var(--gold); font-weight: 700; }
 .bo-tun-non { color: var(--text-soft); }
+/* Un mail revenu en erreur (31/12/2026) : l'alerte et le téléphone sous l'adresse, dans la même case. */
+.bo-verif { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; }
+.bo-verif .bo-pill { white-space: nowrap; }
+.bo-verif a { color: var(--gold); white-space: nowrap; }
+.bo-verif small { flex-basis: 100%; color: var(--text-soft); }
 .bo-web-lien { color: var(--text-soft); }
 .bo-web-lien a { color: inherit; }
 .bo-web-suivi { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0 0 10px; font-size: 14px; color: var(--text-soft); }
