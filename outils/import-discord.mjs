@@ -331,23 +331,11 @@ export const CORRECTIONS_AUTEURS = {
  * Rattachements par IDENTIFIANT Discord, relus sur le rapport du 02/12 (identifiant et adresse
  * concordent sans ambiguïté). L adresse est COMPLÈTE : deux comptes ont « contact@ ».
  */
-export const CORRECTIONS_IDENTIFIANTS = {
-  patricksanca: 'patricksancarlos@yahoo.fr', etienneg_: 'etienne.grellier96@gmail.com', 'freddy.f23': 'freddyfaustin7@gmail.com',
-  lauraplgn: 'laupel02@gmail.com', '.alex_jvr': 'jover.alexandre@gmail.com', paulmich85: 'paulmicheno7@gmail.com',
-  juliengele: 'juliengele.crypto@gmail.com', benjam1laurent: 'benjamin.laurent11@gmail.com', yoannr6350: 'contact@clovacom.com',
-  kevinp3779: 'babesalon.paris@gmail.com', faizouu: 'faiza.mhadji@gmail.com',
-  // Confirmés par Nadir le 02/12 : une seule Pauline, une seule Justine, un seul Damien au journal.
-  pauline1283: 'mazurierpauline@yahoo.fr', kaylo0325: 'greenharmonybyju@gmail.com',
-  npsalex: 'alexdelarose@gmail.com', damien_71403: 'damien.becot@gmail.com',
-  // ⛔ Les deux Philippe ne sont PAS tranchés : l un des deux est PROBST (cryptophil2024), on ne
-  // sait pas lequel. Aucun rattachement plutôt qu un faux : ils se relieront eux-mêmes par Discord.
-  philippe2307: 'philippe.bruno83400@gmail.com', // confirmé par Nadir (02/12) : Philippe23 = Philippe Bruno
-  philippe31270_2162: 'cryptophil2024@gmail.com', // confirmé par Nadir (02/12) : Philippe31270 = Philippe Roland Probst
-  // « Quentin.C » : deux Quentin C. au journal (Chapeaux, Chaulier), Nadir n est pas sûr (02/12) → non tranché.
-  'quentin.c0307_8485': 'aucun',
-  // « Soubida » : Florian, plus membre. Son nom Discord reste.
-  soubida: 'aucun',
-};
+// 31/12/2026 : les adresses des membres ne vivent plus dans le code. Elles se lisent, si on relance l outil,
+// dans outils/.rattachements-discord.json ({ "identifiant": "adresse" }), un fichier local jamais versionné.
+export const CORRECTIONS_IDENTIFIANTS = (() => {
+  try { return JSON.parse(fs.readFileSync(new URL('./.rattachements-discord.json', import.meta.url), 'utf8')); } catch { return {}; }
+})();
 export function correctionAuteur(nomDiscord, comptes, identifiant) {
   const parId = identifiant && CORRECTIONS_IDENTIFIANTS[String(identifiant).toLowerCase()];
   if (parId === 'aucun') return { nom: nomDiscord, user_id: null, compte: null, sur: 'decide', coach: false, manuel: true };

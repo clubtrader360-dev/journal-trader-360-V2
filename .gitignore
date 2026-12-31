@@ -62,3 +62,5 @@ captures/
 # « valider » un code casse. Ignore ici pour que sa reapparition ne puisse plus
 # ni polluer un controle ni partir dans un commit.
 apercu-espace-membre.html
+
+outils/.rattachements-discord.json

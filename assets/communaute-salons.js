@@ -371,7 +371,7 @@
   function carteLivre(m, o) {
     const { esc, texte, S } = o;
     const couv = m.piece && m.piece.images && m.piece.images[0];
-    const fichiers = (S.reponses[m.id] || []).flatMap((r) => (r.piece && r.piece.fichiers) || []).filter((f) => f && f.url);
+    const fichiers = (S.reponses[m.id] || []).flatMap((r) => (r.piece && r.piece.fichiers) || []).filter((f) => f && /^https?:\/\//i.test(String(f.url || '')));
     const concepts = fichiers.filter((f) => /\.txt$/i.test(f.nom) || /concept/i.test(f.nom));
     const titre = premiere(m.contenu).replace(/^[^\p{L}\d]+/u, '');
     const desc = reste(m.contenu).replace(/^description courte\s*:\s*/i, '');
