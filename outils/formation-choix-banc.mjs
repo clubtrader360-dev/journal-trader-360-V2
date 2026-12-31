@@ -37,6 +37,10 @@ function etat(B, vus, quiz) {
 const L = (s) => s.split(',').map((x) => `m04-l${x}`);
 const base = [[L('0,1,2,3,4'), 0, 36], [L('0,1,2,3,4'), 1, 29], [L('0,1,2,3'), 0, 22], [[], 0, 21], [L('0,1,2,3'), 1, 1], [L('0,1,2,4'), 0, 1], [L('0,3'), 0, 1]];
 // 31/12, 17h05 : le chapitre de l'extension ajoute 1 au total affiché, contrôlé à part plus bas.
+// 31/12, 19h10 (Emmanuel) : une vidéo bonus vue rapporte XP_BONUS en plus. Seul écart d'XP admis, retiré avant de comparer.
+const BONUS = N.FormationDonnees.MODULES.filter((m) => !m.bonus && !m.introduction).flatMap((m) => m.lecons.filter((l) => l.bonus).map((l) => l.id));
+const PB = N.FormationDonnees.XP_BONUS; const PA = A.FormationDonnees.XP_BONUS || 0;
+const horsBonus = (e, vus) => { const o = JSON.parse(e); o.xp -= (PB - PA) * BONUS.filter((id) => vus.has(id)).length; return JSON.stringify(o); };
 const sansTotal = (e) => e.replace(/"tl":\d+/, '"tl":0');
 let perdus = 0; let n = 0;
 for (const [vus, q, nb] of base) { n += nb; const a = etat(A, new Set(vus), new Set(q ? ['04'] : [])); const b = etat(N, new Set(vus), new Set(q ? ['04'] : [])); if (sansTotal(a) !== sansTotal(b)) { perdus += nb; console.log(a, b); } }
@@ -47,8 +51,12 @@ const tous = A.FormationDonnees.SUITE.map((l) => l.id); const cles = Object.keys
 // Le chapitre de l'extension (m05-l13) peut être proposé comme prochaine leçon, comme les autres bonus. C'est le seul autre écart admis.
 // La leçon proposée ensuite suit l'ordre des chapitres : m04-l1 passe avant m04-l0 (Emmanuel, 31/12, 16h25). Tout le reste doit être identique.
 const sansOrdre = (e) => sansTotal(e).replace(/"nx":"m04-l[01]"/, '"nx":"début du module 04"');
-let ecarts = 0; for (let k = 0; k < 3000; k += 1) { const p = Math.random(); const v = new Set(tous.filter(() => Math.random() < p)); const q = new Set(cles.filter(() => Math.random() < p)); const a = etat(A, v, q); let b = etat(N, v, q); if (['m05-l13', 'm05-l14'].includes(JSON.parse(b).nx)) b = JSON.stringify({ ...JSON.parse(b), nx: JSON.parse(a).nx }); if (sansOrdre(a) !== sansOrdre(b)) ecarts += 1; }
+let ecarts = 0; for (let k = 0; k < 3000; k += 1) { const p = Math.random(); const v = new Set(tous.filter(() => Math.random() < p)); const q = new Set(cles.filter(() => Math.random() < p)); const a = etat(A, v, q); let b = horsBonus(etat(N, v, q), v); if (['m05-l13', 'm05-l14'].includes(JSON.parse(b).nx)) b = JSON.stringify({ ...JSON.parse(b), nx: JSON.parse(a).nx }); if (sansOrdre(a) !== sansOrdre(b)) ecarts += 1; }
 dire('3000 parcours au hasard identiques à la référence', ecarts === 0, `${ecarts} écarts`);
+{ const cp = Object.keys(N.FORMATION_QUIZ).concat('10'); const sansB = new Set(N.FormationDonnees.SUITE.map((l) => l.id).filter((id) => !BONUS.includes(id)));
+  const x = JSON.parse(etat(N, sansB, new Set(cp))); const y = JSON.parse(etat(N, new Set([...sansB, ...BONUS]), new Set(cp)));
+  dire('certifié sans les bonus : tous les modules restent terminés, certification comprise', x.finis.join() === y.finis.join() && x.finis.includes('10'), x.finis.join());
+  dire(`les ${BONUS.length} vidéos bonus vues ajoutent ${PB} XP chacune, rien d'autre`, y.xp - x.xp === PB * BONUS.length && x.faites === y.faites && x.total === y.total, y.xp - x.xp); }
 /* 3. Chaque plateforme seule mène au bout, et la seconde ne change rien. */
 const TV = L('2,4'); const TD = L('5,6,7'); const com = L('0,1');
 const D = N.FormationDonnees; const m4 = mods(N).find((m) => m.cle === '04');

@@ -50,6 +50,14 @@
  */
 (function () {
   'use strict';
+  /**
+   * ⛔ CHAQUE VIDEO AJOUTEE RAPPORTE DES XP (Emmanuel, 31/12/2026, 19h10). Un chapitre
+   * `bonus: true` vaut XP_BONUS, EN PLUS des 100 XP du module et de sa prime. Il ne prend de
+   * part a personne et ne conditionne ni la fin du module ni la certification : un module
+   * termine le reste, un certifie aussi, il voit seulement ce qu il peut encore gagner.
+   * ⚠️ Le module 09 et l Introduction restent a zero.
+   */
+  const XP_BONUS = 10;
 
   /**
    * ── ⚠️ LE GABARIT A REMPLIR, POUR NADIR ─────────────────────────────────
@@ -260,7 +268,7 @@
       video: null, description: null, provisoire: true, minutes: 17 },
     /**
      * ⛔ L'EXTENSION CHROME (Emmanuel, 31/12/2026, 17h05) : installer, importer, mettre à jour.
-     * Juste après la présentation du journal. Même règle que les autres chapitres hors XP :
+     * Juste après la présentation du journal. Même règle que les autres chapitres bonus :
      * il ne compte ni dans la progression, ni pour le quiz, ni pour la fin du module.
      * Vidéo Vimeo 1258938047, son identifiant vit dans `formation_videos`. Le petit message
      * sous la vidéo est dans MENTIONS, texte validé mot pour mot à 17h04.
@@ -271,7 +279,7 @@
       description: "Dans ce chapitre, tu vas installer l'extension Journal Trader 360, importer tes trades Tradovate et TopstepX dans ton journal et voir comment se font les mises à jour. L'import se fait sur ordinateur, avec Google Chrome." },
     /**
      * ⛔ LE RAPPORT HEBDO (Emmanuel, 31/12/2026, vidéo validée à 18h27) : lire son bilan de la semaine.
-     * Juste après l'extension. Même règle que les autres chapitres hors XP.
+     * Juste après l'extension. Même règle que les autres chapitres bonus.
      * Vidéo Vimeo 1259001113, son identifiant vit dans `formation_videos`.
      * ⛔ `m05-l14` NE CHANGE JAMAIS (clé de la progression en base).
      */
@@ -283,7 +291,7 @@
     /**
      * ⛔ BONUS MÉTHODE (Manu, 25/11/2026) : la méthode Trader 360 en 11 minutes et la
      * checklist avant séance. Dernier chapitre du module 5, même règle que le bonus
-     * APEX du module 7 : le drapeau bonus = ZÉRO XP, hors progression, ne conditionne
+     * APEX du module 7 : le drapeau bonus = XP_BONUS en plus, hors progression, ne conditionne
      * ni le quiz ni la fin du module. Un élève qui avait fini le module 5 le reste.
      * Vidéo dans `formation_videos` (dossier Vimeo Formation) ; PDF dans le dépôt.
      * ⚠️ Ne jamais écrire ici le drapeau sous sa forme exacte (deux-points compris) :
@@ -319,7 +327,7 @@
      * ⛔ BONUS 7.2 (demande de Nadir du 07/11/2026) : APEX, règles et affiliation.
      * Il complète le 7.2, il est donc rangé juste après lui. Vidéo Vimeo 1240988486,
      * dossier Formation ; son identifiant vit dans `formation_videos`, pas ici.
-     * ⛔ Le drapeau bonus = ZÉRO XP et HORS PROGRESSION : il ne prend pas de part des
+     * ⛔ Le drapeau bonus = XP_BONUS en plus et HORS PROGRESSION : il ne prend pas de part des
      * 100 XP du module, il ne compte ni dans « x / y chapitres », ni pour ouvrir le
      * quiz, ni pour terminer le module. Un élève qui avait fini le module 7 le reste.
      * ⛔ `m07-l13` NE CHANGE JAMAIS (clé de la progression en base).
@@ -862,19 +870,22 @@ const CONTENU_CHAPITRES = {
     aUnQuiz: (m) => aUnQuiz(m),
     /**
      * ⛔ LES CHAPITRES QUI COMPTENT : tous sauf les bonus. Un chapitre `bonus: true`
-     * se voit et se lit, mais ne rapporte rien et n entre dans aucun compte.
-     * ⚠️ Tous les compteurs (XP, « x / y », quiz, fin de module) passent par ici.
+     * rapporte XP_BONUS en plus, et n entre dans aucun autre compte.
+     * ⚠️ Tous les compteurs (« x / y », quiz, fin de module) passent par ici.
      */
     compte: (l) => !!l && !l.bonus,
+    XP_BONUS,
+    /** Les XP des chapitres bonus d un module, en plus de ses 100 XP et de sa prime. Zero pour le module 09 et l Introduction. */
+    xpBonusMax: (m) => (m.introduction || m.bonus ? 0 : m.lecons.filter((l) => l.bonus).length * XP_BONUS),
     /**
-     * Les parts d XP alignees sur `m.lecons` : un bonus vaut 0 et ne prend pas de
-     * part, les autres se partagent les 100 XP (`partsXp` est passe par l appelant).
+     * Les parts d XP alignees sur `m.lecons` : un bonus vaut XP_BONUS, EN PLUS, sans
+     * prendre de part (Emmanuel, 31/12/2026) ; les autres se partagent les 100 XP (`partsXp` est passe par l appelant).
      */
     partsAlignees: (m, partsXp) => {
       if (!m.choix) {
         const p = partsXp(m.lecons.filter((l) => !l.bonus).length);
         let k = 0;
-        return m.lecons.map((l) => (l.bonus ? 0 : p[k++]));
+        return m.lecons.map((l) => (l.bonus ? XP_BONUS : p[k++]));
       }
       /* Module au choix : les parcours se partagent la MEME part, celle de `places`
          chapitres. ⛔ La somme de ce tableau dépasse donc 100 ; pour compter des XP
@@ -887,7 +898,7 @@ const CONTENU_CHAPITRES = {
       const vu = {};
       let k = 0;
       return m.lecons.map((l) => {
-        if (l.bonus) return 0;
+        if (l.bonus) return XP_BONUS;
         if (!l.parcours) return hors[k++];
         const n = duParcours(m, l.parcours).length;
         const i = vu[l.parcours] || 0;

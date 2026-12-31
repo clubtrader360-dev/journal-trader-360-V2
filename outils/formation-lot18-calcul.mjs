@@ -25,7 +25,7 @@ const m7b=M.find(m=>m.cle==='07bis'); dire(m7b.lecons[m7b.lecons.length-1].id===
 const parts = m1.lecons.map(l=>F.xpDe(l.id)); dire(parts.reduce((a,b)=>a+b,0)===100,'module 01 : 100 XP sur 8 chapitres, quiz compris',parts.join('+'));
 dire(F.xpDe('m01-quiz')===12,'le quiz vaut sa part (12)',F.xpDe('m01-quiz'));
 dire(F.xpDe('m09-quiz')===0,'bonus : le quiz vaut 0',F.xpDe('m09-quiz'));
-dire(F.xpMaximum()===3150,'maximum inchange 3150',F.xpMaximum());
+dire(F.xpMaximum()===3190,'maximum 3190 : 3150 + 4 videos bonus a 10 XP (31/12)',F.xpMaximum());
 dire(F.quizOuvert(m1)===false,'quiz ferme tant que les videos ne sont pas vues');
 dire(F.videosRestantes(m1)===7,'7 videos restantes',F.videosRestantes(m1));
 dire(F.estVue('m01-quiz')===false,'quiz non reussi = non vu');

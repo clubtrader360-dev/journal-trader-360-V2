@@ -1060,7 +1060,7 @@
         // ⛔ L INTRODUCTION et LE BONUS rapportent zero. ⚠️ Le bonus reste
         // visible : zero XP ne veut pas dire cache.
         if (m.introduction || m.bonus) return 0;
-        // ⛔ Un chapitre bonus (`bonus: true`) vaut 0 et ne prend pas de part (07/11).
+        // ⛔ Un chapitre bonus (`bonus: true`) vaut XP_BONUS et ne prend pas de part (31/12).
         return D().partsAlignees(m, partsXp)[i];
       }
     }
@@ -1095,6 +1095,7 @@
       if (m.introduction || m.bonus || !m.lecons.length) continue;
       max += XP_MODULE;                              // tous ses chapitres
       max += estCert(m) ? XP_CERT : XP_MOD;          // et le module termine
+      max += D().xpBonusMax(m);                      // et ses videos bonus (31/12)
     }
     return max;
   }
@@ -1595,7 +1596,23 @@
     let gagne = D().xpGagnes(m, estVue, partsXp);
     const prime = estCert(m) ? XP_CERT : XP_MOD;
     if (moduleFini(m)) gagne += prime;
-    return { gagne, max: XP_MODULE + prime };
+    return { gagne, max: XP_MODULE + prime + D().xpBonusMax(m) };
+  }
+
+  /**
+   * Les videos bonus pas encore vues des modules DEJA TERMINES (Emmanuel, 31/12/2026) : celui
+   * qui a fini, certifie compris, garde tout et lit ce qu il peut encore gagner.
+   * ⚠️ Un module en cours n y figure pas : ses bonus se voient deja dans sa liste.
+   */
+  function bonusRestants() {
+    const reste = [];
+    mods().forEach((m, mi) => {
+      if (!D().xpBonusMax(m) || !moduleFini(m)) return;
+      m.lecons.forEach((l, ci) => { if (l.bonus && !estVue(l.id)) reste.push(`${mi},${ci}`); });
+    });
+    if (!reste.length) return '';
+    const s = reste.length > 1 ? 's' : '';
+    return `<div class="xpm__reste" data-xp-reste><span>Encore <b>${reste.length * D().XP_BONUS} XP</b> à gagner avec ${reste.length} vidéo${s} bonus.</span><button type="button" class="btn btn-ghost" data-open="${reste[0]}">Regarder</button></div>`;
   }
 
   /** La date de visionnage d une lecon, ou null. ⚠️ Sert la serie de semaines. */
@@ -2101,6 +2118,7 @@
               </li>`;
             }).join('')}
           </ul>
+          ${bonusRestants()}
         </div>
         <div class="stat-row">
           <div class="stat"><div class="k">Chapitres</div><div class="v">${faites}<span style="color:var(--ink-mute);font-weight:400">/${total}</span></div></div>
@@ -2616,7 +2634,7 @@
         ? (dn ? `Réussi · ${r.score} / ${r.total} · +${xpDe(ch.id)} XP`
           : verrou ? `Après les ${rangDe(m, ch).sur - 1} chapitres · +${xpDe(ch.id)} XP`
             : (r ? `Dernier essai ${r.score} / ${r.total} · +${xpDe(ch.id)} XP` : `${ch.questions} questions · +${xpDe(ch.id)} XP`))
-        : ch.bonus ? (dn ? 'Bonus · vu' : 'Bonus · hors XP')
+        : ch.bonus ? `Bonus${dn ? ' · vu' : ''}${xpDe(ch.id) ? ` · +${xpDe(ch.id)} XP` : ''}`
         : ch.parcours && !gainDe(m, ch) ? (dn ? 'Terminé' : 'Facultatif')
         : (dn ? `Terminé · +${xpDe(ch.id)} XP` : `+${xpDe(ch.id)} XP`);
       return `${g}<button type="button" class="chap ${dn ? 'done' : ''} ${ch.quiz ? 'chap--quiz' : ''} ${verrou ? 'chap--verrou' : ''}" data-chap="${k}" ${k === ci ? 'aria-current="true"' : ''}>
@@ -2681,11 +2699,11 @@
              Nadir du 14/10 : on lit de quoi parle le chapitre, puis on
              regarde. Le bouton « Marquer comme terminé » reste avec le titre. -->
         <div class="lesson-head">
-          <div><div class="eyebrow">${c.bonus ? `Bonus du module ${txt(m.numero)} · hors XP` : c.parcours && plateforme && c.parcours !== plateforme ? `${txt(nomParcours(m, c.parcours))} · facultatif` : `Chapitre ${rangDe(m, c).n} sur ${rangDe(m, c).sur}${c.parcours ? ` · ${txt(nomParcours(m, c.parcours))}` : ''}`}</div><h2>${txt(c.titre)}</h2></div>
+          <div><div class="eyebrow">${c.bonus ? `Bonus du module ${txt(m.numero)}` : c.parcours && plateforme && c.parcours !== plateforme ? `${txt(nomParcours(m, c.parcours))} · facultatif` : `Chapitre ${rangDe(m, c).n} sur ${rangDe(m, c).sur}${c.parcours ? ` · ${txt(nomParcours(m, c.parcours))}` : ''}`}</div><h2>${txt(c.titre)}</h2></div>
           <div class="lesson-actions">
             ${fini
               ? `<button type="button" class="btn btn-ghost" data-undo>${I.check} Terminé · annuler</button>`
-              : `<button type="button" class="btn btn-gold ${pretAValider(c.id) ? '' : 'btn--attend'}" data-complete ${pretAValider(c.id) ? '' : 'disabled'}>${I.check} Marquer comme terminé ${c.bonus || !gainDe(m, c) ? '' : `<span class="mono" style="opacity:.75">+${gainDe(m, c)} XP</span>`}</button>`}
+              : `<button type="button" class="btn btn-gold ${pretAValider(c.id) ? '' : 'btn--attend'}" data-complete ${pretAValider(c.id) ? '' : 'disabled'}>${I.check} Marquer comme terminé ${!gainDe(m, c) ? '' : `<span class="mono" style="opacity:.75">+${gainDe(m, c)} XP</span>`}</button>`}
           </div>
         </div>
         <!-- ⚠️ Pourquoi le bouton attend : dit en clair, avec le compte. -->

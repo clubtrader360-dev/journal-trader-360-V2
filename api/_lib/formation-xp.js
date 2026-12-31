@@ -17,7 +17,8 @@
 //   - un chapitre vidéo compte quand `formation_progression.vue` est vrai, un quiz quand il
 //     existe une ligne `reussi` dans `formation_quiz_resultats` pour sa clé de module ;
 //   - +250 par module terminé, 1000 à la place pour le module de certification ;
-//   - l'Introduction, le module bonus et les chapitres `bonus: true` rapportent zéro.
+//   - un chapitre `bonus: true` rapporte XP_BONUS en plus, sans prendre de part (Emmanuel, 31/12/2026) ;
+//   - l'Introduction et le module bonus rapportent zéro.
 // ========================================
 
 import { readFileSync } from 'fs';
@@ -80,7 +81,7 @@ export function xpTotal(vues, quizReussis) {
   const mods = modulesFormation();
   let x = 0;
   mods.forEach((m) => {
-    // ⛔ Un chapitre bonus (`bonus: true`) vaut 0 et ne prend pas de part, comme à l'écran (07/11).
+    // ⛔ Un chapitre bonus (`bonus: true`) vaut XP_BONUS en plus, comme à l'écran (31/12).
     // ⛔ Et un module au choix ne compte que le parcours le plus avancé (31/12).
     if (!m.introduction && !m.bonus) x += _D.xpGagnes(m, estVue, partsXp);
   });
@@ -113,7 +114,7 @@ export function xpDetail(vues, quizReussis) {
     const xp = compte ? _D.xpGagnes(m, estVue, partsXp) : 0;
     const fini = _D.moduleTermine(m, estVue, (cle) => quizReussis.has(cle));
     const prime = fini && compte ? (m.certification ? XP_CERT : XP_MOD) : 0;
-    const max = compte && m.lecons.length ? XP_MODULE + (m.certification ? XP_CERT : XP_MOD) : 0;
+    const max = compte && m.lecons.length ? XP_MODULE + (m.certification ? XP_CERT : XP_MOD) + _D.xpBonusMax(m) : 0;
     total += xp + prime;
     modules.push({ cle: m.cle, numero: m.numero, titre: m.titre || '', xp: xp + prime, max, fini: !!fini, compte });
   }
@@ -135,12 +136,12 @@ export async function parcoursParUtilisateur(sb) {
 }
 
 // Maximum atteignable, calculé comme `xpMaximum()` de l'espace formation : 100 par module
-// compté (intro et bonus exclus) + 250 par module terminé, 1000 pour la certification.
+// compté (intro et module bonus exclus) + 250 par module terminé, 1000 pour la certification, + les vidéos bonus.
 export function xpMaximum() {
   let max = 0;
   for (const m of modulesFormation()) {
     if (m.introduction || m.bonus || !m.lecons.length) continue;
-    max += XP_MODULE + (m.certification ? XP_CERT : XP_MOD);
+    max += XP_MODULE + (m.certification ? XP_CERT : XP_MOD) + _D.xpBonusMax(m);
   }
   return max;
 }
