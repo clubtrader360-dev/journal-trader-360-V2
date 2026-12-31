@@ -269,6 +269,15 @@
     { id: 'm05-l13', titre: "Bonus : importer tes trades avec l'extension Chrome",
       video: null, provisoire: true, minutes: 5, bonus: true,
       description: "Dans ce chapitre, tu vas installer l'extension Journal Trader 360, importer tes trades Tradovate et TopstepX dans ton journal et voir comment se font les mises à jour. L'import se fait sur ordinateur, avec Google Chrome." },
+    /**
+     * ⛔ LE RAPPORT HEBDO (Emmanuel, 31/12/2026, vidéo validée à 18h27) : lire son bilan de la semaine.
+     * Juste après l'extension. Même règle que les autres chapitres hors XP.
+     * Vidéo Vimeo 1259001113, son identifiant vit dans `formation_videos`.
+     * ⛔ `m05-l14` NE CHANGE JAMAIS (clé de la progression en base).
+     */
+    { id: 'm05-l14', titre: "Bonus : lire ton rapport hebdo",
+      video: null, provisoire: true, minutes: 3, bonus: true,
+      description: "Dans ce chapitre, tu vas apprendre à lire le rapport que tu reçois chaque dimanche, comprendre ton Trader 360 Score et choisir une priorité pour la semaine suivante. Contenu pédagogique, pas un conseil en investissement. Le trading comporte des risques ; résultats individuels non représentatifs." },
     { id: 'm05-l11', titre: "Se focaliser sur le processus plutôt que sur les résultats",
       video: null, description: null, provisoire: true, minutes: 6 },
     /**
