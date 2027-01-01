@@ -2182,7 +2182,7 @@
       "bonne": 1,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 0,
+       "de": 1,
        "a": 2
       },
       "conseil": "Tradovate t'ouvre le ES. Ajoute un onglet et choisis le MES, la version micro. Dix MES font la même taille qu'un ES."
@@ -2200,8 +2200,8 @@
       "bonne": 1,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 1,
-       "a": 3
+       "de": 3,
+       "a": 4
       },
       "conseil": "Quatre heures font 240 minutes. Une fois créée, tu la retrouves dans la liste."
      },
@@ -2218,8 +2218,8 @@
       "bonne": 0,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 1,
-       "a": 3
+       "de": 4,
+       "a": 5
       },
       "conseil": "Installe-la, ajoute-la à ton graphique, puis garde seulement la ligne du milieu, en orange."
      },
@@ -2236,8 +2236,8 @@
       "bonne": 1,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 2,
-       "a": 4
+       "de": 5,
+       "a": 7
       },
       "conseil": "Le VPOC est ton POC et le petit triangle montre la clôture de la veille. Trace une ligne sur chacun, puis reviens en chandeliers."
      },
@@ -2254,8 +2254,8 @@
       "bonne": 1,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 3,
-       "a": 5
+       "de": 7,
+       "a": 8
       },
       "conseil": "L'ordre au marché entre tout de suite, au prix disponible. L'ordre stop se déclenche quand le prix touche ton niveau, c'est lui qui te protège."
      },
@@ -2272,8 +2272,8 @@
       "bonne": 2,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 4,
-       "a": 6
+       "de": 8,
+       "a": 9
       },
       "conseil": "Quatre ticks font un point. 20 ticks en perte font 5 points de stop, 40 ticks en gain font 10 points d'objectif. Le réglage proposé par défaut, tu ne le gardes pas."
      },
@@ -2290,8 +2290,8 @@
       "bonne": 1,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 5,
-       "a": 7
+       "de": 9,
+       "a": 10
       },
       "conseil": "Un point sur un MES vaut 5 dollars. Cinq points font 25 dollars, plus les frais."
      },
@@ -2306,10 +2306,10 @@
       "bonne": 1,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 6,
-       "a": 8
+       "de": 9,
+       "a": 10
       },
-      "conseil": "Annuler un ordre ne ferme pas ta position. Si tu annules ton stop, tu n'es plus protégé. Pour sortir, clique sur « Quitter marché » dans le DOM."
+      "conseil": "Annuler un ordre ne ferme pas ta position. Si tu annules ton stop, tu n'es plus protégé. Pour sortir, clique sur « Quitter Marché et annuler », à droite de la quantité."
      },
      {
       "id": "q04td-10",

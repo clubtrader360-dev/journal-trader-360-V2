@@ -231,7 +231,23 @@
       lien: { url: 'https://info.tradovate.com/simulated-trading', libelle: 'Ouvrir la page Tradovate' },
       description: "Dans ce chapitre, tu vas ouvrir ta démo Tradovate de 14 jours, sans confondre avec un compte réel." },
     { id: 'm04-l6', titre: "Prendre Tradovate en main", parcours: 'tradovate',
-      video: null, provisoire: true, minutes: 8, attente: true,
+      // Validée par Emmanuel le 01/01/2027 à 14h09. Vimeo 1259097715, dans `formation_videos`.
+      video: null, provisoire: true, minutes: 11,
+      // La vidéo se termine par « ton exercice est sous la vidéo » : ne pas retirer ce bloc.
+      exercice: {
+        titre: "Ton exercice avant le module 5",
+        intro: "En démo, sur le MES, avec 1 contrat.",
+        etapes: [
+          "Passe un achat au marché avec ton bracket. Déplace ton stop, puis sors avec « Quitter Marché et annuler ».",
+          "Passe une vente au marché. Repère ton stop et ton objectif, puis sors.",
+          "Place un ordre limite sous le prix. Annule-le avec sa croix.",
+          "Vérifie que ta position affiche 0 et que l'onglet Ordres n'a plus rien en attente.",
+        ],
+        fin: [
+          "Si tu es entré sans bracket, clique tout de suite sur « Quitter Marché et annuler », remets ton bracket et recommence.",
+          "Refais-le jusqu'à ne plus hésiter sur aucun bouton.",
+        ],
+      },
       description: "Dans ce chapitre, tu vas faire le tour de ton écran, poser tes indicateurs et tes niveaux, régler ton bracket, puis passer ton premier ordre en démo." },
     { id: 'm04-l7', titre: "La suite après tes 14 jours", parcours: 'tradovate',
       video: null, provisoire: true, minutes: 1, attente: true,

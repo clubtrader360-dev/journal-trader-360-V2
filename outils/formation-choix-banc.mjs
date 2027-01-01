@@ -86,6 +86,9 @@ dire('quiz Tradovate en ligne : seulement après accord', V.valide || ids('www.j
 dire('chaque question Tradovate renvoie à un chapitre Tradovate', V.questions.every((q) => TD.includes(q.renvoi.lecon)));
 dire('aucun identifiant de question en double', new Set(D.questionsDe(N.FORMATION_QUIZ['04']).map((q) => q.id)).size === 24);
 dire('compte démo : vidéo active, lien Tradovate dessous', !D.lecon('m04-l5').attente && /^https:\/\/info\.tradovate\.com\//.test(D.lecon('m04-l5').lien.url));
+{ const l = D.lecon('m04-l6'); dire('Tradovate en main : vidéo active, exercice en 4 étapes dessous', !l.attente && l.minutes === 11 && l.exercice.etapes.length === 4 && /sans bracket/.test(l.exercice.fin[0]));
+  dire('suite des 14 jours : sa place est gardée juste après', D.suivante('m04-l6').id === 'm04-l7' && D.lecon('m04-l7').attente === true);
+  dire('quiz : chaque renvoi tombe dans la vidéo', V.questions.filter((q) => q.renvoi.lecon === 'm04-l6').every((q) => q.renvoi.de < q.renvoi.a && q.renvoi.a <= 11)); }
 /* 6. Les mentions sous les vidéos : 21 sur Discord, plus celle de l'extension (m05-l13, 31/12 17h05). */
 const avec = D.SUITE.filter((l) => l.mentions).map((l) => l.id).sort();
 const voulues = 'm00-l0 m01-l3 m01-l6 m02-l4 m04-l2 m04-l4 m05-l2 m05-l5 m05-l8 m05-l12 m05-l13 m07-l0 m07-l2 m07-l13 m07-l4 m07-l5 m07-l10 m07-l11 m08-l0 m09-l0 m09-l1 m09-l2'.split(' ').sort();
