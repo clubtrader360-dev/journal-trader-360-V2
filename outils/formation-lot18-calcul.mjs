@@ -25,7 +25,7 @@ const m7b=M.find(m=>m.cle==='07bis'); dire(m7b.lecons[m7b.lecons.length-1].id===
 const parts = m1.lecons.map(l=>F.xpDe(l.id)); dire(parts.reduce((a,b)=>a+b,0)===100,'module 01 : 100 XP sur 8 chapitres, quiz compris',parts.join('+'));
 dire(F.xpDe('m01-quiz')===12,'le quiz vaut sa part (12)',F.xpDe('m01-quiz'));
 dire(F.xpDe('m09-quiz')===0,'bonus : le quiz vaut 0',F.xpDe('m09-quiz'));
-dire(F.xpMaximum()===3190,'maximum 3190 : 3150 + 4 videos bonus a 10 XP (31/12)',F.xpMaximum());
+dire(F.xpMaximum()===3200,'maximum 3200 : 3150 + 5 videos bonus a 10 XP (01/01)',F.xpMaximum());
 dire(F.quizOuvert(m1)===false,'quiz ferme tant que les videos ne sont pas vues');
 dire(F.videosRestantes(m1)===7,'7 videos restantes',F.videosRestantes(m1));
 dire(F.estVue('m01-quiz')===false,'quiz non reussi = non vu');
@@ -44,5 +44,5 @@ dire(F.budgetChapitre()===2400 && F.budgetChapitre()<=F.BUDGET_CHAPITRE_MAX,'bud
 dire(F.tempsLecture('abcdefghij')===2000,'tempsLecture 10 car = 2000');
 // temoin : la composition ne touche pas la donnee
 dire(window.FormationDonnees.MODULES.find(m=>m.cle==='01').lecons.length===7,'TEMOIN : FormationDonnees reste a 7 chapitres (donnee intacte)');
-dire(window.FormationDonnees.total()===67,'TEMOIN : total() vaut 67 (bonus 7.2 APEX ajoute le 07/11, bonus méthode 5 le 25/11, 4.3 Discord retire le 24/12, extension Chrome et rapport hebdo ajoutes le 31/12)',window.FormationDonnees.total());
+dire(window.FormationDonnees.total()===68,'TEMOIN : total() vaut 68 (bonus 7.2 APEX ajoute le 07/11, bonus méthode 5 le 25/11, 4.3 Discord retire le 24/12, extension Chrome et rapport hebdo ajoutes le 31/12, indicateur le 01/01)',window.FormationDonnees.total());
 const b=F.badges(); dire(b.length===14,'14 badges',b.length);

@@ -556,7 +556,11 @@
    */
   const INTRO_ID = 'm00-l0';
   // Un chapitre `attente` ne joue aucune vidéo, même si une ancienne est encore en base (m04-l0, 31/12/2026).
-  const videoDe = (leconId) => ((D().lecon(leconId) || {}).attente ? null : _videos[leconId] || null);
+  // `videoCle` : la vidéo de ce chapitre a été remplacée et vit sous une autre ligne (m05-l10, 01/01/2027).
+  const videoDe = (leconId) => {
+    const l = D().lecon(leconId) || {};
+    return l.attente ? null : _videos[l.videoCle || leconId] || null;
+  };
   function urlVimeo(v, autoplay) {
     // ⚠️ `transparent: '0'` : le lecteur porte un fond noir au lieu de marges
     // transparentes, que Chrome rendait BLANCHES en theme sombre (voir formation.css).
@@ -2520,6 +2524,9 @@
    */
   const mentionsHtml = (l) => ((l && l.mentions) || []).map((t) => `<p class="lesson-mention">${txt(t)}</p>`).join('');
 
+  /** L exercice ecrit sous une video (01/01/2027) : celle de Tradovate y renvoie a voix haute. */
+  const exerciceHtml = (l) => { const e = l && l.exercice; return e ? `<section class="card lesson-exercice"><h4>${txt(e.titre)}</h4><p>${txt(e.intro)}</p><ol>${e.etapes.map((t) => `<li>${txt(t)}</li>`).join('')}</ol>${e.fin.map((t) => `<p>${txt(t)}</p>`).join('')}</section>` : ''; };
+
   /** L ecran « Choisis ta plateforme » : deux cartes cote a cote, une seule a suivre. */
   function rendreChoix(m) {
     const p = parcoursDe(m);
@@ -2728,6 +2735,7 @@
         </div>
         ${c.lien && c.lien.url ? `<p class="lesson-fichier"><a class="btn btn-ghost" href="${txt(c.lien.url)}" target="_blank" rel="noopener">${txt(c.lien.libelle || 'Ouvrir le lien')}</a></p>` : ''}
         ${mentionsHtml(c)}
+        ${exerciceHtml(c)}
         <div class="card notes">
           <h4>Mes notes</h4>
           <label for="formationNote" style="position:absolute;left:-9999px">Notes du chapitre</label>
