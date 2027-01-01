@@ -352,7 +352,7 @@ html.dans #pf-out{display:none}
 
 <div class="toast" id="toast" role="status"></div>
 <div class="gate on" id="gate"><div class="card">
-  <div id="g-att"><p id="g-att-t" style="margin:0">Chargement…</p><button type="button" class="btn" id="g-re" style="margin-top:14px" hidden>Réessayer</button></div>
+  <div id="g-att"><p id="g-att-t" style="margin:0">Chargement…</p><button type="button" class="btn" id="g-re" style="margin-top:14px" hidden>Réessayer</button><button type="button" class="btn ghost" id="g-sor" style="margin-top:14px" hidden>Me déconnecter</button></div>
   <div id="g-form" hidden>
     <div class="eyebrow">Avant d'entrer</div>
     <h2 id="g-titre"></h2>
@@ -522,12 +522,30 @@ function rPro(){
 }
 $('v-pro').addEventListener('click',e=>{if(!e.target.closest('#pf-out'))return;if(SB)SB.auth.signOut({scope:'local'}).catch(()=>{});});
 
-// Charte : demandée après la connexion. etat : attente, charte, fige, ok.
+// Accès (Emmanuel, 01/01/2027) : même règle que la fenêtre « Formation et bonus » de l'espace membre. Abonnement terminé, ou
+// journal ET communauté fermés par un coach : Swing est fermé. Panne ou colonne absente : on ne bloque pas.
+// ⛔ Jamais de signOut ici : dans l'espace membre la session est partagée, il fermerait aussi la formation du membre.
+let FINI=false;
+function acces(){
+  const q=c=>SB.from('acces_membre').select(c).eq('user_id',USER.id).maybeSingle(),D='journal_actif, communaute_actif';
+  return q(D+', fin_abonnement_le').then(r=>r.error?q(D):r).then(r=>{
+    const d=!r.error&&r.data;if(!d)return '';
+    return d.fin_abonnement_le?"Ton abonnement est terminé. Tu gardes ta formation dans ton espace membre. Pour revenir, écris à contact@trader360.fr."
+      :d.journal_actif===false&&d.communaute_actif===false?"Ton accès à Swing 360 est fermé. Pour toute question, écris à contact@trader360.fr.":'';
+  }).catch(()=>'');
+}
+function entrer(){
+  const moi=USER.id;let passe=false;gate('attente');
+  const ouvre=()=>{if(passe||!USER||USER.id!==moi)return;passe=true;charte();charger();depart()},t=setTimeout(ouvre,5000);
+  acces().then(m=>{clearTimeout(t);if(!USER||USER.id!==moi)return;if(m){passe=FINI=true;gate('fini',m)}else ouvre()});
+}
+// Charte : demandée après la connexion. etat : attente, charte, fige, fini, ok.
 function gate(etat,msg){
+  if(FINI&&etat!=='fini')return;
   const G=$('gate'),ok=etat==='ok',av=document.body.classList.contains('gated');G.classList.toggle('on',!ok);document.body.classList.toggle('gated',!ok);if(ok){if(av&&USER&&CUR==='res')go('res');return}
   const cha=etat==='charte';$('g-form').hidden=!cha;$('g-att').hidden=cha;
   if(cha){$('g-titre').textContent=CH.titre;$('g-texte').innerHTML=CH.points.map(p=>'<li>'+ech(p)+'</li>').join('');$('g-label').textContent=CH.case;$('g-case').checked=false;$('g-ok').disabled=true;$('g-ok').textContent='Entrer dans Swing 360';G.scrollTop=0}
-  else{$('g-att-t').textContent=etat==='fige'?(msg||'Impossible de vérifier ton accord pour le moment. Vérifie ta connexion et réessaie.'):'Chargement…';$('g-re').hidden=etat!=='fige'}
+  else{$('g-sor').hidden=etat!=='fini'||!!window.__DANS;$('g-att-t').textContent=etat==='fini'?msg:etat==='fige'?(msg||'Impossible de vérifier ton accord pour le moment. Vérifie ta connexion et réessaie.'):'Chargement…';$('g-re').hidden=etat!=='fige'}
 }
 const garder=le=>{try{localStorage.setItem(CK,USER.id+'|'+CH.version);localStorage.setItem(CD,le||new Date().toISOString())}catch(e){}};
 const lire=()=>SB.from('swing_charte_acceptations').select('accepte_le').eq('user_id',USER.id).eq('version',CH.version).maybeSingle();
@@ -541,6 +559,7 @@ function charte(){
 }
 $('g-case').addEventListener('change',()=>{$('g-ok').disabled=!$('g-case').checked});
 $('g-re').addEventListener('click',charte);
+$('g-sor').addEventListener('click',()=>{SB.auth.signOut({scope:'local'}).catch(()=>{})});
 $('g-ok').addEventListener('click',()=>{
   if(!$('g-case').checked||!USER)return;
   if(!CHARTE_BASE){garder();gate('ok');return}
@@ -555,9 +574,9 @@ $('g-ok').addEventListener('click',()=>{
 // Connexion
 function compte(u){
   if(PRET&&(u&&u.id)===(USER&&USER.id))return;
-  PRET=true;USER=u;PF={};COACH=false;form(false);document.body.classList.toggle('st-out',!u);tete($('avt'));
+  PRET=true;USER=u;PF={};COACH=false;FINI=false;form(false);document.body.classList.toggle('st-out',!u);tete($('avt'));
   if(!u){gate('ok');go('con');return}
-  $('lmdp').value='';$('lerr').hidden=true;charte();charger();depart();
+  $('lmdp').value='';$('lerr').hidden=true;entrer();
 }
 $('lf').addEventListener('submit',e=>{
   e.preventDefault();const m=$('lmail').value.trim(),p=$('lmdp').value,er=$('lerr'),b=$('lgo');
