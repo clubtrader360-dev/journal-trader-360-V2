@@ -1,6 +1,7 @@
 # Quiz du module 9, nouvelle vidéo ambassadeur : Pour aller plus loin
 
-Écrites par Claude le 02/01/2027, pas encore relues par Emmanuel. Elles remplacent q09-5, q09-6 et q09-7,
+Écrites par Claude le 02/01/2027. Relecture confiée à Claude par Emmanuel le 02/01/2027 à 00h10
+(« J'ai pas besoin de lire si toi tu les lis »), faite face au script. Elles remplacent q09-5, q09-6 et q09-7,
 qui suivent l'ancienne vidéo (20 % seulement, nom à écrire dans le questionnaire, avoir).
 ⛔ « Accord non » : ces questions ne se posent que sur la préversion, comme la nouvelle vidéo.
 Le jour du « publie » de la page Mon espace ambassadeur : passer l'accord à « oui », relancer
@@ -27,7 +28,7 @@ Tirées du script de la vidéo « Recommander Trader 360 » (Vimeo 1259147133, 3
 - Un mois d'accompagnement offert.
 
 Renvoi : `m09-l1`, entre 1 et 2 minutes.
-Conseil : Par exemple, 600 euros d'inscription font 100 euros pour toi. Ça dure 2 ans, tant que ton filleul est là et qu'il paie. Rien n'est garanti et ça ne remplace pas un revenu.
+Conseil : Par exemple, 600 euros d'inscription font 100 euros pour toi. Ça dure 2 ans, tant que ton filleul est là et qu'il paie. Pour toucher la deuxième année, il faut que tu sois toujours membre. Rien n'est garanti et ça ne remplace pas un revenu.
 
 ## Q2 · choix unique
 
@@ -51,4 +52,4 @@ Conseil : Ton lien l'amène sur notre questionnaire. Après, c'est nous qui pren
 - Tu attends la fin des 2 ans.
 
 Renvoi : `m09-l1`, entre 2 et 3 minutes.
-Conseil : Les virements se font une fois par mois et c'est toi qui demandes ton paiement. Sans micro ni société, ta commission est déduite de tes mensualités.
+Conseil : Les virements se font une fois par mois et c'est toi qui demandes ton paiement. Sans micro ni société, ta commission est déduite de tes mensualités. Si tu ne paies plus rien chez nous, il te faut une micro pour être payé.

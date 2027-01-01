@@ -4592,7 +4592,7 @@
        "de": 1,
        "a": 2
       },
-      "conseil": "Par exemple, 600 euros d'inscription font 100 euros pour toi. Ça dure 2 ans, tant que ton filleul est là et qu'il paie. Rien n'est garanti et ça ne remplace pas un revenu."
+      "conseil": "Par exemple, 600 euros d'inscription font 100 euros pour toi. Ça dure 2 ans, tant que ton filleul est là et qu'il paie. Pour toucher la deuxième année, il faut que tu sois toujours membre. Rien n'est garanti et ça ne remplace pas un revenu."
      },
      {
       "id": "q09aa-2",
@@ -4628,7 +4628,7 @@
        "de": 2,
        "a": 3
       },
-      "conseil": "Les virements se font une fois par mois et c'est toi qui demandes ton paiement. Sans micro ni société, ta commission est déduite de tes mensualités."
+      "conseil": "Les virements se font une fois par mois et c'est toi qui demandes ton paiement. Sans micro ni société, ta commission est déduite de tes mensualités. Si tu ne paies plus rien chez nous, il te faut une micro pour être payé."
      }
     ]
    }
