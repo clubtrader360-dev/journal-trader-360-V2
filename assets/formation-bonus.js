@@ -8,10 +8,9 @@
  * Même domaine, donc même session : pas de deuxième connexion. Un nouvel onglet perdrait la session du site.
  * Le lien « Espace membre » en haut des applis ramène ici.
  *
- * ── OUVRIR SWING 360 AUX MEMBRES ─────────────────────────────────────────────
- * SWING_OUVERT = true, et rien d autre. ⛔ Seulement sur le GO écrit d Emmanuel (carte NSIhK37K).
- * Tant que c est false, le bloc Swing entier est absent. Pour le regarder avant : `?swing=1`,
- * qui ne marche QUE sur la préversion.
+ * ── SWING 360 OUVERT AUX MEMBRES ──────────────────────────────────────────────
+ * GO écrit d Emmanuel le 01/01/2027 à 17h02 (carte NSIhK37K) : l espace Swing est dans la fenêtre, pour tous
+ * ceux qui ont accès aux bonus. SWING_OUVERT = false le retire d un coup, sans toucher au reste.
  *
  * ── QUI LES VOIT ─────────────────────────────────────────────────────────────
  * ⛔ « Un membre dont l abonnement est terminé garde sa formation, mais les deux bonus sont fermés. »
@@ -23,7 +22,7 @@
  * ⚠️ Ceci cache la porte. La serrure est dans chaque appli.
  */
 (function () {
-  const SWING_OUVERT = false;
+  const SWING_OUVERT = true;
   const ESPACES = [
     { cle: 'formation', nom: 'Espace Formation', phrase: 'Tes modules, tes notes et tes badges.',
       image: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.4 12 4.6l10 4.8-10 4.8z"/><path d="M6.4 11.8v4.6c3.2 2.4 8 2.4 11.2 0v-4.6M21 10v5.6"/></svg>' },
