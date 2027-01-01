@@ -169,6 +169,7 @@
     prendre('codes', api('codes_partenaires'));
     prendre('eco', api('calendrier_eco', { periode: 'semaine' }));
     if (formation) {
+      prendre('contenu', window.FormationContenu ? window.FormationContenu.charger() : null);
       prendre('progression', sur(c.from('formation_progression').select('lecon_id, vue, last_watched_at').eq('user_id', moi).order('last_watched_at', { ascending: false, nullsFirst: false }).limit(2000)));
       // 20/12 10h16 (Manu) : certifié = examen final (module 10) réussi ; l Accueil montre alors le badge.
       prendre('certif', sur(c.from('formation_quiz_resultats').select('created_at').eq('user_id', moi).eq('module_cle', '10').eq('reussi', true).limit(1)));
@@ -305,7 +306,7 @@
     const total = FD && FD.total ? FD.total() : 0;
     const prog = t.progression || [];
     const vues = new Set(prog.filter((p) => p.vue).map((p) => p.lecon_id));
-    const pctFormation = total ? Math.min(100, Math.round(100 * vues.size / total)) : null;
+    const pctFormation = total ? Math.min(100, Math.round(100 * FD.vuesComptees(vues) / total)) : null;
     const derniere = prog.find((p) => p.last_watched_at) || null;
     const leconReprise = derniere && FD && FD.lecon ? (vues.has(derniere.lecon_id) && FD.suivante ? (FD.suivante(derniere.lecon_id) || FD.lecon(derniere.lecon_id)) : FD.lecon(derniere.lecon_id)) : null;
 

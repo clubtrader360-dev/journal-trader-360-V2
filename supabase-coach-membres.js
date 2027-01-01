@@ -776,7 +776,7 @@
       const modules = M.filter((x) => !x.introduction && x.lecons.length).map((x) => { const n = x.lecons.filter((l) => !l.bonus && vus.has(l.id)).length; const t = x.lecons.filter((l) => !l.bonus).length; const fini = window.FormationDonnees.moduleTermine(x, (id) => vus.has(id), (cle) => quizFini.has(cle)); return { x, n, t, fini }; });
       const finis = modules.filter((r) => r.fini);
       const quizOk = new Set(f.formation.quiz.filter((q) => q.reussi).map((q) => q.module_cle));
-      const tl = totalLecons(); const vuesN = vus.size; const pct = tl ? Math.round((vuesN / tl) * 100) : 0;
+      const tl = totalLecons(); const vuesN = window.FormationDonnees ? window.FormationDonnees.vuesComptees(vus) : vus.size; const pct = tl ? Math.round((vuesN / tl) * 100) : 0;
       const demarrage = lb.inscrit_le || (f.compte && f.compte.cree_le) || null;
       // ⚠️ La certification se lit dans ses quiz (module 10 réussi), pas dans la liste des
       // modules à chapitres : le module 10 n'en a pas, il en était absent, d'où « 0 diplôme »
