@@ -170,18 +170,10 @@
   };
 
   /* ══ ACADEMIE · FORMATIONS ═════════════════════════════════════════════════ */
+  // 01/01/2027 : la formation se modifie ici, voir assets/back-office-formations.js.
   CHARGEURS['academie/formations'] = async () => {
-    const z = $('boFormations');
-    const a = await lire('accueil', () => BO('accueil'));
-    const M = (window.FormationDonnees && window.FormationDonnees.MODULES) || [];
-    const modules = M.filter((m) => !m.introduction && m.lecons.length).length;
-    z.innerHTML = `
-      <div class="bo-carte">
-        <div class="bo-carte__tete"><h2><b>1</b> Formation</h2><button type="button" class="bo-btn bo-btn--or" disabled title="Vient avec les offres (lot Ventes)"><i class="fas fa-plus"></i> Créer une formation</button></div>
-        <div class="bo-enveloppe"><table class="bo-table"><thead><tr><th>Formation</th><th>Contenu</th><th class="num">Accès actifs</th><th class="num">Actifs 30 j</th><th class="num">Chapitres 30 j</th><th>État</th></tr></thead>
-        <tbody><tr><td><b>Trader 360</b><br><small style="color:var(--text-soft)">Niveaux Débutant, Intermédiaire, Confirmé ; certification au module 10</small></td><td>${modules} modules · ${total()} chapitres · ${window.FORMATION_QUIZ ? Object.keys(window.FORMATION_QUIZ).length : 0} quiz</td><td class="num">${nb(a.formation_actifs)}</td><td class="num">${nb(a.actifs_30j)}</td><td class="num">${nb(a.chapitres_30j)}</td><td><span class="bo-pill bo-pill--ok">En ligne</span></td></tr></tbody></table></div>
-        <p class="bo-source">Le contenu vit dans assets/formation-donnees.js et les vidéos sur Vimeo. Une seconde formation (par exemple l'accès Discord en récurrent) se créera ici quand les offres existeront : une formation = un produit vendable.</p>
-      </div>`;
+    if (!window.BoFormations) throw new Error('module des formations non chargé');
+    await window.BoFormations.charger($('boFormations'), { BO, dire });
   };
 
   /* ══ ACADEMIE · MEMBRES (supabase-coach-membres.js) ═══════════════════════ */
@@ -248,7 +240,7 @@
     const modules = M.filter((m) => !m.introduction && m.lecons.length).map((m) => ({ m, n: m.lecons.filter((l) => !l.bonus && vus.has(l.id)).length, t: m.lecons.filter((l) => !l.bonus).length, fini: FD.moduleTermine(m, (id) => vus.has(id), (cle) => quiz.has(cle)) }));
     const finis = modules.filter((x) => x.fini);
     const cert = finis.some((x) => x.m.cle === '10');
-    return { modules, finis, cert, vus: vus.size };
+    return { modules, finis, cert, vus: FD ? FD.vuesComptees(vus) : vus.size };
   }
   CHARGEURS['academie/diplomes'] = async () => {
     const z = $('boDiplomes');
@@ -1897,6 +1889,8 @@
     const { data: u } = await cli().from('users').select('role, status, name, email').eq('uuid', s.session.user.id).maybeSingle();
     if (!u || !['coach', 'admin'].includes(u.role) || !['active', 'approved'].includes(u.status)) { location.replace('/index.html'); return; }
     const c = $('boCoach'); if (c) c.textContent = u.name || u.email || '';
+    // Les leçons publiées depuis l'écran Formations : sans elles, les totaux d'ici ignoreraient une leçon ajoutée.
+    if (window.FormationContenu) { window.FormationContenu.quitter(); await Promise.race([window.FormationContenu.charger(), new Promise((r) => setTimeout(r, 4000))]); }
     $('bo').hidden = false;
     $('boVoile').hidden = true;
     window.addEventListener('hashchange', router);

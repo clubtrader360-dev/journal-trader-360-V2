@@ -23,6 +23,7 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { reglagesPublies } from './formation-contenu-lecture.js';
 
 const XP_MODULE = 100;
 const XP_MOD = 250;
@@ -37,6 +38,30 @@ let _D = null;
 // en fin de module).
 export function modulesFormation() {
   if (_mods) return _mods;
+  _D = evaluerFormation().FormationDonnees;
+  _mods = assembler(_D);
+  return _mods;
+}
+
+/**
+ * Pose les titres, vidéos, leçons ajoutées ou masquées PUBLIÉS depuis le back-office
+ * (01/01/2027). ⛔ Appelé avant tout calcul d'XP de groupe : sinon le tableur ignorerait une
+ * leçon que l'élève, lui, voit. Une lecture en échec garde les réglages déjà posés.
+ */
+export async function contenuAJour(sb) {
+  modulesFormation();
+  const r = await reglagesPublies(sb);
+  if (r && _D.appliquer(r)) _mods = assembler(_D);
+}
+
+/** Une formation à part, avec SES réglages : sert à comparer avant et après une publication. */
+export function formationAvec(reglages, hote) {
+  const D = evaluerFormation(hote).FormationDonnees;
+  D.appliquer(reglages);
+  return { D, mods: assembler(D) };
+}
+
+function evaluerFormation(hote) {
   const ici = path.dirname(fileURLToPath(import.meta.url));
   const bac = {};
   bac.window = bac;
@@ -44,16 +69,18 @@ export function modulesFormation() {
   for (const f of FICHIERS) {
     const source = readFileSync(path.join(ici, '../../assets', f), 'utf8');
     // eslint-disable-next-line no-new-func
-    new Function('window', 'globalThis', source)(bac, bac);
+    new Function('window', 'globalThis', 'location', source)(bac, bac, { hostname: hote || '' });
   }
   const D = bac.FormationDonnees;
-  _D = D;
   if (!D || !Array.isArray(D.MODULES) || !D.MODULES.length) {
     throw new Error('structure de formation illisible (FormationDonnees.MODULES absent)');
   }
-  const Q = bac.FORMATION_QUIZ || {};
-  const C = bac.FORMATION_CERTIFICATION || null;
-  _mods = D.MODULES.map((m) => {
+  D.quizServeur = { Q: bac.FORMATION_QUIZ || {}, C: bac.FORMATION_CERTIFICATION || null };
+  return bac;
+}
+function assembler(D) {
+  const { Q, C } = D.quizServeur;
+  return D.MODULES.map((m) => {
     if (m.certification && C && C.questions && C.questions.length) {
       return { ...m, lecons: [...m.lecons, { id: `m${m.cle}-quiz`, quiz: true }] };
     }
@@ -61,7 +88,6 @@ export function modulesFormation() {
     if (!q || !q.questions || !q.questions.length) return m;
     return { ...m, lecons: [...m.lecons, { id: `m${m.cle}-quiz`, quiz: true }] };
   });
-  return _mods;
 }
 
 // Copie conforme de `partsXp` : part entière, unités restantes aux premiers chapitres.
@@ -73,23 +99,29 @@ export function partsXp(nbChapitres) {
 }
 
 // `vues` = Set des lecon_id vus, `quizReussis` = Set des module_cle réussis.
-export function xpTotal(vues, quizReussis) {
+export function xpTotal(vues, quizReussis, S) {
   const estVue = (id) => (/-quiz$/.test(String(id))
     ? quizReussis.has(String(id).replace(/^m/, '').replace(/-quiz$/, ''))
     : vues.has(id));
-  const mods = modulesFormation();
+  const mods = S ? S.mods : modulesFormation();
+  const D = S ? S.D : _D;
   let x = 0;
   mods.forEach((m) => {
     // ⛔ Un chapitre bonus (`bonus: true`) vaut 0 et ne prend pas de part, comme à l'écran (07/11).
-    const parts = _D.partsAlignees(m, partsXp);
-    m.lecons.forEach((l, i) => { if (estVue(l.id) && !m.introduction && !m.bonus) x += parts[i]; });
+    if (!m.introduction && !m.bonus) x += D.xpGagnes(m, estVue, partsXp);
   });
   mods.forEach((m) => {
     // ⛔ Plus de copie de la règle : celle de formation-donnees.js, comme l'écran de l'élève (21/10).
-    const fini = _D.moduleTermine(m, estVue, (cle) => quizReussis.has(cle));
+    const fini = D.moduleTermine(m, estVue, (cle) => quizReussis.has(cle));
     if (fini && !m.introduction && !m.bonus) x += m.certification ? XP_CERT : XP_MOD;
   });
   return x;
+}
+
+// Le nombre de chapitres vus qui comptent : ni leçon ajoutée, ni leçon masquée depuis le back-office (01/01/2027).
+export function vuesComptees(vues) {
+  modulesFormation();
+  return _D.vuesComptees(vues);
 }
 
 // Détail par module, pour la fiche membre du back-office (demande de Nadir du 21/10).
@@ -104,9 +136,7 @@ export function xpDetail(vues, quizReussis) {
   let total = 0;
   for (const m of modulesFormation()) {
     const compte = !m.introduction && !m.bonus;
-    const parts = _D.partsAlignees(m, partsXp);
-    let xp = 0;
-    m.lecons.forEach((l, i) => { if (compte && estVue(l.id)) xp += parts[i]; });
+    const xp = compte ? _D.xpGagnes(m, estVue, partsXp) : 0;
     const fini = _D.moduleTermine(m, estVue, (cle) => quizReussis.has(cle));
     const prime = fini && compte ? (m.certification ? XP_CERT : XP_MOD) : 0;
     const max = compte && m.lecons.length ? XP_MODULE + (m.certification ? XP_CERT : XP_MOD) : 0;
@@ -119,6 +149,7 @@ export function xpDetail(vues, quizReussis) {
 // Les chapitres vus et les quiz réussis de CHAQUE compte, lus par pages.
 // @returns {Promise<Map<string, { vues: Set<string>, quiz: Set<string> }>>} par user_id
 export async function parcoursParUtilisateur(sb) {
+  await contenuAJour(sb);
   const [prog, quiz] = await Promise.all([
     toutLire(() => sb.from('formation_progression').select('user_id, lecon_id').eq('vue', true).order('user_id').order('lecon_id')),
     toutLire(() => sb.from('formation_quiz_resultats').select('user_id, module_cle').eq('reussi', true).order('user_id').order('module_cle')),
@@ -156,6 +187,7 @@ async function toutLire(construire) {
 // `lastSignIn` = auth.users.last_sign_in_at, la même source que `api/coach/membres.js`
 // (journal et formation partagent la même authentification).
 export async function xpParEmail(sb) {
+  await contenuAJour(sb);
   const comptes = [];
   for (let page = 1; ; page++) {
     const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 1000 });
