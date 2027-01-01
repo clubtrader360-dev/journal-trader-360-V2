@@ -1133,26 +1133,11 @@
    * rien change aux paliers, et la derivation n aurait ete qu une apparence.
    */
 
-  /* ══ LES TROIS CONDITIONS DE PASSAGE DE NIVEAU ════════════════════════════ */
+  /* ══ LES CONDITIONS DE PASSAGE DE NIVEAU ══════════════════════════════════ */
   /**
-   * ── ⛔ TROIS SOURCES, AUCUNE CONSTRUITE, AUCUNE QUI OUVRE PAR DEFAUT ──────
-   *
-   * Passer d un niveau au suivant demande les TROIS, pas deux sur trois :
-   *
-   *   1. l eleve a TOUT PAYE      l info vit dans le tableur de Manu
-   *   2. il a VALIDE son quiz     80 % minimum
-   *   3. il a rempli 20 SEANCES   dans son journal
-   *
-   * ⛔ AUCUNE DES TROIS NE SE MESURE AUJOURD HUI. Le lien au tableur n existe
-   * pas, les quiz n existent pas, et le comptage des seances appartient a la
-   * refonte du journal. ⚠️ Chacune est donc isolee derriere une fonction qui
-   * rendra un jour la vraie valeur : un futur lot n a qu a la remplir.
-   *
-   * ⛔ ET UNE SOURCE ABSENTE FERME, ELLE N OUVRE PAS. C est la regle la plus
-   * importante de ce bloc : un `?? true` quelque part donnerait l acces a tout
-   * le monde, et personne ne s en apercevrait avant qu un eleve non paye ne
-   * voie le module 07. ⚠️ `etat` vaut `'inconnu'` tant que la source se tait,
-   * et `'inconnu'` ne passe jamais pour `'rempli'`.
+   * ⛔ UNE SOURCE ABSENTE FERME, ELLE N OUVRE PAS. C est la regle la plus importante de ce bloc : un
+   * `?? true` quelque part donnerait l acces a tout le monde sans que personne ne s en apercoive.
+   * ⚠️ `etat` vaut `'inconnu'` tant que la source se tait, et `'inconnu'` ne passe jamais pour `'rempli'`.
    */
   /** Le rang d un niveau dans le parcours : debutant 0, intermediaire 1, confirme 2. -1 si inconnu. */
   const rangNiveau = (cle) => D().NIVEAUX_PARCOURS.findIndex((n) => n.cle === cle);
@@ -1172,22 +1157,15 @@
       .filter((m) => { const q = m.lecons.find((l) => l.quiz); return q && !estVue(q.id); });
   }
 
+  /**
+   * ⚠️ 01/01/2027 18h08 (Emmanuel) : « 14 jours ou la levée du délai de rétractation ». Le paiement et les
+   * 20 séances ne servent plus, la règle est celle du 23/12 (fonction progression_niveau) :
+   *   Intermédiaire : les quiz du niveau Débutant, et les 14 jours passés ou la levée signée.
+   *   Confirmé      : les quiz 05 et 06, et 30 séances conformes.
+   * `pour` dit à quel niveau la condition s applique. ⛔ Le cadenas ne change pas : une condition autre que
+   * le quiz n est remplie que si le niveau est acquis, c est la base qui fait passer, jamais cet écran.
+   */
   const CONDITIONS = [
-    {
-      cle: 'paiement',
-      /**
-       * ⛔ A REMPLIR : lire l etat de paiement dans le tableur de Manu.
-       * ⚠️ Chemin releve le 14/10 dans `_contenu-formation/releve-paiement-et-
-       * seances.md` : colonne AC du tableur, qui porte le MONTANT et non un
-       * etat. Il faudra une action lecture seule dans le dispatcher Apps
-       * Script, appelee cote SERVEUR, jamais depuis le navigateur.
-       */
-      // ⚠️ Un niveau acquis dans LearnyBox vaut paiement valide : les coachs
-      // l ont ouvert la-bas. ⛔ Sinon, inconnu, donc ferme.
-      lire: (ctx) => ({ etat: ctx && niveauAcquis(ctx.niveau) ? 'rempli' : 'inconnu' }),
-      message: () => 'Ton accès au niveau suivant n’est pas encore ouvert.',
-      action: 'Écris à ton coach',
-    },
     {
       cle: 'quiz',
       /**
@@ -1220,19 +1198,18 @@
       action: 'Ouvrir le quiz',
     },
     {
-      cle: 'seances',
-      /**
-       * ⛔ A REMPLIR : compter les seances remplies dans `journal_entries`.
-       * ⚠️ Quatre questions restent ouvertes, relevees le 14/10 : ce qu est une
-       * seance remplie, si les journees `no_trade` comptent, vingt d affilee ou
-       * vingt en tout, et ce qui se passe si l eleve en efface.
-       * ⛔ Rattache a la refonte du journal, pas a l espace formation.
-       */
-      lire: (ctx) => ({ etat: ctx && niveauAcquis(ctx.niveau) ? 'rempli' : 'inconnu', faites: null, requis: 20 }),
-      message: (v) => (v.faites == null
-        ? 'Il te faut 20 séances remplies dans ton journal.'
-        : `Il te reste ${Math.max(0, v.requis - v.faites)} séance(s) à remplir dans ton journal.`),
-      action: 'Ouvrir mon journal',
+      cle: 'delai', pour: 'intermediaire',
+      lire: (ctx) => ({ etat: ctx && niveauAcquis(ctx.niveau) ? 'rempli' : 'inconnu' }),
+      message: () => (!_delai ? 'Ce niveau s’ouvre à la fin de tes 14 jours de rétractation.'
+        : _delai.leveeLe ? 'Ta demande est signée, ton niveau s’ouvre à ta prochaine visite.'
+          : `Ce niveau s’ouvre à partir du ${jourDelai()}. Tu peux commencer plus tôt en levant ton délai, une fois tes quiz réussis.`),
+      action: null,
+    },
+    {
+      cle: 'seances', pour: 'confirme',
+      lire: (ctx) => ({ etat: ctx && niveauAcquis(ctx.niveau) ? 'rempli' : 'inconnu' }),
+      message: () => 'Il te faut 30 séances conformes, des jours où tous tes trades sont dans la méthode.',
+      action: null,
     },
   ];
 
@@ -1248,6 +1225,7 @@
      * la condition quiz rend `inconnu` : elle ferme, comme les deux autres.
      */
     for (const c of CONDITIONS) {
+      if (c.pour && niveau && c.pour !== niveau.cle) continue; // ⛔ sans niveau, toutes s appliquent : ferme
       const v = c.lire({ niveau });
       // ⛔ SEUL `'rempli'` OUVRE. `'inconnu'`, `'a_venir'`, `'manquant'` et
       // toute valeur inattendue ferment : c est le defaut qui protege.
@@ -2383,10 +2361,10 @@
     bg.innerHTML = `<div class="modal cond" role="dialog" aria-modal="true" aria-labelledby="condTitre">
       <span class="cond__cadenas" aria-hidden="true">${I.lock}</span>
       <div class="eyebrow">Niveau ${txt(etat.niveau ? etat.niveau.nom : '')}</div>
-      <h3 id="condTitre">Module ${txt(m.numero)} , pas encore ouvert.</h3>
-      <p>Trois conditions ouvrent ce niveau. Voilà où tu en es.</p>
+      <h3 id="condTitre">Module ${txt(m.numero)}, pas encore ouvert.</h3>
+      <p>Deux conditions ouvrent ce niveau. Voilà où tu en es.</p>
       <ul class="cond__liste">
-        ${CONDITIONS.map((c) => {
+        ${CONDITIONS.filter((c) => !c.pour || c.pour === (etat.niveau && etat.niveau.cle)).map((c) => {
           const manque = etat.cond.manquantes.find((x) => x.cle === c.cle);
           const v = manque || { etat: 'rempli', texte: '', action: null };
           /**
@@ -2396,11 +2374,11 @@
            */
           const classe = !manque ? 'ok' : v.etat === 'a_venir' ? 'attente' : 'manque';
           const marque = !manque ? I.check : v.etat === 'a_venir' ? '…' : I.lock;
-          return `<li class="cond__item ${classe}">
+          return `<li class="cond__item ${classe}" data-cond="${c.cle}">
             <span class="cond__marque" aria-hidden="true">${marque}</span>
             <span class="cond__texte">
-              <b>${txt({ paiement: 'Ton accès', quiz: 'Le quiz de fin de niveau',
-                seances: 'Tes séances de journal' }[c.cle] || c.cle)}</b>
+              <b>${txt({ quiz: 'Les quiz du niveau précédent', delai: 'Tes 14 jours de rétractation',
+                seances: 'Tes séances conformes' }[c.cle] || c.cle)}</b>
               <span>${manque ? txt(v.texte) : 'C’est bon.'}</span>
             </span>
             ${manque && v.action ? (v.cible
@@ -2418,6 +2396,35 @@
     });
     const premier = bg.querySelector('button');
     if (premier) premier.focus();
+    preciserConditions(bg, etat.niveau);
+  }
+
+  /**
+   * Les vrais chiffres de l élève (jours passés, séances conformes), lus par la même fonction que le bloc
+   * « Mon niveau » du profil. ⛔ Jamais en vue coach : elle lirait le compte du coach. Sans réponse, les
+   * textes généraux restent.
+   */
+  async function preciserConditions(bg, niveau) {
+    if (vueCoach() || !niveau) return;
+    let n = null;
+    try { const r = await cli().rpc('progression_niveau'); n = r.data && r.data.actif ? r.data : null; } catch (e) { return; }
+    if (!n || !bg.isConnected) return;
+    const poser = (cle, ok, texte) => {
+      const li = bg.querySelector(`[data-cond="${cle}"]`); if (!li) return;
+      li.className = `cond__item ${ok ? 'ok' : 'manque'}`;
+      li.querySelector('.cond__marque').innerHTML = ok ? I.check : I.lock;
+      li.querySelector('.cond__texte span').textContent = texte;
+    };
+    if (niveau.cle === 'intermediaire') {
+      const fin = n.fin_delai ? new Date(`${n.fin_delai}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : null;
+      if (n.levee_le) poser('delai', true, 'Tu as signé la levée de ton délai.');
+      else if (!n.dans_delai) poser('delai', true, 'Tes 14 jours sont passés.');
+      else if (fin && !_delai) poser('delai', false, `Ce niveau s’ouvre à partir du ${fin}.`);
+    } else if (niveau.cle === 'confirme') {
+      const s = Math.min(30, n.seances_conformes || 0);
+      poser('seances', s >= 30, s >= 30 ? 'Tes 30 séances conformes sont faites.'
+        : `${s} séance${s > 1 ? 's' : ''} conforme${s > 1 ? 's' : ''} sur 30. Une séance conforme, c’est un jour où tous tes trades sont dans la méthode.`);
+    }
   }
 
   /**
@@ -2565,7 +2572,7 @@
      * un clic sur le module 05 ou 07 les ouvrait alors que leur carte affichait
      * un cadenas et trois conditions manquantes.
      *
-     * ⛔ ET L ECRAN NOMME LES TROIS CONDITIONS, pas une. Les reveler une par
+     * ⛔ ET L ECRAN NOMME TOUTES LES CONDITIONS, pas une. Les reveler une par
      * une ferait revenir l eleve trois fois pour rien.
      */
     const etat = etatModule(m);

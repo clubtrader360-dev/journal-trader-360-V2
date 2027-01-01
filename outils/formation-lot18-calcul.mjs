@@ -35,7 +35,8 @@ dire(q && q.etat==='manquant' && /modules 01, 02, 03, 04/.test(q.texte),'conditi
 dire(q && q.cible && q.cible.module==='01','la condition cible le premier quiz manquant',JSON.stringify(q&&q.cible));
 const c2=F.conditionsNiveau(window.FormationDonnees.NIVEAUX_PARCOURS[2]);
 dire(/modules 01, 02, 03, 04, 05, 06/.test(c2.manquantes.find(x=>x.cle==='quiz').texte),'niveau confirme : les six quiz des deux niveaux precedents');
-dire(c.manquantes.find(x=>x.cle==='paiement').etat==='inconnu','sans LearnyBox : paiement inconnu (ferme)');
+dire(c.manquantes.map(x=>x.cle).join()==='quiz,delai' && !c.ouvert,'vers Intermediaire : quiz et 14 jours ou levee, ferme',c.manquantes.map(x=>x.cle).join());
+dire(c2.manquantes.map(x=>x.cle).join()==='quiz,seances' && /30 séances conformes/.test(c2.manquantes[1].texte) && !c2.ouvert,'vers Confirme : quiz et 30 seances conformes, ferme',c2.manquantes.map(x=>x.cle).join());
 const c0=F.conditionsNiveau(); dire(c0.manquantes.find(x=>x.cle==='quiz').etat==='inconnu','sans niveau : inconnu (ferme)');
 dire(F.seuilDe(m1.lecons[7])===12,'seuil 15 -> 12',F.seuilDe(m1.lecons[7]));
 dire(F.seuilDe(M.find(m=>m.cle==='06').lecons.slice(-1)[0])===11,'seuil 13 -> 11');
