@@ -2182,7 +2182,7 @@
       "bonne": 1,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 1,
+       "de": 0,
        "a": 2
       },
       "conseil": "Tradovate t'ouvre le ES. Ajoute un onglet et choisis le MES, la version micro. Dix MES font la même taille qu'un ES."
@@ -2200,8 +2200,8 @@
       "bonne": 1,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 3,
-       "a": 4
+       "de": 1,
+       "a": 3
       },
       "conseil": "Quatre heures font 240 minutes. Une fois créée, tu la retrouves dans la liste."
      },
@@ -2218,8 +2218,8 @@
       "bonne": 0,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 4,
-       "a": 5
+       "de": 1,
+       "a": 3
       },
       "conseil": "Installe-la, ajoute-la à ton graphique, puis garde seulement la ligne du milieu, en orange."
      },
@@ -2236,8 +2236,8 @@
       "bonne": 1,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 5,
-       "a": 7
+       "de": 2,
+       "a": 4
       },
       "conseil": "Le VPOC est ton POC et le petit triangle montre la clôture de la veille. Trace une ligne sur chacun, puis reviens en chandeliers."
      },
@@ -2254,8 +2254,8 @@
       "bonne": 1,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 7,
-       "a": 8
+       "de": 3,
+       "a": 5
       },
       "conseil": "L'ordre au marché entre tout de suite, au prix disponible. L'ordre stop se déclenche quand le prix touche ton niveau, c'est lui qui te protège."
      },
@@ -2272,8 +2272,8 @@
       "bonne": 2,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 8,
-       "a": 9
+       "de": 4,
+       "a": 6
       },
       "conseil": "Quatre ticks font un point. 20 ticks en perte font 5 points de stop, 40 ticks en gain font 10 points d'objectif. Le réglage proposé par défaut, tu ne le gardes pas."
      },
@@ -2290,8 +2290,8 @@
       "bonne": 1,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 9,
-       "a": 10
+       "de": 5,
+       "a": 7
       },
       "conseil": "Un point sur un MES vaut 5 dollars. Cinq points font 25 dollars, plus les frais."
      },
@@ -2306,10 +2306,10 @@
       "bonne": 1,
       "renvoi": {
        "lecon": "m04-l6",
-       "de": 9,
-       "a": 10
+       "de": 6,
+       "a": 8
       },
-      "conseil": "Annuler un ordre ne ferme pas ta position. Si tu annules ton stop, tu n'es plus protégé. Pour sortir, clique sur « Quitter Marché et annuler », à droite de la quantité."
+      "conseil": "Annuler un ordre ne ferme pas ta position. Si tu annules ton stop, tu n'es plus protégé. Pour sortir, clique sur « Quitter marché » dans le DOM."
      },
      {
       "id": "q04td-10",
@@ -4562,7 +4562,77 @@
     },
     "conseil": "Paramètres d'entrée inchangés, couleurs à ton goût. Et même avec l'indicateur, Nadir les trace à la main en live, pour analyser le marché au lieu de stresser sur son trade."
    }
-  ]
+  ],
+  "variantes": {
+   "ambassadeur": {
+    "valide": false,
+    "communes": [
+     "q09-1",
+     "q09-2",
+     "q09-3",
+     "q09-4",
+     "q09-8",
+     "q09-9",
+     "q09-10"
+    ],
+    "questions": [
+     {
+      "id": "q09aa-1",
+      "type": "choix",
+      "enonce": "Que touches-tu pour chaque personne qui nous rejoint grâce à toi ?",
+      "options": [
+       "10 % de l'inscription, une seule fois.",
+       "20 % de ce qu'elle paie la première année, puis 10 % la deuxième, sur le hors taxes.",
+       "50 % de sa première mensualité.",
+       "Un mois d'accompagnement offert."
+      ],
+      "bonne": 1,
+      "renvoi": {
+       "lecon": "m09-l1",
+       "de": 1,
+       "a": 2
+      },
+      "conseil": "Par exemple, 600 euros d'inscription font 100 euros pour toi. Ça dure 2 ans, tant que ton filleul est là et qu'il paie. Rien n'est garanti et ça ne remplace pas un revenu."
+     },
+     {
+      "id": "q09aa-2",
+      "type": "choix",
+      "enonce": "Comment on sait que la personne vient de ta part ?",
+      "options": [
+       "Elle t'envoie un message privé.",
+       "Elle passe par ton lien de parrainage, que tu copies dans le menu de ta photo de profil.",
+       "Elle le dit pendant son premier live.",
+       "Elle regarde une vidéo de présentation."
+      ],
+      "bonne": 1,
+      "renvoi": {
+       "lecon": "m09-l1",
+       "de": 1,
+       "a": 2
+      },
+      "conseil": "Ton lien l'amène sur notre questionnaire. Après, c'est nous qui prenons le relais."
+     },
+     {
+      "id": "q09aa-3",
+      "type": "choix",
+      "enonce": "Tu as une micro-entreprise et 100 euros de commission débloqués. Que fais-tu pour être payé ?",
+      "options": [
+       "Rien, le virement part tout seul.",
+       "Tu déposes ta facture dans Mon espace ambassadeur.",
+       "Tu envoies ton RIB en message privé.",
+       "Tu attends la fin des 2 ans."
+      ],
+      "bonne": 1,
+      "renvoi": {
+       "lecon": "m09-l1",
+       "de": 2,
+       "a": 3
+      },
+      "conseil": "Les virements se font une fois par mois et c'est toi qui demandes ton paiement. Sans micro ni société, ta commission est déduite de tes mensualités."
+     }
+    ]
+   }
+  }
  }
 };
 })();

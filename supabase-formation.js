@@ -1419,6 +1419,8 @@
     return parcoursDe(m) ? D().parcoursRetenu(m, estVue, p) : null;
   }
   function donneesQuiz(m) {
+    // Module 9 : trois questions suivent la nouvelle vidéo ambassadeur, en préversion tant que l'accord manque.
+    if (m.cle === '09') return D().quizDe('09', 'ambassadeur');
     return m.choix ? D().quizDe(m.cle, parcoursDuQuiz(m)) : QUIZ()[m.cle];
   }
   const comptes = (m) => D().leconsAFaire(m, estVue, choixNote(m));

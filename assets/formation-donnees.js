@@ -121,6 +121,14 @@
    */
   /** Vrai seulement sur une adresse d'aperçu Vercel. Faux en ligne, et faux côté serveur. */
   const EN_APERCU = typeof location !== 'undefined' && /\.vercel\.app$/.test(String(location.hostname || ''));
+  /**
+   * ⛔ LA NOUVELLE VIDÉO AMBASSADEUR (Emmanuel, 01/01/2027, 23h17 : « tu peux mettre la vidéo en préversion »).
+   * Elle montre la page « Mon espace ambassadeur », qui n'est pas ouverte aux membres. Tant que ceci reste à
+   * `false`, elle ne se voit QUE sur une préversion, même si tout le reste part en ligne. Le jour du « publie »
+   * de la page : passer à `true`, et l'accord à « oui » dans `variante-quiz-09-ambassadeur.md`.
+   */
+  const AMBASSADEUR_OUVERT = false;
+  const NOUVELLE_RECO = AMBASSADEUR_OUVERT || EN_APERCU;
   const CHAPITRES = {
   /**
    * ── ⛔ L'INTRODUCTION, AVANT LE MODULE 01 ─────────────────────────────────
@@ -420,8 +428,9 @@
   '09': [
     { id: 'm09-l0', titre: "Anti-perte de confiance",
       video: null, description: null, provisoire: true, minutes: 12 },
+    // La nouvelle vidéo (Vimeo 1259147133) a SA ligne, `m09-l1-2027`. ⛔ La ligne `m09-l1` garde l'ancienne, lue en ligne.
     { id: 'm09-l1', titre: "Programme membre & système de recommandation",
-      video: null, description: null, provisoire: true, minutes: 7 },
+      video: null, description: null, provisoire: true, minutes: 7, ...(NOUVELLE_RECO ? { videoCle: 'm09-l1-2027', minutes: 3 } : {}) },
     { id: 'm09-l2', titre: "Tuto \"Imbalance\"",
       video: null, description: null, provisoire: true, minutes: 28 },
     /**
@@ -765,6 +774,7 @@ const CONTENU_CHAPITRES = {
   ['m00-l0', 'm01-l3', 'm01-l6', 'm02-l4', 'm04-l4', 'm05-l2', 'm05-l5', 'm05-l8', 'm05-l12',
     'm07-l0', 'm07-l2', 'm07-l13', 'm07-l4', 'm07-l5', 'm07-l10', 'm07-l11', 'm08-l0',
     'm09-l0', 'm09-l1', 'm09-l2'].forEach((id) => { MENTIONS[id] = [MENTION_DISCORD]; });
+  if (NOUVELLE_RECO) delete MENTIONS['m09-l1']; // la nouvelle vidéo ne parle plus de Discord
   // ⛔ Pas de note sur les règles Apex sous m07-l2 et m07-l10 (Emmanuel, 31/12/2026, 17h46 et 17h56) :
   // la vidéo dit déjà que les règles changent, et le bonus APEX se périmera lui aussi.
   Object.values(CHAPITRES).flat().forEach((l) => { if (MENTIONS[l.id]) l.mentions = MENTIONS[l.id]; });

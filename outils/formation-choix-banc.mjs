@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 const ref = process.argv[2] || 'origin/main';
 const F = ['formation-donnees.js', 'formation-quiz.js', 'formation-certification.js'].map((f) => `assets/${f}`);
-const charge = (lire, hote) => { const b = {}; b.window = b; b.globalThis = b; if (hote) b.location = { hostname: hote }; for (const f of F) new Function('window', 'globalThis', lire(f))(b, b); return b; };
+const charge = (lire, hote) => { const b = {}; b.window = b; b.globalThis = b; if (hote) b.location = { hostname: hote }; for (const f of F) new Function('window', 'globalThis', 'location', lire(f))(b, b, b.location); return b; };
 const ici = (hote) => charge((f) => readFileSync(f, 'utf8'), hote);
 const A = charge((f) => execFileSync('git', ['show', `${ref}:${f}`], { encoding: 'utf8', maxBuffer: 1e8 }));
 const N = ici();
@@ -109,5 +109,13 @@ const i7 = m5.lecons.findIndex((l) => l.id === 'm05-l15');
 dire('indicateur : entre les cas concrets et le journal, en bonus', i7 > 0 && m5.lecons[i7 - 1].id === 'm05-l8' && m5.lecons[i7 + 1].id === 'm05-l9' && m5.lecons[i7].bonus === true);
 dire('journal : sa vidéo a sa propre ligne, la note « pas à jour » est partie', D.lecon('m05-l10').videoCle === 'm05-l10-2027' && !(D.lecon('m05-l10').notes || []).length);
 dire('intro du module 4 : la nouvelle vidéo a sa propre ligne, plus de place vide', D.lecon('m04-l0').videoCle === 'm04-l0-2027' && !D.lecon('m04-l0').attente && D.lecon('m04-l0').minutes === 1);
+/* 10. La vidéo ambassadeur (02/01/2027) : préversion seulement, tant que sa page n'est pas ouverte. */
+{ const l = (h) => ici(h).FormationDonnees.lecon('m09-l1'); const q = (h) => ici(h).FormationDonnees.quizDe('09', 'ambassadeur').questions.map((x) => x.id); const [ap, li] = [l('x.vercel.app'), l('www.journaltrader360.fr')];
+  dire('ambassadeur en préversion : nouvelle vidéo, 3 minutes, plus de mention Discord', ap.videoCle === 'm09-l1-2027' && ap.minutes === 3 && !ap.mentions);
+  dire('ambassadeur en ligne et côté serveur : rien ne change', [li, D.lecon('m09-l1')].every((x) => !x.videoCle && x.minutes === 7 && x.mentions.length === 1));
+  const V9 = N.FORMATION_QUIZ['09'].variantes.ambassadeur;
+  dire('quiz 9 en préversion : 10 questions, les 3 anciennes remplacées', q('x.vercel.app').length === 10 && !['q09-5', 'q09-6', 'q09-7'].some((i) => q('x.vercel.app').includes(i)));
+  dire('quiz 9 en ligne : inchangé tant que l accord manque', V9.valide || q('www.journaltrader360.fr').join() === N.FORMATION_QUIZ['09'].questions.map((x) => x.id).join());
+  dire('quiz 9 : chaque renvoi tombe dans la vidéo, aucun identifiant en double', V9.questions.every((x) => x.renvoi.lecon === 'm09-l1' && x.renvoi.a <= 4) && new Set(D.questionsDe(N.FORMATION_QUIZ['09']).map((x) => x.id)).size === 13); }
 dire('places gardées : absentes hors aperçu (en ligne et côté serveur)', !D.SUITE.some((l) => l.apercu));
 console.log(`  ${ok} contrôles justes, ${ko} faux`); process.exit(ko ? 1 : 0);
