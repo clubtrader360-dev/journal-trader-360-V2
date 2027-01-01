@@ -22,13 +22,15 @@
   const TUTO = {
     actif: true, // validée par Nadir le 04/12/2026
     // 17/12/2026 (Manu) : la visite complète de Manu remplace le tuto de Nadir.
-    vimeo: '1256291307', hash: '4e8ecdde1e', // « Ton espace Trader 360 · la visite (v2) » (Vimeo, 9 min 01)
+    // 01/01/2027 (Manu) : visite refaite (v4). Seuls le numéro, la clé et la durée changent.
+    vimeo: '1259130401', hash: '39e5ad7388', // « Ton espace Trader 360 · la visite (v4) » (Vimeo, 9 min 39)
     // 17/12/2026 (Manu) : nouvelle vidéo, donc imposée de nouveau à tout le monde à la prochaine connexion.
     // Une vue enregistrée avant cette date (l ancienne vidéo de Nadir) ne compte plus.
+    // 01/01/2027 (Manu) : « ne les oblige pas à tout revoir ». Cette date ne bouge PAS avec la v4.
     depuis: '2026-12-17T20:45:00Z',
   };
   const sb = () => window.supabaseClient || null;
-  const DUREE_S = 541; // durée de la vidéo : sert au filet si le lecteur ne répond pas
+  const DUREE_S = 579; // durée de la vidéo : sert au filet si le lecteur ne répond pas
   const T = { moi: null, vu: null, ouvert: false, lecteur: null, marque: false, obligatoire: false, filet: null };
   const estCoach = () => !!(window.currentUser && window.currentUser.role === 'coach');
 
