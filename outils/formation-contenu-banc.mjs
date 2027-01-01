@@ -109,7 +109,7 @@ for (let t = 0; t < 120; t += 1) {
   }
   const plein = new Set([...IDS, ...Object.keys(R.lecons)]); const tousQuiz = new Set(CLES);
   const sansMasquees = new Set(S.D.SUITE.map((l) => l.id));
-  const max = S.mods.reduce((s, m) => s + (m.introduction || m.bonus || !m.lecons.length ? 0 : 100 + (m.certification ? 1000 : 250) + S.D.xpBonusMax(m)), 0);
+  const max = S.mods.reduce((s, m) => s + (m.introduction || m.bonus || !m.lecons.length ? 0 : 100 + (m.certification ? 1000 : 250) + (S.D.xpBonusMax ? S.D.xpBonusMax(m) : 0)), 0);
   assert.equal(xpTotal(sansMasquees, tousQuiz, S), max, `le maximum n'est plus atteignable (tirage ${t})`);
   assert.ok(xpTotal(plein, tousQuiz, S) >= max);
   assert.ok(S.D.vuesComptees(plein) <= S.D.total(), 'plus de leçons vues que de leçons');

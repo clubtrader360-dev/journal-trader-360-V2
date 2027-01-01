@@ -18,7 +18,7 @@
   const duree = (s) => { const m = Math.floor(s / 60); const r = Math.round(s % 60); return m ? `${m} min${r ? ` ${String(r).padStart(2, '0')}` : ''}` : `${r} s`; };
   const quand = (iso) => new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).replace(':', 'h');
   const pluriel = (n, un, des) => `${n} ${n > 1 ? des : un}`;
-  // Tant que l'outil n'est pas en ligne, l'essai se fait sur la préversion du site. À retirer à la mise en ligne.
+  // La préversion du site et le vrai site partagent la même base : publier ici publie partout.
   const ESSAI = /\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 
   let BO = null;       // l'appel serveur du back-office
@@ -57,7 +57,7 @@
     const M = modules();
     const total = M.reduce((s, m) => s + m.lecons.filter((l) => !l.masquee).length, 0);
     zone.innerHTML = `
-      ${ESSAI ? '<div class="fo-essai"><i class="fas fa-flask"></i><p><b>Tu es sur la préversion du site.</b> Essaie tout, les élèves ne voient rien. Ce que tu publies ici sera visible le jour de la mise en ligne.</p></div>' : ''}
+      ${ESSAI ? '<div class="fo-essai"><i class="fas fa-flask"></i><p><b>Tu es sur le site d\'essai.</b> Ce que tu publies ici part aussi chez les élèves.</p></div>' : ''}
       <div class="bo-carte fo-tete">
         <div class="fo-tete__haut">
           <div class="fo-choix" role="group" aria-label="Version affichée">
@@ -76,7 +76,7 @@
         ${pre && n ? `<ul class="fo-attente">${S.changements.slice(0, 5).map((c) => `<li><button type="button" data-fo-aller="${txt(c.cle)}"><span>${txt(c.nom)}</span> ${txt(c.titre)}<small>${c.nouvelle ? 'nouvelle leçon' : txt(c.champs.map((x) => x.nom.toLowerCase()).join(', '))}</small></button><button type="button" class="fo-petit" data-fo-annuler="${txt(c.cle)}" aria-label="Annuler cette modification : ${txt(c.titre)}">Annuler</button></li>`).join('')}${n > 5 ? `<li class="fo-attente__reste">et ${n - 5} de plus, toutes montrées avant de publier</li>` : ''}</ul>` : ''}
       </div>
       ${M.map((m) => carteModule(m, pre)).join('')}
-      <p class="bo-source">Les questions des quiz se changent encore dans le code. Une leçon ajoutée compte comme un bonus, 10 XP en plus. Masquer ou ranger une leçon ne retire de points à personne.</p>`;
+      <p class="bo-source">Les questions des quiz se changent encore dans le code. Une leçon ajoutée compte comme un bonus${D().XP_BONUS ? `, ${D().XP_BONUS} XP en plus` : ''}. Masquer ou ranger une leçon ne retire de points à personne.</p>`;
   }
 
   function carteModule(m, pre) {
