@@ -557,7 +557,11 @@
    */
   const INTRO_ID = 'm00-l0';
   // Un chapitre `attente` ne joue aucune vidéo, même si une ancienne est encore en base (m04-l0, 31/12/2026).
-  const videoDe = (leconId) => ((D().lecon(leconId) || {}).attente ? null : _videos[leconId] || null);
+  // `videoCle` : la vidéo de ce chapitre a été remplacée et vit sous une autre ligne (m05-l10, 01/01/2027).
+  const videoDe = (leconId) => {
+    const l = D().lecon(leconId) || {};
+    return l.attente ? null : _videos[l.videoCle || leconId] || null;
+  };
   function urlVimeo(v, autoplay) {
     // ⚠️ `transparent: '0'` : le lecteur porte un fond noir au lieu de marges
     // transparentes, que Chrome rendait BLANCHES en theme sombre (voir formation.css).

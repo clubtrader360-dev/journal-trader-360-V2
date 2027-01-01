@@ -119,6 +119,8 @@
    * (12 min), seule dans le dossier `Formation`. Ce n est le chapitre d aucun
    * module. ⛔ L outil la signale et ne la range pas tout seul.
    */
+  /** Vrai seulement sur une adresse d'aperçu Vercel. Faux en ligne, et faux côté serveur. */
+  const EN_APERCU = typeof location !== 'undefined' && /\.vercel\.app$/.test(String(location.hostname || ''));
   const CHAPITRES = {
   /**
    * ── ⛔ L'INTRODUCTION, AVANT LE MODULE 01 ─────────────────────────────────
@@ -278,10 +280,23 @@
       video: null, description: null, provisoire: true, minutes: 5 },
     { id: 'm05-l8', titre: "Étudier des cas concrets d'entrées et de sorties de positions",
       video: null, description: null, provisoire: true, minutes: 9 },
+    /**
+     * ⛔ L'INDICATEUR TRADO T360 (Emmanuel, 01/01/2027, 17h25 : la nouvelle disposition de toutes
+     * les vidéos en aperçu). Juste avant le journal. Même règle que les autres chapitres bonus.
+     * Vidéo Vimeo 1258860060, son identifiant vit dans `formation_videos`.
+     * ⛔ `m05-l15` NE CHANGE JAMAIS (clé de la progression en base).
+     */
+    { id: 'm05-l15', titre: "Bonus : installer et régler l'indicateur Trado T360",
+      video: null, provisoire: true, minutes: 9, bonus: true,
+      description: "Dans ce chapitre, tu vas installer l'indicateur Trado T360 sur Tradovate, le mettre à jour chaque matin et le régler à ton goût. Il affiche les niveaux du brief directement sur ton graphique." },
     { id: 'm05-l9', titre: "Tenir un journal de trading et l’utiliser comme outil de progression",
       video: null, description: null, provisoire: true, minutes: 6 },
     { id: 'm05-l10', titre: "Présentation du journal de trading Trader 360",
-      video: null, description: null, provisoire: true, minutes: 17 },
+      /* La nouvelle vidéo du journal (validée le 24/12, Vimeo 1257713958) a SA ligne dans `formation_videos`,
+       * sous `videoCle`. ⛔ La ligne `m05-l10` garde l'ancienne vidéo : le site en ligne la lit encore.
+       * La progression reste sous `m05-l10`. */
+      videoCle: 'm05-l10-2027',
+      video: null, description: null, provisoire: true, minutes: 28 },
     /**
      * ⛔ L'EXTENSION CHROME (Emmanuel, 31/12/2026, 17h05) : installer, importer, mettre à jour.
      * Juste après la présentation du journal. Même règle que les autres chapitres bonus :
@@ -408,6 +423,20 @@
       video: null, description: null, provisoire: true, minutes: 7 },
     { id: 'm09-l2', titre: "Tuto \"Imbalance\"",
       video: null, description: null, provisoire: true, minutes: 28 },
+    /**
+     * ⛔ PLACES GARDÉES (Emmanuel, 01/01/2027, 17h25 : « même celles où il manque, de les mettre, on aura
+     * juste à les caler »). `apercu: true` = visibles en aperçu seulement, un membre ne voit jamais une
+     * place vide. À la pose : ajouter la ligne dans `formation_videos`, puis retirer `attente` ET `apercu`.
+     * ⛔ Les identifiants ne changent jamais. Le module 9 ne donne pas d'XP : aucun compte ne bouge.
+     */
+    ...(EN_APERCU ? [
+      { id: 'm09-l3', titre: "Bourse 360", video: null, provisoire: true, minutes: 9, attente: true, apercu: true,
+        description: "Dans ce chapitre, tu vas découvrir Bourse 360, l'outil pédagogique de ton espace membre." },
+      { id: 'm09-l4', titre: "Swing 360", video: null, provisoire: true, minutes: 5, attente: true, apercu: true,
+        description: "Dans ce chapitre, tu vas découvrir Swing 360, l'outil pédagogique de ton espace membre." },
+      { id: 'm09-l5', titre: "L'appli TRADER 360 sur ton iPhone", video: null, provisoire: true, minutes: 3, attente: true, apercu: true,
+        description: "Dans ce chapitre, tu vas installer l'appli sur ton iPhone et activer tes notifications." },
+    ] : []),
   ],
   // ⛔ Module 10 : aucun dossier Vimeo. Il n a pas de chapitre.
   '10': [],
@@ -491,7 +520,7 @@ const CONTENU_CHAPITRES = {
   'm05-l7': { description: "Dans ce chapitre, tu vas apprendre à définir clairement tes critères d'entrée en position, ainsi qu'à placer tes niveaux clés (stop loss, take profit, points d'entrée) de manière précise et stratégique pour optimiser tes chances de réussite.", learnybox: "5.6" },
   'm05-l8': { description: "Dans ce chapitre, tu découvriras plusieurs cas concrets d'entrées et de sorties de trades, avec une analyse détaillée pour comprendre ce qui fonctionne, ce qui ne fonctionne pas, et comment adapter ta stratégie en temps réel.", learnybox: "5.7" },
   'm05-l9': { description: "Dans ce chapitre, tu vas découvrir l'importance de noter chaque détail dans ton journal de trading. Utiliser un outil simple comme Google Slides te permettra de suivre tes performances, analyser tes erreurs, et progresser de manière continue et structurée. Tu verras également comment utiliser le journal de trading Trader 360 créé sur mesure pour vous !", learnybox: "5.8.1" },
-  'm05-l10': { description: "Ce chapitre va t'apprendre à utiliser notre journal de trading, fait sur mesure.", notes: ["Cette vidéo n'est pas à jour par rapport à la nouvelle version du journal de trading. Une version actualisée arrivera prochainement."], learnybox: "5.8.2" },
+  'm05-l10': { description: "Ce chapitre va t'apprendre à utiliser notre journal de trading, fait sur mesure.", learnybox: "5.8.2" },
   'm05-l11': { description: "Ce chapitre t'invite à te focaliser sur la qualité de ton process de trading plutôt que sur les gains immédiats. La clé, c'est de t'entraîner sérieusement en démo pour intégrer les bons réflexes et construire ta confiance sans pression.", learnybox: "5.9" },
   'm06-l0': { description: "Dans ce module, tu vas apprendre à muscler ta psychologie de trader : adopter un état d'esprit pro, gérer stress/émotions et cupidité, accepter l'aléa avec objectivité, et installer une discipline durable avec un suivi émotionnel simple pour exécuter sereinement ton plan, jour après jour.", learnybox: "6.0" },
   'm06-l1': { description: "Dans ce chapitre, tu vas apprendre à te comporter comme un vrai professionnel du trading. Cela signifie respecter tes règles, gérer tes émotions, et aborder chaque séance avec rigueur et sérieux, comme le ferait un trader expérimenté.", learnybox: "6.1" },
@@ -719,7 +748,7 @@ const CONTENU_CHAPITRES = {
    * Discord est arrêté, mais vingt et une vidéos en parlent encore. Une phrase courte,
    * SOUS le lecteur, dit où tout se passe maintenant. Une vidéo a son propre
    * texte, parce qu’elle donne une consigne qui n’est plus la bonne.
-   * ⛔ m04-l3 est retirée et m05-l10 a déjà sa note : elles ne sont PAS dans la liste.
+   * ⛔ m04-l3 est retirée et m05-l10 a sa nouvelle vidéo (01/01/2027) : elles ne sont PAS dans la liste.
    * ⚠️ Quand une vidéo est refaite, retirer son identifiant d'ici.
    */
   const MENTION_DISCORD = "Cette vidéo parle de Discord. La communauté, les lives et les coachings sont maintenant dans ton espace membre. Le reste de la vidéo ne change pas.";

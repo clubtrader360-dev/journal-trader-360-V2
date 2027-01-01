@@ -51,7 +51,7 @@ const tous = A.FormationDonnees.SUITE.map((l) => l.id); const cles = Object.keys
 // Le chapitre de l'extension (m05-l13) peut être proposé comme prochaine leçon, comme les autres bonus. C'est le seul autre écart admis.
 // La leçon proposée ensuite suit l'ordre des chapitres : m04-l1 passe avant m04-l0 (Emmanuel, 31/12, 16h25). Tout le reste doit être identique.
 const sansOrdre = (e) => sansTotal(e).replace(/"nx":"m04-l[01]"/, '"nx":"début du module 04"');
-let ecarts = 0; for (let k = 0; k < 3000; k += 1) { const p = Math.random(); const v = new Set(tous.filter(() => Math.random() < p)); const q = new Set(cles.filter(() => Math.random() < p)); const a = etat(A, v, q); let b = horsBonus(etat(N, v, q), v); if (['m05-l13', 'm05-l14'].includes(JSON.parse(b).nx)) b = JSON.stringify({ ...JSON.parse(b), nx: JSON.parse(a).nx }); if (sansOrdre(a) !== sansOrdre(b)) ecarts += 1; }
+let ecarts = 0; for (let k = 0; k < 3000; k += 1) { const p = Math.random(); const v = new Set(tous.filter(() => Math.random() < p)); const q = new Set(cles.filter(() => Math.random() < p)); const a = etat(A, v, q); let b = horsBonus(etat(N, v, q), v); if (['m05-l13', 'm05-l14', 'm05-l15'].includes(JSON.parse(b).nx)) b = JSON.stringify({ ...JSON.parse(b), nx: JSON.parse(a).nx }); if (sansOrdre(a) !== sansOrdre(b)) ecarts += 1; }
 dire('3000 parcours au hasard identiques à la référence', ecarts === 0, `${ecarts} écarts`);
 { const cp = Object.keys(N.FORMATION_QUIZ).concat('10'); const sansB = new Set(N.FormationDonnees.SUITE.map((l) => l.id).filter((id) => !BONUS.includes(id)));
   const x = JSON.parse(etat(N, sansB, new Set(cp))); const y = JSON.parse(etat(N, new Set([...sansB, ...BONUS]), new Set(cp)));
@@ -99,9 +99,14 @@ dire('aucun tiret long dans les mentions', !D.SUITE.some((l) => (l.mentions || [
 const m5 = mods(N).find((m) => m.cle === '05'); const i5 = m5.lecons.findIndex((l) => l.id === 'm05-l13');
 dire('extension : juste après le chapitre du journal', i5 > 0 && m5.lecons[i5 - 1].id === 'm05-l10' && m5.lecons[i5 + 1].id === 'm05-l14');
 dire('extension : hors XP, elle ne rouvre pas un module 5 fini', m5.lecons[i5].bonus === true && D.places(m5, () => false).total === 13 && val(m5.lecons.filter((l) => !l.bonus && !l.quiz).map((l) => l.id), ['05']).finis.includes('05'));
-dire('67 leçons au total, extension et rapport hebdo compris', D.total() === 67, D.total());
+dire('68 leçons au total, extension, rapport hebdo et indicateur compris', D.total() === 68, D.total());
 dire('extension : trois paragraphes, le texte validé à 17h04', D.lecon('m05-l13').mentions.length === 3 && /^Avec l'extension, tes trades Tradovate et TopstepX/.test(D.lecon('m05-l13').mentions[0]) && /clés API de Tradovate/.test(D.lecon('m05-l13').mentions[1]));
 /* 8. Le chapitre du rapport hebdo (31/12, 18h27) : juste après l'extension, hors XP. */
 const i6 = m5.lecons.findIndex((l) => l.id === 'm05-l14');
 dire('rapport hebdo : entre l extension et le processus, hors XP', i6 === i5 + 1 && m5.lecons[i6 + 1].id === 'm05-l11' && m5.lecons[i6].bonus === true && !m5.lecons[i6].mentions);
+/* 9. La nouvelle disposition (01/01/2027, 17h25) : l'indicateur avant le journal, la nouvelle vidéo du journal. */
+const i7 = m5.lecons.findIndex((l) => l.id === 'm05-l15');
+dire('indicateur : entre les cas concrets et le journal, en bonus', i7 > 0 && m5.lecons[i7 - 1].id === 'm05-l8' && m5.lecons[i7 + 1].id === 'm05-l9' && m5.lecons[i7].bonus === true);
+dire('journal : sa vidéo a sa propre ligne, la note « pas à jour » est partie', D.lecon('m05-l10').videoCle === 'm05-l10-2027' && !(D.lecon('m05-l10').notes || []).length);
+dire('places gardées : absentes hors aperçu (en ligne et côté serveur)', !D.SUITE.some((l) => l.apercu));
 console.log(`  ${ok} contrôles justes, ${ko} faux`); process.exit(ko ? 1 : 0);
