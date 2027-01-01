@@ -143,7 +143,7 @@
         <div class="pf-actions">
           ${accompagne ? `<button type="button" data-profil-codes><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Codes promo prop firms</button>
           <div class="pf-parrain" data-profil-parrain><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span><b>Mon lien de parrainage</b><small data-profil-parrain-lien>Chargement…</small></span></div>
-          <button type="button" data-profil-ambassadeur hidden><svg viewBox="0 0 24 24"><path d="M12 3l2.600 5.500 6 .8-4.400 4.200 1.100 6-5.300-2.900-5.300 2.900 1.100-6L3.400 9.300l6-.8z"/></svg>Mon espace ambassadeur</button>` : ''}
+          <button type="button" data-profil-ambassadeur hidden><svg viewBox="0 0 24 24"><path d="M12 3l2.600 5.500 6 .8-4.400 4.200 1.100 6-5.300-2.900-5.300 2.900 1.100-6L3.400 9.300l6-.8z"/></svg>Mon espace ambassadeur</button>` : '<button type="button" data-profil-ambassadeur hidden><svg viewBox="0 0 24 24"><path d="M12 3l2.600 5.500 6 .8-4.400 4.200 1.100 6-5.300-2.900-5.300 2.900 1.100-6L3.400 9.300l6-.8z"/></svg>Mon espace ambassadeur</button>'}
           ${(() => { const T = window.T360Appli; if (!(T && T.estCoach && T.estCoach() && document.documentElement.classList.contains('t360-appli'))) return ''; /* 21/12 10h02 (Manu) : dans l appli, Admin et Back-office des coachs sont dans le menu du profil. */ return (T.ouvrirAdmin ? '<button type="button" data-profil-admin><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/></svg>Admin</button>' : ''); })()}
           ${document.documentElement.classList.contains('t360-appli') ? (() => { /* 21/12 10h54 (Manu) : dans l appli, le choix sombre / clair vit dans le profil et vaut pour tous les écrans. */ const sombre = document.body.classList.contains('dark-mode'); return `<div class="pf-theme" role="radiogroup" aria-label="Apparence"><span><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Apparence</span><div><button type="button" role="radio" aria-checked="${sombre}" class="${sombre ? 'est-actif' : ''}" data-profil-theme="sombre">Sombre</button><button type="button" role="radio" aria-checked="${!sombre}" class="${sombre ? '' : 'est-actif'}" data-profil-theme="clair">Clair</button></div></div>`; })() : ''}
           ${accompagne ? '<button type="button" data-profil-compte><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>Réglages du compte</button>' : ''}
@@ -151,7 +151,7 @@
           <button type="button" class="pf-sortir" data-profil-sortir><svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Se déconnecter</button>
         </div>
       </div>`;
-    if (accompagne) remplirParrainage();
+    if (accompagne) remplirParrainage(); else montrerAmbassadeur();
   }
 
   async function ouvrir() {
@@ -177,6 +177,15 @@
     for (let i = 0; i < 70; i++) { const el = document.querySelector('[data-ac-bloc="codes"]');
       if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('ac-bloc--repere'); setTimeout(() => el.classList.remove('ac-bloc--repere'), 2200); return; }
       await new Promise((r) => setTimeout(r, 150)); }
+  }
+  // 02/01/2027 : un ancien membre garde sa page tant qu il a des filleuls, ce qui est débloqué lui reste dû. Aucun lien n est créé ici.
+  async function montrerAmbassadeur() {
+    try {
+      const { data } = await window.supabaseClient.auth.getSession(); const jeton = data && data.session && data.session.access_token; if (!jeton) return;
+      const r = await fetch('/api/coach/membres', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` }, body: JSON.stringify({ action: 'espace_ambassadeur_existe' }) });
+      const c = await r.json().catch(() => ({})); const amb = document.querySelector('#t360Profil [data-profil-ambassadeur]');
+      if (r.ok && c.ok && c.resultat.espace && amb && window.EspaceAmbassadeur) amb.hidden = false;
+    } catch { /* le menu reste comme il est */ }
   }
   // 14/12 (Manu) : le lien de parrainage (affiliation, 20 %) se retrouve dans ce menu, avec un bouton Copier.
   async function remplirParrainage() {

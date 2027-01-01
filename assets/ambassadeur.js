@@ -45,18 +45,32 @@
 
   function versement(d) {
     const input = `<input type="file" accept="application/pdf,.pdf" data-amb-fichier hidden ${S.envoi ? 'disabled' : ''}>`;
+    const parti = d.parti_le ? `<p class="amb-note">Tu n’es plus membre depuis le ${date(d.parti_le)}. Ce qui est débloqué reste à toi.</p>` : '';
+    if (d.facture && d.facture.mode === 'deduction') return `<div class="amb-carte amb-verse"><h2>Ton prochain versement</h2>
+      <p class="amb-verse__gros">${eur(d.facture.montant)}</p>
+      <p>Ta demande est bien reçue le ${date(d.facture.deposee_le)}. Cette somme sera déduite de tes prochaines mensualités.</p>
+      <div class="amb-verse__actions"><label class="amb-btn amb-btn--lien">${S.envoi ? 'Envoi…' : 'Déposer une facture à la place'}${input}</label></div></div>`;
     if (d.facture) return `<div class="amb-carte amb-verse"><h2>Ton prochain versement</h2>
       <p class="amb-verse__gros">${eur(d.facture.montant)}</p>
       <p>Ta facture est bien reçue, déposée le ${date(d.facture.deposee_le)}. Le virement suit, une fois par mois.</p>
       <div class="amb-verse__actions"><button type="button" class="amb-btn" data-amb-facture="${d.facture.id}">${I.pdf}Voir ma facture</button><label class="amb-btn amb-btn--lien">${S.envoi ? 'Envoi…' : 'La remplacer'}${input}</label></div></div>`;
-    const assez = d.a_facturer >= d.seuil;
     const part = Math.min(100, Math.round(d.a_facturer / (d.seuil || 1) * 100));
+    if (!d.ouverte) return `<div class="amb-carte amb-verse"><h2>Ton prochain versement</h2>
+      <p class="amb-verse__gros">${eur(d.a_facturer)}</p>${parti}
+      <div class="amb-jauge" role="img" aria-label="${eur(d.a_facturer)} sur ${eur(d.seuil)}"><i style="width:${part}%"></i></div>
+      <p>${d.a_facturer > 0 ? `Encore ${eur(d.seuil - d.a_facturer)} avant de pouvoir demander ton paiement.` : `Tu peux demander ton paiement à partir de ${eur(d.seuil)} de commission débloquée.`}</p></div>`;
+    // Deux façons d'être payé : une facture, ou ses mensualités quand il n'a ni micro ni société.
+    const k = d.deduction; const reste = Math.round((d.a_facturer - k.montant) * 100) / 100;
+    const sans = k.retard ? '<p>Une de tes mensualités est en retard. Dès qu’elle est réglée, tu peux la faire déduire ici.</p>'
+      : k.montant > 0 ? `<p>On déduit <b>${eur(k.montant)}</b> de tes prochaines mensualités.${reste > 0 ? ` Il te restera ${eur(reste)} à demander, tes mensualités s’arrêtent avant.` : ''}</p>
+        <div class="amb-verse__actions"><button type="button" class="amb-btn" data-amb-deduire ${S.envoi ? 'disabled' : ''}>Déduire de mes mensualités</button></div>`
+        : '<p>Tu ne paies plus de mensualité chez nous. Il te faut une micro-entreprise pour être payé.</p>';
     return `<div class="amb-carte amb-verse"><h2>Ton prochain versement</h2>
-      <p class="amb-verse__gros">${eur(d.a_facturer)}</p>
-      ${assez ? `<p>Fais une facture de <b>${eur(d.a_facturer)} hors taxes</b> et dépose-la ici en PDF. Sans facture, la somme reste en attente.</p>
-        <div class="amb-verse__actions"><label class="amb-btn amb-btn--or">${I.pdf}${S.envoi ? 'Envoi…' : 'Déposer ma facture'}${input}</label><small>PDF, 3 Mo au plus</small></div>`
-      : `<div class="amb-jauge" role="img" aria-label="${eur(d.a_facturer)} sur ${eur(d.seuil)}"><i style="width:${part}%"></i></div>
-        <p>${d.a_facturer > 0 ? `Encore ${eur(d.seuil - d.a_facturer)} avant` : 'Le dépôt de ta facture s’ouvre à'} ${d.a_facturer > 0 ? 'de pouvoir déposer ta facture.' : `${eur(d.seuil)} de commission à payer.`}</p>`}</div>`;
+      <p class="amb-verse__gros">${eur(d.a_facturer)}</p>${parti}${d.seuil_leve ? '<p class="amb-note">Les 2 ans de ton filleul sont finis, tu peux demander ce reste.</p>' : ''}
+      <div class="amb-choix"><h3>J’ai une micro ou une société</h3>
+        <p>Fais une facture de <b>${eur(d.a_facturer)} hors taxes</b> et dépose-la ici en PDF.</p>
+        <div class="amb-verse__actions"><label class="amb-btn amb-btn--or">${I.pdf}${S.envoi ? 'Envoi…' : 'Déposer ma facture'}${input}</label><small>PDF, 3 Mo au plus</small></div></div>
+      <div class="amb-choix"><h3>Je n’ai pas de société</h3>${sans}</div></div>`;
   }
 
   function detail(f) {
@@ -73,9 +87,9 @@
   }
   function historique(d) {
     if (!d.versements.length) return '';
-    return `<div class="amb-carte"><h2>Tes versements</h2>${d.versements.map((v) => `<div class="amb-v"><span>${date(v.verse_le)}</span><b>${eur(v.montant)}</b><button type="button" class="amb-btn amb-btn--lien" data-amb-facture="${v.id}">${I.pdf}Ma facture</button></div>`).join('')}</div>`;
+    return `<div class="amb-carte"><h2>Tes versements</h2>${d.versements.map((v) => `<div class="amb-v"><span>${date(v.verse_le)}</span><b>${eur(v.montant)}</b>${v.mode === 'deduction' ? '<small>Déduit de tes mensualités</small>' : `<button type="button" class="amb-btn amb-btn--lien" data-amb-facture="${v.id}">${I.pdf}Ma facture</button>`}</div>`).join('')}</div>`;
   }
-  const NOMS = { aucun: 'Aucun filleul', un: 'Un filleul', plusieurs: 'Plusieurs filleuls', deposee: 'Facture déposée' };
+  const NOMS = { aucun: 'Aucun filleul', un: 'Un filleul', plusieurs: 'Plusieurs filleuls', deposee: 'Facture déposée', a_deduire: 'Paiement à demander', deduction: 'Déduction demandée', fin: 'Fin des 2 ans', parti: 'Plus membre' };
 
   function rendre() {
     const el = page(); const d = S.d; const haut = el.querySelector('.amb-corps') ? el.scrollTop : 0;
@@ -126,6 +140,12 @@
     } catch (e) { S.message = e.message; }
     S.envoi = false; rendre();
   }
+  async function deduire() {
+    if (S.envoi) return;
+    S.envoi = true; S.message = ''; rendre();
+    try { S.d = await api('deduire_commission_ambassadeur'); S.message = 'Ta demande est envoyée.'; } catch (e) { S.message = e.message; }
+    S.envoi = false; rendre(); page().querySelector('.amb-message').scrollIntoView({ block: 'center' });
+  }
   async function voirFacture(id) {
     // L'onglet s'ouvre dans le geste, sinon le téléphone le bloque. Dans l'appli installée, il n'y en a pas : même fenêtre.
     const w = window.open('', '_blank');
@@ -141,6 +161,7 @@
     if (b.hasAttribute('data-amb-fermer')) return fermer();
     if (b.hasAttribute('data-amb-copier')) return copier(b);
     if (b.hasAttribute('data-amb-recharger')) { S.erreur = ''; rendre(); return charger(); }
+    if (b.hasAttribute('data-amb-deduire')) return deduire();
     if (b.dataset.ambExemple) { S.exemple = b.dataset.ambExemple; S.ouvert.clear(); S.message = ''; return charger(); }
     if (b.dataset.ambFacture) return voirFacture(Number(b.dataset.ambFacture));
     if (b.dataset.ambFilleul) { const i = Number(b.dataset.ambFilleul); if (S.ouvert.has(i)) S.ouvert.delete(i); else S.ouvert.add(i); rendre(); const n = page().querySelector(`[data-amb-filleul="${i}"]`); if (n) n.focus({ preventScroll: true }); }

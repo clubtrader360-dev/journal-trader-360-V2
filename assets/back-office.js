@@ -1300,9 +1300,9 @@
     const fiche = (a) => `<tr class="amb-fiche"><td colspan="7">
       ${a.filleuls.map((f) => `<details class="amb-fil"><summary><b>${txt(f.nom)}</b><span>${txt(f.email)}</span><span>${txt(f.formule)}, inscrit le ${jourFr(f.inscrit_le)}</span><span class="chiffre">${eur(f.paye)} payés</span><span class="chiffre">${eur(f.commission)} de commission</span>${ambEtat(f.etat)}</summary>
         <div class="bo-enveloppe"><table class="bo-table bo-table--compact"><thead><tr><th>Paiement</th><th class="num">Montant TTC</th><th class="num">Commission</th><th>Payable le</th><th>État</th></tr></thead><tbody>${f.paiements.map((p) => `<tr><td>${jourFr(p.le)}</td><td class="num chiffre">${eur(p.paye)}</td><td class="num chiffre">${eur(p.commission)}</td><td>${p.payable_le ? jourFr(p.payable_le) : p.etat === 'en attente' ? 'après le dernier paiement' : ''}</td><td>${ambEtat(p.etat)}</td></tr>`).join('')}</tbody></table></div></details>`).join('')}
-      ${a.versements.length ? `<h3>Versements</h3>${a.versements.map((v) => `<p class="amb-vers"><span>${jourFr(v.verse_le)}</span><b class="chiffre">${eur(v.montant)}</b><button type="button" class="bo-lien" data-amb-facture="${v.id}">Ouvrir la facture</button><button type="button" class="bo-lien" data-amb-annuler="${v.id}" data-nom="${txt(a.nom)}" data-montant="${txt(eur(v.montant))}">Annuler</button></p>`).join('')}` : ''}</td></tr>`;
+      ${a.versements.length ? `<h3>Versements</h3>${a.versements.map((v) => `<p class="amb-vers"><span>${jourFr(v.verse_le)}</span><b class="chiffre">${eur(v.montant)}</b><button type="button" class="bo-lien" data-amb-facture="${v.id}" ${v.mode === 'deduction' ? 'hidden' : ''}>Ouvrir la facture</button>${v.mode === 'deduction' ? '<span>Déduit de ses mensualités</span>' : ''}<button type="button" class="bo-lien" data-amb-annuler="${v.id}" data-nom="${txt(a.nom)}" data-montant="${txt(eur(v.montant))}">Annuler</button></p>`).join('')}` : ''}</td></tr>`;
     return `<div class="bo-carte amb-bo">
-      <div class="bo-carte__tete"><h2>Ambassadeurs <small>${l.length}</small>${factures.length ? ` <span class="bo-pill bo-pill--ok">${factures.length} facture${factures.length > 1 ? 's' : ''} à régler</span>` : ''}</h2>
+      <div class="bo-carte__tete"><h2>Ambassadeurs <small>${l.length}</small>${factures.length ? ` <span class="bo-pill bo-pill--ok">${factures.length} demande${factures.length > 1 ? 's' : ''} à régler</span>` : ''}</h2>
         <button type="button" class="bo-btn bo-btn--fantome" data-amb-reglages aria-expanded="${_amb.reglages}"><i class="fas fa-sliders-h"></i> Réglages</button></div>
       ${s.exemple ? '<p class="amb-apercu"><b>Aperçu, données inventées.</b> Les boutons n’enregistrent rien ici.</p>' : ''}
       ${_amb.reglages ? `<form class="aff-form" data-amb-form>
@@ -1315,16 +1315,18 @@
         <p class="bo-source aff-form__note">Un changement vaut pour les prochains paiements. Les commissions déjà comptées gardent leur taux et leur date.</p>
         <div class="aff-form__btns"><button type="submit" class="bo-btn bo-btn--or">Enregistrer</button></div></form>` : ''}
       ${l.length ? `<div class="amb-totaux"><span>En attente <b class="chiffre">${eur(somme('en_attente'))}</b></span><span>À payer <b class="chiffre">${eur(somme('a_payer'))}</b></span><span>Versé en ${an} <b class="chiffre">${eur(somme('annee'))}</b></span></div>
-      <div class="bo-enveloppe"><table class="bo-table amb-table"><thead><tr><th>Ambassadeur</th><th class="num">Filleuls</th><th class="num">Ils ont payé</th><th class="num">En attente</th><th class="num">À payer</th><th>Facture</th><th class="num">Versé en ${an}</th></tr></thead><tbody>
+      <div class="bo-enveloppe"><table class="bo-table amb-table"><thead><tr><th>Ambassadeur</th><th class="num">Filleuls</th><th class="num">Ils ont payé</th><th class="num">En attente</th><th class="num">À payer</th><th>Demande</th><th class="num">Versé en ${an}</th></tr></thead><tbody>
         ${l.map((a) => { const o = _amb.ouverts.has(a.id); const f = a.facture; const ecart = f && Math.round((f.montant - f.juste) * 100) !== 0; return `<tr>
-          <td><button type="button" class="amb-nom" data-amb-ouvrir="${a.id}" aria-expanded="${o}"><i class="fas fa-chevron-${o ? 'down' : 'right'}"></i><b>${txt(a.nom)}</b></button><small class="aff-sous">${txt(a.email || '')}</small></td>
+          <td><button type="button" class="amb-nom" data-amb-ouvrir="${a.id}" aria-expanded="${o}"><i class="fas fa-chevron-${o ? 'down' : 'right'}"></i><b>${txt(a.nom)}</b></button><small class="aff-sous">${txt(a.email || '')}${a.parti_le ? `<br>Plus membre depuis le ${jourFr(a.parti_le)}` : ''}</small></td>
           <td class="num chiffre" data-l="Filleuls">${a.filleuls.length}</td><td class="num chiffre" data-l="Ils ont payé">${eur(a.paye)}</td><td class="num chiffre" data-l="En attente">${eur(a.en_attente)}</td><td class="num chiffre" data-l="À payer"><b>${eur(a.a_payer)}</b>${a.a_payer < 0 ? '<small class="aff-sous">à déduire du prochain</small>' : ''}</td>
-          <td data-l="Facture">${f ? `<div class="amb-reglement"><button type="button" class="bo-lien" data-amb-facture="${f.id}">${txt(eur(f.montant))}, reçue le ${jourFr(f.deposee_le)}</button>
+          <td data-l="Demande">${f && f.mode === 'deduction' ? `<div class="amb-reglement"><b>${txt(eur(f.montant))} à déduire, demandé le ${jourFr(f.deposee_le)}</b>
+            ${ecart ? `<small class="amb-ecart">Il lui est dû ${eur(f.juste)} aujourd’hui, un paiement a changé depuis. Le montant sera corrigé au clic.</small>` : ''}
+            <span><button type="button" class="bo-btn bo-btn--or" data-amb-deduire="${f.id}" data-nom="${txt(a.nom)}" data-montant="${txt(eur(f.montant))}">Déduire de ses mensualités</button></span></div>` : f ? `<div class="amb-reglement"><button type="button" class="bo-lien" data-amb-facture="${f.id}">${txt(eur(f.montant))}, reçue le ${jourFr(f.deposee_le)}</button>
             ${ecart ? `<small class="amb-ecart">Il lui est dû ${eur(f.juste)} aujourd’hui, un paiement a été remboursé depuis. Si tu verses la facture entière, la différence sera déduite la prochaine fois.</small>` : ''}
-            <span><input type="date" data-amb-date="${f.id}" max="${aujourdhui()}" value="${aujourdhui()}" aria-label="Date du virement"><button type="button" class="bo-btn bo-btn--or" data-amb-verser="${f.id}" data-nom="${txt(a.nom)}" data-montant="${txt(eur(f.montant))}">Marquer comme versé</button></span></div>` : `<small class="aff-sous">${a.a_payer >= r.seuil ? 'Pas encore reçue' : `Sous ${eur(r.seuil)}`}</small>`}</td>
+            <span><input type="date" data-amb-date="${f.id}" max="${aujourdhui()}" value="${aujourdhui()}" aria-label="Date du virement"><button type="button" class="bo-btn bo-btn--or" data-amb-verser="${f.id}" data-nom="${txt(a.nom)}" data-montant="${txt(eur(f.montant))}">Marquer comme versé</button></span></div>` : `<small class="aff-sous">${a.ouverte ? 'Pas encore demandé' : `Sous ${eur(r.seuil)}`}</small>`}</td>
           <td class="num chiffre" data-l="Versé en ${an}"><b>${eur(a.annee)}</b>${a.alerte ? `<span class="bo-pill bo-pill--non">${eur(r.alerte_annee)} atteints, à déclarer</span>` : ''}${a.annee_avant ? `<small class="aff-sous">${eur(a.annee_avant)} en ${an - 1}${a.alerte_avant ? ', à déclarer' : ''}</small>` : ''}</td></tr>${o ? fiche(a) : ''}`; }).join('')}
       </tbody></table></div>` : '<p class="bo-vide">Aucun filleul payant pour l’instant. Un ambassadeur apparaît ici au premier paiement d’une personne venue par son lien ou son code.</p>'}
-      <p class="bo-source">Commission de ${pct(r.taux_1).replace('.', ',')} % du hors taxes encaissé la première année du filleul, ${pct(r.taux_2).replace('.', ',')} % la deuxième${r.taux_3 ? `, ${pct(r.taux_3).replace('.', ',')} % ensuite` : ', rien ensuite'}. Les ventes d’avant la nouvelle offre gardent 20 %, payables une fois tout encaissé. Le partenariat de Quentin n’est pas compté ici. Le total de l’année ne compte que les versements marqués sur cette page.</p>
+      <p class="bo-source">Commission de ${pct(r.taux_1).replace('.', ',')} % du hors taxes encaissé la première année du filleul, ${pct(r.taux_2).replace('.', ',')} % la deuxième${r.taux_3 ? `, ${pct(r.taux_3).replace('.', ',')} % ensuite` : ', rien ensuite'}. Les ventes d’avant la nouvelle offre gardent 20 %, payables une fois tout encaissé. La deuxième année n’est due qu’à un ambassadeur encore membre. Une déduction retire la somme de ses prochains prélèvements Stripe. Le partenariat de Quentin n’est pas compté ici. Le total de l’année ne compte que les versements marqués sur cette page.</p>
     </div>`;
   }
   CHARGEURS['ventes/affiliation'] = async () => {
@@ -1389,6 +1391,14 @@
         try { const r = await AFF('suivi_facture', { id: Number(b.dataset.ambFacture) }); if (r.exemple) { if (w) w.close(); return dire('Aperçu, il n’y a pas de vraie facture à ouvrir.'); } if (w) { w.opener = null; w.location.href = r.lien; } }
         catch (err) { if (w) w.close(); throw err; }
         return;
+      }
+      if (b.dataset.ambDeduire) {
+        if (!window.confirm(`Déduire ${b.dataset.montant} des prochaines mensualités de ${b.dataset.nom} ? Stripe retire la somme de ses prochains prélèvements.`)) return;
+        b.disabled = true;
+        try { const r = await AFF('suivi_deduire', { id: Number(b.dataset.ambDeduire) }); _cache.set('ambassadeurs', r); dire(r.exemple ? 'Aperçu, rien n’est enregistré.' : 'Déduction enregistrée chez Stripe.'); }
+        catch (err) { _cache.delete('ambassadeurs'); dire(err.message, 'error'); } // le montant a pu être corrigé : on relit
+        _cache.delete('affiliation');
+        return CHARGEURS['ventes/affiliation']();
       }
       if (b.dataset.ambVerser || b.dataset.ambAnnuler) {
         const verser = !!b.dataset.ambVerser; const id = Number(b.dataset.ambVerser || b.dataset.ambAnnuler);
