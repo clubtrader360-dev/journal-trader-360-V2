@@ -1,0 +1,125 @@
+// node outils/positions-extension-banc.mjs : le verrou membre de Positions 360 dans l extension, sans Chrome ni réseau.
+// ATTENDU, écrit avant de lire le résultat :
+//  F1 pas de laissez-passer, ou périmé : non, et le serveur n est pas appelé
+//  F2 laissez-passer + serveur qui dit oui : oui ; la réponse est gardée 6 h sans rappeler le serveur
+//  F3 passé 6 h, le serveur est rappelé ; s il dit non : non, gardé 6 h aussi
+//  F4 serveur injoignable ou en erreur : le dernier OUI tient 72 h, jamais au-delà ; un dernier non reste non
+//  F5 nouveau laissez-passer : l ancienne réponse ne compte plus
+//  F6 l appel part vers le journal qui a remis le laissez-passer, jamais ailleurs ; texte simple, sans cookie, rien dans l adresse
+//  F7 le canal « pos360 » répond, un autre canal non ; le relais de l import est toujours branché
+//  J1 journal.js range le laissez-passer reçu du journal, avec l adresse de la page ; un message mal formé est ignoré
+//  J2 journal.js répond toujours « présent » à l import
+//  M1 le manifest ne demande aucun droit de plus que la 0.13.2 et positions.js a sa propre entrée
+import assert from 'node:assert';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const ici = new URL('../extension-tradovate/', import.meta.url);
+const lire = (f) => fs.readFileSync(new URL(f, ici), 'utf8');
+let n = 0; const ok = (c, nom) => { assert.ok(c, nom); n++; };
+const H = 3600 * 1000; const T0 = Date.UTC(2027, 0, 4, 8, 0, 0);
+const PROD = 'https://www.journaltrader360.fr';
+const APERCU = 'https://journal-trader-360-v2-git-preview-trader-360s-projects.vercel.app';
+
+// ── fond.js dans un faux Chrome
+function fond() {
+  const m = { stock: {}, appels: [], serveur: { ok: true, status: 200, corps: { ok: true }, casse: false }, ecoutes: { message: [], connect: [], clic: [] } };
+  const chrome = {
+    storage: { local: { get: async (k) => Object.fromEntries((Array.isArray(k) ? k : [k]).filter((x) => x in m.stock).map((x) => [x, m.stock[x]])), set: async (v) => { Object.assign(m.stock, JSON.parse(JSON.stringify(v))); } }, session: { get: async () => ({}), set: async () => {}, remove: async () => {} } },
+    runtime: { id: 'banc', onMessage: { addListener: (f) => m.ecoutes.message.push(f) }, onConnect: { addListener: (f) => m.ecoutes.connect.push(f) }, reload() {} },
+    action: { onClicked: { addListener: (f) => m.ecoutes.clic.push(f) } }, tabs: {}, windows: {}, scripting: {},
+  };
+  const fetch = async (url, o) => { m.appels.push({ url, o }); if (m.serveur.casse) throw new Error('réseau'); return { ok: m.serveur.status < 400, status: m.serveur.status, json: async () => m.serveur.corps }; };
+  const ctx = vm.createContext({ chrome, fetch, console, setTimeout, URL, Date, Promise, JSON, Error });
+  vm.runInContext(lire('fond.js'), ctx);
+  m.posMembre = (t) => vm.runInContext('posMembre', ctx)(t);
+  return m;
+}
+const passe = (nom, fin, origine) => ({ passe: 'v1.' + nom, fin, origine, t: T0 });
+
+let m = fond();
+// F1
+let r = await m.posMembre(T0); ok(r.membre === false && r.raison === 'absent' && m.appels.length === 0, 'F1 absent');
+m.stock.pos360Passe = passe('a', T0 - 1, PROD); r = await m.posMembre(T0); ok(r.membre === false && r.raison === 'expire' && m.appels.length === 0, 'F1 périmé');
+m.stock.pos360Passe = { passe: 12, fin: T0 + H }; r = await m.posMembre(T0); ok(r.membre === false && m.appels.length === 0, 'F1 mal formé');
+// F2
+m.stock.pos360Passe = passe('a', T0 + 30 * 24 * H, PROD);
+r = await m.posMembre(T0); ok(r.membre === true && r.raison === 'controle' && m.appels.length === 1, 'F2 oui du serveur');
+ok(m.stock.pos360Verdict.ok === true && m.stock.pos360Verdict.passe === 'v1.a' && m.stock.pos360Verdict.t === T0, 'F2 réponse rangée');
+r = await m.posMembre(T0 + 6 * H - 1); ok(r.membre === true && r.raison === 'garde' && m.appels.length === 1, 'F2 gardé 6 h');
+// F6 (sur le premier appel)
+const a = m.appels[0];
+ok(a.url === PROD + '/api/tradovate?action=pos-controle' && a.o.method === 'POST' && a.o.body === 'v1.a' && a.o.headers['Content-Type'] === 'text/plain' && a.o.credentials === 'omit' && !a.url.includes('v1.a'), 'F6 forme de l appel');
+// F3
+m.serveur.corps = { ok: false };
+r = await m.posMembre(T0 + 6 * H); ok(r.membre === false && r.raison === 'refuse' && m.appels.length === 2, 'F3 rappel à 6 h, non');
+r = await m.posMembre(T0 + 7 * H); ok(r.membre === false && r.raison === 'refuse' && m.appels.length === 2, 'F3 non gardé');
+// F4 : un dernier non + panne = non
+m.serveur.casse = true;
+r = await m.posMembre(T0 + 13 * H); ok(r.membre === false && r.raison === 'injoignable' && m.appels.length === 3, 'F4 non + panne');
+// F4 : un dernier oui + panne = oui 72 h, pas plus
+m = fond(); m.stock.pos360Passe = passe('b', T0 + 30 * 24 * H, PROD);
+r = await m.posMembre(T0); ok(r.membre === true, 'F4 départ oui');
+m.serveur.casse = true;
+r = await m.posMembre(T0 + 7 * H); ok(r.membre === true && r.raison === 'secours', 'F4 panne à 7 h : le oui tient');
+r = await m.posMembre(T0 + 72 * H - 1); ok(r.membre === true && r.raison === 'secours', 'F4 panne à 72 h moins une : tient');
+r = await m.posMembre(T0 + 72 * H); ok(r.membre === false && r.raison === 'injoignable', 'F4 panne à 72 h : non');
+m.serveur.casse = false; m.serveur.status = 500;
+r = await m.posMembre(T0 + 8 * H); ok(r.membre === true && r.raison === 'secours', 'F4 erreur 500 : comme une panne');
+ok(m.stock.pos360Verdict.t === T0, 'F4 une panne ne rafraîchit pas la réponse gardée');
+m = fond(); m.stock.pos360Passe = passe('c', T0 + 30 * 24 * H, PROD); m.serveur.casse = true;
+r = await m.posMembre(T0); ok(r.membre === false && r.raison === 'injoignable', 'F4 jamais de oui sans serveur');
+// une réponse datée du futur (horloge changée) ne compte pas
+m = fond(); m.stock.pos360Passe = passe('d', T0 + 30 * 24 * H, PROD); m.stock.pos360Verdict = { passe: 'v1.d', ok: true, t: T0 + 24 * H }; m.serveur.corps = { ok: false };
+r = await m.posMembre(T0); ok(r.membre === false && m.appels.length === 1, 'F4 réponse du futur ignorée');
+// F5
+m = fond(); m.stock.pos360Passe = passe('e', T0 + 30 * 24 * H, PROD); await m.posMembre(T0);
+m.stock.pos360Passe = passe('f', T0 + 30 * 24 * H, PROD); m.serveur.corps = { ok: false };
+r = await m.posMembre(T0 + H); ok(r.membre === false && m.appels.length === 2 && m.appels[1].o.body === 'v1.f', 'F5 nouveau laissez-passer recontrôlé');
+// F6 : adresse
+m = fond(); m.stock.pos360Passe = passe('g', T0 + H, APERCU); await m.posMembre(T0); ok(m.appels[0].url.startsWith(APERCU + '/api/'), 'F6 aperçu contrôlé par l aperçu');
+m = fond(); m.stock.pos360Passe = passe('h', T0 + H, 'https://pirate.exemple'); await m.posMembre(T0); ok(m.appels[0].url.startsWith(PROD + '/api/'), 'F6 adresse inconnue : le vrai journal');
+m = fond(); m.stock.pos360Passe = passe('i', T0 + H, undefined); await m.posMembre(T0); ok(m.appels[0].url.startsWith(PROD + '/api/'), 'F6 sans adresse : le vrai journal');
+// F7
+m = fond(); m.stock.pos360Passe = passe('j', Date.now() + 24 * H, PROD);
+ok(m.ecoutes.connect.length === 1 && m.ecoutes.message.length === 1 && m.ecoutes.clic.length === 1, 'F7 import toujours branché, un canal en plus');
+const port = (name) => { const p = { name, recus: [], f: null, onMessage: { addListener: (f) => { p.f = f; } }, postMessage: (x) => p.recus.push(x) }; return p; };
+let p = port('pos360'); m.ecoutes.connect[0](p); p.f({ type: 'membre' }); await new Promise((x) => setTimeout(x, 20));
+ok(p.recus.length === 1 && p.recus[0].membre === true, 'F7 le canal répond');
+p.f({ type: 'autre' }); p.f(null); await new Promise((x) => setTimeout(x, 20)); ok(p.recus.length === 1, 'F7 autre demande ignorée');
+p = port('autre'); m.ecoutes.connect[0](p); ok(p.f === null, 'F7 autre canal ignoré');
+p = port('pos360'); p.postMessage = () => { throw new Error('onglet fermé'); }; m.ecoutes.connect[0](p); p.f({ type: 'membre' }); await new Promise((x) => setTimeout(x, 20)); n++; // ne doit pas lever d erreur
+
+// ── journal.js dans une fausse page du journal
+function journal(origine) {
+  const j = { stock: {}, dits: [], envoyes: [], ecoutes: [] };
+  const window = { addEventListener: (t, f) => { if (t === 'message') j.ecoutes.push(f); }, postMessage: (d) => j.dits.push(d) };
+  const chrome = { runtime: { getManifest: () => ({ version: '0.14.0' }), sendMessage: (x) => { j.envoyes.push(x); return Promise.resolve({ ok: true }); }, onMessage: { addListener() {} } }, storage: { local: { set: (v) => { Object.assign(j.stock, v); return Promise.resolve(); } } } };
+  vm.runInContext(lire('journal.js'), vm.createContext({ window, chrome, location: { origin: origine }, Number, Date, Promise }));
+  j.recoit = (data, de = {}) => j.ecoutes.forEach((f) => f({ source: 'source' in de ? de.source : window, origin: de.origin || origine, data }));
+  return j;
+}
+let j = journal(PROD);
+j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.abc.def', fin: T0 + H });
+ok(j.stock.pos360Passe && j.stock.pos360Passe.passe === 'v1.abc.def' && j.stock.pos360Passe.fin === T0 + H && j.stock.pos360Passe.origine === PROD && j.stock.pos360Passe.t > 0, 'J1 rangé avec l adresse');
+ok(j.envoyes.length === 0, 'J1 rien d autre ne part');
+j = journal(PROD);
+j.recoit({ source: 't360-journal', type: 'membre', passe: 12 }); j.recoit({ source: 't360-journal', type: 'membre', passe: 'x'.repeat(400) }); j.recoit({ source: 't360-journal', type: 'membre' });
+j.recoit({ source: 'autre', type: 'membre', passe: 'v1.a' }); j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.a' }, { origin: 'https://pirate.exemple' }); j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.a' }, { source: {} });
+ok(!('pos360Passe' in j.stock), 'J1 mal formé ou venu d ailleurs : ignoré');
+j.recoit({ source: 't360-journal', type: 'presence' });
+ok(j.dits.length === 1 && j.dits[0].type === 'present' && j.dits[0].version === '0.14.0', 'J2 présent');
+j.recoit({ source: 't360-journal', type: 'pret' }); ok(j.envoyes.some((x) => x.type === 'pret' && x.origine === PROD), 'J2 prêt transmis');
+
+// ── manifest
+const man = JSON.parse(lire('manifest.json'));
+ok(JSON.stringify(man.permissions) === '["storage","activeTab","scripting"]' && !man.host_permissions && !man.optional_permissions, 'M1 mêmes droits');
+const hotes = [...new Set(man.content_scripts.flatMap((c) => c.matches))].sort();
+ok(JSON.stringify(hotes) === JSON.stringify(['https://journal-trader-360-v2-git-preview-trader-360s-projects.vercel.app/*', 'https://journaltrader360.fr/*', 'https://topstepx.com/*', 'https://trader.tradovate.com/*', 'https://www.journaltrader360.fr/*']), 'M1 mêmes sites');
+const pos = man.content_scripts.filter((c) => c.js.includes('positions.js'));
+ok(pos.length === 1 && pos[0].js.length === 1 && pos[0].matches.length === 1 && pos[0].matches[0] === 'https://trader.tradovate.com/*' && !pos[0].world, 'M1 positions.js seul dans son entrée, sur Tradovate');
+ok(man.content_scripts.every((c) => c.js.every((f) => fs.existsSync(new URL(f, ici)))), 'M1 tous les fichiers existent');
+const code = lire('positions.js');
+ok(/var DEMO_SEULEMENT = true;/.test(code), 'M1 écrit sur compte DEMO seulement');
+ok(!/\.click\(|new (Mouse|Pointer|Keyboard)Event|fetch\(|XMLHttpRequest|eval\(|innerHTML/.test(code), 'M1 positions.js ne clique pas, n appelle aucun serveur, n injecte rien');
+
+console.log('positions-extension-banc : ' + n + ' contrôles, tout passe');

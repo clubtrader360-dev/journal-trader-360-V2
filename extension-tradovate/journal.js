@@ -8,6 +8,8 @@
     if (e.data.type === 'presence') dire({ type: 'present', version: chrome.runtime.getManifest().version });
     if (e.data.type === 'pret') { pret = true; chrome.runtime.sendMessage({ type: 'pret', origine: location.origin }).catch(() => {}); }
     if (e.data.type === 'recharger') chrome.runtime.sendMessage({ type: 'recharger' }).catch(() => {});
+    // Positions 360 : le journal, membre connecté, remet son laissez-passer. On le range, le fond de l extension le fera contrôler par le serveur.
+    if (e.data.type === 'membre' && typeof e.data.passe === 'string' && e.data.passe.length < 400) chrome.storage.local.set({ pos360Passe: { passe: e.data.passe, fin: Number(e.data.fin) || 0, origine: location.origin, t: Date.now() } }).catch(() => {});
     if (e.data.type === 'ouvrir') chrome.runtime.sendMessage({ type: 'ouvrir', plateforme: e.data.plateforme }).then((r) => dire({ type: 'ouvert', ok: !!(r && r.ok) }), () => dire({ type: 'ouvert', ok: false }));
   });
   chrome.runtime.onMessage.addListener((m, de, repondre) => {
