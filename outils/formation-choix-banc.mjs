@@ -108,5 +108,6 @@ dire('rapport hebdo : entre l extension et le processus, hors XP', i6 === i5 + 1
 const i7 = m5.lecons.findIndex((l) => l.id === 'm05-l15');
 dire('indicateur : entre les cas concrets et le journal, en bonus', i7 > 0 && m5.lecons[i7 - 1].id === 'm05-l8' && m5.lecons[i7 + 1].id === 'm05-l9' && m5.lecons[i7].bonus === true);
 dire('journal : sa vidéo a sa propre ligne, la note « pas à jour » est partie', D.lecon('m05-l10').videoCle === 'm05-l10-2027' && !(D.lecon('m05-l10').notes || []).length);
+dire('intro du module 4 : la nouvelle vidéo a sa propre ligne, plus de place vide', D.lecon('m04-l0').videoCle === 'm04-l0-2027' && !D.lecon('m04-l0').attente && D.lecon('m04-l0').minutes === 1);
 dire('places gardées : absentes hors aperçu (en ligne et côté serveur)', !D.SUITE.some((l) => l.apercu));
 console.log(`  ${ok} contrôles justes, ${ko} faux`); process.exit(ko ? 1 : 0);

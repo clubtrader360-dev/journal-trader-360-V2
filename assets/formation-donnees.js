@@ -200,11 +200,12 @@
     { id: 'm04-l1', titre: "Identifier la différence entre une plateforme de trading et un broker",
       video: null, description: null, provisoire: true, minutes: 11 },
     /* ⛔ L'ANCIENNE INTRO EST RETIRÉE (Emmanuel, 31/12/2026, 16h54) : elle n'annonçait que TradingView et
-     * Discord, « les 2 n'ont plus rien à faire là ». Sa ligne reste dans `formation_videos`, lue aussi par le
-     * site en ligne. `attente: true` empêche de la jouer ici. ⛔ À la pose de la nouvelle intro (tournage le
-     * 03/01), changer la vidéo en base puis retirer `attente`. L'identifiant garde la progression. */
+     * Discord, « les 2 n'ont plus rien à faire là ». La nouvelle (validée le 01/01/2027 à 21h09, Vimeo
+     * 1259133820) a SA ligne dans `formation_videos`, sous `videoCle`. ⛔ La ligne `m04-l0` garde l'ancienne
+     * vidéo : le site en ligne la lit encore. La progression reste sous `m04-l0`. */
     { id: 'm04-l0', titre: "Prendre en main ta plateforme de trading",
-      video: null, provisoire: true, minutes: 2, attente: true,
+      videoCle: 'm04-l0-2027',
+      video: null, provisoire: true, minutes: 1,
       description: "Dans ce chapitre, tu vas savoir quelle plateforme prendre, TradingView ou Tradovate. Tu n'en suis qu'une et ça compte pareil dans ta formation." },
     { id: 'm04-l2', titre: "Installer TradingView", parcours: 'tradingview',
       video: null, description: null, provisoire: true, minutes: 20 },

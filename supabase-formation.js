@@ -556,8 +556,8 @@
    * que l eleve coche, voir l en-tete du fichier.
    */
   const INTRO_ID = 'm00-l0';
-  // Un chapitre `attente` ne joue aucune vidéo, même si une ancienne est encore en base (m04-l0, 31/12/2026).
-  // `videoCle` : la vidéo de ce chapitre a été remplacée et vit sous une autre ligne (m05-l10, 01/01/2027).
+  // Un chapitre `attente` ne joue aucune vidéo, même si une ancienne est encore en base.
+  // `videoCle` : la vidéo de ce chapitre a été remplacée et vit sous une autre ligne (m05-l10 et m04-l0, 01/01/2027).
   const videoDe = (leconId) => {
     const l = D().lecon(leconId) || {};
     return l.attente ? null : _videos[l.videoCle || leconId] || null;
