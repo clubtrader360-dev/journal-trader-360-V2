@@ -362,3 +362,79 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bo-note td.nul { color: var(--text-soft); opacity: .6; }
 .bo-note-alertes { margin: 0; padding-left: 18px; color: var(--text-soft); font-size: 14px; line-height: 1.6; }
 .bo-table.bo-note .bo-note__pause td { padding-top: 22px; color: var(--gold); font-weight: 700; }
+
+/* ══ ACADÉMIE · FORMATIONS : tout se modifie ici (01/01/2027) ══════════════════ */
+.fo-essai { display: flex; gap: 12px; align-items: flex-start; padding: 14px 18px; margin-bottom: 16px; border: 1px solid var(--gold-line); border-radius: 14px; background: var(--gold-wash); font-size: 14px; }
+.fo-essai p { margin: 0; } .fo-essai i { color: var(--gold); margin-top: 4px; }
+.fo-occupe { cursor: progress; } .fo-occupe .fo-panneau, .fo-occupe #boFormations { opacity: .75; }
+.fo-tete__haut { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+.fo-tete__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fo-tete__dit { margin: 14px 0 0; color: var(--text-muted); font-size: 15px; }
+.fo-choix { display: inline-flex; padding: 4px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--surface-2); }
+.fo-choix button { border: 0; background: none; padding: 9px 20px; border-radius: var(--r-pill); font-weight: 600; font-size: 14.5px; color: var(--text-muted); }
+.fo-choix button[aria-pressed="true"] { background: var(--surface); color: var(--gold); box-shadow: 0 0 0 1px var(--gold-line); }
+.fo-choix b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--gold); color: #120e07; font-size: 12px; }
+.fo-attente { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--border); }
+.fo-attente li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+.fo-attente li > button:first-child { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 12px 0; font-size: 14.5px; font-weight: 600; }
+.fo-attente span { color: var(--gold); font-size: 12.5px; margin-right: 6px; } .fo-attente small { display: block; font-weight: 400; color: var(--text-soft); font-size: 13px; }
+.fo-attente__reste { padding: 12px 0; color: var(--text-soft); font-size: 13.5px; }
+.fo-petit { background: none; border: 0; padding: 10px 8px; font-size: 13.5px; font-weight: 600; color: var(--gold); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.fo-module { padding: 0; margin-bottom: 10px; overflow: hidden; }
+.fo-module__tete { display: flex; align-items: center; gap: 16px; width: 100%; padding: 16px 20px; background: none; border: 0; text-align: left; }
+.fo-module__tete:hover { background: var(--gold-wash); }
+.fo-module__n { font-family: var(--f-mono); font-size: 15px; font-weight: 700; color: var(--gold); min-width: 42px; }
+.fo-module__t { flex: 1; min-width: 0; } .fo-module__t b { display: block; font-size: 16px; line-height: 1.35; } .fo-module__t small { color: var(--text-soft); font-size: 13px; }
+.fo-module__tete > i { color: var(--text-soft); font-size: 13px; transition: transform .2s ease; } .fo-module__tete[aria-expanded="true"] > i { transform: rotate(180deg); }
+.fo-module__corps { border-top: 1px solid var(--border); padding: 4px 20px 18px; }
+.fo-lecons { list-style: none; margin: 0; padding: 0; }
+.fo-lecon { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+.fo-lecon__corps { flex: 1; min-width: 0; display: block; text-align: left; background: none; border: 0; padding: 13px 0; text-decoration: none; }
+.fo-lecon__corps b { display: block; font-size: 15px; font-weight: 600; line-height: 1.4; } .fo-lecon__corps > small { display: block; color: var(--text-soft); font-size: 13px; overflow-wrap: anywhere; }
+.fo-lecon__corps:hover b { color: var(--gold); }
+.fo-lecon--masquee .fo-lecon__corps b, .fo-lecon--masquee .fo-lecon__corps > small { opacity: .55; }
+.fo-pastilles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.fo-fleches { display: flex; gap: 4px; }
+.fo-fleches button, .fo-fermer { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text-muted); font-size: 13px; }
+.fo-fleches button:hover:not(:disabled), .fo-fermer:hover { border-color: var(--gold-line); color: var(--gold); } .fo-fleches button:disabled { opacity: .3; cursor: default; }
+.fo-module__pied { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; }
+.fo-fige { overflow: hidden; } .fo-fige .bo-toast { bottom: 96px; }
+.fo-voile { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, .55); display: flex; justify-content: flex-end; }
+.fo-panneau { width: min(620px, 100%); height: 100%; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--border-strong); outline: none; animation: fo-entre .22s ease; }
+@keyframes fo-entre { from { transform: translateX(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fo-panneau { animation: none; } .fo-module__tete > i { transition: none; } }
+.fo-panneau__tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: max(18px, env(safe-area-inset-top)) 22px 16px; border-bottom: 1px solid var(--border); }
+.fo-panneau__tete h2 { margin: 4px 0 0; font-size: 21px; font-weight: 800; letter-spacing: -.02em; }
+.fo-corps { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 20px 22px 28px; display: flex; flex-direction: column; gap: 18px; }
+.fo-corps > * { flex: none; }
+.fo-corps .bo-tun-champ input, .fo-corps .bo-tun-champ textarea, .fo-doc input, .fo-doc textarea { width: 100%; font-size: 16px; }
+.fo-bloc { display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--border); border-radius: 14px; }
+.fo-bloc h3 { margin: 0; font-size: 15.5px; font-weight: 700; }
+.fo-ligne { display: flex; gap: 8px; } .fo-ligne input { flex: 1; min-width: 0; font-weight: 400; }
+.fo-video { display: flex; align-items: center; gap: 14px; }
+.fo-video img, .fo-video__ic { width: 112px; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: cover; flex: none; } .fo-video__ic { display: grid; place-items: center; background: var(--surface-3); color: var(--gold); }
+.fo-video div { flex: 1; min-width: 0; } .fo-video b { display: block; font-size: 14.5px; line-height: 1.35; overflow-wrap: anywhere; } .fo-video small { color: var(--text-soft); font-size: 13px; }
+.fo-rien { margin: 0; color: var(--text-muted); font-size: 14px; }
+.fo-alerte { margin: 10px 0 0; color: var(--non); font-size: 14px; } .fo-corps > .fo-alerte { margin: 0; }
+.fo-doc { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); } .fo-doc > i { color: var(--gold); margin-top: 14px; width: 16px; text-align: center; }
+.fo-doc > div { flex: 1; min-width: 0; display: grid; gap: 6px; } .fo-doc small { color: var(--text-soft); font-size: 12.5px; overflow-wrap: anywhere; }
+.fo-doc input, .fo-doc textarea { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-family: inherit; line-height: 1.5; resize: vertical; }
+.fo-doc input:focus, .fo-doc textarea:focus { outline: none; border-color: var(--gold-line); }
+.fo-ajouts { display: flex; flex-wrap: wrap; gap: 8px; } .fo-ajouts label { cursor: pointer; }
+.fo-case { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; } .fo-case input { width: 22px; height: 22px; flex: none; margin: 2px 0 0; accent-color: var(--gold); } .fo-case b { display: block; font-size: 15px; } .fo-case small { color: var(--text-soft); font-size: 13.5px; }
+.fo-pied { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 22px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); }
+.fo-garde { flex: 1 0 100%; margin: 0; font-size: 14px; font-weight: 600; text-align: right; }
+.fo-diff, .fo-versions, .fo-versions ul { list-style: none; margin: 0; padding: 0; }
+.fo-diff > li { padding: 0 0 18px; margin: 0 0 18px; border-bottom: 1px solid var(--border); } .fo-diff__t { margin: 0 0 10px; font-size: 15.5px; } .fo-diff__t > span:first-child { color: var(--gold); font-size: 13px; font-weight: 600; }
+.fo-diff dl { margin: 0 0 12px; display: grid; gap: 6px; } .fo-diff dt { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.fo-diff dd { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; } .fo-diff dd small { display: block; font-size: 12px; color: var(--text-soft); }
+.fo-avant { color: var(--text-soft); } .fo-apres { box-shadow: inset 2px 0 0 var(--gold); }
+.fo-effet { margin: 0; font-size: 14.5px; font-weight: 600; } .fo-effet i { color: var(--gold); margin-right: 6px; } .fo-effet.fo-alerte i { color: inherit; }
+.fo-versions > li { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--border); } .fo-versions small { color: var(--text-soft); margin-left: 8px; } .fo-versions ul li { font-size: 13.5px; color: var(--text-muted); overflow-wrap: anywhere; } .fo-versions > li > div { flex: 1; min-width: 0; }
+@media (max-width: 900px) {
+  .fo-tete { padding: 18px 16px; } .fo-tete__haut, .fo-tete__actions { width: 100%; } .fo-choix { display: flex; width: 100%; } .fo-choix button { flex: 1; padding: 11px 8px; }
+  .fo-tete__actions .bo-btn { flex: 1 1 auto; white-space: normal; }
+  .fo-module__tete { padding: 14px 16px; gap: 10px; } .fo-module__n { min-width: 34px; } .fo-module__corps { padding: 2px 16px 16px; }
+  .fo-panneau { border-left: 0; } .fo-corps { padding: 16px 16px 24px; } .fo-panneau__tete { padding-left: 16px; padding-right: 16px; } .fo-pied { padding-left: 16px; padding-right: 16px; } .fo-pied .bo-btn { flex: 1 1 auto; }
+  .fo-bloc { padding: 14px; } .fo-video img, .fo-video__ic { width: 84px; } .fo-video { flex-wrap: wrap; } .fo-versions > li { flex-direction: column; }
+}

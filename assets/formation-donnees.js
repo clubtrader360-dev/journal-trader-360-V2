@@ -838,10 +838,112 @@ const CONTENU_CHAPITRES = {
       const max = Math.max(...m.choix.options.map((x) => part(m, x.cle, (id) => s.has(id))));
       n += Math.floor(max * m.choix.places + 1e-9) - vus;
     });
+    // Une leçon masquée ou ajoutée depuis le back-office n'entre dans aucun total (01/01/2027).
+    MODULES.forEach((m) => (m.horsTotal || []).forEach((id) => { if (s.has(id)) n -= 1; }));
     return n;
   }
 
-  const SUITE = MODULES.flatMap((m) => m.lecons.map((l) => ({ ...l, module: m.numero })));
+  /**
+   * ══ LE CONTENU MODIFIABLE DEPUIS LE BACK-OFFICE (GO d'Emmanuel, 01/01/2027, 23h09) ══
+   *
+   * « Le moindre titre ou sous titre ou lien des vidéos modifiables par nous ou doc a
+   * ajouté. » Les changements vivent en base (`formation_contenu`), ce fichier reste le
+   * contenu de départ. ⛔ Sans réglage, RIEN ne change d'une virgule.
+   *
+   *     { modules: { cle: { titre, description, resume } },
+   *       lecons:  { id: { titre, sousTitre, description, video, mentions, documents,
+   *                        exercice, masquee, ajoutee: cle du module } },
+   *       ordre:   { cle: [id, id, …] } }
+   *
+   * ⛔ AUCUN ÉLÈVE NE PERD UN POINT. Les 100 XP d'un module se partagent toujours entre ses
+   * leçons DE DÉPART, dans leur ordre de départ (`socle`) : ranger ne change aucune part,
+   * une leçon ajoutée est un bonus (XP_BONUS en plus), une leçon masquée garde sa part pour
+   * qui l'a vue et la donne aux autres à la fin du module.
+   */
+  const BASE = MODULES.map((m) => ({ ...m, lecons: m.lecons.map((l) => ({ ...l })) }));
+  const texteOu = (r, k, avant) => (typeof r[k] === 'string' ? (r[k].trim() || null) : avant);
+  function poserReglages(l, r) {
+    const o = { ...l };
+    if (!r) return o;
+    o.titre = texteOu(r, 'titre', l.titre) || l.titre;
+    o.sousTitre = texteOu(r, 'sousTitre', l.sousTitre || null);
+    o.description = texteOu(r, 'description', l.description);
+    if (r.video && r.video.vimeo_id) {
+      o.videoPosee = { vimeo_id: String(r.video.vimeo_id), hash: r.video.hash || '', duree_s: Number(r.video.duree_s) || 0, nom: r.video.nom || '' };
+      o.attente = false;
+      if (o.videoPosee.duree_s) o.minutes = Math.max(1, Math.round(o.videoPosee.duree_s / 60));
+    }
+    // Les textes sous la vidéo et les documents se remplacent en bloc, jamais un par un.
+    if (Array.isArray(r.mentions)) { o.mentions = r.mentions; o.notes = null; }
+    if (Array.isArray(r.documents)) { o.documents = r.documents; o.fichier = null; o.lien = null; }
+    if (r.exercice === false) o.exercice = null; else if (r.exercice) o.exercice = r.exercice;
+    if (r.masquee) o.masquee = true;
+    return o;
+  }
+  /** L'ordre voulu, puis ce qu'il ne nomme pas à sa place d'origine. Un parcours reste groupé. */
+  function ranger(liste, voulu) {
+    const ids = [...new Set(Array.isArray(voulu) ? voulu : [])].filter((id) => liste.some((l) => l.id === id));
+    liste.forEach((l, i) => {
+      if (!ids.includes(l.id)) ids.splice(i ? ids.indexOf(liste[i - 1].id) + 1 : 0, 0, l.id);
+    });
+    const groupes = [...new Set(liste.map((l) => l.parcours || ''))];
+    const g = (id) => groupes.indexOf(liste.find((l) => l.id === id).parcours || '');
+    return ids.map((id, i) => ({ id, i })).sort((a, b) => g(a.id) - g(b.id) || a.i - b.i)
+      .map((x) => liste.find((l) => l.id === x.id));
+  }
+  /** Les modules une fois les réglages posés. ⛔ Ne change rien ici. `tout` garde les leçons masquées. */
+  function composer(reglages, tout) {
+    const R = reglages || {};
+    const L = R.lecons || {};
+    return BASE.map((b) => {
+      const rm = (R.modules || {})[b.cle] || {};
+      const m = { ...b, titre: texteOu(rm, 'titre', b.titre) || b.titre,
+        description: texteOu(rm, 'description', b.description), resume: texteOu(rm, 'resume', b.resume) };
+      const ajouts = Object.keys(L).filter((id) => L[id] && L[id].ajoutee === b.cle && !b.lecons.some((l) => l.id === id));
+      const liste = ranger([
+        ...b.lecons.map((l) => poserReglages(l, L[l.id])),
+        ...ajouts.map((id) => poserReglages({ id, titre: 'Nouvelle leçon', video: null, description: null, minutes: 0, bonus: true, ajoutee: true }, L[id])),
+      ], (R.ordre || {})[b.cle]);
+      m.lecons = tout ? liste : liste.filter((l) => !l.masquee);
+      const masquees = liste.filter((l) => l.masquee);
+      if (ajouts.length || masquees.length || liste.some((l, i) => l.id !== (b.lecons[i] || {}).id)) {
+        m.socle = b.lecons;
+        m.ajouts = ajouts;
+        m.horsTotal = [...new Set([...ajouts, ...masquees.map((l) => l.id)])];
+      }
+      return m;
+    });
+  }
+  let _applique = '{}';
+  /** Pose les réglages sur la formation de cette page (ou de cette fonction serveur). */
+  function appliquer(reglages) {
+    const cle = JSON.stringify(reglages || {});
+    if (cle === _applique) return false;
+    composer(reglages).forEach((n, i) => {
+      const m = MODULES[i];
+      Object.keys(m).forEach((k) => { if (!(k in n)) delete m[k]; });
+      Object.assign(m, n);
+    });
+    SUITE.length = 0;
+    SUITE.push(...aPlat());
+    _applique = cle;
+    racine.FormationDonnees.revision += 1;
+    return true;
+  }
+  /** Le module tel qu'il se compte en XP : ses leçons de départ, puis son quiz. */
+  const auSocle = (m) => ({ ...m, socle: null, lecons: [...m.socle, ...m.lecons.filter((l) => l.quiz)] });
+  /**
+   * Une leçon ajoutée n'est pas « la suivante » d'un élève qui a déjà vu une leçon plus loin :
+   * sinon elle détournerait le bouton « Reprendre » de tout le monde.
+   */
+  function depassee(l, vue) {
+    if (!l.ajoutee) return false;
+    const i = SUITE.findIndex((x) => x.id === l.id);
+    return SUITE.slice(i + 1).some((x) => vue(x.id));
+  }
+
+  const aPlat = () => MODULES.flatMap((m) => m.lecons.map((l) => ({ ...l, module: m.numero })));
+  const SUITE = aPlat();
 
   /**
    * ⚠️ LE MEME FICHIER SERT AU NAVIGATEUR ET AU SERVEUR, et c'est voulu.
@@ -868,6 +970,9 @@ const CONTENU_CHAPITRES = {
       .find((n) => n.modules.includes(numero)) || null,
     PHRASES,
     SUITE,
+    /** Monte à chaque réglage posé : qui garde une copie des modules la refait (supabase-formation.js). */
+    revision: 0,
+    appliquer, composer, depassee,
     module: (numero) => MODULES.find((m) => m.numero === numero) || null,
     lecon: (id) => SUITE.find((l) => l.id === id) || null,
     /**
@@ -892,14 +997,14 @@ const CONTENU_CHAPITRES = {
     /** La première leçon pas encore vue, parcours facultatif écarté. */
     prochaine: (vue) => {
       for (const m of MODULES) {
-        const l = m.lecons.find((x) => !vue(x.id) && (!x.parcours || x.parcours === parcoursRetenu(m, vue)));
+        const l = m.lecons.find((x) => !vue(x.id) && !depassee(x, vue) && (!x.parcours || x.parcours === parcoursRetenu(m, vue)));
         if (l) return SUITE.find((x) => x.id === l.id);
       }
       return null;
     },
     parcoursRetenu, leconsAFaire, places, vuesComptees,
     /** Le nombre total de leçons à faire : un module au choix n'en compte que ses `places`. */
-    total: () => SUITE.filter((l) => !l.parcours).length
+    total: () => SUITE.filter((l) => !l.parcours && !l.ajoutee).length
       + MODULES.reduce((s, m) => s + (m.choix ? m.choix.places : 0), 0),
     /**
      * ⛔ LA SEULE RÈGLE « MODULE TERMINÉ » DU DÉPÔT (arbitrage de Nadir, 21/10/2026).
@@ -928,6 +1033,11 @@ const CONTENU_CHAPITRES = {
      * prendre de part (Emmanuel, 31/12/2026) ; les autres se partagent les 100 XP (`partsXp` est passe par l appelant).
      */
     partsAlignees: (m, partsXp) => {
+      if (m.socle) {
+        const v = auSocle(m);
+        const de = new Map(racine.FormationDonnees.partsAlignees(v, partsXp).map((p, i) => [v.lecons[i].id, p]));
+        return m.lecons.map((l) => (de.has(l.id) ? de.get(l.id) : XP_BONUS));
+      }
       if (!m.choix) {
         const p = partsXp(m.lecons.filter((l) => !l.bonus).length);
         let k = 0;
@@ -955,11 +1065,20 @@ const CONTENU_CHAPITRES = {
     },
     /** Les XP de chapitres gagnés dans un module : communs, plus LE MEILLEUR des parcours. */
     xpGagnes: (m, vue, partsXp) => {
-      const parts = racine.FormationDonnees.partsAlignees(m, partsXp);
+      const c = m.socle ? auSocle(m) : m;
+      const parts = racine.FormationDonnees.partsAlignees(c, partsXp);
       const par = {};
       let x = 0;
-      m.lecons.forEach((l, i) => {
-        if (!vue(l.id)) return;
+      let acquis = vue;
+      if (m.socle) {
+        x += m.ajouts.filter((id) => vue(id)).length * XP_BONUS;
+        const visibles = new Set(m.lecons.map((l) => l.id));
+        const fini = leconsAFaire(m, vue).every((l) => vue(l.id));
+        const offertes = new Set(fini ? c.lecons.filter((l) => !l.bonus && !visibles.has(l.id)).map((l) => l.id) : []);
+        acquis = (id) => vue(id) || offertes.has(id);
+      }
+      c.lecons.forEach((l, i) => {
+        if (!acquis(l.id)) return;
         if (l.parcours) par[l.parcours] = (par[l.parcours] || 0) + parts[i]; else x += parts[i];
       });
       return x + Math.max(0, ...Object.values(par));

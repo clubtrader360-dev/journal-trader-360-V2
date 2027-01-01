@@ -1338,3 +1338,9 @@ body:not(.dark-mode) #formationApp .ex__bougie--b line,body:not(.dark-mode) #for
 #formationApp .lesson-exercice ol{margin:10px 0 0;padding-left:22px;display:grid;gap:8px}
 #formationApp .lesson-exercice li{font-size:14.5px;line-height:1.55;color:var(--ink-soft);padding-left:4px}
 #formationApp .lesson-exercice li::marker{color:var(--gold);font-weight:700}
+/* Le sous-titre d'une leçon, réglé depuis le back-office, et le bandeau publié / préversion (01/01/2027). */
+#formationApp .lesson-sous{margin:6px 0 0;color:var(--ink-soft);font-size:17px;line-height:1.45;max-width:60ch}
+#formationApp .lesson-fichier [aria-disabled="true"]{opacity:.6;pointer-events:none}
+#formationApp .version-formation{background:var(--surface)}
+@media(max-width:600px){#formationApp .version-formation{gap:8px;padding:10px 14px;font-size:13.5px}#formationApp .version-formation span{flex:1 0 100%;text-align:center}}
+#formationApp .lesson-desc,#formationApp .lesson-mention{white-space:pre-line}

@@ -1582,7 +1582,7 @@ try {
     try {
       const appliInstallee = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
       const typeNav = ((performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}).type;
-      if (appliInstallee && typeNav !== 'reload' && chemin !== 'live') chemin = null;
+      if (appliInstallee && typeNav !== 'reload' && chemin !== 'live' && !(window.FormationContenu && window.FormationContenu.parLien())) chemin = null;
     } catch (e) { /* rien */ }
     if (window.CoachView && window.CoachView.isActive && window.CoachView.isActive()) return finArrivee();
     if (chemin && !ancre && !salle && q.get('tuto') !== '1') {

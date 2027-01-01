@@ -17,6 +17,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { reglagesPublies } from './formation-contenu-lecture.js';
 
 const FICHIERS = ['formation-donnees.js', 'formation-quiz.js', 'formation-certification.js'];
 let _bac = null;
@@ -35,6 +36,9 @@ export function structure() {
   _bac = bac;
   return bac;
 }
+
+/** Les titres et vidéos publiés depuis le back-office (01/01/2027), posés avant d'écrire un mail. */
+export async function contenuDuMail(sb) { const r = await reglagesPublies(sb); if (r) structure().FormationDonnees.appliquer(r); }
 
 /** Les données d'un quiz par sa clé de module : `null` si inconnu. */
 export function donneesQuiz(cle, S = structure()) {

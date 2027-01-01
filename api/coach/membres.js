@@ -16,6 +16,8 @@
  *                  pas encore, sans mail
  *   fiche          tout ce qu on sait d une personne, pour l ecran « Fiche membre »
  *   accueil, ventes, evaluations, progression, transactions : le back-office (voir plus bas)
+ *   formation      les titres, vidéos, documents et l ordre des leçons (préversion, publié,
+ *                  historique), voir api/_lib/formation-contenu.js
  *   comptabilite   le classeur BUDGET TRADER 360 (Google Sheets, relie a Qonto), lecture seule
  *
  * ── ⛔ POURQUOI TOUT PASSE PAR ICI, AVEC LA CLE DE SERVICE ───────────────────
@@ -49,10 +51,11 @@ import { nouvellesNotes, photographier, pourPodium, samediParis } from '../_lib/
 import { retirerMembresDesProspects } from '../_lib/prospects-membres.js';
 import crypto from 'node:crypto';
 import { PARTENAIRES, REMISES_RELEVEES_LE } from '../_lib/partenaires.js';
-import { xpTotal, xpDetail, xpMaximum, vuesComptees, parcoursParUtilisateur } from '../_lib/formation-xp.js';
+import { xpTotal, xpDetail, xpMaximum, vuesComptees, parcoursParUtilisateur, contenuAJour } from '../_lib/formation-xp.js';
+import { formationContenu } from '../_lib/formation-contenu.js';
 import { retirerNotifications } from '../_lib/fin-abonnement.js';
 import { finDelai, refusNiveau, jourLong, TEXTE_LEVEE, EFFETS_LEVEE, VERSION_LEVEE } from '../_lib/delai-retractation.js';
-import { mailResultatQuiz, donneesQuiz } from '../_lib/mail-quiz.js';
+import { mailResultatQuiz, donneesQuiz, contenuDuMail } from '../_lib/mail-quiz.js';
 import { MODELES as MODELES_CAMPAGNE, CHAMPS as CHAMPS_CAMPAGNE, manquants as manquantsCampagne, rendreCampagne, EXPEDITEUR_ID, PREFIXE_NOM } from '../_lib/campagnes.js';
 
 const NIVEAUX = ['debutant', 'intermediaire', 'confirme'];
@@ -1275,6 +1278,7 @@ async function mailCertification(sb, corps, coach, origine) {
 }
 /** Envoie le mail d'UN résultat, si personne ne l'a déjà fait. Rend { envoye, motif }. */
 async function envoyerMailResultat(sb, row, { email, prenom, origine, par }) {
+  await contenuDuMail(sb);
   if (!donneesQuiz(row.module_cle)) return { envoye: false, motif: `quiz ${row.module_cle} inconnu` };
   const { count: avant } = await sb.from('formation_quiz_resultats').select('id', { count: 'exact', head: true })
     .eq('user_id', row.user_id).eq('module_cle', row.module_cle).eq('reussi', true).lt('created_at', row.created_at);
@@ -1745,6 +1749,7 @@ async function fiche(sb, corps) {
     try {
       const vuesF = new Set(formation.progression.filter((p) => p.vue).map((p) => p.lecon_id));
       const quizF = new Set(formation.quiz.filter((q) => q.reussi).map((q) => String(q.module_cle)));
+      await contenuAJour(sb);
       xp = { ...xpDetail(vuesF, quizF), max: xpMaximum() };
     } catch (e) { console.error('[MEMBRES] ⚠️ XP de la fiche non calculable :', e.message); }
   }
@@ -2223,6 +2228,7 @@ export default async function handler(req, res) {
     else if (action === 'ventes') resultat = await boVentes(sb);
     else if (action === 'evaluations') resultat = await boEvaluations(sb);
     else if (action === 'nouvelle_note') resultat = await nouvellesNotes(sb);
+    else if (action === 'formation') resultat = await formationContenu(sb, corps, coach, { hote: String(req.headers?.host || ''), httpError });
     else if (action === 'progression') resultat = await boProgression(sb);
     else if (action === 'transactions') resultat = await boTransactions(sb);
     else if (action === 'comptabilite') resultat = await comptabilite();

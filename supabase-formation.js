@@ -201,6 +201,8 @@
       cli().from('formation_quiz_resultats')
         .select('module_cle, score, total, reussi, created_at').eq('user_id', u)
         .order('created_at', { ascending: true }),
+      // Les titres, vidéos et documents réglés depuis le back-office (01/01/2027).
+      window.FormationContenu ? window.FormationContenu.charger(true) : null,
     ]);
     _progression = {};
     (p.data || []).forEach((r) => { _progression[r.lecon_id] = r; });
@@ -470,7 +472,7 @@
   /** La leçon à reprendre : la première non vue dans l'ordre. `null` si tout est vu. */
   function reprise() {
     // ⛔ L Introduction exclue, comme dans `prochain()` : voir son commentaire.
-    return D().SUITE.find((l) => l.module !== '00' && !estVue(l.id)
+    return D().SUITE.find((l) => l.module !== '00' && !estVue(l.id) && !D().depassee(l, estVue)
       && (!l.parcours || l.parcours === D().parcoursRetenu(D().module(l.module), estVue, choixNote(D().module(l.module))))) || null;
   }
 
@@ -560,12 +562,13 @@
   // `videoCle` : la vidéo de ce chapitre a été remplacée et vit sous une autre ligne (m05-l10 et m04-l0, 01/01/2027).
   const videoDe = (leconId) => {
     const l = D().lecon(leconId) || {};
-    return l.attente ? null : _videos[l.videoCle || leconId] || null;
+    // `videoPosee` : la vidéo choisie dans le back-office passe devant celle de la table (01/01/2027).
+    return l.attente ? null : l.videoPosee || _videos[l.videoCle || leconId] || null;
   };
   function urlVimeo(v, autoplay) {
     // ⚠️ `transparent: '0'` : le lecteur porte un fond noir au lieu de marges
     // transparentes, que Chrome rendait BLANCHES en theme sombre (voir formation.css).
-    const p = new URLSearchParams({ h: v.hash, dnt: '1', title: '0', byline: '0', portrait: '0', transparent: '0' });
+    const p = new URLSearchParams({ ...(v.hash ? { h: v.hash } : {}), dnt: '1', title: '0', byline: '0', portrait: '0', transparent: '0' });
     if (autoplay) p.set('autoplay', '1');
     return `https://player.vimeo.com/video/${encodeURIComponent(v.vimeo_id)}?${p}`;
   }
@@ -1267,9 +1270,12 @@
    * l accueil l affiche hors de son module, il doit se suffire.
    */
   let _mods = null;
+  let _modsRev = -1;
   const CERT = () => window.FORMATION_CERTIFICATION || null;
   const mods = () => {
-    if (_mods) return _mods;
+    // Un réglage posé depuis le back-office refait la liste (`revision`).
+    if (_mods && _modsRev === D().revision) return _mods;
+    _modsRev = D().revision;
     const Q = QUIZ();
     _mods = D().MODULES.map((m) => {
       /**
@@ -1471,6 +1477,8 @@
    */
   function etatModule(m) {
     const niveau = D().niveauDuModule(m.cle);
+    // Un coach venu du back-office relire une leçon ne bute sur aucun cadenas (01/01/2027).
+    if (window.FormationContenu && window.FormationContenu.enComparaison()) return { ouvrable: true, cond: { ouvert: true, manquantes: [] }, niveau };
     /**
      * ⚠️ LE VERROU DE NIVEAU NE PORTE QUE SUR LE PREMIER MODULE D UN NIVEAU.
      * ⛔ Verrouiller tout le niveau cacherait son contenu, alors que l eleve
@@ -1578,7 +1586,8 @@
     let gagne = D().xpGagnes(m, estVue, partsXp);
     const prime = estCert(m) ? XP_CERT : XP_MOD;
     if (moduleFini(m)) gagne += prime;
-    return { gagne, max: XP_MODULE + prime + D().xpBonusMax(m) };
+    // ⚠️ Un bonus vu puis masqué garde ses points : le maximum ne passe jamais sous ce qui est gagné.
+    return { gagne, max: Math.max(gagne, XP_MODULE + prime + D().xpBonusMax(m)) };
   }
 
   /**
@@ -2534,6 +2543,25 @@
    */
   const mentionsHtml = (l) => ((l && l.mentions) || []).map((t) => `<p class="lesson-mention">${txt(t)}</p>`).join('');
 
+  /**
+   * Les documents posés depuis le back-office (01/01/2027). Un fichier vit dans un espace privé :
+   * son adresse est demandée au moment d afficher la leçon et ne sert que quelques heures.
+   */
+  const documentsHtml = (l) => ((l && l.documents) || []).map((d) => {
+    const lien = d.type !== 'fichier';
+    return `<p class="lesson-fichier"><a class="btn btn-ghost" ${d.chemin ? `data-document="${txt(d.chemin)}" aria-disabled="true"` : `href="${txt(d.url)}"`} target="_blank" rel="noopener">${lien ? '' : `${I.dl} `}${txt(d.libelle || (lien ? 'Ouvrir le lien' : 'Télécharger'))}</a></p>`;
+  }).join('');
+  async function ouvrirDocuments() {
+    const as = [...document.querySelectorAll('#formationApp [data-document]')];
+    if (!as.length) return;
+    const { data, error } = await cli().storage.from('formation-documents').createSignedUrls(as.map((a) => a.dataset.document), 6 * 3600);
+    if (error) console.warn('[FORMATION] documents illisibles :', error.message);
+    as.forEach((a, i) => {
+      const u = data && data[i] && data[i].signedUrl;
+      if (u) { a.href = u; a.removeAttribute('aria-disabled'); } else a.title = 'Ce document ne répond pas. Recharge la page.';
+    });
+  }
+
   /** L exercice ecrit sous une video (01/01/2027) : celle de Tradovate y renvoie a voix haute. */
   const exerciceHtml = (l) => { const e = l && l.exercice; return e ? `<section class="card lesson-exercice"><h4>${txt(e.titre)}</h4><p>${txt(e.intro)}</p><ol>${e.etapes.map((t) => `<li>${txt(t)}</li>`).join('')}</ol>${e.fin.map((t) => `<p>${txt(t)}</p>`).join('')}</section>` : ''; };
 
@@ -2713,7 +2741,7 @@
              Nadir du 14/10 : on lit de quoi parle le chapitre, puis on
              regarde. Le bouton « Marquer comme terminé » reste avec le titre. -->
         <div class="lesson-head">
-          <div><div class="eyebrow">${c.bonus ? `Bonus du module ${txt(m.numero)}` : c.parcours && plateforme && c.parcours !== plateforme ? `${txt(nomParcours(m, c.parcours))} · facultatif` : `Chapitre ${rangDe(m, c).n} sur ${rangDe(m, c).sur}${c.parcours ? ` · ${txt(nomParcours(m, c.parcours))}` : ''}`}</div><h2>${txt(c.titre)}</h2></div>
+          <div><div class="eyebrow">${c.bonus ? `Bonus du module ${txt(m.numero)}` : c.parcours && plateforme && c.parcours !== plateforme ? `${txt(nomParcours(m, c.parcours))} · facultatif` : `Chapitre ${rangDe(m, c).n} sur ${rangDe(m, c).sur}${c.parcours ? ` · ${txt(nomParcours(m, c.parcours))}` : ''}`}</div><h2>${txt(c.titre)}</h2>${c.sousTitre ? `<p class="lesson-sous">${txt(c.sousTitre)}</p>` : ''}</div>
           <div class="lesson-actions">
             ${fini
               ? `<button type="button" class="btn btn-ghost" data-undo>${I.check} Terminé · annuler</button>`
@@ -2744,6 +2772,7 @@
           </div></div>
         </div>
         ${c.lien && c.lien.url ? `<p class="lesson-fichier"><a class="btn btn-ghost" href="${txt(c.lien.url)}" target="_blank" rel="noopener">${txt(c.lien.libelle || 'Ouvrir le lien')}</a></p>` : ''}
+        ${documentsHtml(c)}
         ${mentionsHtml(c)}
         ${exerciceHtml(c)}
         <div class="card notes">
@@ -2804,7 +2833,7 @@
     majNav('modules');
     majChip();
     mesurerEnTete();
-    if (!c.quiz && !c.ecranChoix) brancherNotes(c.id);
+    if (!c.quiz && !c.ecranChoix) { brancherNotes(c.id); ouvrirDocuments(); }
     window.scrollTo({ top: 0 });
     /* ⚠️ 30/11/2026, téléphone : l en-tete du module (titre, description,
        progression, modules voisins) fait environ 900 px a 390 px de large.
@@ -4184,6 +4213,34 @@
     racine.insertBefore(b, racine.firstChild);
   }
 
+  /* ══ PUBLIÉ OU PRÉVERSION (01/01/2027) ════════════════════════════════════
+   * Le coach venu du back-office voit la formation comme un élève, dans la version de son
+   * choix. ⛔ `enComparaison()` est toujours faux pour un élève. */
+  function poserBandeauVersion() {
+    const racine = $('formationApp');
+    const C = window.FormationContenu;
+    if (!racine || !C) return;
+    const avant = racine.querySelector('.version-formation');
+    if (avant) avant.remove();
+    if (!C.enComparaison()) return;
+    const pre = C.montre() === 'preversion';
+    const b = document.createElement('div');
+    b.className = 'vue-coach version-formation';
+    b.setAttribute('role', 'status');
+    b.innerHTML = `<span>${pre ? 'Tu regardes la <b>préversion</b>. Les élèves ne la voient pas.' : 'Tu regardes la version <b>publiée</b>, celle des élèves.'}</span>`
+      + `<button type="button" class="btn btn-ghost" data-version-montrer="${pre ? 'publie' : 'preversion'}">${pre ? 'Voir la publiée' : 'Voir la préversion'}</button>`
+      + '<button type="button" class="btn btn-gold" data-version-retour>Revenir au back-office</button>';
+    b.querySelector('[data-version-montrer]').addEventListener('click', async (e) => {
+      const id = _leconCourante;
+      await C.montrer(e.currentTarget.dataset.versionMontrer);
+      poserBandeauVersion();
+      const ou = id && trouverLecon(id);
+      if (ou && _vueCourante.nom === 'module') rendreModule(ou[0], ou[1]); else rendreAccueil('accueil');
+    });
+    b.querySelector('[data-version-retour]').addEventListener('click', () => { C.quitter(); location.href = '/back-office.html#/academie/formations'; });
+    racine.insertBefore(b, racine.firstChild);
+  }
+
   /* ══ L ENTREE DANS L ESPACE ═══════════════════════════════════════════════ */
   const Formation = {
     /**
@@ -4202,7 +4259,10 @@
       // notes » y vit. ⛔ Sans cela elle serait vide alors que les notes
       // existent en base.
       await chargerToutesLesNotes();
-      rendreAccueil(ancre);
+      poserBandeauVersion();
+      const demandee = window.FormationContenu && window.FormationContenu.leconDemandee();
+      const ou = demandee && trouverLecon(demandee);
+      if (ou) rendreModule(ou[0], ou[1]); else rendreAccueil(ancre);
       // Le point « en direct » du bouton Live, relu toutes les minutes.
       if (window.FormationLive) window.FormationLive.demarrerVeille();
     },

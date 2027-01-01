@@ -43,6 +43,7 @@ try {
 }
 
 import { generateWeeklyReportHTML, generatePassiveReportHTML, generateFormationReportHTML, formatDate } from './_lib/weekly-expert-system.js';
+import { reglagesPublies } from '../_lib/formation-contenu-lecture.js';
 import { resumeEleve, genererRapportCoachs, joursAvant } from './_lib/rapport-coachs.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://zgihbpgoorymomtsbxpz.supabase.co';
@@ -193,6 +194,9 @@ async function lireDroits(supabase, uuid) {
  * n existe plus.
  */
 async function lireProgressionFormation(supabase, uuid) {
+  // Les leçons publiées depuis le back-office (01/01/2027), relues au plus toutes les 5 minutes.
+  const reglages = DONNEES_FORMATION && await reglagesPublies(supabase, 300000);
+  if (reglages) DONNEES_FORMATION.appliquer(reglages);
   const { data, error } = await supabase
     .from('formation_progression')
     .select('lecon_id, vue')

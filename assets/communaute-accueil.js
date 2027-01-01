@@ -171,6 +171,7 @@
     prendre('codes', api('codes_partenaires'));
     prendre('eco', api('calendrier_eco', { periode: 'semaine' }));
     if (formation) {
+      prendre('contenu', window.FormationContenu ? window.FormationContenu.charger() : null);
       prendre('progression', sur(c.from('formation_progression').select('lecon_id, vue, last_watched_at').eq('user_id', moi).order('last_watched_at', { ascending: false, nullsFirst: false }).limit(2000)));
       // 20/12 10h16 (Manu) : certifié = examen final (module 10) réussi ; l Accueil montre alors le badge.
       prendre('certif', sur(c.from('formation_quiz_resultats').select('created_at').eq('user_id', moi).eq('module_cle', '10').eq('reussi', true).limit(1)));
