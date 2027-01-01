@@ -2589,7 +2589,7 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=513"></script>
+<script src="/assets/appli-trader360.js?v=515"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=20261231b" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -7528,9 +7528,9 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 date: header.findIndex(h => h.includes('date') || h.includes('tradeday') || h.includes('day')),
                 symbol: header.findIndex(h => h.includes('symbol') || h.includes('instrument') || h.includes('contract')),
                 type: header.findIndex(h => h.includes('type') || h.includes('direction') || h.includes('side')),
-                entryPrice: header.findIndex(h => (h.includes('entry') && h.includes('price')) || h === 'entryprice'),
-                exitPrice: header.findIndex(h => (h.includes('exit') && h.includes('price')) || h === 'exitprice'),
-                quantity: header.findIndex(h => h.includes('quantity') || h.includes('qty') || h.includes('contracts') || h.includes('size')),
+                entryPrice: header.findIndex(h => (h.includes('entry') && h.includes('price')) || h === 'entryprice' || /^prix d.entr/.test(h)),
+                exitPrice: header.findIndex(h => (h.includes('exit') && h.includes('price')) || h === 'exitprice' || /^prix de sortie/.test(h)),
+                quantity: header.findIndex(h => h.includes('quantit') || h.includes('qty') || h.includes('contracts') || h.includes('size')),
                 pnl: header.findIndex(h => h.includes('p&l') || h.includes('pnl') || h.includes('profit')),
                 entryTime: header.findIndex(h => (h.includes('entry') || h.includes('entered')) && (h.includes('time') || h.includes('at'))),
                 exitTime: header.findIndex(h => (h.includes('exit') || h.includes('exited')) && (h.includes('time') || h.includes('at'))),
@@ -7553,6 +7553,12 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 throw new Error('Colonnes manquantes: ' + missingCols.join(', '));
             }
             
+            // 01/01/2027 : la fenêtre annonce « JJ/MM/AAAA », mais la date était toujours lue à l'américaine
+            // (le 14/12 devenait « 2026-14-12 »). Jour en premier si un seul jour du fichier dépasse 12,
+            // ou si les titres de colonnes sont en français. Sinon, lecture américaine des plateformes.
+            const jourDabord = !isTimestampFormat && (header.some(h => /^prix d|quantité/.test(h))
+                || lines.slice(1).some(l => { const d = String(parseCSVLine(l)[colIndices.date] || '').trim().split(' ')[0].split('/'); return d.length === 3 && Number(d[0]) > 12 && Number(d[0]) < 32; }));
+
             // Parser les trades
             const trades = [];
             for (let i = 1; i < lines.length; i++) {
@@ -7671,9 +7677,10 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                             // Format: "07/22/2025 14:02:09 +08:00" → "07/22/2025"
                             tradeDate = tradeDate.split(' ')[0];
                         }
-                        // Convertir MM/DD/YYYY en YYYY-MM-DD
+                        // Convertir MM/DD/YYYY (plateformes) ou JJ/MM/AAAA (fichier français) en YYYY-MM-DD
                     if (tradeDate.includes('/')) {
                         const parts = tradeDate.split('/');
+                        if (jourDabord) [parts[0], parts[1]] = [parts[1], parts[0]];
                         if (parts.length === 3) {
                             tradeDate = `${parts[2]}-${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
                         }
