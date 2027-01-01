@@ -471,9 +471,10 @@ const CH={version:'2026-12-24',titre:"Charte d'utilisation de Swing 360",points:
 "Ni Trader 360 ni aucune société qui lui est rattachée ne peut être tenue responsable de tes choix de trading ni de leurs résultats.",
 "Le trading comporte un risque de perte en capital. Les performances passées ne préjugent pas des performances futures."],
 case:"J'ai lu la charte. Je reconnais que Swing 360 est un outil pédagogique, que Trader 360 n'est pas mon conseiller en investissements financiers et que mes décisions de trading m'appartiennent."};
-// false : l'accord est gardé sur l'appareil. true : enregistré sur le compte (tables swing_charte_*, à créer avant de basculer).
-const CHARTE_BASE=false;
-const CK='s360-charte',CD='s360-accord-date',PERS='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>';
+// L'accord est enregistré sur le compte du membre (tables swing_charte_*, créées le 01/01/2027 sur le GO d'Emmanuel de 17h24).
+// ⛔ Changer un mot de la charte = nouvelle version ici ET nouvelle ligne dans swing_charte_versions.
+const CHARTE_BASE=true;
+const CK='s360-charte-compte',CD='s360-accord-date',PERS='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>';
 let SB=null,USER=null,PF={},PRET=false,CUR='';
 try{SB=window.supabase.createClient('https://zgihbpgoorymomtsbxpz.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpnaWhicGdvb3J5bW9tdHNieHB6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM1NTkyODgsImV4cCI6MjA3OTEzNTI4OH0.eGTwcpYON_uP3ppOhVIWs4qKJLjn9TyE7usGnvU4oRA',{auth:window.__DANS?window.__DANS.auth:{storageKey:'s360-auth',persistSession:true,autoRefreshToken:true}})}catch(e){SB=null}
 const ech=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
