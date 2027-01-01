@@ -738,9 +738,9 @@
                 appliquerPlace();
                 majBandeau();
             });
-            // Le membre vient d'ouvrir son journal : le laissez-passer arrive, on redemande tout de suite.
+            // Le membre vient d'ouvrir son journal, ou le serveur vient de répondre : on redemande tout de suite.
             chrome.storage.onChanged.addListener(function (ch, zone) {
-                if (zone === "local" && ch && ch.pos360Passe && etat.reveille && !etat.muet) {
+                if (zone === "local" && ch && (ch.pos360Passe || ch.pos360Verdict) && etat.reveille && !etat.muet) {
                     etat.membreDemande = 0;
                     demanderMembre();
                 }

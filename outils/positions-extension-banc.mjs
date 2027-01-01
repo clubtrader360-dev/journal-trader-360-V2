@@ -7,7 +7,8 @@
 //  F5 nouveau laissez-passer : l ancienne réponse ne compte plus
 //  F6 l appel part vers le journal qui a remis le laissez-passer, jamais ailleurs ; texte simple, sans cookie, rien dans l adresse
 //  F7 le canal « pos360 » répond, un autre canal non ; le relais de l import est toujours branché
-//  J1 journal.js range le laissez-passer reçu du journal, avec l adresse de la page ; un message mal formé est ignoré
+//  J1 journal.js fait contrôler le laissez-passer reçu du journal par le serveur, depuis la page, puis range le laissez-passer,
+//     l adresse de la page et la réponse EN UNE FOIS ; serveur muet : le laissez-passer seul ; message mal formé : rien, aucun appel
 //  J2 journal.js répond toujours « présent » à l import
 //  M1 le manifest ne demande aucun droit de plus que la 0.13.2 et positions.js a sa propre entrée
 import assert from 'node:assert';
@@ -90,22 +91,37 @@ p = port('autre'); m.ecoutes.connect[0](p); ok(p.f === null, 'F7 autre canal ign
 p = port('pos360'); p.postMessage = () => { throw new Error('onglet fermé'); }; m.ecoutes.connect[0](p); p.f({ type: 'membre' }); await new Promise((x) => setTimeout(x, 20)); n++; // ne doit pas lever d erreur
 
 // ── journal.js dans une fausse page du journal
-function journal(origine) {
-  const j = { stock: {}, dits: [], envoyes: [], ecoutes: [] };
+function journal(origine, serveur = { ok: true, corps: { ok: true }, casse: false }) {
+  const j = { stock: {}, rangements: [], dits: [], envoyes: [], ecoutes: [], appels: [] };
   const window = { addEventListener: (t, f) => { if (t === 'message') j.ecoutes.push(f); }, postMessage: (d) => j.dits.push(d) };
-  const chrome = { runtime: { getManifest: () => ({ version: '0.14.0' }), sendMessage: (x) => { j.envoyes.push(x); return Promise.resolve({ ok: true }); }, onMessage: { addListener() {} } }, storage: { local: { set: (v) => { Object.assign(j.stock, v); return Promise.resolve(); } } } };
-  vm.runInContext(lire('journal.js'), vm.createContext({ window, chrome, location: { origin: origine }, Number, Date, Promise }));
+  const chrome = { runtime: { getManifest: () => ({ version: '0.14.0' }), sendMessage: (x) => { j.envoyes.push(x); return Promise.resolve({ ok: true }); }, onMessage: { addListener() {} } }, storage: { local: { set: (v) => { j.rangements.push(Object.keys(v).sort().join('+')); Object.assign(j.stock, v); return Promise.resolve(); } } } };
+  const fetch = async (url, o) => { j.appels.push({ url, o }); if (serveur.casse) throw new Error('réseau'); return { ok: serveur.ok, json: async () => serveur.corps }; };
+  vm.runInContext(lire('journal.js'), vm.createContext({ window, chrome, fetch, location: { origin: origine }, Number, Date, Promise }));
   j.recoit = (data, de = {}) => j.ecoutes.forEach((f) => f({ source: 'source' in de ? de.source : window, origin: de.origin || origine, data }));
   return j;
 }
+const un = () => new Promise((x) => setTimeout(x, 15));
 let j = journal(PROD);
-j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.abc.def', fin: T0 + H });
+j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.abc.def', fin: T0 + H }); await un();
 ok(j.stock.pos360Passe && j.stock.pos360Passe.passe === 'v1.abc.def' && j.stock.pos360Passe.fin === T0 + H && j.stock.pos360Passe.origine === PROD && j.stock.pos360Passe.t > 0, 'J1 rangé avec l adresse');
+ok(j.stock.pos360Verdict && j.stock.pos360Verdict.passe === 'v1.abc.def' && j.stock.pos360Verdict.ok === true && j.stock.pos360Verdict.t > 0, 'J1 réponse du serveur rangée');
+ok(j.rangements.length === 1 && j.rangements[0] === 'pos360Passe+pos360Verdict', 'J1 en une fois');
+ok(j.appels.length === 1 && j.appels[0].url === '/api/tradovate?action=pos-controle' && j.appels[0].o.method === 'POST' && j.appels[0].o.body === 'v1.abc.def' && j.appels[0].o.headers['Content-Type'] === 'text/plain', 'J1 contrôle depuis la page du journal');
 ok(j.envoyes.length === 0, 'J1 rien d autre ne part');
+j = journal(PROD, { ok: true, corps: { ok: false }, casse: false });
+j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.non', fin: T0 + H }); await un();
+ok(j.stock.pos360Verdict.ok === false && j.stock.pos360Verdict.passe === 'v1.non', 'J1 le non du serveur est rangé');
+j = journal(PROD, { ok: true, corps: { ok: 'oui' }, casse: false });
+j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.flou', fin: T0 + H }); await un();
+ok(j.stock.pos360Verdict.ok === false, 'J1 seule la réponse « true » vaut oui');
+for (const s of [{ ok: true, corps: null, casse: true }, { ok: false, corps: { ok: true }, casse: false }]) {
+  j = journal(PROD, s); j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.seul', fin: T0 + H }); await un();
+  ok(j.stock.pos360Passe.passe === 'v1.seul' && !('pos360Verdict' in j.stock) && j.rangements.join() === 'pos360Passe', 'J1 serveur muet ou en erreur : laissez-passer seul');
+}
 j = journal(PROD);
 j.recoit({ source: 't360-journal', type: 'membre', passe: 12 }); j.recoit({ source: 't360-journal', type: 'membre', passe: 'x'.repeat(400) }); j.recoit({ source: 't360-journal', type: 'membre' });
-j.recoit({ source: 'autre', type: 'membre', passe: 'v1.a' }); j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.a' }, { origin: 'https://pirate.exemple' }); j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.a' }, { source: {} });
-ok(!('pos360Passe' in j.stock), 'J1 mal formé ou venu d ailleurs : ignoré');
+j.recoit({ source: 'autre', type: 'membre', passe: 'v1.a' }); j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.a' }, { origin: 'https://pirate.exemple' }); j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.a' }, { source: {} }); await un();
+ok(!('pos360Passe' in j.stock) && j.appels.length === 0 && j.rangements.length === 0, 'J1 mal formé ou venu d ailleurs : ignoré, aucun appel');
 j.recoit({ source: 't360-journal', type: 'presence' });
 ok(j.dits.length === 1 && j.dits[0].type === 'present' && j.dits[0].version === '0.14.0', 'J2 présent');
 j.recoit({ source: 't360-journal', type: 'pret' }); ok(j.envoyes.some((x) => x.type === 'pret' && x.origine === PROD), 'J2 prêt transmis');
