@@ -1,13 +1,13 @@
 ---
 slug: chandelier-japonais
 nom: Chandelier japonais
-publie_le: 2026-11-02
+publie_le: 2027-01-01
 source: brief quotidien, archive automatique
 schema: assets/culture/chandelier-japonais.png
 ---
 
-Un chandelier japonais représente l'évolution du prix sur une période donnée, à partir de quatre valeurs : ouverture, clôture, plus haut et plus bas.
-Le corps (le rectangle coloré) relie l'ouverture à la clôture, tandis que les mèches au-dessus et en dessous marquent les extrêmes atteints pendant cette période.
-Un trader lit la couleur du corps pour savoir si la clôture s'est faite au-dessus ou en dessous de l'ouverture, et sa taille pour juger de l'amplitude du mouvement.
-La longueur des mèches renseigne sur les niveaux de prix qui ont été testés puis rejetés pendant la période.
-Chaque bougie résume ainsi, en un coup d'œil, le rapport de force entre acheteurs et vendeurs sur l'intervalle observé.
+Le chandelier japonais Chaque bougie résume une période avec quatre prix, l'ouverture, le plus haut, le plus bas et la clôture.
+Le corps relie l'ouverture à la clôture, les mèches montrent les extrêmes atteints.
+Un grand corps traduit un camp qui a dominé la période.
+Une longue mèche montre qu'un prix a été testé puis repoussé avant la clôture.
+Le trader lit chaque bougie dans son contexte, près d'un niveau important et à côté des précédentes, car une bougie isolée dit peu de chose.
