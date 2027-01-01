@@ -34,9 +34,13 @@
  * l'onglet d'origine tant que celui-ci est ouvert sur le meme compte. Une simple copie ne suffit pas : le
  * jeton change toutes les heures, deux copies finiraient par se deconnecter l'une l'autre en plein live.
  * Onglet d'origine ferme, parti sur un autre site ou passe sur un autre compte : la copie locale prend le relais.
+ *
+ * 01/01/2027 (Manu) : dans l'appli INSTALLEE, la session est gardee ailleurs (localStorage, supabase-config.js) et
+ * se partage deja entre les fenetres. Ce partage-ci ne la trouvait pas et renvoyait a l'Accueil : il ne sert qu'au site.
  */
 (function () {
   if (!window.supabase || !window.opener) return;
+  try { if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) return; } catch (e) {}
   var creer = window.supabase.createClient;
   var ici = window.sessionStorage;
   function origine() { try { return window.opener && !window.opener.closed ? window.opener.sessionStorage : null; } catch (e) { return null; } }
