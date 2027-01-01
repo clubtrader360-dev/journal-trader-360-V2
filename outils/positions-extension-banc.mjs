@@ -1,4 +1,4 @@
-// node outils/positions-extension-banc.mjs : le verrou membre de Positions 360 dans l extension, sans Chrome ni réseau.
+// node outils/positions-extension-banc.mjs : le verrou membre de l extension « Positions by Trader 360 », sans Chrome ni réseau.
 // ATTENDU, écrit avant de lire le résultat :
 //  F1 pas de laissez-passer, ou périmé : non, et le serveur n est pas appelé
 //  F2 laissez-passer + serveur qui dit oui : oui ; la réponse est gardée 6 h sans rappeler le serveur
@@ -6,15 +6,16 @@
 //  F4 serveur injoignable ou en erreur : le dernier OUI tient 72 h, jamais au-delà ; un dernier non reste non
 //  F5 nouveau laissez-passer : l ancienne réponse ne compte plus
 //  F6 l appel part vers le journal qui a remis le laissez-passer, jamais ailleurs ; texte simple, sans cookie, rien dans l adresse
-//  F7 le canal « pos360 » répond, un autre canal non ; le relais de l import est toujours branché
-//  J1 journal.js fait contrôler le laissez-passer reçu du journal par le serveur, depuis la page, puis range le laissez-passer,
+//  F7 le canal « pos360 » répond, un autre canal non ; l extension n écoute rien d autre
+//  J1 membre.js fait contrôler le laissez-passer reçu du journal par le serveur, depuis la page, puis range le laissez-passer,
 //     l adresse de la page et la réponse EN UNE FOIS ; serveur muet : le laissez-passer seul ; message mal formé : rien, aucun appel
-//  J2 journal.js répond toujours « présent » à l import
-//  M1 le manifest ne demande aucun droit de plus que la 0.13.2 et positions.js a sa propre entrée
+//  J2 membre.js ne répond JAMAIS « présent » : sinon le journal croirait l extension d import installée
+//  M1 un seul droit, « storage » ; deux sites, le journal et Tradovate, jamais TopstepX
+//  M2 l extension d import ne contient plus rien de Positions
 import assert from 'node:assert';
 import fs from 'node:fs';
 import vm from 'node:vm';
-const ici = new URL('../extension-tradovate/', import.meta.url);
+const ici = new URL('../extension-positions/', import.meta.url);
 const lire = (f) => fs.readFileSync(new URL(f, ici), 'utf8');
 let n = 0; const ok = (c, nom) => { assert.ok(c, nom); n++; };
 const H = 3600 * 1000; const T0 = Date.UTC(2027, 0, 4, 8, 0, 0);
@@ -82,7 +83,7 @@ m = fond(); m.stock.pos360Passe = passe('h', T0 + H, 'https://pirate.exemple'); 
 m = fond(); m.stock.pos360Passe = passe('i', T0 + H, undefined); await m.posMembre(T0); ok(m.appels[0].url.startsWith(PROD + '/api/'), 'F6 sans adresse : le vrai journal');
 // F7
 m = fond(); m.stock.pos360Passe = passe('j', Date.now() + 24 * H, PROD);
-ok(m.ecoutes.connect.length === 1 && m.ecoutes.message.length === 1 && m.ecoutes.clic.length === 1, 'F7 import toujours branché, un canal en plus');
+ok(m.ecoutes.connect.length === 1 && m.ecoutes.message.length === 0 && m.ecoutes.clic.length === 0, 'F7 un seul canal');
 const port = (name) => { const p = { name, recus: [], f: null, onMessage: { addListener: (f) => { p.f = f; } }, postMessage: (x) => p.recus.push(x) }; return p; };
 let p = port('pos360'); m.ecoutes.connect[0](p); p.f({ type: 'membre' }); await new Promise((x) => setTimeout(x, 20));
 ok(p.recus.length === 1 && p.recus[0].membre === true, 'F7 le canal répond');
@@ -90,13 +91,13 @@ p.f({ type: 'autre' }); p.f(null); await new Promise((x) => setTimeout(x, 20)); 
 p = port('autre'); m.ecoutes.connect[0](p); ok(p.f === null, 'F7 autre canal ignoré');
 p = port('pos360'); p.postMessage = () => { throw new Error('onglet fermé'); }; m.ecoutes.connect[0](p); p.f({ type: 'membre' }); await new Promise((x) => setTimeout(x, 20)); n++; // ne doit pas lever d erreur
 
-// ── journal.js dans une fausse page du journal
+// ── membre.js dans une fausse page du journal
 function journal(origine, serveur = { ok: true, corps: { ok: true }, casse: false }) {
   const j = { stock: {}, rangements: [], dits: [], envoyes: [], ecoutes: [], appels: [] };
   const window = { addEventListener: (t, f) => { if (t === 'message') j.ecoutes.push(f); }, postMessage: (d) => j.dits.push(d) };
-  const chrome = { runtime: { getManifest: () => ({ version: '0.14.0' }), sendMessage: (x) => { j.envoyes.push(x); return Promise.resolve({ ok: true }); }, onMessage: { addListener() {} } }, storage: { local: { set: (v) => { j.rangements.push(Object.keys(v).sort().join('+')); Object.assign(j.stock, v); return Promise.resolve(); } } } };
+  const chrome = { runtime: { getManifest: () => ({ version: '0.3.0' }), sendMessage: (x) => { j.envoyes.push(x); return Promise.resolve({ ok: true }); }, onMessage: { addListener() {} } }, storage: { local: { set: (v) => { j.rangements.push(Object.keys(v).sort().join('+')); Object.assign(j.stock, v); return Promise.resolve(); } } } };
   const fetch = async (url, o) => { j.appels.push({ url, o }); if (serveur.casse) throw new Error('réseau'); return { ok: serveur.ok, json: async () => serveur.corps }; };
-  vm.runInContext(lire('journal.js'), vm.createContext({ window, chrome, fetch, location: { origin: origine }, Number, Date, Promise }));
+  vm.runInContext(lire('membre.js'), vm.createContext({ window, chrome, fetch, location: { origin: origine }, Number, Date, Promise }));
   j.recoit = (data, de = {}) => j.ecoutes.forEach((f) => f({ source: 'source' in de ? de.source : window, origin: de.origin || origine, data }));
   return j;
 }
@@ -122,18 +123,18 @@ j = journal(PROD);
 j.recoit({ source: 't360-journal', type: 'membre', passe: 12 }); j.recoit({ source: 't360-journal', type: 'membre', passe: 'x'.repeat(400) }); j.recoit({ source: 't360-journal', type: 'membre' });
 j.recoit({ source: 'autre', type: 'membre', passe: 'v1.a' }); j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.a' }, { origin: 'https://pirate.exemple' }); j.recoit({ source: 't360-journal', type: 'membre', passe: 'v1.a' }, { source: {} }); await un();
 ok(!('pos360Passe' in j.stock) && j.appels.length === 0 && j.rangements.length === 0, 'J1 mal formé ou venu d ailleurs : ignoré, aucun appel');
-j.recoit({ source: 't360-journal', type: 'presence' });
-ok(j.dits.length === 1 && j.dits[0].type === 'present' && j.dits[0].version === '0.14.0', 'J2 présent');
-j.recoit({ source: 't360-journal', type: 'pret' }); ok(j.envoyes.some((x) => x.type === 'pret' && x.origine === PROD), 'J2 prêt transmis');
+for (const type of ['presence', 'pret', 'recharger', 'ouvrir']) j.recoit({ source: 't360-journal', type, plateforme: 'tradovate' });
+await un(); ok(j.dits.length === 0 && j.envoyes.length === 0 && j.appels.length === 0, 'J2 muet sur tous les messages de l import');
 
 // ── manifest
 const man = JSON.parse(lire('manifest.json'));
-ok(JSON.stringify(man.permissions) === '["storage","activeTab","scripting"]' && !man.host_permissions && !man.optional_permissions, 'M1 mêmes droits');
-const hotes = [...new Set(man.content_scripts.flatMap((c) => c.matches))].sort();
-ok(JSON.stringify(hotes) === JSON.stringify(['https://journal-trader-360-v2-git-preview-trader-360s-projects.vercel.app/*', 'https://journaltrader360.fr/*', 'https://topstepx.com/*', 'https://trader.tradovate.com/*', 'https://www.journaltrader360.fr/*']), 'M1 mêmes sites');
-const pos = man.content_scripts.filter((c) => c.js.includes('positions.js'));
-ok(pos.length === 1 && pos[0].js.length === 1 && pos[0].matches.length === 1 && pos[0].matches[0] === 'https://trader.tradovate.com/*' && !pos[0].world, 'M1 positions.js seul dans son entrée, sur Tradovate');
-ok(man.content_scripts.every((c) => c.js.every((f) => fs.existsSync(new URL(f, ici)))), 'M1 tous les fichiers existent');
+ok(man.manifest_version === 3 && man.name === 'Positions by Trader 360' && man.description.length <= 132, 'M1 nom et description');
+ok(JSON.stringify(man.permissions) === '["storage"]' && !man.host_permissions && !man.optional_permissions && !man.action && !man.web_accessible_resources, 'M1 un seul droit');
+const par = Object.fromEntries(man.content_scripts.map((c) => [c.js.join('+'), c.matches.slice().sort().join(' ')]));
+ok(Object.keys(par).length === 2 && par['positions.js'] === 'https://trader.tradovate.com/*' && par['membre.js'] === 'https://journal-trader-360-v2-git-preview-trader-360s-projects.vercel.app/* https://journaltrader360.fr/* https://www.journaltrader360.fr/*', 'M1 deux sites');
+ok(man.content_scripts.every((c) => !c.world && c.js.every((f) => fs.existsSync(new URL(f, ici)))) && Object.values(man.icons).every((f) => fs.existsSync(new URL(f, ici))), 'M1 tous les fichiers existent');
+const imp = new URL('../extension-tradovate/', import.meta.url);
+ok(fs.readdirSync(imp).every((f) => !/positions|membre/.test(f) && (/\.png$/.test(f) || !/pos360/i.test(fs.readFileSync(new URL(f, imp), 'utf8')))), 'M2 rien de Positions dans l extension d import');
 const code = lire('positions.js');
 ok(/var DEMO_SEULEMENT = true;/.test(code), 'M1 écrit sur compte DEMO seulement');
 ok(!/\.click\(|new (Mouse|Pointer|Keyboard)Event|fetch\(|XMLHttpRequest|eval\(|innerHTML/.test(code), 'M1 positions.js ne clique pas, n appelle aucun serveur, n injecte rien');

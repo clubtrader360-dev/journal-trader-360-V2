@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════════
-// POSITIONS BY TRADER 360 · QUANTITÉ AUTO · dans l'extension « Journal Trader 360 »
+// POSITIONS BY TRADER 360 · QUANTITÉ AUTO · extension Chrome des membres
 // Version membres (01/01/2027), tirée de l'extension d'essai 0.2.0 d'Emmanuel.
 //
 // Ce qu'elle fait : quand tu poses ou déplaces l'outil de dessin
@@ -14,7 +14,7 @@
 // tu y es connecté, et c'est le serveur du journal qui dit oui ou non (voir fond.js).
 //
 // Elle dort tant qu'aucun outil « Positions by Trader 360 » n'est sur un graphique :
-// pas de bandeau, rien à l'écran. L'import des trades n'est pas concerné par ce fichier.
+// pas de bandeau, rien à l'écran. L'import des trades est une autre extension, « Journal Trader 360 ».
 //
 // Comment : Tradovate fait tourner les outils de dessin dans une boîte fermée
 // (iframe « jailed ») qui renvoie à la page ce qu'il faut dessiner. L'extension
@@ -32,7 +32,7 @@
 (function () {
     "use strict";
 
-    var VERSION = "0.14.0";
+    var VERSION = "0.3.0";
     try {
         VERSION = chrome.runtime.getManifest().version;
     } catch (err) {

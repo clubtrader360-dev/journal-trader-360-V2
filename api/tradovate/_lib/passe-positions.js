@@ -1,8 +1,9 @@
 // ========================================
 // POSITIONS 360 : le laissez-passer membre (01/01/2027)
 // ========================================
-// L extension « Journal Trader 360 » pose le nombre de contrats de l outil « Positions by Trader 360 »
+// L extension « Positions by Trader 360 » pose le nombre de contrats de l outil du même nom
 // dans la case quantité de Tradovate. Cette aide est réservée aux comptes actifs du journal.
+// C est une extension à part de « Journal Trader 360 », qui ne fait que l import des trades.
 //
 // 1. Le journal, membre connecté, demande un laissez-passer au serveur (action pos-passe).
 // 2. Il le remet à l extension, qui le garde dans Chrome.

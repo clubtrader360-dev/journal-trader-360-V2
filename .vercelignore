@@ -105,3 +105,5 @@ formation-vimeo-releve.json
 
 # Extension Chrome « Journal Trader 360 » (22/12/2026) : elle s installe dans Chrome, elle ne se sert pas depuis le site.
 extension-tradovate
+# Extension Chrome « Positions by Trader 360 » (01/01/2027) : même raison.
+extension-positions
