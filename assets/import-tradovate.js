@@ -195,6 +195,8 @@
       document.querySelectorAll('[data-import-calendrier]').forEach((l) => { l.style.display = ''; });
       if (window.appliquerImportsCalendrier) window.appliquerImportsCalendrier();
       dire('pret'); // l extension sait que le journal est prêt, et remet les trades lus en attente
+      // Positions 360 (01/01/2027) : le laissez-passer membre, remis à l extension. Elle le fait contrôler par le serveur.
+      api('pos-passe').then((r) => { if (r && r.membre && r.passe) dire('membre', { passe: r.passe, fin: r.fin }); }).catch(() => {});
     } catch (e) { console.warn('[IMPORT TRADOVATE]', e.message); essais += 1; if (essais > 5) clearInterval(t); } finally { occupe = false; }
   }, 1000);
 })();

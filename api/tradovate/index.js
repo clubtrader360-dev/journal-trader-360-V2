@@ -28,9 +28,10 @@ import {
 import { aggregateFillsToTrades } from './_lib/aggregator.js';
 import { lireExecutions, enTrades, comptesDe } from './_lib/crosstrade.js';
 import { verifier, preparer } from './_lib/extension.js';
+import { cle as clePasse, signer as signerPasse, lire as lirePasse } from './_lib/passe-positions.js';
 
 const VALID_ENVS = new Set(['demo', 'live']);
-const ACTION_METHOD = { connect: 'POST', disconnect: 'POST', status: 'GET', sync: 'POST', 'ct-etat': 'GET', 'ct-import': 'POST', 'tv-etat': 'GET', 'tv-import': 'POST' };
+const ACTION_METHOD = { connect: 'POST', disconnect: 'POST', status: 'GET', sync: 'POST', 'ct-etat': 'GET', 'ct-import': 'POST', 'tv-etat': 'GET', 'tv-import': 'POST', 'pos-passe': 'GET', 'pos-controle': 'POST' };
 
 export default async function handler(req, res) {
   const action = String(req.query?.action || '').trim();
@@ -42,6 +43,8 @@ export default async function handler(req, res) {
   }
 
   try {
+    // Positions 360 : contrôle d un laissez-passer par l extension. Pas de session ici, la signature du serveur suffit.
+    if (action === 'pos-controle') return await handlePosControle(req, res);
     const { user_id } = await requireUser(req);
     if (action === 'connect')    return await handleConnect(req, res, user_id);
     if (action === 'disconnect') return await handleDisconnect(req, res, user_id);
@@ -50,6 +53,7 @@ export default async function handler(req, res) {
     if (action === 'ct-etat')    return res.status(200).json({ disponible: essaiCrossTrade(user_id) });
     if (action === 'ct-import')  return await handleCrossTrade(req, res, user_id);
     if (action === 'tv-etat')    return res.status(200).json({ disponible: await importOuvert(user_id) });
+    if (action === 'pos-passe')  return await handlePosPasse(res, user_id);
     if (action === 'tv-import')  return await handleExtension(req, res, user_id);
     return res.status(400).json({ error: 'action inconnue' });
   } catch (err) {
@@ -571,6 +575,43 @@ async function importOuvert(user_id) {
   const { data, error } = await getServiceClient().from('users').select('status').eq('uuid', user_id).maybeSingle();
   if (error) throw error;
   return !!data && ['active', 'approved'].includes(data.status);
+}
+
+// ============================================================
+// POSITIONS 360 (01/01/2027) : la quantité automatique de l extension est réservée aux comptes actifs.
+// Même règle que l import (importOuvert), une seule source. Détail dans _lib/passe-positions.js.
+// ============================================================
+const clePositions = () => clePasse(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY);
+
+// Le journal, membre connecté, reçoit son laissez-passer. Compte non actif : pas de laissez-passer.
+async function handlePosPasse(res, user_id) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!(await importOuvert(user_id))) return res.status(200).json({ membre: false });
+  return res.status(200).json({ membre: true, ...signerPasse(user_id, clePositions()) });
+}
+
+// L extension fait contrôler le laissez-passer. Réponse : oui ou non, rien d autre.
+// Le compte est relu à chaque contrôle : un accès coupé répond non, même avec un laissez-passer encore daté.
+async function handlePosControle(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*'); // l extension appelle depuis Chrome, sans session ni cookie
+  res.setHeader('Cache-Control', 'no-store');
+  const lu = lirePasse(await lireTexte(req), clePositions());
+  if (!lu) return res.status(200).json({ ok: false });
+  return res.status(200).json({ ok: await importOuvert(lu.uuid) });
+}
+
+// Le laissez-passer arrive en texte simple (pas de pré-contrôle du navigateur). 2 000 caractères au plus.
+async function lireTexte(req) {
+  const b = req.body;
+  if (typeof b === 'string') return b.trim().slice(0, 2000);
+  if (Buffer.isBuffer(b)) return b.toString('utf8').trim().slice(0, 2000);
+  if (b && typeof b === 'object') return String(b.passe || '').trim().slice(0, 2000);
+  return new Promise((ok, non) => {
+    let t = '';
+    req.on('data', (c) => { t += c; if (t.length > 2000) { t = ''; req.destroy(); ok(''); } });
+    req.on('end', () => ok(t.trim()));
+    req.on('error', non);
+  });
 }
 
 async function handleExtension(req, res, user_id) {
