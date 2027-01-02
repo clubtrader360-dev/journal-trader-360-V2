@@ -2591,7 +2591,7 @@
 <script src="/assets/seance-claude.js?v=3"></script>
 <script src="/assets/fiche-position.js?v=1"></script>
 <script src="/assets/largeur-contenu.js?v=20261218a" defer></script>
-<script src="/assets/appli-trader360.js?v=524"></script>
+<script src="/assets/appli-trader360.js?v=525"></script>
 <script src="/supabase-tradovate.js"></script>
 <script src="/assets/import-tradovate.js?v=20270102a" defer></script>
 <script src="/assets/pnl-depuis.js?v=3"></script>
@@ -6315,6 +6315,16 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 </div>
                 </div>
                 </div>
+            </div>
+
+            <!-- Tes accès (Emmanuel, 31/12 12h00 puis 02/01/2027 15h35) : la date de renouvellement de chacun.
+                 Masqué sans date (accès à vie, coachs), pour un abonné (carte « Mon abonnement ») et une fois la date passée. -->
+            <div class="trader-card profile-card profil-bloc" id="profileAcces" style="display:none;">
+                <h2 class="par-titre">Tes accès</h2>
+                <div class="profil-trio">
+                    <div><div class="profile-label">Date de renouvellement</div><div class="profile-value" id="profileAccesDate">—</div></div>
+                </div>
+                <p class="par-desc" id="profileAccesTexte"></p>
             </div>
 
             <button type="button" class="trader-card profile-card par-ligne pq-carte" onclick="window.ouvrirPourquoi && window.ouvrirPourquoi()" aria-haspopup="dialog">
@@ -11706,8 +11716,34 @@ console.log('[PATCH] ✅ 20 fonctions manquantes exposées');
                 + ' Après cette date, tu gardes la formation si tout est réglé. Tu n’as plus le journal, Bourse 360, le swing, les lives, les replays, les coachings, la communauté, le brief et le rapport.';
         }
         async function profileAboCharger() {
-            try { profileAboAfficher(await profileAboAppel(false)); }
+            profileAccesAfficher(null);
+            try { const a = await profileAboAppel(false); profileAboAfficher(a); if (a) return; }
             catch (e) { profileAboAfficher(null); console.warn('[PROFILE] abonnement non lu :', e.message); }
+            try { profileAccesAfficher(await profileAccesLire()); }
+            catch (e) { console.warn('[PROFILE] date de renouvellement non lue :', e.message); }
+        }
+        // Tes accès : `acces_membre.journal_fin` est la date de renouvellement. ⛔ Elle s'affiche, elle ne ferme rien.
+        // Un coach n'a pas de date : sur la préversion il voit un exemple, signalé comme tel.
+        async function profileAccesLire() {
+            const vue = window.CoachView && window.CoachView.isActive() ? window.CoachView.getViewedUuid() : null;
+            const { data: { user } } = await window.supabaseClient.auth.getUser();
+            const uid = vue || user?.id; if (!uid) return null;
+            const { data, error } = await window.supabaseClient.from('acces_membre').select('journal_actif, journal_fin').eq('user_id', uid).maybeSingle();
+            if (error) throw new Error(error.message);
+            if (data?.journal_actif && data.journal_fin) return { le: data.journal_fin };
+            const coach = !vue && !!window.T360Appli?.estCoach?.();
+            return coach && /vercel\.app$/.test(location.hostname) ? { le: '2027-10-02T12:00:00+02:00', exemple: true } : null;
+        }
+        function profileAccesAfficher(a) {
+            const el = (id) => document.getElementById(id); const carte = el('profileAcces');
+            if (!carte) return;
+            const le = a && new Date(a.le); const montrer = !!le && le > new Date();
+            carte.style.display = montrer ? '' : 'none';
+            if (!montrer) return;
+            const jour = le.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }).replace(/^1 /, '1er ');
+            el('profileAccesDate').textContent = jour;
+            el('profileAccesTexte').textContent = `Ton accompagnement est inclus jusqu’au ${jour}. Ensuite, tu pourras continuer au mois, sans engagement. Ta formation reste à toi.`
+                + (a.exemple ? ' (Exemple, visible en préversion par les coachs seulement.)' : '');
         }
         document.addEventListener('click', async (ev) => {
             const id = ev.target.closest && ev.target.closest('#profileAbo button')?.id; if (!id) return;
