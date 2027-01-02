@@ -47,6 +47,9 @@ revoke all on function public.youtube_connexion_ecrire(text) from public, anon, 
 grant execute on function public.youtube_connexion_lire() to service_role;
 grant execute on function public.youtube_connexion_ecrire(text) to service_role;
 
+-- La liaison avec YouTube (remplir le coffre) n'est pas faite : elle attend l'accord d'Emmanuel.
+-- Sans elle, un vieux replay continue de se lire sur Vimeo.
+
 -- Retour arrière :
 -- drop function public.youtube_connexion_lire(); drop function public.youtube_connexion_ecrire(text);
 -- delete from vault.secrets where name = 'youtube_replays';

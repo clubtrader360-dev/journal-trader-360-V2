@@ -3,12 +3,10 @@
 // Header : Authorization: Bearer <jeton de connexion du membre>
 //   ouvrir : vérifie le membre actif (can_view_replays, la règle des replays), ouvre la vidéo, rend son numéro
 //   fermer : la lecture a démarré, la vidéo repasse en Privée
-//   relier : une seule fois, avec un code à usage unique, range la connexion YouTube dans le coffre
 // ========================================
-import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { getServiceClient, httpError } from '../tradovate/_lib/auth.js';
-import { visibilite, fermer, balai, jetonDepuis, maChaine, oublierAcces, CHAINE, OUVERTE_S } from '../_lib/youtube-replays.js';
+import { visibilite, fermer, balai, OUVERTE_S } from '../_lib/youtube-replays.js';
 
 export const config = { maxDuration: 60 };
 
@@ -75,24 +73,6 @@ async function refermer(req, res, corps) {
   return res.status(200).json({ etat: o.ferme_le ? 'fermée' : await fermer(sb, o.youtube_id) });
 }
 
-async function relier(req, res, corps) {
-  const sb = getServiceClient();
-  const empreinte = createHash('sha256').update(String(corps.code || '')).digest('hex');
-  const maintenant = new Date().toISOString();
-  const { data: l } = await sb.from('youtube_liaison').update({ utilise_le: maintenant })
-    .eq('empreinte', empreinte).is('utilise_le', null).gt('expire_le', maintenant).select('empreinte').maybeSingle();
-  if (!l) throw httpError(403, 'code refusé');
-  const c = corps.connexion || {};
-  const garde = { client_id: String(c.client_id || ''), client_secret: String(c.client_secret || ''), refresh_token: String(c.refresh_token || '') };
-  if (!garde.client_id || !garde.client_secret || !garde.refresh_token) throw httpError(400, 'connexion incomplète');
-  const { jeton } = await jetonDepuis(garde);
-  if (await maChaine(jeton) !== CHAINE) throw httpError(400, 'ce n’est pas la chaîne Trader 360');
-  const { error } = await sb.rpc('youtube_connexion_ecrire', { p_valeur: JSON.stringify(garde) });
-  if (error) throw new Error(error.message);
-  oublierAcces();
-  return res.status(200).json({ relie: true });
-}
-
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'POST seulement' }); }
@@ -100,7 +80,6 @@ export default async function handler(req, res) {
   try {
     if (corps.action === 'ouvrir') return await ouvrir(req, res, corps);
     if (corps.action === 'fermer') return await refermer(req, res, corps);
-    if (corps.action === 'relier') return await relier(req, res, corps);
     throw httpError(400, 'action inconnue');
   } catch (e) {
     const code = e.status || e.statusCode || 502;

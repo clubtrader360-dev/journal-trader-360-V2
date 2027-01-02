@@ -5,15 +5,14 @@
 // Outil officiel de YouTube seulement (videos.list, videos.update). Aucun robot, aucun e-mail.
 // ========================================
 
-export const CHAINE = 'UC0fgAP5-PeRUvY4polvj2XQ';
 export const OUVERTE_S = 45;          // au plus tard, la vidéo repasse en Privée après ce délai
 const API = 'https://www.googleapis.com/youtube/v3';
 const GARDES = ['embeddable', 'license', 'publicStatsViewable', 'selfDeclaredMadeForKids', 'containsSyntheticMedia'];
 
 let _acces = null;                    // { jeton, fin } gardé en mémoire du serveur
 
-export async function jetonDepuis(c, appel = fetch) {
-  const r = await appel('https://oauth2.googleapis.com/token', {
+async function jetonDepuis(c) {
+  const r = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: c.client_id, client_secret: c.client_secret, refresh_token: c.refresh_token, grant_type: 'refresh_token' })
   });
@@ -30,7 +29,6 @@ async function acces(sb) {
   _acces = await jetonDepuis(JSON.parse(data));
   return _acces.jeton;
 }
-export function oublierAcces() { _acces = null; }
 
 async function yt(jeton, methode, chemin, corps) {
   const r = await fetch(API + chemin, {
@@ -40,11 +38,6 @@ async function yt(jeton, methode, chemin, corps) {
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`YouTube ${r.status} ${d?.error?.errors?.[0]?.reason || ''}`);
   return d;
-}
-
-export async function maChaine(jeton) {
-  const d = await yt(jeton, 'GET', '/channels?part=id&mine=true');
-  return d.items?.[0]?.id || null;
 }
 
 /** Change la visibilité et rien d'autre. `embeddable` est renvoyé à vrai, sinon YouTube bloque la lecture chez nous. */
