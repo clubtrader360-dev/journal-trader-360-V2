@@ -121,7 +121,9 @@ export async function nouvellesNotes(sb, maintenant = Date.now()) {
     return { m, r };
   });
   return { ...classer(toutes.map((x) => ({ user_id: x.m.id, email: x.m.email, complet: x.m.complet || '', nom: noms.get(x.m.id) || x.m.complet || 'Membre', ...x.r }))), tableur_lu: !!fiches,
-    poids: POIDS, plafonds: PLAFONDS, entraide_le: releve && releve.le, alertes, le: aujourdhui, depart: DEPART };
+    poids: POIDS, plafonds: PLAFONDS, entraide_le: releve && releve.le, alertes, le: aujourdhui, depart: DEPART,
+    // Les trades sont bien lus mais aucun ne date d après le départ : tout le monde à 0 est alors normal, pas une panne.
+    remise_a_zero: trades.length > 0 && !trades.some((t) => String(t.trade_date || '').slice(0, 10) >= DEPART) };
 }
 
 /** Le samedi en cours (heure de Paris), null les autres jours : une photo du podium par samedi. */
