@@ -3,13 +3,13 @@
 Écrites par Claude le 02/01/2027. Relecture confiée à Claude par Emmanuel le 02/01/2027 à 00h10
 (« J'ai pas besoin de lire si toi tu les lis »), faite face au script. Elles remplacent q09-5, q09-6 et q09-7,
 qui suivent l'ancienne vidéo (20 % seulement, nom à écrire dans le questionnaire, avoir).
-⛔ « Accord non » : ces questions ne se posent que sur la préversion, comme la nouvelle vidéo.
-Le jour du « publie » de la page Mon espace ambassadeur : passer l'accord à « oui », relancer
-`node outils/formation-quiz-import.mjs --ecrire`, et passer AMBASSADEUR_OUVERT à `true` dans
-`assets/formation-donnees.js`. Les deux vont ensemble.
+Accord passé à « oui » le 02/01/2027 : la page Mon espace ambassadeur, la vidéo et ces questions sortent
+ensemble le 03/01/2027 (Emmanuel, 00h55 : « Mets en preview pour la publication du 3 »).
+⛔ Pour revenir en arrière : accord « non », relancer `node outils/formation-quiz-import.mjs --ecrire`, et
+AMBASSADEUR_OUVERT à `false` dans `assets/formation-donnees.js`. Les deux vont ensemble.
 
 ```
-Accord          non
+Accord          oui
 Communes        q09-1, q09-2, q09-3, q09-4, q09-8, q09-9, q09-10
 3 questions     3 a choix unique
 ```

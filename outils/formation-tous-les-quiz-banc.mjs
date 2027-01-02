@@ -67,7 +67,8 @@ dire(chapitresQuiz.length >= 11, 'au moins 11 quiz (10 modules + l examen) : le 
 const combinaisons = new Map();
 let parcourus = 0;
 for (const { m, l } of chapitresQuiz) {
-  const D = l.examen ? window.FORMATION_CERTIFICATION : window.FORMATION_QUIZ[m.cle];
+  // Le module 9 pose les questions de la nouvelle vidéo ambassadeur, comme l'écran (`donneesQuiz`).
+  const D = l.examen ? window.FORMATION_CERTIFICATION : m.cle === '09' ? window.FormationDonnees.quizDe('09', 'ambassadeur') : window.FORMATION_QUIZ[m.cle];
   const nbEx = (D && Array.isArray(D.exercices)) ? D.exercices.length : 0;
   const nbIllu = D ? D.questions.filter((q) => q.illustration).length : 0;
   const combi = l.examen ? 'examen' : `${nbEx ? 'exercices' : 'sans exercice'} / ${nbIllu ? 'illustre' : 'sans illustration'}`;

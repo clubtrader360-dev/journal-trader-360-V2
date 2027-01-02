@@ -1,0 +1,73 @@
+/* MON ESPACE AMBASSADEUR (Emmanuel, 31/12/2026). Une page pleine, au-dessus de l espace, sombre et claire. */
+html.amb-ouvert, html.amb-ouvert body { overflow: hidden !important; }
+#t360Ambassadeur[hidden] { display: none !important; }
+#t360Ambassadeur {
+  --a-fond: #050506; --a-carte: #101115; --a-ligne: #26282e; --a-encre: #f7f6f3; --a-doux: #b4afa4; --a-sourd: #8c877c; --a-or: #e8b84b; --a-or2: #f3d585; --a-lave: rgba(232,184,75,.08); --a-bord: rgba(232,184,75,.38);
+  position: fixed; inset: 0; z-index: 2147483060; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; outline: none;
+  background: radial-gradient(90vw 55vh at 50% 0, rgba(232,184,75,.13), transparent 65%) no-repeat, var(--a-fond); color: var(--a-encre); font-family: Inter, system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1.5; animation: amb-entre .35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+body:not(.dark-mode) #t360Ambassadeur { --a-fond: #faf6ee; --a-carte: #fffdf8; --a-ligne: #e6dcc8; --a-encre: #1b1710; --a-doux: #5f5a50; --a-sourd: #77705f; --a-or: #96690f; --a-or2: #b98a2e; --a-lave: rgba(185,138,46,.09); --a-bord: rgba(185,138,46,.45); }
+@keyframes amb-entre { from { opacity: 0; transform: translateY(10px); } }
+#t360Ambassadeur *, #t360Ambassadeur *::before { box-sizing: border-box; }
+#t360Ambassadeur svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#t360Ambassadeur button { font: inherit; color: inherit; cursor: pointer; }
+#t360Ambassadeur :focus-visible { outline: 2px solid var(--a-or); outline-offset: 2px; }
+.amb-haut { position: sticky; top: 0; z-index: 3; padding: calc(env(safe-area-inset-top, 0px) + 10px) 20px 10px; background: var(--a-fond); border-bottom: 1px solid var(--a-ligne); }
+.amb-retour { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 8px; border: 0; border-radius: 12px; background: none; font-weight: 600 !important; }
+.amb-retour:hover { background: var(--a-lave); }
+.amb-corps { width: min(1080px, 100%); margin: 0 auto; padding: 30px 20px calc(env(safe-area-inset-bottom, 0px) + 60px); }
+.amb-corps h1 { margin: 0 0 20px; font-size: clamp(30px, 5vw, 44px); line-height: 1.08; font-weight: 800; letter-spacing: -.03em; color: var(--a-encre); }
+.amb-corps h1 em { font-style: normal; color: var(--a-or); }
+.amb-corps h2 { margin: 0 0 14px; font-size: 19px; font-weight: 750; letter-spacing: -.015em; color: var(--a-encre); }
+.amb-corps p { margin: 0; color: var(--a-doux); }
+.amb-charge { padding: 60px 0; text-align: center; }
+.amb-carte { background: var(--a-carte); border: 1px solid var(--a-ligne); border-radius: 20px; padding: 22px; margin-bottom: 16px; }
+.amb-lien { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 16px 16px 20px; border: 1px solid var(--a-bord); border-radius: 18px; background: var(--a-lave); }
+.amb-lien > span { min-width: 0; display: grid; gap: 1px; } .amb-lien small { color: var(--a-doux); font-size: 13px; }
+.amb-lien b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.amb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--a-ligne); background: none; font-weight: 600 !important; font-size: 15px; white-space: nowrap; cursor: pointer; transition: border-color .3s cubic-bezier(0.16, 1, 0.3, 1); }
+.amb-btn i { font-style: normal; } .amb-btn:hover { border-color: var(--a-bord); }
+#t360Ambassadeur .amb-btn--or { background: linear-gradient(180deg, #f3d585, #e8b84b 55%, #c9962f); border-color: transparent; color: #17120a; }
+.amb-btn--lien { border-color: transparent; color: var(--a-or) !important; padding: 0 10px; }
+.amb-message { min-height: 22px; margin: 8px 4px 10px !important; font-size: 14px; color: var(--a-or) !important; }
+.amb-tuiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.amb-tuile { display: grid; gap: 2px; padding: 18px; border: 1px solid var(--a-ligne); border-radius: 18px; background: var(--a-carte); align-content: start; }
+.amb-tuile svg { color: var(--a-or); margin-bottom: 8px; } .amb-tuile span { font-size: 14px; color: var(--a-doux); }
+.amb-tuile b { font-size: clamp(22px, 2.6vw, 28px); font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; } .amb-tuile small { font-size: 12.5px; color: var(--a-sourd); }
+.amb-l { display: grid; grid-template-columns: 1.3fr 1.1fr 1.35fr 1fr 1.15fr .95fr 24px; gap: 12px; align-items: center; width: 100%; padding: 14px 8px; border: 0; background: none; text-align: left; }
+.amb-l .n { text-align: right; font-variant-numeric: tabular-nums; }
+.amb-l--tete { padding: 0 8px 10px; font-size: 13px; color: var(--a-sourd); }
+.amb-f { border-top: 1px solid var(--a-ligne); } .amb-f > .amb-l { border-radius: 10px; } .amb-f > .amb-l:hover { background: var(--a-lave); }
+.amb-l--tete > :nth-child(6), .amb-e { padding-left: 14px; }
+.amb-nom { font-weight: 650; font-size: 16px; } .amb-gain { font-weight: 700; color: var(--a-or); }
+.amb-ouvre { color: var(--a-sourd); display: grid; place-items: center; } .amb-ouvre svg { transition: transform .3s cubic-bezier(0.16, 1, 0.3, 1); } .est-ouvert .amb-ouvre svg { transform: rotate(90deg); }
+.amb-etat { display: inline-block; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--a-ligne); font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--a-doux); }
+.amb-etat--ok { color: var(--a-or); border-color: var(--a-bord); background: var(--a-lave); } .amb-etat--fait { color: var(--a-encre); } .amb-etat--pause { border-style: dashed; }
+.amb-detail { margin: 0 8px 16px; padding: 6px 16px 10px; border-radius: 14px; background: var(--a-lave); }
+.amb-dl { display: grid; grid-template-columns: 1.1fr 1fr 1.1fr 1.5fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--a-ligne); font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.amb-dl:last-child { border-bottom: 0; } .amb-dl--tete { font-size: 13px; color: var(--a-sourd); } .amb-dl > :last-child { min-width: 118px; text-align: right; }
+.amb-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.amb-deux .amb-carte { margin-bottom: 16px; }
+.amb-verse__gros { font-size: 36px; font-weight: 800; letter-spacing: -.03em; color: var(--a-encre) !important; line-height: 1.1; margin-bottom: 8px !important; } .amb-verse p b { color: var(--a-encre); }
+.amb-verse__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 16px; } .amb-verse__actions small { color: var(--a-sourd); }
+.amb-jauge { height: 8px; border-radius: 9px; background: var(--a-ligne); overflow: hidden; margin: 14px 0 10px; } .amb-jauge i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #c9962f, #f3d585); }
+.amb-choix { border-top: 1px solid var(--a-ligne); padding-top: 16px; margin-top: 16px; } .amb-choix h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--a-encre); }
+.amb-corps .amb-note { margin-top: 6px; color: var(--a-encre); } .amb-v small { color: var(--a-sourd); min-height: 44px; display: inline-flex; align-items: center; }
+.amb-regle ol { margin: 0; padding: 0; list-style: none; counter-reset: r; display: grid; gap: 14px; }
+.amb-regle li { counter-increment: r; display: grid; grid-template-columns: 28px 1fr; gap: 12px; color: var(--a-doux); } .amb-regle li::before { content: counter(r); width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--a-bord); color: var(--a-or); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.amb-v { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 16px; padding: 8px 0; border-top: 1px solid var(--a-ligne); } .amb-v b { font-variant-numeric: tabular-nums; }
+.amb-vide { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 38px 22px; } .amb-vide > svg { width: 34px !important; height: 34px !important; color: var(--a-or); } .amb-vide b { font-size: 18px; } .amb-vide p { max-width: 46ch; }
+.amb-exemple { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; padding: 10px 14px; border: 1px dashed var(--a-bord); border-radius: 14px; font-size: 14px; } .amb-exemple b { margin-right: 6px; }
+.amb-exemple button { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--a-ligne); background: none; } .amb-exemple button[aria-pressed="true"] { border-color: var(--a-or); color: var(--a-or); }
+@media (max-width: 860px) {
+  .amb-tuiles { grid-template-columns: 1fr 1fr; } .amb-deux { grid-template-columns: 1fr; gap: 0; }
+  .amb-l--tete, .amb-dl--tete { display: none; }
+  .amb-f > .amb-l { grid-template-columns: 1fr 1fr 24px; gap: 8px 14px; padding: 16px 4px; }
+  .amb-l .n { text-align: left; }
+  .amb-nom { grid-column: 1; grid-row: 1; } .amb-e { grid-column: 2; grid-row: 1; justify-self: end; } .amb-ouvre { grid-column: 3; grid-row: 1; }
+  .amb-l [data-l], .amb-dl [data-l] { display: grid; } .amb-l [data-l]::before, .amb-dl [data-l]::before { content: attr(data-l); font-size: 12.5px; font-weight: 500; color: var(--a-sourd); }
+  .amb-l [data-l="Total payé"] { grid-column: 1; grid-row: 2; } .amb-l [data-l="Ta commission"] { grid-column: 2; grid-row: 2; } .amb-l [data-l="Inscrit le"] { grid-column: 1; grid-row: 3; } .amb-l [data-l="Formule"] { grid-column: 2 / 4; grid-row: 3; }
+  .amb-detail { margin: 0 0 16px; padding: 4px 14px; } .amb-dl { grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 14px 0; } .amb-dl > :first-child { grid-column: 1; grid-row: 1; font-weight: 650; } .amb-dl > :last-child { grid-column: 2; grid-row: 1; } .amb-dl [data-l="Payable le"] { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) { .amb-corps { padding: 22px 16px 60px; } .amb-carte { padding: 18px 16px; } .amb-tuile { padding: 14px; } .amb-lien { padding: 14px; } .amb-lien b { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { #t360Ambassadeur, .amb-ouvre svg { animation: none; transition: none; } }

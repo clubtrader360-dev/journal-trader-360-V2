@@ -37,6 +37,7 @@
  * la prod. ⚠️ Cette origine doit etre dans la liste des redirections autorisees
  * du projet Supabase, sinon Supabase renvoie vers l URL du site par defaut.
  */
+import EXEMPLES_AMBASSADEUR from '../_lib/ambassadeur-exemples.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { requireCoach, httpError } from '../vimeo/_lib/coach-auth.js';
@@ -928,10 +929,10 @@ async function campagnes(sb, corps, coach) {
  * n'y écrit rien lui-même, il fait le pont. Deux portes :
  *  - le COACH (back-office) : lister, créer un affilié extérieur, activer ou
  *    désactiver, et créer d'un coup les liens des membres qui n'en ont pas ;
- *  - le MEMBRE, pour SON lien seul (`mon_affiliation`, plus bas, hors requireCoach) :
+ *  - le MEMBRE, pour SON lien et SON espace ambassadeur (`mon_affiliation`, `mon_espace_ambassadeur`, hors requireCoach) :
  *    son identité vient de sa session vérifiée, jamais du corps de la requête.
  */
-const SOUS_ACTIONS_AFFILIATION = ['lister', 'creer', 'modifier', 'generer_membres'];
+const SOUS_ACTIONS_AFFILIATION = ['lister', 'creer', 'modifier', 'generer_membres', 'suivi', 'suivi_facture', 'suivi_verser', 'suivi_deduire', 'suivi_annuler', 'suivi_reglages'];
 const decouperNom = (name, email) => {
   const mots = String(name || '').trim().split(/\s+/).filter(Boolean);
   return { prenom: mots[0] || String(email || '').split('@')[0], nom: mots.slice(1).join(' ') };
@@ -946,8 +947,55 @@ async function affiliation(sb, corps, coach) {
     if (!membres.length) return { crees: 0, total: 0 };
     return appelSite('membres', { membres }, coach, '/api/affiliation');
   }
+  // Préversion : le suivi montre des données inventées, et rien n'est écrit chez les vrais ambassadeurs.
+  if (sous.startsWith('suivi') && enPreversion()) return sous === 'suivi_facture' ? { exemple: true } : { ...EXEMPLES_AMBASSADEUR.suivi, exemple: true };
   const { action: _a, sous_action: _s, ...reste } = corps;
   return appelSite(sous, reste, coach, '/api/affiliation');
+}
+const enPreversion = () => process.env.VERCEL_ENV === 'preview';
+/**
+ * MON ESPACE AMBASSADEUR (Emmanuel, 31/12/2026). ⛔ Le compte vient du JETON : un identifiant glissé
+ * dans la demande est ignoré, et le site ne rend que les filleuls de ce compte.
+ */
+const ESPACE_AMBASSADEUR = { mon_espace_ambassadeur: 'espace', deposer_facture_ambassadeur: 'espace_deposer', deduire_commission_ambassadeur: 'espace_deduire', facture_ambassadeur: 'espace_facture', espace_ambassadeur_existe: 'espace_existe' };
+async function espaceAmbassadeur(sb, req, corps) {
+  const auth = req.headers?.authorization || '';
+  const jeton = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!jeton) throw httpError(401, 'jeton manquant');
+  const { data, error } = await sb.auth.getUser(jeton);
+  if (error || !data?.user?.id) throw httpError(401, 'jeton invalide');
+  const sous = ESPACE_AMBASSADEUR[corps.action];
+  if (enPreversion()) {
+    if (sous === 'espace_facture') return { exemple: true };
+    if (sous === 'espace_existe') return { espace: true };
+    const e = EXEMPLES_AMBASSADEUR.membre; const cle = sous === 'espace_deposer' ? 'deposee' : sous === 'espace_deduire' ? 'deduction' : Object.hasOwn(e, corps.exemple) ? corps.exemple : 'plusieurs';
+    return { ...e[cle], exemple: cle };
+  }
+  // Le lien est créé au premier besoin, comme dans le menu du profil.
+  if (sous === 'espace') await monAffiliation(sb, req);
+  const reste = sous === 'espace_deposer' ? { nom: corps.nom, contenu: corps.contenu } : sous === 'espace_facture' ? { id: corps.id } : {};
+  // `email` : celle de sa session, pour retrouver ses mensualités même si elle a changé depuis la création de son lien.
+  return appelSite(sous, { ...reste, user_id: data.user.id, email: data.user.email }, { email: 'membre' }, '/api/affiliation');
+}
+/**
+ * QUI EST ENCORE MEMBRE (Emmanuel, 01/01/2027, 20h31) : la deuxième année d'un filleul n'est due qu'à un
+ * ambassadeur encore membre. Demandé chaque matin par le SITE, avec la clé partagée. Lecture seule.
+ * Membre : son accès au journal est ouvert, offert ou payé. Un accès coupé pour un retard de paiement
+ * (`suspension`, contrat 2.2) n'est pas un départ. `*` : ces colonnes arrivent avec le contrat 2.2.
+ */
+async function presenceAmbassadeurs(sb, corps) {
+  const ids = Array.isArray(corps.ids) ? [...new Set(corps.ids.map(String))] : [];
+  if (!ids.length || ids.length > 1000 || ids.some((i) => !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(i))) throw httpError(400, 'liste de comptes attendue');
+  const droits = new Map();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await sb.from('acces_membre').select('*').in('user_id', ids.slice(i, i + 100));
+    if (error) throw httpError(500, `accès illisibles : ${error.message}`);
+    for (const a of data || []) droits.set(a.user_id, a);
+  }
+  return Object.fromEntries(ids.map((i) => {
+    const a = droits.get(i); const membre = !!a && !!(a.journal_actif || a.suspension);
+    return [i, { membre, parti_le: membre || !a ? null : a.fin_abonnement_le || a.journal_retire_le || null }];
+  }));
 }
 /** Le lien du membre connecté. ⛔ `user_id` et `email` viennent du jeton, pas du corps. */
 async function monAffiliation(sb, req) {
@@ -962,6 +1010,23 @@ async function monAffiliation(sb, req) {
 }
 
 
+
+/* ══ MON ABONNEMENT (Manu, 23/12/2026) ══════════════════════════════════════
+ * Après les 12 mois, l abonnement continue à 95 € par mois. Le membre refuse la suite depuis
+ * « Mon Profil ». La commande vit chez le SITE, qui note le refus, arrête Stripe et confirme par mail.
+ * ⛔ L adresse vient TOUJOURS du jeton, jamais du navigateur : personne n arrête l abonnement d un autre.
+ */
+async function monAbonnement(sb, req, corps) {
+  const auth = req.headers?.authorization || '';
+  const jeton = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!jeton) throw httpError(401, 'jeton manquant');
+  const { data, error } = await sb.auth.getUser(jeton);
+  if (error || !data?.user?.email) throw httpError(401, 'jeton invalide');
+  const refuser = corps.refuser === true;
+  const r = await appelSite(refuser ? 'abonnement_refuser' : 'abonnement_lire', { email: data.user.email }, { email: 'membre' });
+  if (refuser) console.log(`[ABONNEMENT] ✅ suite refusée par ${data.user.id}, commande ${r?.reference}`);
+  return r;
+}
 
 /* ══ LE PODIUM (03/12/2026, note du 04/01/2027) ═════════════════════════════
  * La note se calcule à un seul endroit, _lib/note-membre.js. Le salon Podiums la lit ici, le tableur et le podium
@@ -2118,6 +2183,27 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, action: 'mon_abonnement', resultat: r });
       } catch (e) {
         console.error('[ABONNEMENT] mon_abonnement :', e.message);
+        return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
+      }
+    }
+    if (c0.action === 'ambassadeurs_presence') {
+      if (!cleBackofficeOk(req)) return res.status(401).json({ ok: false, motif: 'clé absente ou fausse' });
+      try {
+        const r = await presenceAmbassadeurs(getServiceClient(), c0);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, action: 'ambassadeurs_presence', resultat: r });
+      } catch (e) {
+        console.error('[AMBASSADEUR] ambassadeurs_presence :', e.message);
+        return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
+      }
+    }
+    if (Object.hasOwn(ESPACE_AMBASSADEUR, c0.action || '')) {
+      try {
+        const r = await espaceAmbassadeur(getServiceClient(), req, c0);
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, action: c0.action, resultat: r });
+      } catch (e) {
+        console.error(`[AMBASSADEUR] ${c0.action} :`, e.message);
         return res.status(e?.statusCode || e?.status || 500).json({ ok: false, motif: e.message });
       }
     }

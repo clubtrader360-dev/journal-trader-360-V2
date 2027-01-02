@@ -89,10 +89,10 @@ dire('compte démo : vidéo active, lien Tradovate dessous', !D.lecon('m04-l5').
 { const l = D.lecon('m04-l6'); dire('Tradovate en main : vidéo active, exercice en 4 étapes dessous', !l.attente && l.minutes === 11 && l.exercice.etapes.length === 4 && /sans bracket/.test(l.exercice.fin[0]));
   dire('suite des 14 jours : sa place est gardée juste après', D.suivante('m04-l6').id === 'm04-l7' && D.lecon('m04-l7').attente === true);
   dire('quiz : chaque renvoi tombe dans la vidéo', V.questions.filter((q) => q.renvoi.lecon === 'm04-l6').every((q) => q.renvoi.de < q.renvoi.a && q.renvoi.a <= 11)); }
-/* 6. Les mentions sous les vidéos : 21 sur Discord, plus celle de l'extension (m05-l13, 31/12 17h05). */
+/* 6. Les mentions sous les vidéos : 20 sur Discord (la nouvelle m09-l1 n'en parle plus), plus celle de l'extension (m05-l13, 31/12 17h05). */
 const avec = D.SUITE.filter((l) => l.mentions).map((l) => l.id).sort();
-const voulues = 'm00-l0 m01-l3 m01-l6 m02-l4 m04-l2 m04-l4 m05-l2 m05-l5 m05-l8 m05-l12 m05-l13 m07-l0 m07-l2 m07-l13 m07-l4 m07-l5 m07-l10 m07-l11 m08-l0 m09-l0 m09-l1 m09-l2'.split(' ').sort();
-dire('22 vidéos portent une mention, pas une de plus', avec.join() === voulues.join(), avec.join());
+const voulues = 'm00-l0 m01-l3 m01-l6 m02-l4 m04-l2 m04-l4 m05-l2 m05-l5 m05-l8 m05-l12 m05-l13 m07-l0 m07-l2 m07-l13 m07-l4 m07-l5 m07-l10 m07-l11 m08-l0 m09-l0 m09-l2'.split(' ').sort();
+dire('21 vidéos portent une mention, pas une de plus', avec.join() === voulues.join(), avec.join());
 dire('7.2 et 7 bis.1 : la mention Discord seule, aucune note Apex', ['m07-l2', 'm07-l10'].every((id) => D.lecon(id).mentions.length === 1 && !/apex/i.test(D.lecon(id).mentions[0])));
 dire('aucun tiret long dans les mentions', !D.SUITE.some((l) => (l.mentions || []).some((t) => /[—–]/.test(t))));
 /* 7. Le chapitre de l'extension Chrome (31/12, 17h05) : sa place, son texte, et rien qui bouge ailleurs. */
@@ -109,13 +109,12 @@ const i7 = m5.lecons.findIndex((l) => l.id === 'm05-l15');
 dire('indicateur : entre les cas concrets et le journal, en bonus', i7 > 0 && m5.lecons[i7 - 1].id === 'm05-l8' && m5.lecons[i7 + 1].id === 'm05-l9' && m5.lecons[i7].bonus === true);
 dire('journal : sa vidéo a sa propre ligne, la note « pas à jour » est partie', D.lecon('m05-l10').videoCle === 'm05-l10-2027' && !(D.lecon('m05-l10').notes || []).length);
 dire('intro du module 4 : la nouvelle vidéo a sa propre ligne, plus de place vide', D.lecon('m04-l0').videoCle === 'm04-l0-2027' && !D.lecon('m04-l0').attente && D.lecon('m04-l0').minutes === 1);
-/* 10. La vidéo ambassadeur (02/01/2027) : préversion seulement, tant que sa page n'est pas ouverte. */
+/* 10. La vidéo ambassadeur : partout depuis le 02/01/2027 à 00h55, elle sort avec sa page le 03/01. */
 { const l = (h) => ici(h).FormationDonnees.lecon('m09-l1'); const q = (h) => ici(h).FormationDonnees.quizDe('09', 'ambassadeur').questions.map((x) => x.id); const [ap, li] = [l('x.vercel.app'), l('www.journaltrader360.fr')];
-  dire('ambassadeur en préversion : nouvelle vidéo, 3 minutes, plus de mention Discord', ap.videoCle === 'm09-l1-2027' && ap.minutes === 3 && !ap.mentions);
-  dire('ambassadeur en ligne et côté serveur : rien ne change', [li, D.lecon('m09-l1')].every((x) => !x.videoCle && x.minutes === 7 && x.mentions.length === 1));
+  dire('ambassadeur en préversion, en ligne et côté serveur : nouvelle vidéo, 3 minutes, plus de mention Discord', [ap, li, D.lecon('m09-l1')].every((x) => x.videoCle === 'm09-l1-2027' && x.minutes === 3 && !x.mentions));
   const V9 = N.FORMATION_QUIZ['09'].variantes.ambassadeur;
-  dire('quiz 9 en préversion : 10 questions, les 3 anciennes remplacées', q('x.vercel.app').length === 10 && !['q09-5', 'q09-6', 'q09-7'].some((i) => q('x.vercel.app').includes(i)));
-  dire('quiz 9 en ligne : inchangé tant que l accord manque', V9.valide || q('www.journaltrader360.fr').join() === N.FORMATION_QUIZ['09'].questions.map((x) => x.id).join());
+  for (const h of ['x.vercel.app', 'www.journaltrader360.fr']) dire(`quiz 9 sur ${h} : 10 questions, les 3 anciennes remplacées`, q(h).length === 10 && !['q09-5', 'q09-6', 'q09-7'].some((i) => q(h).includes(i)));
+  dire('quiz 9 : la vidéo et ses questions sortent ensemble, jamais l une sans l autre', V9.valide === true && !!li.videoCle);
   dire('quiz 9 : chaque renvoi tombe dans la vidéo, aucun identifiant en double', V9.questions.every((x) => x.renvoi.lecon === 'm09-l1' && x.renvoi.a <= 4) && new Set(D.questionsDe(N.FORMATION_QUIZ['09']).map((x) => x.id)).size === 13); }
 dire('places gardées : absentes hors aperçu (en ligne et côté serveur)', !D.SUITE.some((l) => l.apercu));
 console.log(`  ${ok} contrôles justes, ${ko} faux`); process.exit(ko ? 1 : 0);

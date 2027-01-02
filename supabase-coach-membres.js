@@ -844,7 +844,7 @@
         ${ligneInfo('fa-file-signature', 'Candidatures', `<span class="am-mono">${txt(a.candidatures)}</span>`)}
         ${ligneInfo('fa-handshake', 'Ventes', `<span class="am-mono">${txt(a.ventes)}</span>${a.montant ? ` · ${txt(eur(a.montant))}` : ''}`)}
         ${ligneInfo('fa-coins', 'Commission due', `<b class="am-mono">${txt(eur(a.commission_due))}</b>${a.commission_attente ? ` · ${txt(eur(a.commission_attente))} en attente de paiement` : ''}`)}
-        <p class="am-source">20 % du montant hors taxes de la formation, due une fois la formation payée. Lu dans la base du site à l ouverture de la fiche.</p>`);
+        <p class="am-source">20 % du montant hors taxes payé la première année, 10 % la deuxième. Chaque commission est due 30 jours après le paiement. Lu dans la base du site à l ouverture de la fiche.</p>`);
     }
     if (k === 'questionnaires') {
       const Q = window.FORMATION_QUIZ || {};

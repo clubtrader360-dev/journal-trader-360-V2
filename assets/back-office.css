@@ -438,3 +438,33 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .fo-panneau { border-left: 0; } .fo-corps { padding: 16px 16px 24px; } .fo-panneau__tete { padding-left: 16px; padding-right: 16px; } .fo-pied { padding-left: 16px; padding-right: 16px; } .fo-pied .bo-btn { flex: 1 1 auto; }
   .fo-bloc { padding: 14px; } .fo-video img, .fo-video__ic { width: 84px; } .fo-video { flex-wrap: wrap; } .fo-versions > li { flex-direction: column; }
 }
+
+/* ── Ambassadeurs (Emmanuel, 31/12/2026) ── */
+.amb-totaux { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0 0 14px; color: var(--text-soft); font-size: 14px; }
+.amb-totaux b { color: var(--text); font-size: 17px; margin-left: 4px; }
+.amb-apercu { margin: 0 0 14px; padding: 10px 14px; border: 1px dashed var(--gold-line); border-radius: 12px; font-size: 14px; }
+.amb-nom { display: inline-flex; align-items: center; gap: 10px; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; cursor: pointer; text-align: left; } .amb-nom i { width: 12px; color: var(--gold); font-size: 12px; }
+.amb-bo .aff-sous { display: block; } .amb-bo td.num .bo-pill { margin-top: 4px; white-space: nowrap; }
+.amb-reglement { display: grid; gap: 8px; justify-items: start; } .amb-reglement > span { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.amb-reglement input { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 13.5px; color-scheme: dark; } body:not(.dark-mode) .amb-reglement input { color-scheme: light; }
+.amb-ecart { max-width: 34ch; color: var(--non); line-height: 1.4; }
+.bo-table tr.amb-fiche:hover td, .amb-fiche td { background: var(--gold-wash); } .amb-fiche h3 { margin: 16px 0 6px; font-size: 14px; }
+.amb-fil { border: 1px solid var(--border); border-radius: 12px; background: var(--carte); margin-bottom: 8px; } .amb-fil summary { display: grid; grid-template-columns: 1.1fr 1.4fr 2fr max-content max-content 96px; gap: 14px; align-items: center; padding: 11px 14px; cursor: pointer; list-style: none; font-size: 13.5px; }
+.amb-fil summary::-webkit-details-marker { display: none; } .amb-fil summary > span:not(.bo-pill) { color: var(--text-soft); overflow-wrap: anywhere; } .amb-fil summary > span.chiffre { color: var(--text); white-space: nowrap; } .amb-fil > div { padding: 0 14px 10px; }
+.amb-vers { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 0; padding: 5px 0; font-size: 14px; }
+/* Sous 1 000 px de large, une fiche par ambassadeur : rien n'est coupé, aucun défilement de côté. */
+.amb-bo { container-type: inline-size; }
+@container (max-width: 1000px) {
+  .amb-table, .amb-table > tbody { display: block; } .amb-table > thead { display: none; }
+  .amb-table > tbody > tr { display: grid; grid-template-columns: 1.5fr repeat(5, 1fr); gap: 12px 14px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .amb-table > tbody > tr > td, .amb-table > tbody > tr > td.num { display: block; padding: 0; border: 0; text-align: left; } .amb-table > tbody > tr:hover > td { background: none; }
+  .amb-table > tbody > tr > td[data-l]::before { content: attr(data-l); display: block; font: 500 12.5px var(--f-ui, inherit); color: var(--text-soft); margin-bottom: 2px; }
+  .amb-table > tbody > tr > td[data-l="Demande"] { grid-column: 1 / -1; order: 9; } .amb-table .amb-reglement a, .amb-table .amb-reglement button { text-align: left; }
+  .amb-table > tbody > tr.amb-fiche > td { grid-column: 1 / -1; background: none; } .amb-table > tbody > tr.amb-fiche { padding: 0 0 16px; }
+  .amb-fil summary { grid-template-columns: 1fr 1.7fr max-content max-content 92px; } .amb-fil summary > .bo-pill { justify-self: start; } .amb-fil summary > span:nth-child(2) { display: none; }
+}
+@container (max-width: 620px) {
+  .amb-table > tbody > tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .amb-table > tbody > tr > td:first-child { grid-column: 1 / -1; }
+  .amb-fil summary > span:nth-child(2) { display: inline; }
+}
+@media (max-width: 900px) { .amb-fil summary { grid-template-columns: 1fr auto; } .amb-fil summary > b { grid-column: 1; } .amb-fil summary > .bo-pill { grid-column: 2; grid-row: 1; } .amb-fil summary > span:not(.bo-pill) { grid-column: 1 / -1; } }

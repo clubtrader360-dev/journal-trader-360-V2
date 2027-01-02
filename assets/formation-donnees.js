@@ -123,11 +123,11 @@
   const EN_APERCU = typeof location !== 'undefined' && /\.vercel\.app$/.test(String(location.hostname || ''));
   /**
    * ⛔ LA NOUVELLE VIDÉO AMBASSADEUR (Emmanuel, 01/01/2027, 23h17 : « tu peux mettre la vidéo en préversion »).
-   * Elle montre la page « Mon espace ambassadeur », qui n'est pas ouverte aux membres. Tant que ceci reste à
-   * `false`, elle ne se voit QUE sur une préversion, même si tout le reste part en ligne. Le jour du « publie »
-   * de la page : passer à `true`, et l'accord à « oui » dans `variante-quiz-09-ambassadeur.md`.
+   * Elle montre la page « Mon espace ambassadeur ». Les deux sortent ensemble le 03/01/2027 (Emmanuel, 02/01,
+   * 00h55 : « Mets en preview pour la publication du 3 »). ⛔ Jamais l'une sans l'autre : pour retirer la page,
+   * repasser à `false`, et l'accord à « non » dans `variante-quiz-09-ambassadeur.md`.
    */
-  const AMBASSADEUR_OUVERT = false;
+  const AMBASSADEUR_OUVERT = true;
   const NOUVELLE_RECO = AMBASSADEUR_OUVERT || EN_APERCU;
   const CHAPITRES = {
   /**

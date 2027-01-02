@@ -1307,9 +1307,55 @@
    * Un membre voit son propre lien dans son espace formation (encart « Parle de nous »). */
   const _aff = { filtre: 'tous', q: '', creation: false };
   const AFF = (sous, corps) => BO('affiliation', { sous_action: sous, ...(corps || {}) });
+  /* ── LES AMBASSADEURS (Emmanuel, 31/12/2026) ── Filleuls, paiements, commissions dues, factures reçues.
+   * ⛔ « Marquer comme versé » écrit une date et rien d'autre : le virement se fait à la banque, à la main.
+   * Le calcul est celui du site (src/serveur/ambassadeur.ts), le même que voit l'ambassadeur. */
+  const _amb = { ouverts: new Set(), reglages: false };
+  const jourFr = (j) => new Date(`${j}T12:00:00`).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const aujourdhui = () => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+  const ambEtat = (e) => `<span class="bo-pill ${['actif', 'à payer'].includes(e) ? 'bo-pill--ok' : ''}">${txt(e[0].toUpperCase() + e.slice(1))}</span>`;
+  function blocAmbassadeurs(s) {
+    if (s.erreur) return `<div class="bo-carte"><h2>Ambassadeurs</h2><p class="bo-vide">Le suivi des commissions ne répond pas. ${txt(s.erreur)}</p></div>`;
+    const l = s.ambassadeurs; const factures = l.filter((a) => a.facture); const an = Number(s.annee); const r = s.reglages;
+    const somme = (k) => l.reduce((t, a) => t + Number(a[k] || 0), 0);
+    const pct = (t) => String(Math.round(t * 1000) / 10);
+    const fiche = (a) => `<tr class="amb-fiche"><td colspan="7">
+      ${a.filleuls.map((f) => `<details class="amb-fil"><summary><b>${txt(f.nom)}</b><span>${txt(f.email)}</span><span>${txt(f.formule)}, inscrit le ${jourFr(f.inscrit_le)}</span><span class="chiffre">${eur(f.paye)} payés</span><span class="chiffre">${eur(f.commission)} de commission</span>${ambEtat(f.etat)}</summary>
+        <div class="bo-enveloppe"><table class="bo-table bo-table--compact"><thead><tr><th>Paiement</th><th class="num">Montant TTC</th><th class="num">Commission</th><th>Payable le</th><th>État</th></tr></thead><tbody>${f.paiements.map((p) => `<tr><td>${jourFr(p.le)}</td><td class="num chiffre">${eur(p.paye)}</td><td class="num chiffre">${eur(p.commission)}</td><td>${p.payable_le ? jourFr(p.payable_le) : p.etat === 'en attente' ? 'après le dernier paiement' : ''}</td><td>${ambEtat(p.etat)}</td></tr>`).join('')}</tbody></table></div></details>`).join('')}
+      ${a.versements.length ? `<h3>Versements</h3>${a.versements.map((v) => `<p class="amb-vers"><span>${jourFr(v.verse_le)}</span><b class="chiffre">${eur(v.montant)}</b><button type="button" class="bo-lien" data-amb-facture="${v.id}" ${v.mode === 'deduction' ? 'hidden' : ''}>Ouvrir la facture</button>${v.mode === 'deduction' ? '<span>Déduit de ses mensualités</span>' : ''}<button type="button" class="bo-lien" data-amb-annuler="${v.id}" data-nom="${txt(a.nom)}" data-montant="${txt(eur(v.montant))}">Annuler</button></p>`).join('')}` : ''}</td></tr>`;
+    return `<div class="bo-carte amb-bo">
+      <div class="bo-carte__tete"><h2>Ambassadeurs <small>${l.length}</small>${factures.length ? ` <span class="bo-pill bo-pill--ok">${factures.length} demande${factures.length > 1 ? 's' : ''} à régler</span>` : ''}</h2>
+        <button type="button" class="bo-btn bo-btn--fantome" data-amb-reglages aria-expanded="${_amb.reglages}"><i class="fas fa-sliders-h"></i> Réglages</button></div>
+      ${s.exemple ? '<p class="amb-apercu"><b>Aperçu, données inventées.</b> Les boutons n’enregistrent rien ici.</p>' : ''}
+      ${_amb.reglages ? `<form class="aff-form" data-amb-form>
+        <label><span>1re année, en %</span><input name="taux_1" type="number" min="0" max="100" step="0.1" required value="${pct(r.taux_1)}"></label>
+        <label><span>2e année, en %</span><input name="taux_2" type="number" min="0" max="100" step="0.1" required value="${pct(r.taux_2)}"></label>
+        <label><span>Ensuite, en %</span><input name="taux_3" type="number" min="0" max="100" step="0.1" required value="${pct(r.taux_3)}"></label>
+        <label><span>Payable après, en jours</span><input name="delai_jours" type="number" min="0" max="365" step="1" required value="${r.delai_jours}"></label>
+        <label><span>Versement à partir de, en €</span><input name="seuil" type="number" min="0" step="1" required value="${r.seuil}"></label>
+        <label><span>Alerte annuelle, en €</span><input name="alerte_annee" type="number" min="0" step="1" required value="${r.alerte_annee}"></label>
+        <p class="bo-source aff-form__note">Un changement vaut pour les prochains paiements. Les commissions déjà comptées gardent leur taux et leur date.</p>
+        <div class="aff-form__btns"><button type="submit" class="bo-btn bo-btn--or">Enregistrer</button></div></form>` : ''}
+      ${l.length ? `<div class="amb-totaux"><span>En attente <b class="chiffre">${eur(somme('en_attente'))}</b></span><span>À payer <b class="chiffre">${eur(somme('a_payer'))}</b></span><span>Versé en ${an} <b class="chiffre">${eur(somme('annee'))}</b></span></div>
+      <div class="bo-enveloppe"><table class="bo-table amb-table"><thead><tr><th>Ambassadeur</th><th class="num">Filleuls</th><th class="num">Ils ont payé</th><th class="num">En attente</th><th class="num">À payer</th><th>Demande</th><th class="num">Versé en ${an}</th></tr></thead><tbody>
+        ${l.map((a) => { const o = _amb.ouverts.has(a.id); const f = a.facture; const ecart = f && Math.round((f.montant - f.juste) * 100) !== 0; return `<tr>
+          <td><button type="button" class="amb-nom" data-amb-ouvrir="${a.id}" aria-expanded="${o}"><i class="fas fa-chevron-${o ? 'down' : 'right'}"></i><b>${txt(a.nom)}</b></button><small class="aff-sous">${txt(a.email || '')}${a.parti_le ? `<br>Plus membre depuis le ${jourFr(a.parti_le)}` : ''}</small></td>
+          <td class="num chiffre" data-l="Filleuls">${a.filleuls.length}</td><td class="num chiffre" data-l="Ils ont payé">${eur(a.paye)}</td><td class="num chiffre" data-l="En attente">${eur(a.en_attente)}</td><td class="num chiffre" data-l="À payer"><b>${eur(a.a_payer)}</b>${a.a_payer < 0 ? '<small class="aff-sous">à déduire du prochain</small>' : ''}</td>
+          <td data-l="Demande">${f && f.mode === 'deduction' ? `<div class="amb-reglement"><b>${txt(eur(f.montant))} à déduire, demandé le ${jourFr(f.deposee_le)}</b>
+            ${ecart ? `<small class="amb-ecart">Il lui est dû ${eur(f.juste)} aujourd’hui, un paiement a changé depuis. Le montant sera corrigé au clic.</small>` : ''}
+            <span><button type="button" class="bo-btn bo-btn--or" data-amb-deduire="${f.id}" data-nom="${txt(a.nom)}" data-montant="${txt(eur(f.montant))}">Déduire de ses mensualités</button></span></div>` : f ? `<div class="amb-reglement"><button type="button" class="bo-lien" data-amb-facture="${f.id}">${txt(eur(f.montant))}, reçue le ${jourFr(f.deposee_le)}</button>
+            ${ecart ? `<small class="amb-ecart">Il lui est dû ${eur(f.juste)} aujourd’hui, un paiement a été remboursé depuis. Si tu verses la facture entière, la différence sera déduite la prochaine fois.</small>` : ''}
+            <span><input type="date" data-amb-date="${f.id}" max="${aujourdhui()}" value="${aujourdhui()}" aria-label="Date du virement"><button type="button" class="bo-btn bo-btn--or" data-amb-verser="${f.id}" data-nom="${txt(a.nom)}" data-montant="${txt(eur(f.montant))}">Marquer comme versé</button></span></div>` : `<small class="aff-sous">${a.ouverte ? 'Pas encore demandé' : `Sous ${eur(r.seuil)}`}</small>`}</td>
+          <td class="num chiffre" data-l="Versé en ${an}"><b>${eur(a.annee)}</b>${a.alerte ? `<span class="bo-pill bo-pill--non">${eur(r.alerte_annee)} atteints, à déclarer</span>` : ''}${a.annee_avant ? `<small class="aff-sous">${eur(a.annee_avant)} en ${an - 1}${a.alerte_avant ? ', à déclarer' : ''}</small>` : ''}</td></tr>${o ? fiche(a) : ''}`; }).join('')}
+      </tbody></table></div>` : '<p class="bo-vide">Aucun filleul payant pour l’instant. Un ambassadeur apparaît ici au premier paiement d’une personne venue par son lien ou son code.</p>'}
+      <p class="bo-source">Commission de ${pct(r.taux_1).replace('.', ',')} % du hors taxes encaissé la première année du filleul, ${pct(r.taux_2).replace('.', ',')} % la deuxième${r.taux_3 ? `, ${pct(r.taux_3).replace('.', ',')} % ensuite` : ', rien ensuite'}. Les ventes d’avant la nouvelle offre gardent 20 %, payables une fois tout encaissé. La deuxième année n’est due qu’à un ambassadeur encore membre. Une déduction retire la somme de ses prochains prélèvements Stripe. Le partenariat de Quentin n’est pas compté ici. Le total de l’année ne compte que les versements marqués sur cette page.</p>
+    </div>`;
+  }
   CHARGEURS['ventes/affiliation'] = async () => {
     const z = $('boAffiliation');
     const d = await lire('affiliation', () => AFF('lister'));
+    // Une panne du suivi ne cache pas la liste des liens.
+    const suivi = await lire('ambassadeurs', () => AFF('suivi')).catch((e) => ({ erreur: e.message, ambassadeurs: [] }));
     const tous = d.affilies || [];
     const q = sansAccent(_aff.q).trim();
     const vus = tous.filter((a) => (_aff.filtre === 'tous' || a.type === _aff.filtre) && (!q || sansAccent(`${a.nom} ${a.email || ''} ${a.code}`).includes(q)))
@@ -1322,8 +1368,9 @@
         ${kpi('fa-arrow-pointer', 'Clics', nb(somme('clics')), 'ouvertures du questionnaire par un lien')}
         ${kpi('fa-file-signature', 'Candidatures', nb(somme('candidatures')), 'venues d un lien')}
         ${kpi('fa-handshake', 'Ventes', nb(somme('ventes')), eur(somme('montant')))}
-        ${kpi('fa-coins', 'Commissions dues', eur(somme('commission_due')), somme('commission_attente') ? `${eur(somme('commission_attente'))} en attente de paiement` : '20 % du HT des formations payées')}
+        ${kpi('fa-coins', 'Commissions à payer', eur(suivi.ambassadeurs.reduce((t, a) => t + a.a_payer, 0)), `${eur(suivi.ambassadeurs.reduce((t, a) => t + a.en_attente, 0))} en attente`)}
       </div>
+      ${blocAmbassadeurs(suivi)}
       <div class="bo-carte">
         <div class="bo-carte__tete"><h2>Affiliés <small>${vus.length}</small></h2>
           <div class="aff-actions">
@@ -1352,13 +1399,40 @@
             <td class="num chiffre">${nb(a.clics)}</td><td class="num chiffre">${nb(a.candidatures)}</td><td class="num chiffre">${nb(a.ventes)}</td><td class="num chiffre">${a.montant ? eur(a.montant) : ''}</td><td class="num chiffre">${a.commission_due ? `<b>${eur(a.commission_due)}</b>` : ''}${a.commission_attente ? `<small class="aff-sous">${eur(a.commission_attente)} en attente</small>` : ''}</td>
             <td><button type="button" class="bo-btn bo-btn--fantome" data-aff-actif="${a.id}" data-valeur="${a.actif ? '0' : '1'}">${a.actif ? 'Désactiver' : 'Réactiver'}</button></td></tr>`).join('')}
         </tbody></table></div>` : `<p class="bo-vide">${tous.length ? 'Aucun affilié ne correspond.' : 'Aucun lien pour l instant. « Liens des membres » en crée un pour chaque membre ; « Affilié extérieur » pour une personne hors club.'}</p>`}
-        <p class="bo-source">Le lien mène au questionnaire. Une candidature venue d'un lien est attribuée à son affilié et l'alerte « Candidature de … » le précise ; une vente est attribuée quand l'e-mail de la commande est celui de la candidature. Commission : 20 % du montant hors taxes (TTC / 1,2) de la formation, due une fois la formation payée ; « en attente » pour un paiement en plusieurs fois pas encore soldé ; rien sur un présentiel. Aucun traceur chez le visiteur : quelqu'un qui revient plus tard par l'accueil n'est plus attribué. Un lien désactivé mène toujours au questionnaire, sans rien compter.</p>
+        <p class="bo-source">Le lien mène au questionnaire. Une candidature venue d'un lien est attribuée à son affilié et l'alerte « Candidature de … » le précise ; une vente est attribuée quand l'e-mail de la commande est celui de la candidature. La commission suit chaque paiement encaissé, le détail est dans « Ambassadeurs ». Aucun traceur chez le visiteur : quelqu'un qui revient plus tard par l'accueil n'est plus attribué. Un lien désactivé mène toujours au questionnaire, sans rien compter.</p>
       </div>`;
   };
   document.addEventListener('click', async (e) => {
     if (_ecranCourant !== 'ventes/affiliation') return;
     const b = e.target.closest('button'); if (!b) return;
     try {
+      if (b.dataset.ambOuvrir) { const i = Number(b.dataset.ambOuvrir); if (_amb.ouverts.has(i)) _amb.ouverts.delete(i); else _amb.ouverts.add(i); return CHARGEURS['ventes/affiliation'](); }
+      if (b.matches('[data-amb-reglages]')) { _amb.reglages = !_amb.reglages; return CHARGEURS['ventes/affiliation'](); }
+      if (b.dataset.ambFacture) {
+        const w = window.open('', '_blank'); // dans le geste, sinon le navigateur bloque l onglet
+        try { const r = await AFF('suivi_facture', { id: Number(b.dataset.ambFacture) }); if (r.exemple) { if (w) w.close(); return dire('Aperçu, il n’y a pas de vraie facture à ouvrir.'); } if (w) { w.opener = null; w.location.href = r.lien; } }
+        catch (err) { if (w) w.close(); throw err; }
+        return;
+      }
+      if (b.dataset.ambDeduire) {
+        if (!window.confirm(`Déduire ${b.dataset.montant} des prochaines mensualités de ${b.dataset.nom} ? Stripe retire la somme de ses prochains prélèvements.`)) return;
+        b.disabled = true;
+        try { const r = await AFF('suivi_deduire', { id: Number(b.dataset.ambDeduire) }); _cache.set('ambassadeurs', r); dire(r.exemple ? 'Aperçu, rien n’est enregistré.' : 'Déduction enregistrée chez Stripe.'); }
+        catch (err) { _cache.delete('ambassadeurs'); dire(err.message, 'error'); } // le montant a pu être corrigé : on relit
+        _cache.delete('affiliation');
+        return CHARGEURS['ventes/affiliation']();
+      }
+      if (b.dataset.ambVerser || b.dataset.ambAnnuler) {
+        const verser = !!b.dataset.ambVerser; const id = Number(b.dataset.ambVerser || b.dataset.ambAnnuler);
+        const date = verser ? document.querySelector(`[data-amb-date="${id}"]`).value : '';
+        if (verser && !date) return dire('Donne la date du virement.', 'error');
+        if (!window.confirm(verser ? `Marquer ${b.dataset.montant} comme versés à ${b.dataset.nom} le ${jourFr(date)} ? Aucun virement ne part d ici.` : `Annuler le versement de ${b.dataset.montant} à ${b.dataset.nom} ? La facture redeviendra à payer.`)) return;
+        b.disabled = true;
+        const r = await AFF(verser ? 'suivi_verser' : 'suivi_annuler', { id, date });
+        _cache.set('ambassadeurs', r); _cache.delete('affiliation');
+        dire(r.exemple ? 'Aperçu, rien n’est enregistré.' : verser ? 'Versement noté.' : 'Versement annulé.');
+        return CHARGEURS['ventes/affiliation']();
+      }
       if (b.matches('[data-aff-copier]')) { await navigator.clipboard.writeText(b.dataset.affCopier); return dire('Lien copié.'); }
       if (b.matches('[data-aff-nouveau]')) { _aff.creation = true; await CHARGEURS['ventes/affiliation'](); const n = document.querySelector('[data-aff-form] [name="nom"]'); if (n) n.focus(); return; }
       if (b.matches('[data-aff-annuler]')) { _aff.creation = false; return CHARGEURS['ventes/affiliation'](); }
@@ -1396,6 +1470,14 @@
         _cache.delete('affiliation'); return CHARGEURS['ventes/affiliation']();
       }
     } catch (err) { b.disabled = false; dire(err.message, 'error'); }
+  });
+  document.addEventListener('submit', async (e) => {
+    const f = e.target.closest && e.target.closest('[data-amb-form]'); if (!f) return;
+    e.preventDefault();
+    const v = Object.fromEntries([...new FormData(f).entries()].map(([k, x]) => [k, k.startsWith('taux') ? Math.round(Number(x) * 10) / 1000 : Number(x)]));
+    const btn = f.querySelector('[type="submit"]'); btn.disabled = true;
+    try { const r = await AFF('suivi_reglages', { reglages: v }); _cache.set('ambassadeurs', r); _amb.reglages = false; dire(r.exemple ? 'Aperçu, rien n’est enregistré.' : 'Réglages enregistrés.'); return CHARGEURS['ventes/affiliation'](); }
+    catch (err) { btn.disabled = false; dire(err.message, 'error'); }
   });
   document.addEventListener('submit', async (e) => {
     const f = e.target.closest && e.target.closest('[data-aff-form]'); if (!f) return;

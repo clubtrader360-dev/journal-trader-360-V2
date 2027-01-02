@@ -4565,7 +4565,7 @@
   ],
   "variantes": {
    "ambassadeur": {
-    "valide": false,
+    "valide": true,
     "communes": [
      "q09-1",
      "q09-2",
