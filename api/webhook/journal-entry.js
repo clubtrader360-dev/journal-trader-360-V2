@@ -691,7 +691,7 @@ async function handleNotesMembres(req, res) {
   let photo = null;
   if (String((req.query && req.query.photo) || '') === '1') photo = await photographier(sb, r.classement);
   const ligne = (x) => ({ email: x.email, nom: x.complet || x.nom, rang: x.rang || null, pause: !!x.pause, note: x.note, travail: x.travail, profil: x.profil, plafond: x.plafond, points: x.points, au: x.au });
-  return res.status(200).json({ ok: true, genere_le: new Date().toISOString(), le: r.le, entraide_le: r.entraide_le, poids: r.poids, alertes: r.alertes, photo, sans_note: r.sans_note, notes: [...r.classement, ...r.en_pause].map(ligne) });
+  return res.status(200).json({ ok: true, genere_le: new Date().toISOString(), le: r.le, entraide_le: r.entraide_le, poids: r.poids, alertes: r.alertes, photo, sans_note: r.sans_note, depart: r.depart, remise_a_zero: r.remise_a_zero, notes: [...r.classement, ...r.en_pause].map(ligne) });
 }
 
 // ========================================
