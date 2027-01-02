@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Positions by Trader 360",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Met dans la case quantité de Tradovate le nombre de contrats calculé par l'outil Positions by Trader 360.",
   "minimum_chrome_version": "111",
   "icons": {

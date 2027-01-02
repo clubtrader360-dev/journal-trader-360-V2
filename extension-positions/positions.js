@@ -32,7 +32,7 @@
 (function () {
     "use strict";
 
-    var VERSION = "0.3.3";
+    var VERSION = "0.3.4";
     try {
         VERSION = chrome.runtime.getManifest().version;
     } catch (err) {
@@ -55,6 +55,7 @@
         actif: true,
         place: null, // place du bandeau choisie a la souris { x, y }
         taille: 1, // taille du bandeau, de 0.7 a 2, avec les boutons moins et plus
+        dom: false, // remplir aussi la case du DOM, au choix dans les réglages, OFF au départ
         reduit: false, // bandeau reduit au logo, un clic le rouvre
         deplie: false, // rouvert quelques secondes pour une alerte alors qu'il est reduit
         parDessin: {}, // numero du dessin -> { sig, ne, n }
@@ -472,13 +473,24 @@
             }
             var voulu = String(p.contrats);
             ecrireQuantite(champ, voulu);
-            noter(force ? "pose (2 clics)" : "pose", resume(p));
+            var doms = lesDom(p.nom, mod).map(function (d) {
+                var c = caseDom(d);
+                if (c) ecrireQuantite(c, voulu);
+                return c;
+            });
+            noter(force ? "pose (2 clics)" : "pose", resume(p) + (doms.length ? " dom x" + doms.length : ""));
             setTimeout(function () {
-                if (champ.value === voulu) {
-                    dire("Quantité posée : " + voulu + " " + p.nom + " · " + p.sens + " " + p.entree + " · stop " + p.stop, false);
-                } else {
-                    dire("Quantité NON posée. Tape " + voulu + " toi-même.", true);
+                var domRate = doms.some(function (c) {
+                    return !c || c.value !== voulu;
+                });
+                if (champ.value !== voulu) {
+                    dire("Quantité NON posée. Tape " + voulu + " toi-même" + (doms.length && !domRate ? ", le DOM est bon." : "."), true);
                     noter("non posee", resume(p));
+                } else if (domRate) {
+                    dire("Quantité posée : " + voulu + " " + p.nom + ". DOM " + p.nom + " NON posé, tape " + voulu + " toi-même.", true);
+                    noter("dom non pose", resume(p));
+                } else {
+                    dire("Quantité posée : " + voulu + " " + p.nom + (doms.length ? ", DOM compris" : "") + " · " + p.sens + " " + p.entree + " · stop " + p.stop, false);
                 }
             }, 300);
         } catch (err) {
@@ -489,6 +501,28 @@
     function caseQuantite(mod) {
         var cases = mod.querySelectorAll(".header .select-input.combobox input.form-control");
         return cases.length === 1 ? cases[0] : null;
+    }
+
+    // Le DOM a sa propre case. Le flux de ticks porte la même classe mais n'a pas de case : il est ignoré.
+    function caseDom(mod) {
+        var cases = mod.querySelectorAll('[data-testid="dom-order-qty"] .select-input.combobox input.form-control');
+        return cases.length === 1 ? cases[0] : null;
+    }
+
+    // Les DOM affichés de ce contrat, à la même échéance que le graphique du dessin. Rien si l'option est sur OFF.
+    function lesDom(nom, mod) {
+        if (!etat.dom) return [];
+        var ech = echeanceDe(mod);
+        return [].filter.call(document.querySelectorAll(".module.module-dom"), function (d) {
+            return d.querySelector('[data-testid="dom-order-qty"]') && symboleDe(d) === nom && echeanceDe(d) === ech && !cache(d);
+        });
+    }
+
+    function echeanceDe(mod) {
+        // ESH7 -> H7
+        var sym = mod ? mod.querySelector('[data-testid="contract-symbol"]') : null;
+        var t = String(sym ? sym.textContent : "").trim();
+        return t.slice(racineContrat(t).length);
     }
 
     function ecrireQuantite(champ, voulu) {
@@ -526,6 +560,11 @@
         for (var i = 0; i < tous.length; i++) {
             if (tous[i] !== mod && symboleDe(tous[i]) === autre && !cache(tous[i])) cibles.push({ mod: tous[i], nom: autre });
         }
+        ["ES", "MES"].forEach(function (nom) {
+            lesDom(nom, mod).forEach(function (d) {
+                cibles.push({ mod: d, nom: nom, dom: true });
+            });
+        });
         var faits = [];
         var problemes = [];
         ["ES", "MES"].forEach(function (nom) {
@@ -534,31 +573,37 @@
                 return c.nom === nom;
             });
             if (n < 1) {
-                if (ici.length) problemes.push("0 " + nom + " : ne prends pas de trade " + nom + ", sa case n'a pas changé");
+                var avecDom = ici.some(function (c) {
+                    return c.dom;
+                });
+                if (ici.length) problemes.push("0 " + nom + " : ne prends pas de trade " + nom + ", sa case " + (avecDom ? "et son DOM n'ont" : "n'a") + " pas changé");
                 return;
             }
             if (!ici.length) {
-                problemes.push("Pas de graphique " + nom + " affiché, il manque " + n + " " + nom);
+                problemes.push("Pas de graphique " + (etat.dom ? "ni de DOM " : "") + nom + " affiché, il manque " + n + " " + nom);
                 return;
             }
             ici.forEach(function (c) {
-                var champ = caseQuantite(c.mod);
+                var champ = c.dom ? caseDom(c.mod) : caseQuantite(c.mod);
                 if (!champ) {
-                    problemes.push("Case " + nom + " introuvable, tape " + n + " toi-même");
+                    problemes.push((c.dom ? "Case du DOM " : "Case ") + nom + " introuvable, tape " + n + " toi-même");
                     return;
                 }
                 ecrireQuantite(champ, String(n));
-                faits.push({ champ: champ, voulu: String(n), nom: nom });
+                faits.push({ champ: champ, voulu: String(n), nom: nom, dom: !!c.dom });
             });
         });
         noter(force ? "pose deux (2 clics)" : "pose deux", resume(p) + " ES" + p.deux.ES + " MES" + p.deux.MES + " x" + faits.length);
         setTimeout(function () {
             var ok = [];
             faits.forEach(function (f) {
-                if (f.champ.value !== f.voulu) problemes.push("Case " + f.nom + " NON posée, tape " + f.voulu + " toi-même");
+                if (f.champ.value !== f.voulu) problemes.push((f.dom ? "Case du DOM " : "Case ") + f.nom + " NON posée, tape " + f.voulu + " toi-même");
                 else if (ok.indexOf(f.voulu + " " + f.nom) < 0) ok.push(f.voulu + " " + f.nom);
             });
-            var texte = ok.length ? "Quantité posée : " + ok.join(" et ") : "";
+            var dom = faits.some(function (f) {
+                return f.dom && f.champ.value === f.voulu;
+            });
+            var texte = ok.length ? "Quantité posée : " + ok.join(" et ") + (dom ? ", DOM compris" : "") : "";
             if (problemes.length) {
                 dire((texte ? texte + ". " : "") + problemes.join(". ") + ".", true);
                 noter("deux, probleme", problemes.join(" / "));
@@ -874,18 +919,38 @@
         var bouton = document.createElement("button");
         bouton.type = "button";
         bouton.id = "positions-360-onoff";
-        function peindre() {
-            bouton.textContent = etat.actif ? "ON" : "OFF";
-            bouton.style.cssText =
+        function peindre(b, oui) {
+            b.textContent = oui ? "ON" : "OFF";
+            b.style.cssText =
                 "cursor:pointer;border-radius:12px;padding:2px 14px;font:inherit;font-weight:600;border:1px solid " +
-                (etat.actif ? "#d4af37;background:#d4af37;color:#0b0b0b;" : "#8a8a8a;background:#0b0b0b;color:#8a8a8a;");
+                (oui ? "#d4af37;background:#d4af37;color:#0b0b0b;" : "#8a8a8a;background:#0b0b0b;color:#8a8a8a;");
         }
-        peindre();
+        peindre(bouton, etat.actif);
         bouton.addEventListener("click", function (ev) {
             ev.stopPropagation();
             basculer();
-            peindre();
+            peindre(bouton, etat.actif);
         });
+        var ligneDom = document.createElement("div");
+        ligneDom.style.cssText = ligne.style.cssText + "margin-top:8px;";
+        var nomDom = document.createElement("span");
+        nomDom.textContent = "Remplir aussi le DOM";
+        var boutonDom = document.createElement("button");
+        boutonDom.type = "button";
+        boutonDom.id = "positions-360-dom";
+        peindre(boutonDom, etat.dom);
+        boutonDom.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            etat.dom = !etat.dom;
+            garder({ pos360Dom: etat.dom });
+            noter("DOM " + (etat.dom ? "ON" : "OFF"), "");
+            peindre(boutonDom, etat.dom);
+        });
+        ligneDom.appendChild(nomDom);
+        ligneDom.appendChild(boutonDom);
+        var avisDom = document.createElement("div");
+        avisDom.textContent = "Dans le DOM, un clic envoie l'ordre. Lis sa case avant.";
+        avisDom.style.cssText = "color:#8a8a8a;margin-top:2px;";
         ligne.appendChild(nom);
         ligne.appendChild(bouton);
         var info = document.createElement("div");
@@ -907,6 +972,8 @@
         compte.style.cssText = "color:#8a8a8a;margin-top:8px;";
         panneau.appendChild(titre);
         panneau.appendChild(ligne);
+        panneau.appendChild(ligneDom);
+        panneau.appendChild(avisDom);
         panneau.appendChild(compte);
         panneau.appendChild(info);
         panneau.appendChild(fermer);
@@ -978,11 +1045,12 @@
         window.addEventListener("resize", appliquerPlace, false);
         setInterval(viderJournal, 700);
         try {
-            chrome.storage.local.get({ pos360Actif: true, pos360Place: null, pos360Taille: 1, pos360Reduit: false }, function (v) {
+            chrome.storage.local.get({ pos360Actif: true, pos360Place: null, pos360Taille: 1, pos360Reduit: false, pos360Dom: false }, function (v) {
                 etat.actif = !!(v && v.pos360Actif);
                 etat.place = v && v.pos360Place ? v.pos360Place : null;
                 etat.taille = lireTaille(v && v.pos360Taille);
                 etat.reduit = !!(v && v.pos360Reduit);
+                etat.dom = !!(v && v.pos360Dom);
                 majBandeau();
                 mettreEnForme();
             });
