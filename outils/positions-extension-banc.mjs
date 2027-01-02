@@ -132,12 +132,17 @@ ok(man.manifest_version === 3 && man.name === 'Positions by Trader 360' && man.d
 ok(JSON.stringify(man.permissions) === '["storage"]' && !man.host_permissions && !man.optional_permissions && !man.action, 'M1 un seul droit');
 ok(JSON.stringify(man.web_accessible_resources) === '[{"resources":["icone-128.png"],"matches":["https://trader.tradovate.com/*"]}]', 'M1 Tradovate ne voit que le logo, pour le bandeau réduit');
 const par = Object.fromEntries(man.content_scripts.map((c) => [c.js.join('+'), c.matches.slice().sort().join(' ')]));
-ok(Object.keys(par).length === 2 && par['positions.js'] === 'https://trader.tradovate.com/*' && par['membre.js'] === 'https://journal-trader-360-v2-git-preview-trader-360s-projects.vercel.app/* https://journaltrader360.fr/* https://www.journaltrader360.fr/*', 'M1 deux sites');
-ok(man.content_scripts.every((c) => !c.world && c.js.every((f) => fs.existsSync(new URL(f, ici)))) && Object.values(man.icons).every((f) => fs.existsSync(new URL(f, ici))), 'M1 tous les fichiers existent');
+ok(Object.keys(par).length === 3 && par['tpsl.js'] === 'https://trader.tradovate.com/*' && par['positions.js'] === 'https://trader.tradovate.com/*' && par['membre.js'] === 'https://journal-trader-360-v2-git-preview-trader-360s-projects.vercel.app/* https://journaltrader360.fr/* https://www.journaltrader360.fr/*', 'M1 deux sites');
+ok(man.content_scripts.every((c) => (c.js[0] === 'tpsl.js' ? c.world === 'MAIN' : !c.world) && c.js.every((f) => fs.existsSync(new URL(f, ici)))) && Object.values(man.icons).every((f) => fs.existsSync(new URL(f, ici))), 'M1 tous les fichiers existent');
 const imp = new URL('../extension-tradovate/', import.meta.url);
 ok(fs.readdirSync(imp).every((f) => !/positions|membre/.test(f) && (/\.png$/.test(f) || !/pos360/i.test(fs.readFileSync(new URL(f, imp), 'utf8')))), 'M2 rien de Positions dans l extension d import');
 const code = lire('positions.js');
 ok(/var DEMO_SEULEMENT = true;/.test(code), 'M1 écrit sur compte DEMO seulement');
 ok(!/\.click\(|new (Mouse|Pointer|Keyboard)Event|fetch\(|XMLHttpRequest|eval\(|innerHTML/.test(code), 'M1 positions.js ne clique pas, n appelle aucun serveur, n injecte rien');
+// tpsl.js tourne dans la page de Tradovate : il ne change que le TP/SL du module, sur demande de positions.js
+const tp = lire('tpsl.js');
+ok(!/\.click\(|new (Mouse|Pointer|Keyboard)Event|fetch\(|XMLHttpRequest|eval\(|innerHTML|localStorage|cookie|password|placeOrder|placeOSO|orderStore/i.test(tp), 'M3 tpsl.js ne clique pas, ne passe aucun ordre, n appelle aucun serveur');
+ok((tp.match(/onConfigChanged\(/g) || []).length === 1 && /multibracketConfig: mb/.test(tp), 'M3 tpsl.js écrit un seul réglage, le TP/SL');
+ok(/var TPSL_DEMO_SEULEMENT = true;/.test(code) && /tpsl: false,/.test(code) && /pos360Tpsl: false/.test(code), 'M3 TP/SL sur compte DEMO seulement, OFF au départ');
 
 console.log('positions-extension-banc : ' + n + ' contrôles, tout passe');

@@ -32,7 +32,7 @@
 (function () {
     "use strict";
 
-    var VERSION = "0.3.4";
+    var VERSION = "0.3.5";
     try {
         VERSION = chrome.runtime.getManifest().version;
     } catch (err) {
@@ -55,6 +55,7 @@
         actif: true,
         place: null, // place du bandeau choisie a la souris { x, y }
         taille: 1, // taille du bandeau, de 0.7 a 2, avec les boutons moins et plus
+        tpsl: false, // régler aussi le TP/SL à la distance du dessin, au choix dans les réglages, OFF au départ
         dom: false, // remplir aussi la case du DOM, au choix dans les réglages, OFF au départ
         reduit: false, // bandeau reduit au logo, un clic le rouvre
         deplie: false, // rouvert quelques secondes pour une alerte alors qu'il est reduit
@@ -159,6 +160,7 @@
                 sens: c[4],
                 entree: String(c[5]).slice(0, 12),
                 stop: String(c[6]).slice(0, 12),
+                objectif: String(c[7] || "").slice(0, 12),
                 deux: lireDeux(c[9]),
                 signature: it.key
             };
@@ -473,8 +475,10 @@
             }
             var voulu = String(p.contrats);
             ecrireQuantite(champ, voulu);
+            var cibles = [{ mod: mod, nom: p.nom }];
             var doms = lesDom(p.nom, mod).map(function (d) {
                 var c = caseDom(d);
+                cibles.push({ mod: d, nom: p.nom, dom: true });
                 if (c) ecrireQuantite(c, voulu);
                 return c;
             });
@@ -484,13 +488,13 @@
                     return !c || c.value !== voulu;
                 });
                 if (champ.value !== voulu) {
-                    dire("Quantité NON posée. Tape " + voulu + " toi-même" + (doms.length && !domRate ? ", le DOM est bon." : "."), true);
                     noter("non posee", resume(p));
+                    conclure(p, "", ["Quantité NON posée. Tape " + voulu + " toi-même" + (doms.length && !domRate ? ", le DOM est bon" : "")], cibles);
                 } else if (domRate) {
-                    dire("Quantité posée : " + voulu + " " + p.nom + ". DOM " + p.nom + " NON posé, tape " + voulu + " toi-même.", true);
                     noter("dom non pose", resume(p));
+                    conclure(p, "Quantité posée : " + voulu + " " + p.nom, ["DOM " + p.nom + " NON posé, tape " + voulu + " toi-même"], cibles);
                 } else {
-                    dire("Quantité posée : " + voulu + " " + p.nom + (doms.length ? ", DOM compris" : "") + " · " + p.sens + " " + p.entree + " · stop " + p.stop, false);
+                    conclure(p, "Quantité posée : " + voulu + " " + p.nom + (doms.length ? ", DOM compris" : ""), [], cibles);
                 }
             }, 300);
         } catch (err) {
@@ -501,6 +505,96 @@
     function caseQuantite(mod) {
         var cases = mod.querySelectorAll(".header .select-input.combobox input.form-control");
         return cases.length === 1 ? cases[0] : null;
+    }
+
+    // Dit ce qui est posé, après avoir réglé le TP/SL si l'option est sur ON.
+    function conclure(p, texte, problemes, cibles) {
+        reglerTpsl(p, cibles, function (fait, ennuis) {
+            var soucis = problemes.concat(ennuis);
+            var debut = [texte, fait].filter(Boolean);
+            if (soucis.length) {
+                dire(debut.concat(soucis).join(". ") + ".", true);
+            } else {
+                dire(texte + " · " + p.sens + " " + p.entree + " · stop " + p.stop + (fait ? " · " + fait : ""), false);
+            }
+        });
+    }
+
+    var TPSL_DEMO_SEULEMENT = true; // tant que l'essai d'Emmanuel n'est pas fait
+    var nbTpsl = 0;
+
+    // Passe la main à tpsl.js, qui tourne dans la page. Il répond pour chaque module, sans réponse = non réglé.
+    function demanderTpsl(cibles, ordre, suite) {
+        var id = "t" + ++nbTpsl + "-" + Date.now();
+        var rep = null;
+        function recu(ev) {
+            try {
+                var d = JSON.parse(ev.detail);
+                if (d && d.id === id && Array.isArray(d.res)) rep = d.res;
+            } catch (err) {
+                /* pas pour nous */
+            }
+        }
+        cibles.forEach(function (c, i) {
+            c.mod.setAttribute("data-pos360-tpsl", id + "-" + i);
+        });
+        ordre.id = id;
+        ordre.n = cibles.length;
+        document.addEventListener("pos360-tpsl-rep", recu);
+        document.dispatchEvent(new CustomEvent("pos360-tpsl", { detail: JSON.stringify(ordre) }));
+        setTimeout(function () {
+            document.removeEventListener("pos360-tpsl-rep", recu);
+            cibles.forEach(function (c) {
+                if (String(c.mod.getAttribute("data-pos360-tpsl")).indexOf(id) === 0) c.mod.removeAttribute("data-pos360-tpsl");
+            });
+            suite(rep);
+        }, 500);
+    }
+
+    function reglerTpsl(p, cibles, suite) {
+        if (!etat.tpsl || !cibles.length) return suite("", []);
+        if (TPSL_DEMO_SEULEMENT && !compteDemo()) return suite("", ["TP/SL non réglé, compte DEMO seulement pour l'instant"]);
+        var sens = p.sens === "Achat" ? 1 : -1;
+        var stop = (parseFloat(p.entree) - parseFloat(p.stop)) * sens;
+        var obj = p.objectif ? (parseFloat(p.objectif) - parseFloat(p.entree)) * sens : null;
+        if (!(stop > 0) || (obj !== null && !(obj > 0))) return suite("", ["TP/SL non réglé, regarde ton stop et ton objectif"]);
+        demanderTpsl(cibles, { stop: stop, obj: obj }, function (rep) {
+            var valeurs = "stop " + stop.toFixed(2) + (obj === null ? "" : " et objectif " + obj.toFixed(2));
+            var ennuis = [];
+            var faits = 0;
+            cibles.forEach(function (c, i) {
+                var raison = rep ? rep[i] : "sansReponse";
+                var ou = "TP/SL " + (c.dom ? "du DOM " : "") + c.nom;
+                var dit = {
+                    eteint: ou + " éteint, non réglé",
+                    plusieurs: ou + " à plusieurs sorties, non réglé",
+                    unite: ou + " pas en ticks, non réglé",
+                    sansStop: ou + " sans stop, non réglé"
+                };
+                if (raison === "") faits++;
+                else ennuis.push(dit[raison] || ou + " NON réglé, mets " + valeurs + " toi-même");
+            });
+            noter("tpsl", valeurs + " x" + faits + (ennuis.length ? " / " + JSON.stringify(rep) : ""));
+            suite(faits ? "TP/SL réglé, " + valeurs : "", ennuis);
+        });
+    }
+
+    // Option remise sur OFF : chaque module retrouve les valeurs de son TP/SL enregistré.
+    function rendreTpsl() {
+        var cibles = [].map.call(document.querySelectorAll(".module.chart, .module.module-dom"), function (m) {
+            return { mod: m };
+        });
+        cibles = cibles.filter(function (c) {
+            return c.mod.querySelector('[data-testid="simple-tpsl-bracket-dropdown"]');
+        });
+        if (!cibles.length) return;
+        demanderTpsl(cibles, { rendre: true }, function (rep) {
+            var ok = rep && rep.every(function (x) {
+                return x === "";
+            });
+            noter("tpsl rendu", JSON.stringify(rep));
+            dire(ok ? "Tes TP/SL enregistrés sont remis." : "TP/SL à remettre toi-même, choisis ton réglage dans le menu TP/SL.", !ok);
+        });
     }
 
     // Le DOM a sa propre case. Le flux de ticks porte la même classe mais n'a pas de case : il est ignoré.
@@ -604,12 +698,15 @@
                 return f.dom && f.champ.value === f.voulu;
             });
             var texte = ok.length ? "Quantité posée : " + ok.join(" et ") + (dom ? ", DOM compris" : "") : "";
-            if (problemes.length) {
-                dire((texte ? texte + ". " : "") + problemes.join(". ") + ".", true);
-                noter("deux, probleme", problemes.join(" / "));
-            } else {
-                dire(texte + " · " + p.sens + " " + p.entree + " · stop " + p.stop, false);
-            }
+            if (problemes.length) noter("deux, probleme", problemes.join(" / "));
+            conclure(
+                p,
+                texte,
+                problemes,
+                cibles.filter(function (c) {
+                    return p.deux[c.nom] >= 1;
+                })
+            );
         }, 300);
     }
 
@@ -953,6 +1050,27 @@
         avisDom.style.cssText = "color:#8a8a8a;margin-top:2px;";
         ligne.appendChild(nom);
         ligne.appendChild(bouton);
+        var ligneTpsl = document.createElement("div");
+        ligneTpsl.style.cssText = ligneDom.style.cssText;
+        var nomTpsl = document.createElement("span");
+        nomTpsl.textContent = "Régler aussi le TP/SL";
+        var boutonTpsl = document.createElement("button");
+        boutonTpsl.type = "button";
+        boutonTpsl.id = "positions-360-tpsl";
+        peindre(boutonTpsl, etat.tpsl);
+        boutonTpsl.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            etat.tpsl = !etat.tpsl;
+            garder({ pos360Tpsl: etat.tpsl });
+            noter("TPSL " + (etat.tpsl ? "ON" : "OFF"), "");
+            peindre(boutonTpsl, etat.tpsl);
+            if (!etat.tpsl) rendreTpsl();
+        });
+        ligneTpsl.appendChild(nomTpsl);
+        ligneTpsl.appendChild(boutonTpsl);
+        var avisTpsl = document.createElement("div");
+        avisTpsl.textContent = "Distances de ton dessin. Sur OFF, tes TP/SL enregistrés reviennent.";
+        avisTpsl.style.cssText = avisDom.style.cssText;
         var info = document.createElement("div");
         info.textContent = (DEMO_SEULEMENT ? "Écrit sur compte DEMO seulement" : "Écrit sur tous les comptes") + " · v" + VERSION;
         info.style.cssText = "color:#8a8a8a;margin-top:2px;";
@@ -974,6 +1092,8 @@
         panneau.appendChild(ligne);
         panneau.appendChild(ligneDom);
         panneau.appendChild(avisDom);
+        panneau.appendChild(ligneTpsl);
+        panneau.appendChild(avisTpsl);
         panneau.appendChild(compte);
         panneau.appendChild(info);
         panneau.appendChild(fermer);
@@ -1045,12 +1165,13 @@
         window.addEventListener("resize", appliquerPlace, false);
         setInterval(viderJournal, 700);
         try {
-            chrome.storage.local.get({ pos360Actif: true, pos360Place: null, pos360Taille: 1, pos360Reduit: false, pos360Dom: false }, function (v) {
+            chrome.storage.local.get({ pos360Actif: true, pos360Place: null, pos360Taille: 1, pos360Reduit: false, pos360Dom: false, pos360Tpsl: false }, function (v) {
                 etat.actif = !!(v && v.pos360Actif);
                 etat.place = v && v.pos360Place ? v.pos360Place : null;
                 etat.taille = lireTaille(v && v.pos360Taille);
                 etat.reduit = !!(v && v.pos360Reduit);
                 etat.dom = !!(v && v.pos360Dom);
+                etat.tpsl = !!(v && v.pos360Tpsl);
                 majBandeau();
                 mettreEnForme();
             });
