@@ -1,18 +1,22 @@
 // ========================================
 // LA NOTE DES MEMBRES, sur 100. Décisions de Manu du 23/12/2026 (15h14) et du 27/12/2026.
-// En service le lundi 04/01/2027 (Manu, 31/12/2026, 12h34). ⛔ SEUL calcul de la note : le tableur, le podium du
+// En service le samedi 02/01/2027 (Manu, 02/01/2027, 16h19 ; prévue d abord le 04/01). ⛔ SEUL calcul de la note : le tableur, le podium du
 // samedi et le salon Podiums la lisent (?action=notes-membres et podium_tableur), aucun ne la recalcule.
 //
 //   note finale = note de travail (sur 100) x plafond du profil
 //   plafonds : ne trade pas 0, démo 20, challenge 50, financé 75, financé avec payout de moins de 30 jours 100
 //   profil   : le compte vraiment tradé sur les 20 derniers jours de bourse, pas le compte déclaré
 //   pause    : le membre garde sa dernière note, donc celle calculée à son dernier jour tradé
+//   départ   : rien de 2026 ne compte (Manu, 02/01/2027, 16h19). Trades, journal, checklists, lives, payouts et frais
+//              sont lus à partir du 01/01/2027. La formation, la certification, les parrainages et le témoignage sont des
+//              acquis, ils restent.
 // ========================================
 import { computeT360Score } from './t360-score.js';
 const { T360Tenue } = globalThis;
 
 export const POIDS = { tenue: 35, scoring: 20, formation: 13, lives: 10, entraide: 8, ambassadeur: 7, temoignage: 5, compta: 2 };
 export const PLAFONDS = { aucun: 0, demo: 20, challenge: 50, finance: 75, finance_payout: 100 };
+export const DEPART = '2027-01-01';
 export const SEUILS = { jours: 20, journal: 12, trades: 15, scoring: 70, lives: 8, payout: 30, compta: 90, parrainages: 2 };
 
 const JOUR = 86400000;
@@ -40,13 +44,13 @@ export function nombre(v) {
  *       modules (nombre de modules réussis), certifie, entraide (sur 10), parrainages, temoignage (0 à 1) }
  * nbModules : modules à quiz de la formation, certification exclue.
  */
-export function noteMembre(m, aujourdhui, nbModules, poids = POIDS) {
-  const tous = (m.trades || []).filter((t) => jour(t.trade_date) && jour(t.trade_date) <= aujourdhui);
+export function noteMembre(m, aujourdhui, nbModules, poids = POIDS, depart = DEPART) {
+  const tous = (m.trades || []).filter((t) => jour(t.trade_date) >= depart && jour(t.trade_date) <= aujourdhui);
   const dernier = tous.reduce((d, t) => (jour(t.trade_date) > d ? jour(t.trade_date) : d), '');
   const fin = m.pause && dernier ? dernier : aujourdhui;
-  const debut = debutFenetre(fin);
+  const fenetre = debutFenetre(fin), debut = fenetre > depart ? fenetre : depart;
   const dedans = (d) => jour(d) >= debut && jour(d) <= fin;
-  const depuis = (l, n) => (l || []).some((d) => jour(d) <= fin && ms(fin) - ms(jour(d)) < n * JOUR);
+  const depuis = (l, n) => (l || []).some((d) => jour(d) >= depart && jour(d) <= fin && ms(fin) - ms(jour(d)) < n * JOUR);
 
   // Triés : la perte maximale du scoring dépend de l ordre des trades.
   const trades = tous.filter((t) => dedans(t.trade_date))

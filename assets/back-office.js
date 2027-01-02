@@ -229,7 +229,7 @@
     CHARGEURS['academie/evaluations']();
   });
 
-  /* ══ ACADEMIE · NOTE DES MEMBRES (en service le 04/01/2027) : lecture seule, coachs seulement ═══ */
+  /* ══ ACADEMIE · NOTE DES MEMBRES (en service le 02/01/2027) : lecture seule, coachs seulement ═══ */
   const NOTE_COLS = [['tenue', 'Tenue du journal'], ['scoring', 'Scoring trader'], ['formation', 'Formation'], ['lives', 'Lives'], ['entraide', 'Entraide'], ['ambassadeur', 'Ambassadeur'], ['temoignage', 'Témoignage'], ['compta', 'Compta']];
   const NOTE_PROFILS = { demo: 'Démo', challenge: 'Challenge', finance: 'Financé', finance_payout: 'Financé, payout récent' };
   const jourMois = (d) => String(d || '').split('-').reverse().slice(0, 2).join('/');
@@ -245,7 +245,7 @@
         <div class="bo-enveloppe"><table class="bo-table bo-table--compact bo-note"><thead><tr><th class="num">Rang</th><th>Membre</th><th class="num">Note</th><th class="num">Travail</th>${NOTE_COLS.map(([k, t]) => `<th class="num">${t}<small>sur ${r.poids[k]}</small></th>`).join('')}</tr></thead><tbody>
           ${r.classement.map(ligne).join('')}${r.en_pause.length ? `<tr class="bo-note__pause"><td colspan="${4 + NOTE_COLS.length}">En pause, note gardée, hors classement (${nb(r.en_pause.length)})</td></tr>${r.en_pause.map(ligne).join('')}` : ''}
         </tbody></table></div>
-        <p class="bo-source">Note = travail sur 100 multiplié par le maximum du profil. Période de 20 jours de bourse jusqu'au ${jourMois(r.le)}. ${nb(r.sans_note)} membres à 0, sans trade sur la période.${r.entraide_le ? ` Entraide relevée le ${jourMois(r.entraide_le)}.` : ''}</p>
+        <p class="bo-source">Note = travail sur 100 multiplié par le maximum du profil. Période de 20 jours de bourse jusqu'au ${jourMois(r.le)}, sans rien compter avant le ${String(r.depart).split('-').reverse().join('/')}. ${nb(r.sans_note)} membres à 0, sans trade sur la période.${r.entraide_le ? ` Entraide relevée le ${jourMois(r.entraide_le)}.` : ''}</p>
       </div>`;
   };
 
