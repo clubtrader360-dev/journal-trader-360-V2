@@ -32,7 +32,7 @@
 (function () {
     "use strict";
 
-    var VERSION = "0.3.2";
+    var VERSION = "0.3.3";
     try {
         VERSION = chrome.runtime.getManifest().version;
     } catch (err) {
@@ -158,10 +158,21 @@
                 sens: c[4],
                 entree: String(c[5]).slice(0, 12),
                 stop: String(c[6]).slice(0, 12),
+                deux: lireDeux(c[9]),
                 signature: it.key
             };
         }
         return null;
+    }
+
+    // Outil v1.4, réglage « Repartir Sur Es Et Mes » : « ES:2,MES:8 », un risque réparti sur deux trades.
+    // Absent = un seul contrat, comme avant.
+    function lireDeux(champ) {
+        var m = /^ES:(\d{1,4}),MES:(\d{1,4})$/.exec(champ || "");
+        if (!m) return null;
+        var es = parseInt(m[1], 10);
+        var mes = parseInt(m[2], 10);
+        return es <= CONTRATS_MAX && mes <= CONTRATS_MAX ? { ES: es, MES: mes } : null;
     }
 
     function recevoir(e) {
@@ -434,6 +445,10 @@
             etat.derniereSignaturePosee = p.signature;
 
             var racine = symboleDe(mod);
+            if (p.deux && (racine === "ES" || racine === "MES")) {
+                poserDeux(p, mod, racine, force);
+                return;
+            }
             if (racine !== p.nom) {
                 dire("Outil réglé sur " + p.nom + ", graphique " + (racine || "?") + ". Quantité non changée.", true);
                 noter("mauvais contrat", resume(p));
@@ -449,20 +464,14 @@
                 noter("compte reel", resume(p));
                 return;
             }
-            var cases = mod.querySelectorAll(".header .select-input.combobox input.form-control");
-            if (cases.length !== 1) {
+            var champ = caseQuantite(mod);
+            if (!champ) {
                 dire("Case quantité introuvable. Tape " + p.contrats + " toi-même.", true);
                 noter("case introuvable", resume(p));
                 return;
             }
-            var champ = cases[0];
             var voulu = String(p.contrats);
-            if (champ.value !== voulu) {
-                var ecrire = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
-                ecrire.call(champ, voulu);
-                champ.dispatchEvent(new Event("input", { bubbles: true }));
-                champ.dispatchEvent(new Event("change", { bubbles: true }));
-            }
+            ecrireQuantite(champ, voulu);
             noter(force ? "pose (2 clics)" : "pose", resume(p));
             setTimeout(function () {
                 if (champ.value === voulu) {
@@ -477,6 +486,88 @@
         }
     }
 
+    function caseQuantite(mod) {
+        var cases = mod.querySelectorAll(".header .select-input.combobox input.form-control");
+        return cases.length === 1 ? cases[0] : null;
+    }
+
+    function ecrireQuantite(champ, voulu) {
+        if (champ.value === voulu) return;
+        var ecrire = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+        ecrire.call(champ, voulu);
+        champ.dispatchEvent(new Event("input", { bubbles: true }));
+        champ.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    function cache(el) {
+        for (var x = el; x && x.nodeType === 1; x = x.parentElement) {
+            if (window.getComputedStyle(x).display === "none") return true;
+        }
+        return false;
+    }
+
+    // Risque réparti : 2 ES sur le graphique ES et 8 MES sur le graphique MES, deux trades pris ensemble.
+    // Le graphique du dessin reçoit son nombre, et chaque graphique affiché de l'autre contrat le sien.
+    // 0 contrat = la case garde son ancien nombre, et le bandeau dit de ne pas prendre ce trade.
+    function poserDeux(p, mod, racine, force) {
+        if (DEMO_SEULEMENT && !compteDemo()) {
+            dire("Compte réel : quantité auto coupée (compte DEMO seulement). L'outil dit " + p.deux.ES + " ES et " + p.deux.MES + " MES.", true);
+            noter("compte reel", resume(p));
+            return;
+        }
+        if (p.deux.ES + p.deux.MES < 1) {
+            dire("0 contrat pour ce stop. Quantité non changée.", true);
+            noter("0 contrat", resume(p));
+            return;
+        }
+        var autre = racine === "ES" ? "MES" : "ES";
+        var cibles = [{ mod: mod, nom: racine }];
+        var tous = document.querySelectorAll(".module.chart");
+        for (var i = 0; i < tous.length; i++) {
+            if (tous[i] !== mod && symboleDe(tous[i]) === autre && !cache(tous[i])) cibles.push({ mod: tous[i], nom: autre });
+        }
+        var faits = [];
+        var problemes = [];
+        ["ES", "MES"].forEach(function (nom) {
+            var n = p.deux[nom];
+            var ici = cibles.filter(function (c) {
+                return c.nom === nom;
+            });
+            if (n < 1) {
+                if (ici.length) problemes.push("0 " + nom + " : ne prends pas de trade " + nom + ", sa case n'a pas changé");
+                return;
+            }
+            if (!ici.length) {
+                problemes.push("Pas de graphique " + nom + " affiché, il manque " + n + " " + nom);
+                return;
+            }
+            ici.forEach(function (c) {
+                var champ = caseQuantite(c.mod);
+                if (!champ) {
+                    problemes.push("Case " + nom + " introuvable, tape " + n + " toi-même");
+                    return;
+                }
+                ecrireQuantite(champ, String(n));
+                faits.push({ champ: champ, voulu: String(n), nom: nom });
+            });
+        });
+        noter(force ? "pose deux (2 clics)" : "pose deux", resume(p) + " ES" + p.deux.ES + " MES" + p.deux.MES + " x" + faits.length);
+        setTimeout(function () {
+            var ok = [];
+            faits.forEach(function (f) {
+                if (f.champ.value !== f.voulu) problemes.push("Case " + f.nom + " NON posée, tape " + f.voulu + " toi-même");
+                else if (ok.indexOf(f.voulu + " " + f.nom) < 0) ok.push(f.voulu + " " + f.nom);
+            });
+            var texte = ok.length ? "Quantité posée : " + ok.join(" et ") : "";
+            if (problemes.length) {
+                dire((texte ? texte + ". " : "") + problemes.join(". ") + ".", true);
+                noter("deux, probleme", problemes.join(" / "));
+            } else {
+                dire(texte + " · " + p.sens + " " + p.entree + " · stop " + p.stop, false);
+            }
+        }, 300);
+    }
+
     // 2 clics sur le bandeau : on remet le nombre du dernier outil vu, meme si l'auto est sur OFF.
     function forcer() {
         var p = etat.dernierVu;
@@ -485,14 +576,18 @@
             return;
         }
         var mod = etat.moduleClique && document.contains(etat.moduleClique) ? etat.moduleClique : null;
-        if (!mod || symboleDe(mod) !== p.nom) {
+        var convient = function (m) {
+            var n = symboleDe(m);
+            return p.deux ? n === "ES" || n === "MES" : n === p.nom;
+        };
+        if (!mod || !convient(mod)) {
             // pas de graphique clique, ou pas le bon contrat : on prend le seul graphique du bon contrat
             var bons = [];
             var tous = document.querySelectorAll(".module.chart");
             for (var i = 0; i < tous.length; i++) {
-                if (symboleDe(tous[i]) === p.nom) bons.push(tous[i]);
+                if (convient(tous[i]) && !(p.deux && cache(tous[i]))) bons.push(tous[i]);
             }
-            if (bons.length === 1) mod = bons[0];
+            if (bons.length === 1 || (p.deux && bons.length)) mod = bons[0];
         }
         poser(p, mod, true);
     }
