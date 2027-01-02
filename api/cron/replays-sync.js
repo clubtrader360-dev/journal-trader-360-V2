@@ -14,6 +14,7 @@ import { createClient } from '@supabase/supabase-js';
 import { findReplayFolder, VIMEO_API, VIMEO_ACCEPT, REPLAY_FOLDER_NAME } from '../vimeo/_lib/folder.js';
 import { parseDateFromTitle } from '../vimeo/_lib/parse-date.js';
 import { versFil } from '../app/_fil.js';
+import { balai } from '../_lib/youtube-replays.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://zgihbpgoorymomtsbxpz.supabase.co';
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
@@ -45,6 +46,10 @@ export default async function handler(req, res) {
     console.error('[REPLAYS-SYNC] SUPABASE_SERVICE_ROLE_KEY manquante');
     return res.status(500).json({ error: 'Missing SUPABASE_SERVICE_ROLE_KEY' });
   }
+
+  // 02/01/2027 : filet, un vieux replay resté ouvert sur YouTube repasse en Privée. N'arrête jamais la synchro.
+  try { const b = await balai(createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY)); if (Object.keys(b).length) console.log('[REPLAYS-SYNC] YouTube refermé :', JSON.stringify(b)); }
+  catch (e) { console.warn('[REPLAYS-SYNC] balai YouTube :', e.message); }
 
   try {
     // 3. Trouver le dossier REPLAY LIVE

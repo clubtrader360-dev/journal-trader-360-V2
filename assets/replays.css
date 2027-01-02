@@ -113,3 +113,12 @@ body:not(.dark-mode) #mainApp #replays .rp-sous-titre { color: #8A6512 !importan
 .rp-lecteur:hover img { transform: scale(1.03); }
 .rp-lecteur:hover .rp-lecteur__rond { transform: scale(1.08); }
 .rp-lecteur:focus-visible { outline: 2px solid #e8b84b; outline-offset: 2px; }
+
+/* 02/01/2027 : replay lu depuis YouTube, attente de l'ouverture et message si rien ne s'ouvre */
+.rp-attente { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; color: #f7f6f3; font-size: 15px; background: #050506; }
+.rp-attente p { margin: 0; }
+.rp-attente__rond { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(232,184,75,.25); border-top-color: #e8b84b; animation: rp-tourne 1s linear infinite; }
+@keyframes rp-tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rp-attente__rond { animation-duration: 3s; } }
+/* Le nom du membre s'efface pendant l'attente et le message, il revient avec la vidéo. */
+#replayPlayerIframeSlot:has(.rp-attente) + #replayPlayerWatermark { visibility: hidden; }

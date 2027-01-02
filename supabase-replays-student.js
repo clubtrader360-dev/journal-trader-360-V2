@@ -24,7 +24,11 @@
 
     const _replayCacheById = {};
 
+    // 02/01/2027 : image de secours quand la vidéo n'est plus sur Vimeo.
+    const IMAGE_SEANCE = '/assets/replay-seance.jpg';
+
     let _activePlayer    = null;
+    let _demande         = 0;   // la dernière ouverture demandée, pour ignorer une réponse arrivée trop tard
     let _activeReplayId  = null;
     let _lastUpsertTime  = 0;
 
@@ -224,7 +228,7 @@
 
         const { data: replays, error: errReplays } = await supabase
             .from('replays')
-            .select('id, title, description, duration_seconds, vimeo_video_id, vimeo_hash, thumbnail_url')
+            .select('id, title, description, duration_seconds, vimeo_video_id, vimeo_hash, thumbnail_url, replay_date, youtube_id')
             .eq('replay_date', dateStr)
             .order('created_at', { ascending: true });
         // 16/12 (Manu) : seulement les replays de séance, jamais un webinaire ou un module.
@@ -250,7 +254,7 @@
                 <div class="rp-item__meta">${r.duration_seconds ? `<span>${duree(r.duration_seconds)}</span>` : ''}${badge}</div>
                 ${htmlSujets(r.description, (x) => `onclick="openReplayPlayer(${r.id}, ${x.sec})" title="Regarder à partir de ${escHtml(x.t)}"`)}
                 <button type="button" class="rp-lecteur" onclick="openReplayPlayer(${r.id})" aria-label="Regarder le replay : ${escHtml(r.title)}">
-                    ${r.thumbnail_url ? `<img src="${escHtml(r.thumbnail_url)}" alt="" loading="lazy">` : ''}
+                    <img src="${escHtml(r.thumbnail_url || IMAGE_SEANCE)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${IMAGE_SEANCE}'">
                     <span class="rp-lecteur__btn"><span class="rp-lecteur__rond"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><b>Regarder</b></span>
                 </button>
             </article>`;
@@ -287,15 +291,11 @@
         if (sujetsEl) sujetsEl.innerHTML = htmlSujets(replay.description, (x) => `data-rp-aller="${x.sec}" title="Aller à ${escHtml(x.t)}"`);
         if (sujetsEl) sujetsEl.onclick = (e) => { const b = e.target.closest('[data-rp-aller]'); if (b && _activePlayer) { _activePlayer.setCurrentTime(+b.dataset.rpAller).then(() => _activePlayer.play()).catch(() => {}); } };
 
-        // Iframe Vimeo avec player épuré
-        const params = new URLSearchParams({ title: '0', byline: '0', portrait: '0', dnt: '1' });
-        if (replay.vimeo_hash) params.set('h', replay.vimeo_hash);
-        const src = `https://player.vimeo.com/video/${replay.vimeo_video_id}?${params}`;
-        slotEl.innerHTML = `<iframe id="replayPlayerIframe"
-            src="${src}"
-            style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;"
-            allow="autoplay; fullscreen; picture-in-picture"
-            allowfullscreen></iframe>`;
+        const demande = ++_demande;
+        const surYoutube = !!(window.LecteurYouTube && window.LecteurYouTube.concerne(replay));
+        // Un replay récent part tout de suite sur Vimeo, comme avant.
+        let lecteur = surYoutube ? null : lecteurVimeo(slotEl, replay);
+        if (surYoutube) slotEl.innerHTML = '<div class="rp-attente" role="status"><span class="rp-attente__rond"></span>Ouverture du replay…</div>';
 
         // Masquer la liste du jour, afficher le player
         document.getElementById('replayDayModal')?.classList.add('hidden');
@@ -313,18 +313,62 @@
             .eq('replay_id', replay.id)
             .eq('user_id', uid)
             .maybeSingle();
+        if (demande !== _demande) return;
+        const aReprendre = existingView?.progress_seconds > 0 && !existingView?.completed ? existingView.progress_seconds : 0;
+        const debut = typeof depart === 'number' && depart >= 0 ? depart : aReprendre;
 
-        _activePlayer   = new Vimeo.Player(document.getElementById('replayPlayerIframe'));
+        // 02/01/2027 (Emmanuel) : un replay de plus de 3 mois se lit depuis YouTube, où il reste en Privée.
+        let parYoutube = false;
+        if (surYoutube) {
+            try {
+                lecteur = await window.LecteurYouTube.ouvrir({ cadre: slotEl, replay, depart: debut, encoreVoulu: () => demande === _demande });
+                if (!lecteur) return;
+                parYoutube = true;
+                lecteur.on('error', () => { if (demande === _demande) replayIndisponible(slotEl, replay.id); });
+            } catch (e) {
+                console.warn('[REPLAYS-STUDENT] YouTube :', e.message);
+                if (demande !== _demande) return;
+                if (e.code === 429) { replayIndisponible(slotEl, replay.id); return; }
+            }
+        }
+        if (!lecteur) lecteur = lecteurVimeo(slotEl, replay);
+        suivreLecteur(lecteur, replay, uid, debut, parYoutube, typeof depart === 'number' && depart >= 0);
+        if (!parYoutube && surYoutube) lecteur.ready().catch(() => { if (demande === _demande) replayIndisponible(slotEl, replay.id); });
+    }
+
+    /** Ni YouTube ni Vimeo : un message clair et un bouton, jamais un cadre noir. */
+    function replayIndisponible(slotEl, replayId) {
+        if (_activePlayer) { try { _activePlayer.destroy(); } catch (e) { /* rien */ } _activePlayer = null; _activeReplayId = null; }
+        slotEl.innerHTML = `<div class="rp-attente"><p>Ce replay ne s'ouvre pas pour le moment.</p><button type="button" class="rp-btn rp-btn--contour" onclick="openReplayPlayer(${Number(replayId)})">Réessayer</button></div>`;
+    }
+
+    // Iframe Vimeo avec player épuré
+    function lecteurVimeo(slotEl, replay) {
+        const params = new URLSearchParams({ title: '0', byline: '0', portrait: '0', dnt: '1' });
+        if (replay.vimeo_hash) params.set('h', replay.vimeo_hash);
+        const src = `https://player.vimeo.com/video/${replay.vimeo_video_id}?${params}`;
+        slotEl.innerHTML = `<iframe id="replayPlayerIframe"
+            src="${src}"
+            style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;"
+            allow="autoplay; fullscreen; picture-in-picture"
+            allowfullscreen></iframe>`;
+
+        return new Vimeo.Player(document.getElementById('replayPlayerIframe'));
+    }
+
+    /** Reprise, progression et « vu », identiques pour Vimeo et YouTube. */
+    function suivreLecteur(lecteur, replay, uid, debut, parYoutube, demandeExacte) {
+        _activePlayer   = lecteur;
         _activeReplayId = replay.id;
         _lastUpsertTime = 0;
 
-        _activePlayer.ready().then(() => {
-            if (typeof depart === 'number' && depart >= 0) { _activePlayer.setCurrentTime(depart).then(() => _activePlayer.play()).catch(() => {}); return; }
-            if (existingView?.progress_seconds > 0 && !existingView?.completed)
-                _activePlayer.setCurrentTime(existingView.progress_seconds);
-        });
+        // YouTube démarre déjà au bon moment (réglage « start »).
+        if (!parYoutube) lecteur.ready().then(() => {
+            if (demandeExacte) { lecteur.setCurrentTime(debut).then(() => lecteur.play()).catch(() => {}); return; }
+            if (debut > 0) lecteur.setCurrentTime(debut);
+        }).catch(() => {});
 
-        _activePlayer.on('timeupdate', async ({ seconds, duration }) => {
+        lecteur.on('timeupdate', async ({ seconds, duration }) => {
             const now = Date.now();
             if (now - _lastUpsertTime < 10000) return;
             _lastUpsertTime = now;
@@ -332,13 +376,14 @@
                 duration > 0 && seconds / duration >= 0.9);
         });
 
-        _activePlayer.on('ended', async () => {
-            const dur = await _activePlayer.getDuration();
-            await upsertReplayProgress(_activeReplayId, uid, Math.floor(dur), true);
+        lecteur.on('ended', async () => {
+            const dur = await lecteur.getDuration();
+            await upsertReplayProgress(replay.id, uid, Math.floor(dur), true);
         });
     }
 
     async function closeReplayPlayer() {
+        _demande++;   // une ouverture encore en route est abandonnée
         if (_activePlayer && _activeReplayId) {
             const uid      = (await supabase.auth.getUser()).data?.user?.id;
             const seconds  = await _activePlayer.getCurrentTime().catch(() => 0);
