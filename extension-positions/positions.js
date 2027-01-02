@@ -32,7 +32,7 @@
 (function () {
     "use strict";
 
-    var VERSION = "0.3.1";
+    var VERSION = "0.3.2";
     try {
         VERSION = chrome.runtime.getManifest().version;
     } catch (err) {
@@ -609,6 +609,10 @@
         mettreEnForme();
     }
 
+    function ecritureActive() {
+        return etat.membre === true && etat.actif;
+    }
+
     function enPetit() {
         return etat.reduit && !etat.deplie;
     }
@@ -622,7 +626,11 @@
         bandeau.style.width = petit ? Math.round(40 * z) + "px" : "";
         bandeau.style.height = petit ? Math.round(40 * z) + "px" : "";
         bandeau.style.padding = petit ? "0" : ".2em .4em .2em 1em";
-        bandeau.style.borderRadius = petit ? Math.round(9 * z) + "px" : "1.4em";
+        bandeau.style.borderRadius = petit ? "0" : "1.4em";
+        // reduit : le bloc vert et rouge seul, sans fond ni cadre, attenue quand la quantite auto est coupee
+        bandeau.style.background = petit ? "transparent" : "#0b0b0b";
+        bandeau.style.borderWidth = petit ? "0" : "1px";
+        bandeau.style.opacity = petit && !ecritureActive() ? "0.45" : "1";
         logoBandeau.style.display = petit ? "block" : "none";
         texteBandeau.style.display = petit ? "none" : "";
         outilsBandeau.style.display = petit ? "none" : "flex";
@@ -844,6 +852,7 @@
         var vif = etat.membre === true && etat.actif;
         bandeau.style.color = alerte ? "#ff6b6b" : vif ? "#d4af37" : "#8a8a8a";
         bandeau.style.borderColor = alerte ? "#ff6b6b" : vif ? "#d4af37" : "#8a8a8a";
+        bandeau.style.opacity = enPetit() && !ecritureActive() ? "0.45" : "1";
     }
 
     function dire(message, alerte) {
