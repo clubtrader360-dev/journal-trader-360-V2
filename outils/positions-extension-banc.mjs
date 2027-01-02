@@ -137,12 +137,12 @@ ok(man.content_scripts.every((c) => (c.js[0] === 'tpsl.js' ? c.world === 'MAIN' 
 const imp = new URL('../extension-tradovate/', import.meta.url);
 ok(fs.readdirSync(imp).every((f) => !/positions|membre/.test(f) && (/\.png$/.test(f) || !/pos360/i.test(fs.readFileSync(new URL(f, imp), 'utf8')))), 'M2 rien de Positions dans l extension d import');
 const code = lire('positions.js');
-ok(/var DEMO_SEULEMENT = true;/.test(code), 'M1 écrit sur compte DEMO seulement');
+ok(/var DEMO_SEULEMENT = false;/.test(code), 'M1 écrit pareil sur compte réel et sur compte DEMO');
 ok(!/\.click\(|new (Mouse|Pointer|Keyboard)Event|fetch\(|XMLHttpRequest|eval\(|innerHTML/.test(code), 'M1 positions.js ne clique pas, n appelle aucun serveur, n injecte rien');
 // tpsl.js tourne dans la page de Tradovate : il ne change que le TP/SL du module, sur demande de positions.js
 const tp = lire('tpsl.js');
 ok(!/\.click\(|new (Mouse|Pointer|Keyboard)Event|fetch\(|XMLHttpRequest|eval\(|innerHTML|localStorage|cookie|password|placeOrder|placeOSO|orderStore/i.test(tp), 'M3 tpsl.js ne clique pas, ne passe aucun ordre, n appelle aucun serveur');
 ok((tp.match(/onConfigChanged\(/g) || []).length === 1 && /multibracketConfig: mb/.test(tp), 'M3 tpsl.js écrit un seul réglage, le TP/SL');
-ok(/var TPSL_DEMO_SEULEMENT = true;/.test(code) && /tpsl: false,/.test(code) && /pos360Tpsl: false/.test(code), 'M3 TP/SL sur compte DEMO seulement, OFF au départ');
+ok(/var TPSL_DEMO_SEULEMENT = false;/.test(code) && /tpsl: false,/.test(code) && /pos360Tpsl: false/.test(code), 'M3 TP/SL pareil sur compte réel et DEMO, OFF au départ');
 
 console.log('positions-extension-banc : ' + n + ' contrôles, tout passe');

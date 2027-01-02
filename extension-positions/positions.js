@@ -39,9 +39,9 @@
         /* hors Chrome (tests) */
     }
     var PREFIXE = "pos360|";
-    // Tant que l'essai sur compte réel n'est pas validé par Emmanuel, l'extension n'écrit
-    // que sur un compte DEMO. Passer à false seulement sur son GO.
-    var DEMO_SEULEMENT = true;
+    // Compte réel et compte DEMO se comportent pareil (Emmanuel, 02/01/2027, 09h28,
+    // « il ne doit pas y avoir de différence »). Remettre true refermerait le réel.
+    var DEMO_SEULEMENT = false;
     var CONTRATS_MAX = 999; // garde-fou de lecture, pas une limite de trading
     var SUIVI_MS = 5000; // apres ton relachement, on suit les renvois de l'outil pendant ce temps
     var ATTENTE_MS = 120; // petit delai pour prendre le dernier renvoi d'une serie
@@ -520,7 +520,7 @@
         });
     }
 
-    var TPSL_DEMO_SEULEMENT = true; // tant que l'essai d'Emmanuel n'est pas fait
+    var TPSL_DEMO_SEULEMENT = false; // réel comme démo, même décision
     var nbTpsl = 0;
 
     // Passe la main à tpsl.js, qui tourne dans la page. Il répond pour chaque module, sans réponse = non réglé.
