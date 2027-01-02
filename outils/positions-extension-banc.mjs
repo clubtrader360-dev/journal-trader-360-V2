@@ -129,7 +129,8 @@ await un(); ok(j.dits.length === 0 && j.envoyes.length === 0 && j.appels.length 
 // ── manifest
 const man = JSON.parse(lire('manifest.json'));
 ok(man.manifest_version === 3 && man.name === 'Positions by Trader 360' && man.description.length <= 132, 'M1 nom et description');
-ok(JSON.stringify(man.permissions) === '["storage"]' && !man.host_permissions && !man.optional_permissions && !man.action && !man.web_accessible_resources, 'M1 un seul droit');
+ok(JSON.stringify(man.permissions) === '["storage"]' && !man.host_permissions && !man.optional_permissions && !man.action, 'M1 un seul droit');
+ok(JSON.stringify(man.web_accessible_resources) === '[{"resources":["icone-128.png"],"matches":["https://trader.tradovate.com/*"]}]', 'M1 Tradovate ne voit que le logo, pour le bandeau réduit');
 const par = Object.fromEntries(man.content_scripts.map((c) => [c.js.join('+'), c.matches.slice().sort().join(' ')]));
 ok(Object.keys(par).length === 2 && par['positions.js'] === 'https://trader.tradovate.com/*' && par['membre.js'] === 'https://journal-trader-360-v2-git-preview-trader-360s-projects.vercel.app/* https://journaltrader360.fr/* https://www.journaltrader360.fr/*', 'M1 deux sites');
 ok(man.content_scripts.every((c) => !c.world && c.js.every((f) => fs.existsSync(new URL(f, ici)))) && Object.values(man.icons).every((f) => fs.existsSync(new URL(f, ici))), 'M1 tous les fichiers existent');

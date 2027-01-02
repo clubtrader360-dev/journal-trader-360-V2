@@ -32,7 +32,7 @@
 (function () {
     "use strict";
 
-    var VERSION = "0.3.0";
+    var VERSION = "0.3.1";
     try {
         VERSION = chrome.runtime.getManifest().version;
     } catch (err) {
@@ -54,6 +54,9 @@
     var etat = {
         actif: true,
         place: null, // place du bandeau choisie a la souris { x, y }
+        taille: 1, // taille du bandeau, de 0.7 a 2, avec les boutons moins et plus
+        reduit: false, // bandeau reduit au logo, un clic le rouvre
+        deplie: false, // rouvert quelques secondes pour une alerte alors qu'il est reduit
         parDessin: {}, // numero du dessin -> { sig, ne, n }
         nbDessins: 0,
         tAppui: 0, // heure de ton dernier appui dans un graphique ou une fenetre de reglages
@@ -496,7 +499,14 @@
 
     // ── Bandeau : 2 clics = mise a jour, 3 clics = reglages, appui + glisser = deplacer ──
 
+    var TAILLE_MIN = 0.7; // memes bornes que la fenetre de l'extension Journal
+    var TAILLE_MAX = 2;
     var bandeau = null;
+    var texteBandeau = null;
+    var logoBandeau = null;
+    var outilsBandeau = null; // moins, plus, reduire
+    var boutonMoins = null;
+    var boutonPlus = null;
     var panneau = null;
     var dernierMessage = "";
     var minuterie = null;
@@ -512,17 +522,81 @@
         }
     }
 
+    function trait(chemin) {
+        var ns = "http://www.w3.org/2000/svg";
+        var svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        svg.style.cssText = "width:1.1em;height:1.1em;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;";
+        var p = document.createElementNS(ns, "path");
+        p.setAttribute("d", chemin);
+        svg.appendChild(p);
+        return svg;
+    }
+
+    function petitBouton(id, titre, chemin, action) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.id = id;
+        b.title = titre;
+        b.setAttribute("aria-label", titre);
+        b.style.cssText =
+            "flex:none;display:flex;align-items:center;justify-content:center;width:1.7em;height:1.7em;margin:0;padding:0;" +
+            "border:0;border-radius:50%;background:transparent;color:#e8e2cf;font:inherit;cursor:pointer;";
+        b.appendChild(trait(chemin));
+        // un appui sur ces boutons n'est ni un clic du bandeau ni un deplacement
+        ["pointerdown", "pointerup"].forEach(function (n) {
+            b.addEventListener(n, function (ev) {
+                ev.stopPropagation();
+            });
+        });
+        b.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            action();
+        });
+        return b;
+    }
+
     function creerBandeau() {
         if (bandeau || etat.muet || !document.body) return;
         bandeau = document.createElement("div");
         bandeau.id = "positions-360-bandeau";
         bandeau.setAttribute("role", "status");
-        bandeau.title = "2 clics : remet le nombre de l'outil. 3 clics : réglages. Reste appuyé et glisse pour le déplacer.";
         bandeau.style.cssText =
-            "position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483000;" +
-            "background:#0b0b0b;color:#d4af37;border:1px solid #d4af37;border-radius:14px;" +
-            "padding:3px 12px;font:12px/1.4 -apple-system,Helvetica,Arial,sans-serif;touch-action:none;" +
-            "cursor:pointer;user-select:none;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+            "position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483000;box-sizing:border-box;" +
+            "display:flex;align-items:center;background:#0b0b0b;color:#d4af37;border:1px solid #d4af37;" +
+            "font:12px/1.4 -apple-system,Helvetica,Arial,sans-serif;touch-action:none;" +
+            "cursor:pointer;user-select:none;max-width:90vw;white-space:nowrap;overflow:hidden;";
+        logoBandeau = document.createElement("img");
+        logoBandeau.id = "positions-360-logo";
+        logoBandeau.alt = "Positions 360";
+        logoBandeau.draggable = false;
+        logoBandeau.style.cssText = "display:none;width:100%;height:100%;pointer-events:none;";
+        try {
+            logoBandeau.src = chrome.runtime.getURL("icone-128.png");
+        } catch (err) {
+            /* sans image, le texte de remplacement s'affiche */
+        }
+        texteBandeau = document.createElement("span");
+        texteBandeau.style.cssText = "min-width:0;overflow:hidden;text-overflow:ellipsis;";
+        outilsBandeau = document.createElement("span");
+        outilsBandeau.style.cssText = "flex:none;display:flex;align-items:center;margin-left:.6em;";
+        boutonMoins = petitBouton("positions-360-moins", "Plus petit", "M6 12h12", function () {
+            changerTaille(-0.1);
+        });
+        boutonPlus = petitBouton("positions-360-plus", "Plus grand", "M6 12h12M12 6v12", function () {
+            changerTaille(0.1);
+        });
+        outilsBandeau.appendChild(boutonMoins);
+        outilsBandeau.appendChild(boutonPlus);
+        outilsBandeau.appendChild(
+            petitBouton("positions-360-reduire", "Réduire au logo", "M6 9.5l6 6 6-6", function () {
+                reduire(true);
+            })
+        );
+        bandeau.appendChild(logoBandeau);
+        bandeau.appendChild(texteBandeau);
+        bandeau.appendChild(outilsBandeau);
         bandeau.addEventListener("pointerdown", debutBandeau);
         bandeau.addEventListener("pointermove", bougeBandeau);
         bandeau.addEventListener("pointerup", finBandeau);
@@ -531,24 +605,76 @@
             ev.stopPropagation();
         });
         document.body.appendChild(bandeau);
-        appliquerPlace();
         majBandeau();
+        mettreEnForme();
     }
 
-    function placer(x, y) {
+    function enPetit() {
+        return etat.reduit && !etat.deplie;
+    }
+
+    // Forme du bandeau : logo seul ou texte avec ses boutons, a la taille choisie.
+    function mettreEnForme() {
         if (!bandeau) return;
+        var z = etat.taille;
+        var petit = enPetit();
+        bandeau.style.fontSize = Math.round(12 * z * 10) / 10 + "px";
+        bandeau.style.width = petit ? Math.round(40 * z) + "px" : "";
+        bandeau.style.height = petit ? Math.round(40 * z) + "px" : "";
+        bandeau.style.padding = petit ? "0" : ".2em .4em .2em 1em";
+        bandeau.style.borderRadius = petit ? Math.round(9 * z) + "px" : "1.4em";
+        logoBandeau.style.display = petit ? "block" : "none";
+        texteBandeau.style.display = petit ? "none" : "";
+        outilsBandeau.style.display = petit ? "none" : "flex";
+        boutonMoins.disabled = z <= TAILLE_MIN + 0.01;
+        boutonPlus.disabled = z >= TAILLE_MAX - 0.01;
+        boutonMoins.style.opacity = boutonMoins.disabled ? "0.35" : "1";
+        boutonPlus.style.opacity = boutonPlus.disabled ? "0.35" : "1";
+        bandeau.title = petit
+            ? "Positions 360. Clique pour rouvrir. Reste appuyé et glisse pour le déplacer."
+            : "2 clics : remet le nombre de l'outil. 3 clics : réglages. Reste appuyé et glisse pour le déplacer.";
+        appliquerPlace();
+        placerPanneau();
+    }
+
+    function lireTaille(v) {
+        v = Number(v);
+        if (!isFinite(v) || v <= 0) return 1;
+        return Math.round(Math.min(TAILLE_MAX, Math.max(TAILLE_MIN, v)) * 10) / 10;
+    }
+
+    function changerTaille(pas) {
+        etat.taille = lireTaille(etat.taille + pas);
+        garder({ pos360Taille: etat.taille });
+        mettreEnForme();
+        noter("taille", String(etat.taille));
+    }
+
+    function reduire(oui) {
+        etat.reduit = oui;
+        etat.deplie = false;
+        if (oui) fermerReglages();
+        garder({ pos360Reduit: oui });
+        mettreEnForme();
+        noter(oui ? "reduit" : "rouvert", "");
+    }
+
+    // Pose le bandeau a l'ecran sans jamais sortir de la fenetre. Rend la place reelle.
+    function placer(x, y) {
+        if (!bandeau) return null;
         var r = bandeau.getBoundingClientRect();
         var maxX = Math.max(0, (window.innerWidth || 0) - r.width);
         var maxY = Math.max(0, (window.innerHeight || 0) - r.height);
-        x = Math.min(Math.max(0, x), maxX);
-        y = Math.min(Math.max(0, y), maxY);
-        bandeau.style.left = Math.round(x) + "px";
-        bandeau.style.top = Math.round(y) + "px";
+        x = Math.round(Math.min(Math.max(0, x), maxX));
+        y = Math.round(Math.min(Math.max(0, y), maxY));
+        bandeau.style.left = x + "px";
+        bandeau.style.top = y + "px";
         bandeau.style.bottom = "auto";
         bandeau.style.transform = "none";
-        etat.place = { x: Math.round(x), y: Math.round(y) };
+        return { x: x, y: y };
     }
 
+    // La place choisie a la souris reste en memoire telle quelle : reduit puis rouvert, il revient au meme endroit.
     function appliquerPlace() {
         if (!bandeau) return;
         var p = etat.place;
@@ -574,7 +700,7 @@
         if (!prise.glisse && Math.abs(dx) < GLISSE_PX && Math.abs(dy) < GLISSE_PX) return;
         prise.glisse = true;
         fermerReglages();
-        placer(prise.gauche + dx, prise.haut + dy);
+        etat.place = placer(prise.gauche + dx, prise.haut + dy);
     }
 
     function finBandeau(ev) {
@@ -596,6 +722,11 @@
     }
 
     function clicBandeau() {
+        if (enPetit()) {
+            nbClics = 0;
+            reduire(false); // reduit : un clic le rouvre
+            return;
+        }
         nbClics++;
         if (minuterieClics) clearTimeout(minuterieClics);
         minuterieClics = null;
@@ -628,8 +759,8 @@
         panneau.id = "positions-360-reglages";
         panneau.style.cssText =
             "position:fixed;z-index:2147483001;background:#0b0b0b;color:#e8e2cf;border:1px solid #d4af37;" +
-            "border-radius:10px;padding:10px 12px;font:12px/1.5 -apple-system,Helvetica,Arial,sans-serif;" +
-            "min-width:210px;box-shadow:0 6px 18px rgba(0,0,0,.45);user-select:none;";
+            "border-radius:10px;padding:.8em 1em;font:12px/1.5 -apple-system,Helvetica,Arial,sans-serif;" +
+            "min-width:17.5em;box-shadow:0 6px 18px rgba(0,0,0,.45);user-select:none;";
         var titre = document.createElement("div");
         titre.textContent = "Positions 360 · réglages";
         titre.style.cssText = "color:#d4af37;font-weight:600;margin-bottom:8px;";
@@ -682,7 +813,14 @@
             });
         });
         document.body.appendChild(panneau);
-        // au-dessus du bandeau s'il y a la place, sinon en dessous
+        placerPanneau();
+        noter("reglages ouverts", "");
+    }
+
+    // au-dessus du bandeau s'il y a la place, sinon en dessous
+    function placerPanneau() {
+        if (!panneau || !bandeau) return;
+        panneau.style.fontSize = Math.round(12 * etat.taille * 10) / 10 + "px";
         var rb = bandeau.getBoundingClientRect();
         var rp = panneau.getBoundingClientRect();
         var gauche = Math.min(Math.max(4, rb.left), Math.max(4, (window.innerWidth || 0) - rp.width - 4));
@@ -690,7 +828,6 @@
         if (haut < 4) haut = rb.bottom + 6;
         panneau.style.left = Math.round(gauche) + "px";
         panneau.style.top = Math.round(haut) + "px";
-        noter("reglages ouverts", "");
     }
 
     function fermerReglages() {
@@ -703,7 +840,7 @@
         var base =
             "Positions 360 · " +
             (etat.membre === true ? "quantité auto " + (etat.actif ? "ON" : "OFF") : etat.membre === false ? "réservé aux membres" : "vérification du compte membre");
-        bandeau.textContent = dernierMessage ? base + " · " + dernierMessage : base;
+        texteBandeau.textContent = dernierMessage ? base + " · " + dernierMessage : base;
         var vif = etat.membre === true && etat.actif;
         bandeau.style.color = alerte ? "#ff6b6b" : vif ? "#d4af37" : "#8a8a8a";
         bandeau.style.borderColor = alerte ? "#ff6b6b" : vif ? "#d4af37" : "#8a8a8a";
@@ -713,10 +850,15 @@
         creerBandeau();
         dernierMessage = message;
         majBandeau(alerte);
+        // reduit : une alerte le rouvre le temps de la lire, une pose reussie le laisse reduit
+        etat.deplie = etat.reduit && !!alerte;
+        mettreEnForme();
         if (minuterie) clearTimeout(minuterie);
         minuterie = setTimeout(function () {
             dernierMessage = "";
+            etat.deplie = false;
             majBandeau(false);
+            mettreEnForme();
         }, 12000);
     }
 
@@ -732,11 +874,13 @@
         window.addEventListener("resize", appliquerPlace, false);
         setInterval(viderJournal, 700);
         try {
-            chrome.storage.local.get({ pos360Actif: true, pos360Place: null }, function (v) {
+            chrome.storage.local.get({ pos360Actif: true, pos360Place: null, pos360Taille: 1, pos360Reduit: false }, function (v) {
                 etat.actif = !!(v && v.pos360Actif);
                 etat.place = v && v.pos360Place ? v.pos360Place : null;
-                appliquerPlace();
+                etat.taille = lireTaille(v && v.pos360Taille);
+                etat.reduit = !!(v && v.pos360Reduit);
                 majBandeau();
+                mettreEnForme();
             });
             // Le membre vient d'ouvrir son journal, ou le serveur vient de répondre : on redemande tout de suite.
             chrome.storage.onChanged.addListener(function (ch, zone) {
