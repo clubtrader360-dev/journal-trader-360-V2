@@ -1013,9 +1013,9 @@
         return `<div class="cs-pd__col ${rg === '1' ? 'est-premier' : ''}">${rg === '1' && !petit ? '<span class="cs-pd__couronne" aria-hidden="true">👑</span>' : ''}${av}<b>${esc(x.nom)}${x.moi ? ' (toi)' : ''}</b>${petit ? '' : `<small>${esc(x.detail)}</small>`}
           <div class="cs-pd__marche cs-pd__marche--${rg}"><span class="cs-pl">${rg}</span></div></div>`;
       }).join('')}</div>`;
-      // Le podium de la semaine et l historique : la note sur 20 du tableur de Manu (03/12),
-      // celle de son podium Instagram du samedi. La discipline reste calculée dans le journal.
-      const avecId = (l) => l.map((x) => ({ ...x, id: x.user_id, moi: x.user_id === S.moi, detail: x.score != null ? `${String(x.score).replace('.', ',')} / 20` : '' }));
+      // Le podium de la semaine et l historique : la note des membres sur 100, celle du podium du samedi
+      // (04/01/2027). La discipline reste calculée dans le journal.
+      const avecId = (l) => l.map((x) => ({ ...x, id: x.user_id, moi: x.user_id === S.moi, detail: x.score != null ? `${String(x.score).replace('.', ',')} / 100` : '' }));
       if (passees) {
         const { data: h } = await c.from('podium_hebdo').select('semaine, classement').order('semaine', { ascending: false }).limit(12);
         const sem = (h || []).map((x) => ({ ...x, l: avecId(x.classement || []) }));
@@ -1035,8 +1035,8 @@
           pod.innerHTML = `<section class="cs-podium"><div class="cs-podium__t">🏆 Podium Trader 360</div>
             ${l.length ? marches(l.slice(0, 3), false) : '<p class="cs-sourd">Pas encore de classement.</p>'}
             ${l.length > 3 ? `<ol class="cs-pd-liste" start="4">${l.slice(3, 10).map((x) => `<li class="${x.moi ? 'est-moi' : ''}"><span>${esc(x.nom)}${x.moi ? ' (toi)' : ''}</span><b>${esc(x.detail)}</b></li>`).join('')}</ol>` : ''}
-            <p class="cs-sourd cs-podium__s">La note sur 20 de Manu, la même que le podium du samedi : journal tenu (32 pts), progression dans la formation (20), implication dans la communauté (16), ambassadeur (8), témoignage (4). Jamais les gains.</p></section>
-            ${moi ? '' : '<section class="cs-card cs-moi"><div class="cs-x"><div class="cs-card__h">Pour monter au classement</div><div class="cs-sourd">Remplis ton journal chaque jour, avance dans la formation, participe dans la communauté.</div></div><button type="button" class="cs-btn-l" data-cm-quitter-vers="checklist">Ma checklist du jour</button></section>'}`;
+            <p class="cs-sourd cs-podium__s">La note sur 100, la même que le podium du samedi. Tenue du journal 35, scoring trader 20, formation 13, lives 10, entraide 8, ambassadeur 7, témoignage 5, comptabilité 2. Le maximum dépend du compte que tu trades. Démo 20, challenge 50, financé 75, financé avec un payout de moins de 30 jours 100. Les montants gagnés ne comptent pas.</p></section>
+            ${moi ? '' : '<section class="cs-card cs-moi"><div class="cs-x"><div class="cs-card__h">Pour monter au classement</div><div class="cs-sourd">Remplis ton journal chaque jour, viens en live, avance dans la formation et aide les autres membres.</div></div><button type="button" class="cs-btn-l" data-cm-quitter-vers="checklist">Ma checklist du jour</button></section>'}`;
         } catch (e) { pod.innerHTML = `<p class="cm-vide">Le classement n’a pas pu être lu : ${esc(e.message)}</p>`; }
       } else {
         let { data: d, error } = await c.rpc('podium_semaine', { decalage: 0 });

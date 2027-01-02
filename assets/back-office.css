@@ -423,3 +423,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .fo-panneau { border-left: 0; } .fo-corps { padding: 16px 16px 24px; } .fo-panneau__tete { padding-left: 16px; padding-right: 16px; } .fo-pied { padding-left: 16px; padding-right: 16px; } .fo-pied .bo-btn { flex: 1 1 auto; }
   .fo-bloc { padding: 14px; } .fo-video img, .fo-video__ic { width: 84px; } .fo-video { flex-wrap: wrap; } .fo-versions > li { flex-direction: column; }
 }
+/* Note des membres (04/01/2027) */
+.bo-note th small, .bo-note td small { display: block; font-size: 11.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-soft); }
+.bo-note th { letter-spacing: .04em; white-space: normal; vertical-align: bottom; }
+.bo-note th small { white-space: nowrap; }
+.bo-note td:nth-child(2) { min-width: 170px; }
+.bo-note__v { color: var(--gold); font-size: 15px; }
+.bo-note td.nul { color: var(--text-soft); opacity: .6; }
+.bo-note-alertes { margin: 0; padding-left: 18px; color: var(--text-soft); font-size: 14px; line-height: 1.6; }
+.bo-table.bo-note .bo-note__pause td { padding-top: 22px; color: var(--gold); font-weight: 700; }

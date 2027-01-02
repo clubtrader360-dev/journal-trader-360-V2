@@ -30,6 +30,9 @@
 //                                              date (GET ou POST, X-Webhook-Secret). Aucune écriture.
 //   - ?action=statuts-membres                → LECTURE SEULE : statut de chaque compte pour la note du
 //                                              tableur (GET ou POST, X-Webhook-Secret). Aucune écriture.
+//   - ?action=notes-membres[&photo=1]        → la note de chaque membre et le classement (X-Webhook-Secret),
+//                                              lus par le tableur et le podium du samedi. photo=1, le samedi
+//                                              seulement : archive le top 5 dans podium_hebdo.
 // ========================================
 
 import crypto from 'crypto';
@@ -39,6 +42,7 @@ import { computeT360Score } from '../_lib/t360-score.js';
 import { readParcours, cellA1, columnLetter, normHeaderTitle, TITRES, FIRST_MEMBER_ROW, SHEET_NAME } from '../_lib/parcours-colonnes.js';
 import { parisDayOf, joursBourseEntre, SEUIL_NON_REMPLI, SEUIL_VIDE } from '../_lib/jours-bourse.js';
 import { xpParEmail, dateParis, xpMaximum } from '../_lib/formation-xp.js';
+import { nouvellesNotes, photographier } from '../_lib/note-membre-lecture.js';
 
 // États écrits dans la colonne « Journal » quand il n'y a pas de note.
 const JOURNAL_VIDE = 'vide';             // aucune saisie, plus de 20 jours de bourse, ou pas inscrit (ex-« NO »)
@@ -176,6 +180,14 @@ export default async function handler(req, res) {
         return res.status(401).json({ ok: false, error: 'unauthorized' });
       }
       return await handleStatutsMembres(res);
+    }
+
+    // 0sexies. LA NOTE DES MEMBRES (04/01/2027) : seule source du tableur et du podium du samedi.
+    if (action === 'notes-membres') {
+      if (!secretOk(req.headers['x-webhook-secret'], process.env.SUPABASE_WEBHOOK_SECRET)) {
+        return res.status(401).json({ ok: false, error: 'unauthorized' });
+      }
+      return await handleNotesMembres(req, res);
     }
 
     // 0quinquies. Dernier jour de live de chaque membre (salle live), EN LECTURE SEULE (GET ou POST + X-Webhook-Secret).
@@ -665,6 +677,21 @@ async function handleStatutsMembres(res) {
     statut: avecPayout.has(c.uuid) ? 'payouts' : finances.has(c.uuid) ? 'finance' : challenges.has(c.uuid) ? 'challenge' : 'demo',
   }));
   return res.status(200).json({ ok: true, genere_le: new Date().toISOString(), total: statuts.length, statuts });
+}
+
+// ========================================
+// ?action=notes-membres — note, classement et détail de chaque membre. Le calcul est dans _lib/note-membre.js.
+// ⛔ Tableur illisible = ambassadeur et témoignage inconnus : on refuse (503) plutôt que de rendre une note
+// amputée. L appelant garde alors la dernière note valable.
+// ========================================
+async function handleNotesMembres(req, res) {
+  const sb = getServiceClient();
+  const r = await nouvellesNotes(sb);
+  if (!r.tableur_lu) return res.status(503).json({ ok: false, error: 'tableur illisible, notes non rendues' });
+  let photo = null;
+  if (String((req.query && req.query.photo) || '') === '1') photo = await photographier(sb, r.classement);
+  const ligne = (x) => ({ email: x.email, nom: x.complet || x.nom, rang: x.rang || null, pause: !!x.pause, note: x.note, travail: x.travail, profil: x.profil, plafond: x.plafond, points: x.points, au: x.au });
+  return res.status(200).json({ ok: true, genere_le: new Date().toISOString(), le: r.le, entraide_le: r.entraide_le, poids: r.poids, alertes: r.alertes, photo, sans_note: r.sans_note, depart: r.depart, remise_a_zero: r.remise_a_zero, notes: [...r.classement, ...r.en_pause].map(ligne) });
 }
 
 // ========================================
