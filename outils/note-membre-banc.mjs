@@ -1,6 +1,8 @@
-/** BANC : nouvelle note membre (27/12/2026, en service le 04/01/2027). Données inventées, aucun réseau. Usage : node outils/note-membre-banc.mjs */
-import { noteMembre, debutFenetre, nombre, POIDS } from '../api/_lib/note-membre.js';
-import { lireEntraide, correspond, classer, samediParis, pourPodium, photographier } from '../api/_lib/note-membre-lecture.js';
+/** BANC : nouvelle note membre (27/12/2026, en service le 02/01/2027). Données inventées, aucun réseau. Usage : node outils/note-membre-banc.mjs */
+import { noteMembre as calcul, debutFenetre, nombre, POIDS, DEPART } from '../api/_lib/note-membre.js';
+import { lireEntraide, correspond, classer, samediParis, pourPodium, photographier, ENTRAIDE_DEPUIS } from '../api/_lib/note-membre-lecture.js';
+// Les contrôles de la règle datent de décembre : ils se font sans le départ au 01/01/2027, contrôlé à part plus bas.
+const noteMembre = (m, le, n) => calcul(m, le, n, POIDS, '2026-01-01');
 let n = 0;
 const dire = (nom, vu, attendu) => { n += 1; const ok = JSON.stringify(vu) === JSON.stringify(attendu); console.log(`  ${ok ? 'ok ' : '⛔ '} ${nom}${ok ? '' : `  vu ${JSON.stringify(vu)}, attendu ${JSON.stringify(attendu)}`}`); if (!ok) process.exitCode = 1; };
 const AUJ = '2026-12-25';
@@ -57,4 +59,22 @@ console.log('entraide');
 const texte = 'Entraide de la semaine, 26/12\n1. Zoé R. 7/10, réponses sur 3 jours\n2. Jean Paul P. 2/10, deux problèmes\nPuis 2 membres à 1/10, une question utile chacun. Léa P., Émile G.\n53 messages de 19 membres lus.';
 dire('relevé lu', lireEntraide({ ts: '2026-12-26T06:26:00Z', texte }), { le: '2026-12-26', notes: [{ nom: 'Zoé R.', note: 7 }, { nom: 'Jean Paul P.', note: 2 }, { nom: 'Léa P.', note: 1 }, { nom: 'Émile G.', note: 1 }] });
 dire('nom retrouvé, ordre et accents', [correspond('Zoé R.', 'RAMON zoe'), correspond('Zoé R.', 'zoe martin'), correspond('Jean Paul P.', 'JEAN PAUL PETIT')], [true, false, true]);
+
+console.log('départ au 01/01/2027');
+const serie = (de, a) => { const l = []; for (let t = Date.parse(de); t <= Date.parse(a); t += 86400000) { const d = new Date(t); if (d.getUTCDay() % 6) l.push(d.toISOString().slice(0, 10)); } return l; };
+const surJours = (l, plus = {}) => ({ ...parfait('funded'), lives: l, couts: [],
+  trades: l.map((d, i) => ({ id: i + 1, account_id: 7, trade_date: d, pnl: i % 5 === 4 ? -10 : 100, setup: 'x', stop_loss: 1, is_methode: true })),
+  entrees: l.map((d) => ({ ...parfait('funded').entrees[0], entry_date: d })), checklists: l.map((d) => ({ validation_date: d })), ...plus });
+const SAM = '2027-01-09', sam = (m) => calcul(m, SAM, 10), mixte = serie('2026-12-14', '2027-01-08').filter((d) => d !== '2027-01-01');
+dire('départ', [DEPART, ENTRAIDE_DEPUIS], ['2027-01-01', '2027-01-09']);
+dire('tout en 2026 : 0', [calcul(parfait('funded'), '2027-01-02', 10).note, calcul(parfait('funded'), '2027-01-02', 10).profil], [0, 'aucun']);
+dire('le 09/01 : période, trades, journal et lives de 2027 seulement', [sam(surJours(mixte)).du, sam(surJours(mixte)).detail.trades, sam(surJours(mixte)).detail.jours_journal, sam(surJours(mixte)).detail.jours_live], ['2027-01-01', 5, 5, 5]);
+dire('même note avec ou sans décembre', sam(surJours(mixte)).note, sam(surJours(serie('2027-01-04', '2027-01-08'))).note);
+dire('payout du 20/12 : ne compte pas', sam(surJours(mixte, { payouts: ['2026-12-20'] })).plafond, 75);
+dire('payout du 05/01 : récent', sam(surJours(mixte, { payouts: ['2027-01-05'] })).plafond, 100);
+dire('frais du 20/12 non comptés, du 05/01 comptés', [sam(surJours(mixte, { couts: ['2026-12-20'] })).points.compta, sam(surJours(mixte, { couts: ['2027-01-05'] })).points.compta], [0, 2]);
+dire('les acquis restent', [sam(surJours(mixte)).points.formation, sam(surJours(mixte)).points.ambassadeur, sam(surJours(mixte)).points.temoignage], [13, 7, 5]);
+dire('en pause, dernier trade en décembre : 0', sam({ ...surJours(serie('2026-12-14', '2026-12-18')), pause: true }).note, 0);
+dire('en pause, dernier trade le 06/01 : note gardée', [sam({ ...surJours(serie('2027-01-04', '2027-01-06')), pause: true }).au, sam({ ...surJours(serie('2027-01-04', '2027-01-06')), pause: true }).note > 0], ['2027-01-06', true]);
+dire('mi-février : la fenêtre de 20 jours reprend', calcul(surJours(serie('2027-01-04', '2027-02-12')), '2027-02-12', 10).du, '2027-01-18');
 console.log(`${n} contrôles`);

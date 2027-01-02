@@ -1,7 +1,7 @@
 // Lecture des données de la note des membres. LECTURE SEULE : aucune ligne écrite en base ni au tableur.
 // Le calcul est dans note-membre.js. Une lecture en échec s arrête (jamais une note partielle), sauf le tableur,
 // dont l absence est dite (tableur_lu: false) : l écran du back-office la montre, tableur et podiums gardent la dernière note valable.
-import { noteMembre, nombre, POIDS, PLAFONDS } from './note-membre.js';
+import { noteMembre, nombre, POIDS, PLAFONDS, DEPART } from './note-membre.js';
 import { modulesFormation } from './formation-xp.js';
 import { tableurParEmail } from './tableur-par-email.js';
 import { normHeaderTitle } from './parcours-colonnes.js';
@@ -24,6 +24,8 @@ async function toutLire(sb, table, champs, tri, filtre) {
   }
 }
 
+/** Premier relevé d entraide qui ne lit que des messages de 2027. Ceux d avant portent sur 2026, ils ne comptent pas. */
+export const ENTRAIDE_DEPUIS = '2027-01-09';
 /** Le relevé d entraide du samedi (tâche « Entraide des membres ») : { le, notes: [{ nom, note }] }. */
 export function lireEntraide(ligne) {
   const notes = [];
@@ -101,8 +103,8 @@ export async function nouvellesNotes(sb, maintenant = Date.now()) {
   });
 
   // L entraide : le dernier relevé. Un nom court partagé par deux membres revient à celui qui trade, sinon à personne.
-  const releve = fil.map(lireEntraide).filter((r) => r.le <= aujourdhui).sort((a, b) => a.le.localeCompare(b.le)).pop() || null;
-  if (!releve) alertes.push('Aucun relevé d\'entraide trouvé.');
+  const releve = fil.map(lireEntraide).filter((r) => r.le >= ENTRAIDE_DEPUIS && r.le <= aujourdhui).sort((a, b) => a.le.localeCompare(b.le)).pop() || null;
+  if (!releve) alertes.push(aujourdhui < ENTRAIDE_DEPUIS ? 'L\'entraide compte à partir du relevé du samedi 09/01.' : 'Aucun relevé d\'entraide trouvé.');
   for (const n of (releve && releve.notes) || []) {
     let qui = base.filter((m) => correspond(n.nom, m.complet));
     if (qui.length > 1) qui = qui.filter((m) => m.trades.some((t) => Date.parse(releve.le) - Date.parse(t.trade_date) < 28 * JOUR));
@@ -119,7 +121,7 @@ export async function nouvellesNotes(sb, maintenant = Date.now()) {
     return { m, r };
   });
   return { ...classer(toutes.map((x) => ({ user_id: x.m.id, email: x.m.email, complet: x.m.complet || '', nom: noms.get(x.m.id) || x.m.complet || 'Membre', ...x.r }))), tableur_lu: !!fiches,
-    poids: POIDS, plafonds: PLAFONDS, entraide_le: releve && releve.le, alertes, le: aujourdhui };
+    poids: POIDS, plafonds: PLAFONDS, entraide_le: releve && releve.le, alertes, le: aujourdhui, depart: DEPART };
 }
 
 /** Le samedi en cours (heure de Paris), null les autres jours : une photo du podium par samedi. */
